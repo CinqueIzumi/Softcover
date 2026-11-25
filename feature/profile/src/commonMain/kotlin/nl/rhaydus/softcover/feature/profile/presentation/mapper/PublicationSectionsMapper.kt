@@ -37,17 +37,6 @@ private const val LOADING_SEGMENT_COUNT = 3
 private const val LOADING_COLUMN_COUNT = 6
 private const val LOADING_COLUMN_FRACTION = 0.5f
 
-private data class ChartEntry(
-    val label: String,
-    val count: Int,
-    val tone: ChartTone,
-)
-
-private data class DecadeBar(
-    val label: String,
-    val count: Int,
-)
-
 internal fun PublicationStats.hasUnknownBooks(): Boolean = languages.unknown > 0 ||
     decades.unknownYear > 0 ||
     acquisition.notNoted > 0
