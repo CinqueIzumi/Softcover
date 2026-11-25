@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.feature.profile.presentation.state
 
 import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
-import nl.rhaydus.softcover.core.component.quote.QuoteCardUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatTileUiModel
 
 /**
@@ -16,11 +15,4 @@ internal data class InYourWordsUiModel(
     val mostQuoted: MostQuotedUiModel?,
     val hasContent: Boolean,
     val isLoading: Boolean,
-)
-
-internal data class MostQuotedUiModel(
-    val title: String,
-    val caption: String,
-    val card: QuoteCardUiModel.Book,
-    val bookId: Int,
 )
