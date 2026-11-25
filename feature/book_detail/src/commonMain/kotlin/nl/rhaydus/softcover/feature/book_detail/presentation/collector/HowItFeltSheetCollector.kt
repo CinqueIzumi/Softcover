@@ -11,7 +11,6 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.toHowItFeltS
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLocalVariables
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState
-import nl.rhaydus.softcover.feature.book_detail.presentation.state.HowItFeltDraft
 import nl.rhaydus.toad.ActionScope
 
 internal class HowItFeltSheetCollector : BookDetailCollector {
@@ -51,8 +50,3 @@ internal class HowItFeltSheetCollector : BookDetailCollector {
         }
     }
 }
-
-private data class HowItFeltSheetSnapshot(
-    val bookTitle: String?,
-    val draft: HowItFeltDraft?,
-)
