@@ -88,20 +88,3 @@ data class HowItFeltBlockUiModel(
         )
     }
 }
-
-/** A mood the reader gave the whole book. A null [strength] draws no number and no fill. */
-@Immutable
-data class HowItFeltMoodUiModel(
-    val key: String,
-    val label: String,
-    val strength: Int?,
-)
-
-/** A mood the reader marked at one point in the book; [at] is the position, such as "62%". */
-@Immutable
-data class HowItFeltMomentUiModel(
-    val id: String,
-    val at: String,
-    val label: String,
-    val strength: Int?,
-)
