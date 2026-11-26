@@ -5,16 +5,13 @@ import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.BookTraits
-import nl.rhaydus.softcover.core.domain.model.Mood
-import nl.rhaydus.softcover.core.domain.model.MoodWord
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.HowYouReadStats
 import nl.rhaydus.softcover.core.profile.domain.model.MoodProfile
 import nl.rhaydus.softcover.core.profile.domain.model.MoodScore
+import nl.rhaydus.softcover.core.profile.domain.model.PlotCharacterLean
 import nl.rhaydus.softcover.core.profile.domain.model.PlotCharacterSplit
 
-private const val PLOT_BELOW = 41
-private const val CHARACTER_FROM = 60
 private const val TOP_MOOD_COUNT = 5
 
 internal fun List<Book>.toHowYouReadStats(
@@ -51,38 +48,15 @@ internal fun List<Book>.toHowYouReadStats(
 private fun <T> List<T>.countEach(): Map<T, Int> = groupingBy { it }.eachCount()
 
 private fun List<Int>.toPlotCharacterSplit(): PlotCharacterSplit = PlotCharacterSplit(
-    plot = count { it < PLOT_BELOW },
-    mix = count { it in PLOT_BELOW until CHARACTER_FROM },
-    character = count { it >= CHARACTER_FROM },
+    plot = count { it.toPlotCharacterLean() == PlotCharacterLean.PLOT },
+    mix = count { it.toPlotCharacterLean() == PlotCharacterLean.MIX },
+    character = count { it.toPlotCharacterLean() == PlotCharacterLean.CHARACTER },
 )
 
 private fun List<List<BookMood>>.toTopMoods(): List<MoodScore> {
-    val presetsByName = Mood.entries.associateBy { it.name.lowercase() }
-
-    val spellings = flatten()
-        .mapNotNull { (it.word as? MoodWord.Own)?.text?.trim() }
-        .filter { presetsByName[it.lowercase()] == null }
-        .groupingBy { it }
-        .eachCount()
-
-    val ownSpelling = spellings.keys
-        .groupBy { it.lowercase() }
-        .mapValues { (_, variants) ->
-            variants.sortedWith(compareByDescending<String> { spellings.getValue(it) }.thenBy { it }).first()
-        }
-
-    fun MoodWord.normalised(): MoodWord = when (this) {
-        is MoodWord.Preset -> this
-
-        is MoodWord.Own -> {
-            val key = text.trim().lowercase()
-            presetsByName[key]?.let { MoodWord.Preset(it) } ?: MoodWord.Own(ownSpelling.getValue(key))
-        }
-    }
-
-    val perWord = flatMap { bookMoods ->
+    val perWord = normaliseMoodWords().flatMap { bookMoods ->
         bookMoods
-            .groupBy { it.word.normalised() }
+            .groupBy { it.word }
             .map { (word, entries) ->
                 word to entries.mapNotNull { it.strength }.takeIf { it.isNotEmpty() }?.average()
             }
@@ -113,9 +87,4 @@ private fun List<List<BookMood>>.toTopMoods(): List<MoodScore> {
                 .thenByDescending { it.averageStrength }
                 .thenBy { it.word.label() },
         )
-}
-
-private fun MoodWord.label(): String = when (this) {
-    is MoodWord.Preset -> mood.name
-    is MoodWord.Own -> text
 }

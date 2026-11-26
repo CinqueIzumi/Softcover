@@ -70,7 +70,7 @@ private fun List<Book>.toFormatSplit(): FormatSplit {
     )
 }
 
-private fun Book.isFinishedIn(range: StatsRange): Boolean = when (range) {
+internal fun Book.isFinishedIn(range: StatsRange): Boolean = when (range) {
     StatsRange.Unbounded -> true
     is StatsRange.Bounded -> userBook?.finishDate?.let { it in range } == true
 }
