@@ -200,7 +200,7 @@ private fun ScoreBarRow(
                         }
                     }
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(row.tone.color(MaterialTheme.colorScheme)),
             )
         }
     }

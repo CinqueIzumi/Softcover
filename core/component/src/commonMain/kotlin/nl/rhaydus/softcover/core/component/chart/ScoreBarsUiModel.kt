@@ -56,6 +56,27 @@ data class ScoreBarsUiModel(
                     ),
                 ),
             ),
+            "With muted rows" to ScoreBarsUiModel(
+                rows = persistentListOf(
+                    ScoreBarUiModel(
+                        label = "Pace",
+                        valueText = "4.1",
+                        fill = 0.82f,
+                    ),
+                    ScoreBarUiModel(
+                        label = "Emotion",
+                        valueText = "3.4",
+                        fill = 0.68f,
+                        tone = ChartTone.Fourth,
+                    ),
+                    ScoreBarUiModel(
+                        label = "Humour",
+                        valueText = "2.0",
+                        fill = 0.4f,
+                        tone = ChartTone.Fourth,
+                    ),
+                ),
+            ),
             "Loading" to loading(rowCount = 3),
         )
 
