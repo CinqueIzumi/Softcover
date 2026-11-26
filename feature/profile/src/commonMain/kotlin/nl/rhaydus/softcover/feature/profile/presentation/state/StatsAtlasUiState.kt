@@ -16,7 +16,6 @@ import nl.rhaydus.softcover.core.component.header.PageMastheadSubtitle
 import nl.rhaydus.softcover.core.component.header.PageMastheadUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
-import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatTileUiModel
 import nl.rhaydus.softcover.core.component.topbar.TopBarUiModel
 import nl.rhaydus.softcover.core.domain.model.StatsScope
@@ -60,20 +59,19 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.loadingYearAtAGl
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.loadingYearGrid
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.longestStreakTile
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesMonthSetKey
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageCaption
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageTileUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsEmptyCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.readingRecordsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingChapterUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeToFinishUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.toRatingsHistogramCaption
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.toRatingsHistogramHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorRows
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorsCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.waitingLongestUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearHistoryCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearHistoryChartUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourRatingsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourReadingListUiModel
 import nl.rhaydus.toad.UiState
 
@@ -127,7 +125,7 @@ internal data class StatsAtlasUiState(
         hideBooksWithoutDetail = false,
     ),
     val ratingsChart: ColumnChartUiModel = ratingsChartUiModel(null),
-    val ratingsAverage: StatNumberUiModel = ratingsAverageUiModel(null),
+    val ratingsAverageTile: StatTileUiModel = ratingsAverageTileUiModel(null),
 
     val ratingsEmptyCaption: String = ratingsEmptyCaption(booksRead = 0),
 
@@ -214,6 +212,8 @@ internal data class StatsAtlasUiState(
         scope = StatsScope.AllTime,
     ),
 
+    val yourRatings: YourRatingsUiModel = yourRatingsUiModel(null),
+
     val opening: AtlasOpeningUiModel = atlasOpeningUiModel(null),
     val contentsHeader: SectionHeaderUiModel = atlasContentsHeader(),
     val contentsRows: ImmutableList<AtlasContentsRowUiModel> = atlasContentsRows(),
@@ -226,9 +226,7 @@ internal data class StatsAtlasUiState(
         eyebrow = "Over the years",
         headline = "Reading, year by year",
     ),
-    val ratingsHistogramHeader: SectionHeaderUiModel = RatingBand.NEW_READER.toRatingsHistogramHeader(),
     val ratingsHistogramCaption: String = RatingBand.NEW_READER.toRatingsHistogramCaption(),
-    val ratingsAverageLabel: String = ratingsAverageCaption(totalRatings = 0),
     val masthead: PageMastheadUiModel = PageMastheadUiModel(
         title = "Stats",
         eyebrow = "Your reading record",

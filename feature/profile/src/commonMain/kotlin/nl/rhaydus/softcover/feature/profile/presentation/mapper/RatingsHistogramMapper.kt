@@ -4,15 +4,10 @@ import kotlinx.collections.immutable.toImmutableList
 import nl.rhaydus.softcover.core.component.chart.ChartTone
 import nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel
 import nl.rhaydus.softcover.core.component.chart.ColumnUiModel
-import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
-import nl.rhaydus.softcover.core.component.statistic.StatNumberFormat
-import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
-import nl.rhaydus.softcover.core.component.statistic.StatNumberVariant
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.profile.domain.model.RatingBand
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsDistribution
 
-private const val RATINGS_HISTOGRAM_EYEBROW = "How you score"
 private const val LOADING_STEP_COUNT = 9
 private const val LOADING_STEP_FRACTION = 0.5f
 
@@ -74,55 +69,6 @@ private fun ratingColumnDescription(
     return "$stars $starUnit, $count $bookUnit"
 }
 
-internal fun ratingsAverageCaption(totalRatings: Int): String {
-    val bookUnit = if (totalRatings == 1) "BOOK" else "BOOKS"
-
-    return "AVERAGE ACROSS $totalRatings $bookUnit"
-}
-
-internal fun ratingsAverageUiModel(ratings: RatingsDistribution?): StatNumberUiModel = StatNumberUiModel(
-    value = ratings?.average ?: 0.0,
-    format = StatNumberFormat.Decimal,
-    isLoading = ratings == null,
-    variant = StatNumberVariant.Average,
-)
-
-/**
- * The "How you score" header, with a headline chosen from [RatingBand] (average + distribution shape),
- * never from the bare average.
- */
-internal fun RatingBand.toRatingsHistogramHeader(): SectionHeaderUiModel.Section = SectionHeaderUiModel.Section(
-    eyebrow = RATINGS_HISTOGRAM_EYEBROW,
-    headline = toRatingsHistogramHeadline(),
-)
-
-/**
- * Inside a narrower [scope] a reader with too few ratings to classify is told the count instead of
- * "Too early to tell"; every year keeps the band's own headline.
- */
-internal fun ratingsHistogramHeader(
-    ratings: RatingsDistribution,
-    scope: StatsScope = StatsScope.AllTime,
-): SectionHeaderUiModel.Section {
-    val phrase = scope.scopePhrase()
-
-    if (phrase == null || ratings.band != RatingBand.NEW_READER) return ratings.band.toRatingsHistogramHeader()
-
-    val total = ratings.totalRatings
-
-    val rated = when (total) {
-        0 -> "No rated books"
-        1 -> "1 rated book"
-        else -> "$total rated books"
-    }
-
-    return SectionHeaderUiModel.Section(
-        eyebrow = RATINGS_HISTOGRAM_EYEBROW,
-        headline = "$rated $phrase",
-    )
-}
-
-/** The caption under the histogram; [ratingsHistogramHeader] already says what a narrow scope lacks. */
 internal fun ratingsHistogramCaption(
     ratings: RatingsDistribution,
     scope: StatsScope = StatsScope.AllTime,
@@ -158,13 +104,4 @@ internal fun RatingBand.toRatingsHistogramCaption(): String = when (this) {
 
     RatingBand.NEW_READER ->
         "Rate a few more books and a pattern will show up here."
-}
-
-private fun RatingBand.toRatingsHistogramHeadline(): String = when (this) {
-    RatingBand.GENEROUS -> "A generous rater"
-    RatingBand.SUPERFAN -> "Hard to disappoint"
-    RatingBand.CENTRIST -> "Right down the middle"
-    RatingBand.EXACTING -> "Tough to impress"
-    RatingBand.POLARISED -> "Love it or leave it"
-    RatingBand.NEW_READER -> "Too early to tell"
 }

@@ -52,8 +52,6 @@ import nl.rhaydus.softcover.core.profile.domain.model.OwnTagCount
 import nl.rhaydus.softcover.core.profile.domain.model.PagesRead
 import nl.rhaydus.softcover.core.profile.domain.model.PublicationStats
 import nl.rhaydus.softcover.core.profile.domain.model.QuickestRead
-import nl.rhaydus.softcover.core.profile.domain.model.RatingBand
-import nl.rhaydus.softcover.core.profile.domain.model.RatingsDistribution
 import nl.rhaydus.softcover.core.profile.domain.model.ReadDuration
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingListStats
@@ -569,54 +567,6 @@ class AtlasScopedSectionsCollectorTest {
             stateFlow.value.ratingsEmptyCaption shouldBe "No finished books in 2025."
             stateFlow.value.diversityChapter.emptyCaption shouldBe "No books read in 2025."
             stateFlow.value.heroCaption() shouldBe "No pages read in 2025."
-            job.cancel()
-        }
-
-        @Test
-        fun `a narrow scope with few ratings states the count`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            stateFlow.value = stateFor(StatsScope.Rolling(StatsWindow.LAST_30_DAYS))
-
-            statsFor = {
-                ReadingStats(
-                    booksRead = 3,
-                    ratings = RatingsDistribution(
-                        totalRatings = 3,
-                        band = RatingBand.NEW_READER,
-                    ),
-                )
-            }
-
-            // ----- Act -----
-            val job = launchCollector()
-
-            // ----- Assert -----
-            val header = stateFlow.value.ratingsHistogramHeader as SectionHeaderUiModel.Section
-
-            header.headlineText shouldBe "3 rated books in the last 30 days"
-            job.cancel()
-        }
-
-        @Test
-        fun `all time keeps the band copy for few ratings`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            statsFor = {
-                ReadingStats(
-                    booksRead = 3,
-                    ratings = RatingsDistribution(
-                        totalRatings = 3,
-                        band = RatingBand.NEW_READER,
-                    ),
-                )
-            }
-
-            // ----- Act -----
-            val job = launchCollector()
-
-            // ----- Assert -----
-            val header = stateFlow.value.ratingsHistogramHeader as SectionHeaderUiModel.Section
-
-            header.headlineText shouldBe "Too early to tell"
             job.cancel()
         }
 

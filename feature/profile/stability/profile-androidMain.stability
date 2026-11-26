@@ -137,6 +137,14 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.At
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.BarsBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.RatingsBarsBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - block: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.BlockCaption(text: kotlin.String, isLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
@@ -157,6 +165,14 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Blo
   restartable: true
   params:
     - isFirst: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.BlockNotes(emptyLine: kotlin.String?, footnote: kotlin.String?): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - emptyLine: STABLE (class with no mutable properties)
+    - footnote: STABLE (class with no mutable properties)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.BreakdownBlock(breakdown: nl.rhaydus.softcover.feature.profile.presentation.state.DemographicBreakdownUiModel, isLoading: kotlin.Boolean, standIn: kotlin.String): kotlin.Unit
@@ -274,12 +290,27 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.InY
     - onOwnTagTapped: STABLE (function type)
 
 @Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.KindBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.RatingsKindBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - block: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.MoodsBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.MoodsBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - block: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.NoteText(text: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (String is immutable)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.PaceBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.ChartBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
@@ -362,28 +393,25 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Pu
     - isLoading: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingsAverageRow(average: nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel, averageLabel: kotlin.String, isLoading: kotlin.Boolean): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - average: STABLE (marked @Stable or @Immutable)
-    - averageLabel: STABLE (String is immutable)
-    - isLoading: STABLE (primitive type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingsHistogramSection(chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, average: nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel, totalRatings: kotlin.Int, averageLabel: kotlin.String, isLoading: kotlin.Boolean, header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, caption: kotlin.String, emptyCaption: kotlin.String, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingsHistogramSection(chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, averageTile: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, totalRatings: kotlin.Int, isLoading: kotlin.Boolean, caption: kotlin.String, emptyCaption: kotlin.String, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - chart: STABLE (marked @Stable or @Immutable)
-    - average: STABLE (marked @Stable or @Immutable)
+    - averageTile: STABLE (marked @Stable or @Immutable)
     - totalRatings: STABLE (primitive type)
-    - averageLabel: STABLE (String is immutable)
     - isLoading: STABLE (primitive type)
-    - header: STABLE (marked @Stable or @Immutable)
     - caption: STABLE (String is immutable)
     - emptyCaption: STABLE (String is immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingsTraitsContent(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourRatingsUiModel, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.ReadingRecordsSection(model: nl.rhaydus.softcover.feature.profile.presentation.state.ReadingRecordsUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -630,6 +658,21 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Ye
     - header: STABLE (marked @Stable or @Immutable)
     - metricToggle: STABLE (marked @Stable or @Immutable)
     - onMetricSelected: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YourRatingsChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourRatingsUiModel, chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, averageTile: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, totalRatings: kotlin.Int, caption: kotlin.String, emptyCaption: kotlin.String, isLoading: kotlin.Boolean, jumper: nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - chart: STABLE (marked @Stable or @Immutable)
+    - averageTile: STABLE (marked @Stable or @Immutable)
+    - totalRatings: STABLE (primitive type)
+    - caption: STABLE (String is immutable)
+    - emptyCaption: STABLE (String is immutable)
+    - isLoading: STABLE (primitive type)
+    - jumper: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
