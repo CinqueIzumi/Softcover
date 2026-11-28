@@ -39,14 +39,22 @@ once per branch" on `chore/lower-context-budget` with the pointer. Neither is pu
 
 ## Remaining clean-up
 
-- [ ] Check in a new session's transcript that `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` (in
-  `~/.claude-softcover/settings.json`) puts Plan / Explore / general-purpose on Sonnet.
-- [ ] Make the context-budget hook (`foundation/claude/plugins/rhaydus-kotlin/hooks/scripts/context-budget.sh`)
-  hold new work past 100K instead of only nudging.
-- [ ] Turn off the MCP servers and plugins this project does not use (Claude Docs, easel, anthropic-skills).
-- [ ] Try `subagentPromptCacheTtl: "1h"` and compare subagent cache writes against reads.
-- [ ] Doc budgets: apply the user's pick (listed under Open questions in the tracker's `## Now`).
-- [ ] Decide on Sonnet as the main model for routine sessions, or a lower Opus effort.
+- [x] Explore runs on Sonnet through `~/.claude-softcover/agents/Explore.md` (`model: sonnet`); probe
+  transcript showed `claude-sonnet-5-5`. Plan is no longer launched by the setup.
+- [x] Context-budget hook: stronger hard-stop wording (user's pick), foundation working tree, uncommitted;
+  takes effect after the plugin reinstall.
+- [x] Off in settings: `disableClaudeAiConnectors`, `syncClaudeAiSkills: false`, `syncClaudeAiPlugins: false`
+  (skills synced as a plugin ignore the skills flag). Easel is off through `/config` (Auto charts). The
+  `~/.claude-softcover/skills/synced` link is removed. Checked after a restart (2026-11-30): no
+  `anthropic-skills:*` or easel skills load.
+- [ ] `subagentPromptCacheTtl: "1h"` set; compare subagent cache writes against reads in § Compare.
+- [x] Doc budgets: caps kept on CLAUDE.md / `## Now` / tracker READMEs, rules 60L, `docs/reference/**` rows
+  removed, sync-cost follow-up in `sync-cost.md`.
+- [x] Foundation: over-budget ratchet removed (hook, `CheckDocBudgetsTask`, tests, docs), uncommitted on
+  `chore/token-lean-agents`; every budget is a hard limit. Reviewer and plugin reinstall still owed.
+- [x] Main model: stay on Opus at default effort (quality first); revisit after § Compare.
+- [x] Fixed `modelSettings` key `claude-fable-5-1` → `claude-fable-5-2`. Backup of the pre-change settings:
+  `settings.before-remaining-cleanup.json` in the backups dir.
 
 ## Compare
 

@@ -21,10 +21,10 @@ Done and closed: #394 (PR #393), #384 (PR #391), #383 (PR #390), and the chain #
   `376-moods-and-traits-against-your-rating`; `/publish-design-system` owed after #376 merges.
   Claude setup cleaned up (2026-11-30): the main conversation builds code and tests, reviewer once per
   branch; baseline and comparison in `claude-setup-baseline.md`. Global config changed outside the repo
-  (backup in `~/.claude-softcover/backups/setup-cleanup-2026-11-30/`).
-- **Next:** finish `claude-setup-baseline.md` § Remaining clean-up (main checkout). Then in
-  `../Softcover-378`, clear Medium_Phone app data (schema 72 changed in place again),
-  redeploy, and hand the device check to the user (person page, Atlas chapter 07, note field vs keyboard,
+  (backup in `~/.claude-softcover/backups/setup-cleanup-2026-11-30/`). Foundation doc-budget ratchet removed
+  (every budget a hard limit), reviewed, committed, plugin reinstalled.
+- **Next:** in `../Softcover-378`, the user clears Medium_Phone app data (schema 72 changed in place again),
+  installs and runs the device check (person page, Atlas chapter 07, note field vs keyboard,
   People page and its add sheet, duplicate-name warning incl. "Émile"/"émile", edit on the person page);
   then step 6 of `378-plan.md`, whose
   docs must also cover `PersonRow`, `PersonForm`, `PersonAvatar`, `TextFieldVariant.Filled`, BookCard
@@ -33,16 +33,14 @@ Done and closed: #394 (PR #393), #384 (PR #391), #383 (PR #390), and the chain #
   explore-profile; explore-profile's chapter 07 entry (lines 63-67, spending only).
 - **Open questions:** the unsigned-off snackbar copy "Couldn't save the changes. Try again." /
   "Couldn't remove them. Try again." / "Couldn't add them. Try again.". The People subtitle stays as is
-  (user, 2026-11-30). Doc budgets, which to apply: keep caps on CLAUDE.md / `## Now` /
-  tracker READMEs, drop the never-grow ratchet, rules 40L → ~60L, lift `docs/reference/**` budgets, move
-  this README's sync-cost follow-up to its own file.
-- **Verification:** `styleCheck :konsist:test` passed in the worktree after the last edit; tests of
-  `:core:domain`, `:core:database`, `:core:corpus`, `:feature:book_detail`, `:feature:profile` passed.
-- **Uncommitted:** main checkout is on `chore/lower-context-budget` (two local commits on top of #376: context
-  budget 150k → 100k in `.claude/rhaydus.json`, and the foundation pointer at `42a8860` on foundation branch
-  `chore/token-lean-agents`, which drops the docs-first hook; not pushed, foundation commit untagged, push it
-  first; stack the branch after #376); plus the setup clean-up commit (with these tracker docs)
-  on foundation `6c6fdb8`, both unpushed. Worktree (~259 paths): data layer
+  (user, 2026-11-30).
+- **Verification:** main checkout: `styleCheck :konsist:test`, `checkDocBudgets`, foundation `build-logic`
+  tests and the doc-guard hook cases passed after the ratchet removal; hook cases re-passed after the
+  review fixes (two at-limit allow cases added). Worktree: `styleCheck :konsist:test`
+  and the touched modules' tests passed after its last edit.
+- **Uncommitted:** main checkout `chore/lower-context-budget` is fully committed but unpushed (stacked on
+  #376; budget 100k, setup clean-up, hard-limit budgets), its foundation pointer at `fd29197` on foundation
+  branch `chore/token-lean-agents`, also unpushed and untagged; push the foundation first. Worktree (~259 paths): data layer
   (`core/database` schema 72, `core/corpus`, `core/domain`), components (`core/component`,
   `core/designsystem`, `core/uibinding`, `showcase`), `feature/book_detail`, `core/profile`,
   `feature/profile` (person page, Atlas chapter 07, People page), `feature/settings`,
@@ -85,6 +83,8 @@ Every dependency is satisfied by an earlier row, so each row branches from the t
 - [ ] #428 Fold the Paused books away on the Reading screen
 - [ ] #429 Show ahead or behind schedule on the progress bar
 - [ ] #298 Monthly wrapped image (shows the finished chart sections, so last)
+- [ ] Release a new foundation version (tag it, point the submodule at the tag); 3.3.0 cannot go live
+  before
 
 ## Parked
 
@@ -133,23 +133,7 @@ covers all of them), #290, #330, #343, #346, #381, #387, #388, #95.
 
 ## Follow-up: sync cost
 
-- [ ] File one issue for incremental sync. **Only on the user's explicit go-ahead; not before.** First re-audit
-  every cache and refresh trigger against the code at that time, since the findings below date from 2026-10-27
-  (at #131) and the issue must reflect the then-current state.
-  - The whole progress journal (`GetAllReadingJournalHistory`, 100 per page at Hardcover's row cap, up to
-    50,000 rows) is refetched
-    and replaces every synced row on each non-list library refresh: every cold start, Reading and Library
-    pull-to-refresh, the library-visibility settings save and the Profile stats refresh. No freshness stamp.
-    The pages-read stats (#124, #131, #129, #130, #372) all build on it, and histories are large by default.
-  - A full library refresh (All tab pull-to-refresh, settings save) refetches every user book in pages of 50,
-    plus every book and edition of each changed list, forced to network. `user_books` has no freshness stamp.
-  - Book detail refetches the book's journal and user tags on every open; the tag vocabulary on each
-    first tag-editor open.
-  - `GetUserBookLists` does not paginate `list_books`, so a very large list can come back cut off.
-  - Logout leaves search history, tag vocabulary, `published_documents`, Coil caches and Explore's session
-    caches behind; iOS writes persisted covers but never reads them.
-  - Direction: an incremental "since last sync" journal fetch with a periodic full pass to catch remote
-    edits and deletions, and a last-refreshed stamp for the shelf.
+- [ ] Incremental sync: [sync-cost.md](sync-cost.md). Only on the user's explicit go-ahead.
 
 ## Follow-up: Claude setup
 
