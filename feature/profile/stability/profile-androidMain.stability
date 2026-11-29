@@ -509,6 +509,25 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Re
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RecommendersAndSpendingChapter(recommenders: nl.rhaydus.softcover.feature.profile.presentation.state.RecommendersSectionUiModel, spending: nl.rhaydus.softcover.feature.profile.presentation.state.SpendingSectionUiModel, onRecommenderTapped: kotlin.Function1<kotlin.Long, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - recommenders: STABLE (marked @Stable or @Immutable)
+    - spending: STABLE (marked @Stable or @Immutable)
+    - onRecommenderTapped: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RecommendersSection(model: nl.rhaydus.softcover.feature.profile.presentation.state.RecommendersSectionUiModel, onRecommenderTapped: kotlin.Function1<kotlin.Long, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onRecommenderTapped: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RemovePersonButton(label: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -620,19 +639,19 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Spe
     - block: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.SpendingChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.SpendingChapterUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.SpendingContent(model: nl.rhaydus.softcover.feature.profile.presentation.state.SpendingSectionUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.SpendingSection(model: nl.rhaydus.softcover.feature.profile.presentation.state.SpendingSectionUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
-private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.SpendingContent(model: nl.rhaydus.softcover.feature.profile.presentation.state.SpendingChapterUiModel): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - model: STABLE (marked @Stable or @Immutable)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.SplitBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.ChartBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit

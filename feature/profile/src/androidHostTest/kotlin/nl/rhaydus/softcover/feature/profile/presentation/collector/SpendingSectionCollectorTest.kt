@@ -32,7 +32,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
-class SpendingChapterCollectorTest {
+class SpendingSectionCollectorTest {
     private val eur = Currency(
         code = "EUR",
         name = "Euro",
@@ -154,20 +154,20 @@ class SpendingChapterCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `fills the chapter from the stats of the selected scope`() = runTest(UnconfinedTestDispatcher()) {
+        fun `fills the section from the stats of the selected scope`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val job = launch {
-                SpendingChapterCollector().onLaunch(
+                SpendingSectionCollector().onLaunch(
                     scope = scope,
                     dependencies = dependencies,
                 )
             }
 
             // ----- Act -----
-            val chapter = stateFlow.value.spendingChapter
+            val section = stateFlow.value.spendingSection
 
             // ----- Assert -----
-            listOf(chapter.spent?.stat?.value, chapter.spent?.caption, requestedRanges) shouldBe
+            listOf(section.spent?.stat?.value, section.spent?.caption, requestedRanges) shouldBe
                 listOf(98.0, "All in EUR.", listOf(StatsRange.Unbounded))
 
             job.cancel()
@@ -179,7 +179,7 @@ class SpendingChapterCollectorTest {
             stateFlow.value = StatsAtlasUiState(readingHistory = null)
 
             val job = launch {
-                SpendingChapterCollector().onLaunch(
+                SpendingSectionCollector().onLaunch(
                     scope = scope,
                     dependencies = dependencies,
                 )
@@ -196,24 +196,24 @@ class SpendingChapterCollectorTest {
         }
 
         @Test
-        fun `keeps the masked chapter until the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the masked section until the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             backfilledFlow.value = false
 
             val job = launch {
-                SpendingChapterCollector().onLaunch(
+                SpendingSectionCollector().onLaunch(
                     scope = scope,
                     dependencies = dependencies,
                 )
             }
 
-            val whileUnfilled = stateFlow.value.spendingChapter.header.isLoading
+            val whileUnfilled = stateFlow.value.spendingSection.isLoading
 
             // ----- Act -----
             backfilledFlow.value = true
 
             // ----- Assert -----
-            listOf(whileUnfilled, stateFlow.value.spendingChapter.header.isLoading) shouldBe listOf(true, false)
+            listOf(whileUnfilled, stateFlow.value.spendingSection.isLoading) shouldBe listOf(true, false)
             job.cancel()
         }
     }

@@ -14,15 +14,19 @@ import nl.rhaydus.softcover.core.component.text.FadeThroughText
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.feature.profile.presentation.state.SpendBlockUiModel
-import nl.rhaydus.softcover.feature.profile.presentation.state.SpendingChapterUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.state.SpendingSectionUiModel
 
 @Composable
-internal fun SpendingChapter(
-    model: SpendingChapterUiModel,
+internal fun SpendingSection(
+    model: SpendingSectionUiModel,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.animateScopeContentSize()) {
-        ScopedSectionHeader(header = model.header)
+        AtlasSubhead(
+            title = model.title,
+            caption = model.caption,
+            isLoading = model.isLoading,
+        )
 
         ScopeCrossfade(
             target = model,
@@ -46,7 +50,7 @@ internal fun SpendingChapter(
 }
 
 @Composable
-private fun SpendingContent(model: SpendingChapterUiModel) {
+private fun SpendingContent(model: SpendingSectionUiModel) {
     val spent = model.spent
     val typical = model.typical
 

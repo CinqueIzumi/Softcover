@@ -12,7 +12,7 @@ import nl.rhaydus.softcover.core.profile.domain.model.SpendStats
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
-class SpendingChapterMapperTest {
+class SpendingSectionMapperTest {
     private val eur = Currency(
         code = "EUR",
         name = "Euro",
@@ -62,28 +62,28 @@ class SpendingChapterMapperTest {
     private fun description(
         stats: SpendStats,
         usual: Currency? = eur,
-    ) = spendingChapterUiModel(
+    ) = spendingSectionUiModel(
         stats,
         currencies,
         usual,
-    ).header.description?.joinToString("") { it.text }
+    ).caption
 
     @Nested
     inner class Loading {
         @Test
-        fun `no stats yet gives a masked chapter`() {
+        fun `no stats yet gives a masked section`() {
             // ----- Arrange -----
             val stats: SpendStats? = null
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats = stats,
                 currencies = currencies,
                 usual = eur,
             )
 
             // ----- Assert -----
-            listOf(result.header.isLoading, result.spent?.stat?.isLoading, result.emptyLine) shouldBe
+            listOf(result.isLoading, result.spent?.stat?.isLoading, result.emptyLine) shouldBe
                 listOf(true, true, null)
         }
     }
@@ -96,7 +96,7 @@ class SpendingChapterMapperTest {
             val stats = SpendStats(countedBooks = 4)
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -105,11 +105,11 @@ class SpendingChapterMapperTest {
             // ----- Assert -----
             listOf(
                 result.emptyLine,
-                result.header.description,
+                result.caption,
                 result.spent,
                 result.typical,
                 result.blocks.size,
-            ) shouldBe listOf("Note a price under Your copy and what you paid shows here.", null, null, null, 0)
+            ) shouldBe listOf("Note a price under Your copy and what you paid shows here.", "", null, null, 0)
         }
     }
 
@@ -171,7 +171,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 gbp,
@@ -198,7 +198,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -225,7 +225,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -248,7 +248,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 usual = null,
@@ -273,7 +273,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -300,7 +300,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -332,7 +332,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -354,7 +354,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -380,7 +380,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -415,7 +415,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -463,7 +463,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,
@@ -493,7 +493,7 @@ class SpendingChapterMapperTest {
             )
 
             // ----- Act -----
-            val result = spendingChapterUiModel(
+            val result = spendingSectionUiModel(
                 stats,
                 currencies,
                 eur,

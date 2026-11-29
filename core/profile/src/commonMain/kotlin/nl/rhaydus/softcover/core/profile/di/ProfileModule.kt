@@ -29,6 +29,7 @@ import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUse
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingListStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommenderPageUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommendersInRangeUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveSpendStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveTimeToFinishUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
@@ -169,6 +170,17 @@ val profileModule = module {
             observeRecommenderBookRecommendationsUseCase = get(),
             getAllUserBooksUseCase = get(),
             appDispatchers = get(),
+        )
+    }
+
+    factory {
+        ObserveRecommendersInRangeUseCase(
+            getAllUserBooksUseCase = get(),
+            observeProgressUpdatesUseCase = get(),
+            observeAllBookRecommendationsUseCase = get(),
+            observeRecommendersUseCase = get(),
+            appDispatchers = get(),
+            timeZone = get(),
         )
     }
 

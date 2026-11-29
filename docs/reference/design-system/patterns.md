@@ -79,6 +79,7 @@ file under `patterns/`.
 
 - [Profile screen](patterns/explore-profile.md#profile-screen) — section order.
 - [Stats Atlas](patterns/explore-profile.md#stats-atlas) — one page of numbered chapters.
+- [Atlas recommenders and spending](patterns/explore-profile.md#atlas-recommenders-and-spending) — chapter 07.
 - [Statistics charts](patterns/explore-profile.md#statistics-charts) — which chart each stat uses.
 - [Person and People pages](patterns/explore-profile.md#person-and-people-pages) — recommenders.
 - [Profile share sheet](patterns/explore-profile.md#profile-share-sheet) — share-card preview.

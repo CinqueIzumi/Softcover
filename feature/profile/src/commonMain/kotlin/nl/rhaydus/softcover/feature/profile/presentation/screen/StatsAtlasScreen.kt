@@ -58,6 +58,10 @@ class StatsAtlasScreen : Screen {
                     navigator.push(item = appNavigator.screen(destination))
                 }
 
+                is StatsAtlasEvent.OpenRecommender -> {
+                    navigator.push(item = RecommenderScreen(recommenderId = it.recommenderId))
+                }
+
                 is StatsAtlasEvent.OpenLibraryForTag -> {
                     libraryFilterRequests.request(
                         request = LibraryTagFilterRequest(

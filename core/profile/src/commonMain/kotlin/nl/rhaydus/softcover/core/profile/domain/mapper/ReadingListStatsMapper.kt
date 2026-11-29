@@ -11,7 +11,7 @@ internal fun List<Book>.toReadingListStats(range: StatsRange): ReadingListStats 
     val waited: List<Pair<LocalDate, Book>> = mapNotNull { book ->
         val userBook = book.userBook ?: return@mapNotNull null
 
-        val addedOn = runCatching { LocalDate.parse(userBook.dateAdded) }.getOrNull() ?: return@mapNotNull null
+        val addedOn = book.addedOnOrNull() ?: return@mapNotNull null
 
         val earliestRead = userBook.earliestReadDateOrNull()
 

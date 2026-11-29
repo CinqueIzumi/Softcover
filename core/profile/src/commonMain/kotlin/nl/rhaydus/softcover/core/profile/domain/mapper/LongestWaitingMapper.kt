@@ -54,7 +54,7 @@ internal fun toLongestWaiting(
 private fun Book.wantToReadSinceOrNull(): LocalDate? {
     val userBook = userBook?.takeIf { it.status == BookStatus.WantToRead } ?: return null
 
-    val addedOn = runCatching { LocalDate.parse(userBook.dateAdded) }.getOrNull() ?: return null
+    val addedOn = addedOnOrNull() ?: return null
 
     return maxOf(
         addedOn,

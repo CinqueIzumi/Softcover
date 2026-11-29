@@ -6,7 +6,6 @@ import nl.rhaydus.softcover.core.component.chart.ChartSliceUiModel
 import nl.rhaydus.softcover.core.component.chart.ChartTone
 import nl.rhaydus.softcover.core.component.chart.ProportionChartUiModel
 import nl.rhaydus.softcover.core.component.chart.ProportionChartVariant
-import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatNumberFormat
 import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.domain.model.Currency
@@ -16,9 +15,8 @@ import nl.rhaydus.softcover.core.profile.domain.model.SpendSource
 import nl.rhaydus.softcover.core.profile.domain.model.SpendStats
 import nl.rhaydus.softcover.core.uibinding.acquisition.toLabel
 import nl.rhaydus.softcover.core.uibinding.money.formatWholeUnits
-import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.SpendBlockUiModel
-import nl.rhaydus.softcover.feature.profile.presentation.state.SpendingChapterUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.state.SpendingSectionUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.VersusCellUiModel
 
 private const val HEADLINE = "What you paid"
@@ -38,20 +36,22 @@ private const val STAND_IN_CURRENCY = "EUR"
  * A null [stats] yields the masked stand-in. The lead currency is [usual] when a book in scope has a price
  * in it, else the currency with the most priced books; a currency missing from [currencies] shows its code.
  */
-internal fun spendingChapterUiModel(
+internal fun spendingSectionUiModel(
     stats: SpendStats?,
     currencies: List<Currency>,
     usual: Currency?,
-): SpendingChapterUiModel {
-    if (stats == null) return loadingSpendingChapter()
+): SpendingSectionUiModel {
+    if (stats == null) return loadingSpendingSection()
 
     if (stats.currencies.isEmpty()) {
-        return SpendingChapterUiModel(
-            header = spendingHeader(description = null),
+        return SpendingSectionUiModel(
+            title = HEADLINE,
+            caption = "",
             emptyLine = EMPTY_LINE,
             spent = null,
             typical = null,
             blocks = persistentListOf(),
+            isLoading = false,
         )
     }
 
@@ -72,8 +72,9 @@ internal fun spendingChapterUiModel(
         )
     }
 
-    return SpendingChapterUiModel(
-        header = spendingHeader(description = description(stats.pricedBooks)),
+    return SpendingSectionUiModel(
+        title = HEADLINE,
+        caption = description(stats.pricedBooks),
         emptyLine = null,
         spent = VersusCellUiModel(
             eyebrow = SPENT_EYEBROW,
@@ -119,6 +120,7 @@ internal fun spendingChapterUiModel(
                 )
             }
         }.toImmutableList(),
+        isLoading = false,
     )
 }
 
@@ -136,12 +138,6 @@ private fun currencyFor(
         symbol = code,
         fractionDigits = 0,
     )
-
-private fun spendingHeader(description: String?): SectionHeaderUiModel.Section = SectionHeaderUiModel.Section(
-    eyebrow = atlasChapterEyebrow(AtlasChapter.RECOMMENDERS_AND_SPENDING),
-    headline = HEADLINE,
-    description = description,
-)
 
 private fun description(pricedBooks: Int): String =
     "Across the $pricedBooks ${plural(pricedBooks)} with a price. Each currency keeps its own total."
@@ -209,8 +205,9 @@ private fun SpendSource.label(): String = when (this) {
     SpendSource.NotNoted -> NOT_NOTED_LABEL
 }
 
-private fun loadingSpendingChapter(): SpendingChapterUiModel = SpendingChapterUiModel(
-    header = spendingHeader(description = description(STAND_IN_PRICED_BOOKS)).copy(isLoading = true),
+private fun loadingSpendingSection(): SpendingSectionUiModel = SpendingSectionUiModel(
+    title = HEADLINE,
+    caption = description(STAND_IN_PRICED_BOOKS),
     emptyLine = null,
     spent = loadingCell(
         eyebrow = SPENT_EYEBROW,
@@ -239,6 +236,7 @@ private fun loadingSpendingChapter(): SpendingChapterUiModel = SpendingChapterUi
             ),
         ),
     ),
+    isLoading = true,
 )
 
 private fun loadingCell(

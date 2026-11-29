@@ -16,6 +16,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.action.OnHideBooksWitho
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnMostQuotedBookTappedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnOwnTagTappedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnReadingDayTappedAction
+import nl.rhaydus.softcover.feature.profile.presentation.action.OnRecommenderTappedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnScopeSelectedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
@@ -176,7 +177,13 @@ internal fun ColumnScope.StatsAtlasBody(
             AtlasChapter.RECOMMENDERS_AND_SPENDING,
         ),
     ) {
-        SpendingChapter(model = state.spendingChapter)
+        RecommendersAndSpendingChapter(
+            recommenders = state.recommendersSection,
+            spending = state.spendingSection,
+            onRecommenderTapped = {
+                runAction(OnRecommenderTappedAction(recommenderId = it))
+            },
+        )
     }
 
     Spacer(modifier = Modifier.height(Spacing.section))

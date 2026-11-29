@@ -37,9 +37,23 @@
   with an eyebrow "02 · Title". Numbers follow the design's chapter list (01 to 08, and 99), not
   position, so row and header always agree.
 - A tapped book opens book detail, prefetched on press; a tapped tag closes the Atlas and opens Library on
-  the Read shelf (All when Read is hidden) filtered to that tag.
+  the Read shelf (All when Read is hidden) filtered to that tag; a tapped person opens their person page.
 - Tone: a reading list is something to look forward to and putting a book down is part of reading. No
   "backlog", no projections, no warning colour.
+
+### Atlas recommenders and spending
+
+- Chapter 07 "Recommenders and spending" opens with "Passed along": a recommended book counts when read or
+  added in the scope (Want to read included), and "of your N books" uses the same base; books no longer in
+  the library count nowhere. Link `PersonRow`s, most books first, captioned "Recommended 5 · Read 4,
+  average 4.2" (an average once 3 picks are read and rated), then the footnote. Empty: "No recommended
+  books in the last 6 months." when a library book has a recommendation outside a scoped range, else the
+  none-yet line (always on All time); masked stand-in rows load.
+- Its spending half follows under the `AtlasSubhead` "What you paid", then a Spent /
+  Typical price (the median) pair in the lead currency, the usual currency when a book in scope is priced in
+  it, else the currency with the most priced books. Nothing is converted. "Where it went, in EUR" is a
+  `ProportionChart` of rows by source; each other currency follows as "In GBP" with a legend only. With no
+  priced book the half shows one line under its subhead.
 
 ### Person and People pages
 
@@ -71,11 +85,6 @@
   future `Fifth`; ties go to the earliest month; labels on every third column); time of day (eight
   three-hour blocks, every column labelled and valued with its share); and the half-star
   ratings histogram (whole stars `Lead`, halves `Fourth`, labels under whole stars only).
-- Chapter 07 "Recommenders and spending" carries the spending half: header "What you paid", then a Spent /
-  Typical price (the median) pair in the lead currency, the usual currency when a book in scope is priced in
-  it, else the currency with the most priced books. Nothing is converted. "Where it went, in EUR" is a
-  `ProportionChart` of rows by source; each other currency follows as "In GBP" with a legend only. With no
-  priced book the chapter shows one line.
 - Chapter 08 "Diversity and publication": five author and character bars in books (the character bars
   are the reader's own How it read answers), then Languages, When they were written and Where you got
   them, each an `AtlasSubhead` over its chart with its own empty line. Books without the detail are a

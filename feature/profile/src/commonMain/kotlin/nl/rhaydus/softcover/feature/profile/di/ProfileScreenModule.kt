@@ -24,7 +24,8 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderCo
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderContentCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderPageCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderPeopleCollector
-import nl.rhaydus.softcover.feature.profile.presentation.collector.SpendingChapterCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommendersSectionCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.SpendingSectionCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.StatsAtlasCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.UserInformationCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.WaitingLongestCollector
@@ -77,6 +78,7 @@ val profileScreenModule = module {
             observeReadingStatsUseCase = get(),
             observeDiversityStatsUseCase = get(),
             observeSpendStatsUseCase = get(),
+            observeRecommendersInRangeUseCase = get(),
             observeHowYouReadStatsUseCase = get(),
             observeRatingsAgainstTraitsUseCase = get(),
             getCurrenciesUseCase = get(),
@@ -109,7 +111,8 @@ val profileScreenModule = module {
     factory { RecentlyLovedCardsCollector() } bind StatsAtlasCollector::class
     factory { WaitingLongestCollector() } bind StatsAtlasCollector::class
     factory { AtlasScopedSectionsCollector() } bind StatsAtlasCollector::class
-    factory { SpendingChapterCollector() } bind StatsAtlasCollector::class
+    factory { SpendingSectionCollector() } bind StatsAtlasCollector::class
+    factory { RecommendersSectionCollector() } bind StatsAtlasCollector::class
     factory { HowYouReadCollector() } bind StatsAtlasCollector::class
     factory { YourRatingsCollector() } bind StatsAtlasCollector::class
     factory { HideBooksWithoutDetailCollector() } bind StatsAtlasCollector::class

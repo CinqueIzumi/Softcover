@@ -6,23 +6,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import nl.rhaydus.softcover.core.domain.model.Currency
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.resolve
-import nl.rhaydus.softcover.core.profile.domain.model.SpendStats
+import nl.rhaydus.softcover.core.profile.domain.model.RecommendersInRange
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingChapterUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.recommendersSectionUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * The only writer of the Recommenders and spending chapter. It stays idle until the history has landed,
- * like `AtlasScopedSectionsCollector`, and holds the stats back until the library is backfilled so an
- * unfilled one never reads as a reader who paid nothing.
+ * Holds the people back until the library is backfilled, so an unfilled one never reads as a reader nobody
+ * recommended to.
  */
-internal class SpendingChapterCollector : StatsAtlasCollector {
+internal class RecommendersSectionCollector : StatsAtlasCollector {
     override suspend fun onLaunch(
         scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>,
         dependencies: StatsAtlasDependencies,
@@ -37,36 +35,32 @@ internal class SpendingChapterCollector : StatsAtlasCollector {
             .distinctUntilChanged()
             .flatMapLatest { snapshot ->
                 if (snapshot.isHistoryLoaded) {
-                    dependencies.observeSpending(snapshot.scope)
+                    dependencies.observeRecommenders(snapshot.scope).map { snapshot.scope to it }
                 } else {
                     emptyFlow()
                 }
             }
-            .collect { (stats, usual) ->
+            .collect { (statsScope, recommenders) ->
                 scope.setState {
                     it.copy(
-                        spendingChapter = spendingChapterUiModel(
-                            stats = stats,
-                            currencies = dependencies.getCurrenciesUseCase(),
-                            usual = usual,
+                        recommendersSection = recommendersSectionUiModel(
+                            recommenders = recommenders,
+                            scope = statsScope,
                         ),
                     )
                 }
             }
     }
 
-    private fun StatsAtlasDependencies.observeSpending(scope: StatsScope): Flow<Pair<SpendStats?, Currency>> =
+    private fun StatsAtlasDependencies.observeRecommenders(scope: StatsScope): Flow<RecommendersInRange?> =
         observeCurrentDateUseCase().flatMapLatest { today ->
-            combine(
-                observeSpendStatsUseCase(scope.resolve(today))
-                    .untilBackfilled(
-                        combine(
-                            observeReadingStatsBackfilledUseCase(),
-                            observeReadDatesBackfilledUseCase(),
-                        ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled },
-                    ),
-                getUsualCurrencyAsFlowUseCase(),
-            ) { stats, usual -> stats to usual }
+            observeRecommendersInRangeUseCase(scope.resolve(today))
+                .untilBackfilled(
+                    combine(
+                        observeReadingStatsBackfilledUseCase(),
+                        observeReadDatesBackfilledUseCase(),
+                    ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled },
+                )
         }
 
     private data class ScopeSnapshot(
