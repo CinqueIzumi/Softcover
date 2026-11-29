@@ -8,7 +8,9 @@ import nl.rhaydus.softcover.core.component.yourcopy.YourCopyValue
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.PricePaid
+import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.core.uibinding.acquisition.toLabel
 import nl.rhaydus.softcover.feature.book_detail.presentation.TEST_CURRENCIES
 import org.junit.jupiter.api.Nested
@@ -23,11 +25,15 @@ class YourCopyPanelMapperTest {
             val copy = BookCopy(bookId = 1)
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().key shouldBe WHERE_YOU_GOT_IT_ROW_KEY
-            result.rows.single().value.shouldBeInstanceOf<YourCopyValue.Empty>()
+            result.rows.first().key shouldBe WHERE_YOU_GOT_IT_ROW_KEY
+            result.rows.first().value.shouldBeInstanceOf<YourCopyValue.Empty>()
         }
 
         @Test
@@ -39,10 +45,14 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().value shouldBe YourCopyValue.Set(text = AcquisitionKind.BOUGHT_SECOND_HAND.toLabel())
+            result.rows.first().value shouldBe YourCopyValue.Set(text = AcquisitionKind.BOUGHT_SECOND_HAND.toLabel())
         }
 
         @Test
@@ -54,10 +64,14 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().value shouldBe YourCopyValue.Set(text = "A street stall")
+            result.rows.first().value shouldBe YourCopyValue.Set(text = "A street stall")
         }
 
         @Test
@@ -73,11 +87,15 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().value shouldBe YourCopyValue.Set(text = "A street stall")
-            result.rows.single().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
+            result.rows.first().value shouldBe YourCopyValue.Set(text = "A street stall")
+            result.rows.first().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
         }
 
         @Test
@@ -92,11 +110,15 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().value shouldBe YourCopyValue.Empty(invitation = "Add where you got it")
-            result.rows.single().trailing shouldBe YourCopyTrailing.Text(text = "¥1450")
+            result.rows.first().value shouldBe YourCopyValue.Empty(invitation = "Add where you got it")
+            result.rows.first().trailing shouldBe YourCopyTrailing.Text(text = "¥1450")
         }
 
         @Test
@@ -108,10 +130,14 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().trailing.shouldBeNull()
+            result.rows.first().trailing.shouldBeNull()
         }
 
         @Test
@@ -126,10 +152,195 @@ class YourCopyPanelMapperTest {
             )
 
             // ----- Act -----
-            val result = copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            val result = copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
 
             // ----- Assert -----
-            result.rows.single().trailing.shouldBeNull()
+            result.rows.first().trailing.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class RecommendedByRow {
+        private val copy = BookCopy(bookId = 1)
+
+        private val recommenders = listOf(
+            Recommender(
+                id = 1,
+                name = "Sam",
+                note = null,
+            ),
+            Recommender(
+                id = 2,
+                name = "Mum",
+                note = null,
+            ),
+            Recommender(
+                id = 3,
+                name = "Jun",
+                note = null,
+            ),
+        )
+
+        private fun recommendation(
+            recommenderId: Long,
+            note: String? = null,
+        ) = BookRecommendation(
+            bookId = 1,
+            recommenderId = recommenderId,
+            note = note,
+        )
+
+        private fun row(recommendations: List<BookRecommendation>) = copy.toYourCopyPanel(
+            currencies = TEST_CURRENCIES,
+            recommendations = recommendations,
+            recommenders = recommenders,
+        ).rows[1]
+
+        @Test
+        fun `invites the reader to add who recommended it when nobody did`() {
+            // ----- Arrange -----
+            val recommendations = emptyList<BookRecommendation>()
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.key shouldBe RECOMMENDED_BY_ROW_KEY
+            result.value shouldBe YourCopyValue.Empty(invitation = "Add who recommended it")
+            result.caption.shouldBeNull()
+        }
+
+        @Test
+        fun `names a single person`() {
+            // ----- Arrange -----
+            val recommendations = listOf(recommendation(recommenderId = 1))
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.value shouldBe YourCopyValue.Set(text = "Sam")
+        }
+
+        @Test
+        fun `joins two people with and`() {
+            // ----- Arrange -----
+            val recommendations = listOf(recommendation(recommenderId = 1), recommendation(recommenderId = 2))
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.value shouldBe YourCopyValue.Set(text = "Sam and Mum")
+        }
+
+        @Test
+        fun `separates three people with commas and a final and`() {
+            // ----- Arrange -----
+            val recommendations = listOf(
+                recommendation(recommenderId = 1),
+                recommendation(recommenderId = 2),
+                recommendation(recommenderId = 3),
+            )
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.value shouldBe YourCopyValue.Set(text = "Sam, Mum and Jun")
+        }
+
+        @Test
+        fun `quotes the note when exactly one person recommended it`() {
+            // ----- Arrange -----
+            val recommendations = listOf(
+                recommendation(
+                    recommenderId = 1,
+                    note = "  Read it on holiday  ",
+                ),
+            )
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.caption shouldBe "“Read it on holiday”"
+        }
+
+        @Test
+        fun `shows no caption for a blank note`() {
+            // ----- Arrange -----
+            val recommendations = listOf(
+                recommendation(
+                    recommenderId = 1,
+                    note = "   ",
+                ),
+            )
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.caption.shouldBeNull()
+        }
+
+        @Test
+        fun `shows no caption when several people recommended it`() {
+            // ----- Arrange -----
+            val recommendations = listOf(
+                recommendation(
+                    recommenderId = 1,
+                    note = "Loved it",
+                ),
+                recommendation(
+                    recommenderId = 2,
+                    note = "Me too",
+                ),
+            )
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.caption.shouldBeNull()
+        }
+
+        @Test
+        fun `skips a recommendation whose recommender is unknown`() {
+            // ----- Arrange -----
+            val recommendations = listOf(
+                recommendation(
+                    recommenderId = 99,
+                    note = "Ghost",
+                ),
+                recommendation(
+                    recommenderId = 2,
+                    note = "Mine",
+                ),
+            )
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.value shouldBe YourCopyValue.Set(text = "Mum")
+            result.caption shouldBe "“Mine”"
+        }
+
+        @Test
+        fun `invites the reader when every recommender is unknown`() {
+            // ----- Arrange -----
+            val recommendations = listOf(recommendation(recommenderId = 99))
+
+            // ----- Act -----
+            val result = row(recommendations)
+
+            // ----- Assert -----
+            result.value shouldBe YourCopyValue.Empty(invitation = "Add who recommended it")
         }
     }
 }

@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.feature.book_detail.presentation.collector
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -14,9 +15,8 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiS
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Writes [BookDetailUiState.yourCopy] from the reader's stored copy details and the currency catalogue.
- * The section exists for any book the reader has a copy of, whatever its status, and the copy is not
- * observed while it is hidden.
+ * The section exists for any book the reader has a copy of, whatever its status, and nothing is observed
+ * while it is hidden.
  */
 internal class YourCopySectionCollector : BookDetailCollector {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,15 +31,25 @@ internal class YourCopySectionCollector : BookDetailCollector {
             .distinctUntilChanged()
             .flatMapLatest { hasCopy ->
                 if (hasCopy) {
-                    dependencies.observeBookCopyUseCase(bookId = scope.currentState.bookId)
+                    val bookId = scope.currentState.bookId
+
+                    combine(
+                        dependencies.observeBookCopyUseCase(bookId = bookId),
+                        dependencies.observeBookRecommendationsUseCase(bookId = bookId),
+                        dependencies.observeRecommendersUseCase(),
+                    ) { copy, recommendations, recommenders ->
+                        copy.toYourCopyPanel(
+                            currencies = currencies,
+                            recommendations = recommendations,
+                            recommenders = recommenders,
+                        )
+                    }
                 } else {
                     flowOf(null)
                 }
             }
-            .collectLatest { copy ->
-                scope.setState { state ->
-                    state.copy(yourCopy = copy?.toYourCopyPanel(currencies = currencies))
-                }
+            .collectLatest { panel ->
+                scope.setState { state -> state.copy(yourCopy = panel) }
             }
     }
 }

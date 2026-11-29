@@ -5,6 +5,14 @@
 //   ./gradlew :book_detail:stabilityDump
 
 @Composable
+private fun nl.rhaydus.softcover.feature.book_detail.presentation.component.AddSomeoneRow(label: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - label: STABLE (String is immutable)
+    - onClick: STABLE (function type)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.book_detail.presentation.component.CurrencySearch(model: nl.rhaydus.softcover.feature.book_detail.presentation.state.WhereYouGotItBodyUiModel.Currency, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -51,6 +59,31 @@ private fun nl.rhaydus.softcover.feature.book_detail.presentation.component.Edit
     - chip: STABLE (marked @Stable or @Immutable)
     - isNewlyAdded: STABLE (primitive type)
     - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.book_detail.presentation.component.RecommendPersonItem(model: nl.rhaydus.softcover.feature.book_detail.presentation.state.RecommendPersonRowUiModel, showDivider: kotlin.Boolean, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - showDivider: STABLE (primitive type)
+    - runAction: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.book_detail.presentation.component.RecommendSearch(model: nl.rhaydus.softcover.feature.book_detail.presentation.state.RecommendBodyUiModel.Pick, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.book_detail.presentation.component.RecommendSheet(model: nl.rhaydus.softcover.feature.book_detail.presentation.state.RecommendSheetUiModel, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - runAction: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.book_detail.presentation.component.ShareBookBottomSheet(model: nl.rhaydus.softcover.feature.book_detail.presentation.state.ShareSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.state.ShareSheetEvent, kotlin.Unit>): kotlin.Unit
@@ -346,6 +379,14 @@ private fun nl.rhaydus.softcover.feature.book_detail.presentation.screen.section
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.book_detail.presentation.screen.section.RecommendSheetHost(state: nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction, kotlin.Unit>): kotlin.Unit
+  skippable: false
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - runAction: STABLE (function type)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.book_detail.presentation.screen.section.ReviewCard(review: nl.rhaydus.softcover.feature.book_detail.presentation.model.BookReviewUiModel, onRevealSpoilerClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit

@@ -12,11 +12,16 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyTrailing
+import nl.rhaydus.softcover.core.component.yourcopy.YourCopyValue
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookCopyUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookRecommendationsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.PricePaid
+import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.feature.book_detail.presentation.TEST_BOOK_ID
 import nl.rhaydus.softcover.feature.book_detail.presentation.TEST_CURRENCIES
@@ -34,6 +39,8 @@ import org.junit.jupiter.api.Test
 
 class YourCopySectionCollectorTest {
     private lateinit var storedCopy: MutableStateFlow<BookCopy>
+    private lateinit var storedRecommendations: MutableStateFlow<List<BookRecommendation>>
+    private lateinit var storedRecommenders: MutableStateFlow<List<Recommender>>
     private lateinit var dependencies: BookDetailDependencies
     private lateinit var stateFlow: MutableStateFlow<BookDetailUiState>
     private lateinit var scope: ActionScope<BookDetailUiState, BookDetailEvent, BookDetailLocalVariables>
@@ -46,6 +53,21 @@ class YourCopySectionCollectorTest {
             every {
                 it(bookId = any())
             } returns storedCopy
+        }
+
+        storedRecommendations = MutableStateFlow(emptyList())
+        storedRecommenders = MutableStateFlow(emptyList())
+
+        val observeBookRecommendationsUseCase = mockk<ObserveBookRecommendationsUseCase>().also {
+            every {
+                it(bookId = any())
+            } returns storedRecommendations
+        }
+
+        val observeRecommendersUseCase = mockk<ObserveRecommendersUseCase>().also {
+            every {
+                it()
+            } returns storedRecommenders
         }
 
         stateFlow = MutableStateFlow(buildBookDetailUiState())
@@ -70,6 +92,14 @@ class YourCopySectionCollectorTest {
             every {
                 it.getCurrenciesUseCase
             } returns getCurrenciesUseCase
+
+            every {
+                it.observeBookRecommendationsUseCase
+            } returns observeBookRecommendationsUseCase
+
+            every {
+                it.observeRecommendersUseCase
+            } returns observeRecommendersUseCase
         }
     }
 
@@ -123,7 +153,11 @@ class YourCopySectionCollectorTest {
             launchCollector()
 
             // ----- Assert -----
-            stateFlow.value.yourCopy shouldBe copy.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            stateFlow.value.yourCopy shouldBe copy.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
         }
 
         @Test
@@ -141,7 +175,11 @@ class YourCopySectionCollectorTest {
             storedCopy.value = updated
 
             // ----- Assert -----
-            stateFlow.value.yourCopy shouldBe updated.toYourCopyPanel(currencies = TEST_CURRENCIES)
+            stateFlow.value.yourCopy shouldBe updated.toYourCopyPanel(
+                currencies = TEST_CURRENCIES,
+                recommendations = emptyList(),
+                recommenders = emptyList(),
+            )
         }
 
         @Test
@@ -174,7 +212,34 @@ class YourCopySectionCollectorTest {
             launchCollector()
 
             // ----- Assert -----
-            stateFlow.value.yourCopy.shouldNotBeNull().rows.single().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
+            stateFlow.value.yourCopy.shouldNotBeNull().rows.first().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
+        }
+
+        @Test
+        fun `shows who recommended the book and follows the recommendations`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            storedRecommenders.value = listOf(
+                Recommender(
+                    id = 1,
+                    name = "Sam",
+                    note = null,
+                ),
+            )
+
+            stateFlow.value = buildBookDetailUiState().copy(book = buildQuoteBook(shelved = true))
+            launchCollector()
+
+            // ----- Act -----
+            storedRecommendations.value = listOf(
+                BookRecommendation(
+                    bookId = TEST_BOOK_ID,
+                    recommenderId = 1,
+                    note = null,
+                ),
+            )
+
+            // ----- Assert -----
+            stateFlow.value.yourCopy.shouldNotBeNull().rows[1].value shouldBe YourCopyValue.Set(text = "Sam")
         }
     }
 }

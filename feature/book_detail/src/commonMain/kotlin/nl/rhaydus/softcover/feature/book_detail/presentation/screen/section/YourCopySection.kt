@@ -12,7 +12,10 @@ import nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanel
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelEvent
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelUiModel
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction
+import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnOpenRecommendSheetAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnOpenWhereYouGotItSheetAction
+import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.RECOMMENDED_BY_ROW_KEY
+import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.WHERE_YOU_GOT_IT_ROW_KEY
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState
 
 @Composable
@@ -31,7 +34,13 @@ internal fun YourCopySection(
             model = model,
             onEvent = { event ->
                 when (event) {
-                    is YourCopyPanelEvent.RowClicked -> runAction(OnOpenWhereYouGotItSheetAction())
+                    is YourCopyPanelEvent.RowClicked -> when (event.key) {
+                        WHERE_YOU_GOT_IT_ROW_KEY -> runAction(OnOpenWhereYouGotItSheetAction())
+
+                        RECOMMENDED_BY_ROW_KEY -> runAction(OnOpenRecommendSheetAction())
+
+                        else -> Unit
+                    }
                 }
             },
         )
