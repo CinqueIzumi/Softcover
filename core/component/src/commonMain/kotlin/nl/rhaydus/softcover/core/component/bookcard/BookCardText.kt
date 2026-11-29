@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ internal fun BookCardTextBlock(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
     progress: BookCardProgress? = null,
+    note: String? = null,
 ) {
     val typography = MaterialTheme.editorialTypography
     val eyebrow = content.eyebrow
@@ -66,7 +68,17 @@ internal fun BookCardTextBlock(
             isLoading = isLoading,
         )
 
-        if (byline != null) {
+        if (note != null) {
+            SoftcoverText(
+                text = note,
+                isLoading = isLoading,
+                standIn = note,
+                style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else if (byline != null) {
             SoftcoverText(
                 text = byline,
                 isLoading = isLoading,

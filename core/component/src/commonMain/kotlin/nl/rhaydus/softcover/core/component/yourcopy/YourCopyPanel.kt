@@ -20,6 +20,7 @@ import nl.rhaydus.designsystem.modifier.pressScaleClickable
 import nl.rhaydus.designsystem.theme.Corners
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.divider.Divider
+import nl.rhaydus.softcover.core.component.lists.TrailingChevron
 import nl.rhaydus.softcover.core.component.text.FadeThroughText
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
@@ -99,15 +100,28 @@ private fun <K> YourCopyRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            if (model.caption != null) {
+                SoftcoverText(
+                    text = model.caption,
+                    style = MaterialTheme.editorialTypography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.xxs),
+                )
+            }
         }
 
-        if (model.trailing != null) {
-            SoftcoverText(
-                text = model.trailing,
+        when (val trailing = model.trailing) {
+            is YourCopyTrailing.Text -> SoftcoverText(
+                text = trailing.text,
                 style = MaterialTheme.editorialTypography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
+
+            is YourCopyTrailing.Chevron -> TrailingChevron()
+
+            null -> Unit
         }
     }
 }

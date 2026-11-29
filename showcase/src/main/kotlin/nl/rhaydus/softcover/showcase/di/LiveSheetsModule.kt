@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.showcase.di
 
 import nl.rhaydus.softcover.showcase.appearance.collector.ThemeChipsCollector
 import nl.rhaydus.softcover.showcase.live.lists.screenmodel.ListsLiveScreenModel
+import nl.rhaydus.softcover.showcase.live.person.screenmodel.PersonLiveScreenModel
 import nl.rhaydus.softcover.showcase.live.progress.screenmodel.ProgressLiveScreenModel
 import nl.rhaydus.softcover.showcase.live.quote.screenmodel.QuoteLiveScreenModel
 import nl.rhaydus.softcover.showcase.live.share.screenmodel.ShareLiveScreenModel
@@ -29,6 +30,14 @@ internal val liveSheetsModule = module {
 
     factory {
         VerdictLiveScreenModel(
+            appDispatchers = get(),
+            themeStore = get(),
+            initializers = listOf(ThemeChipsCollector(themeStore = get())),
+        )
+    }
+
+    factory {
+        PersonLiveScreenModel(
             appDispatchers = get(),
             themeStore = get(),
             initializers = listOf(ThemeChipsCollector(themeStore = get())),

@@ -42,7 +42,19 @@ data class YourCopyPanelUiModel<K>(
                         icon = SoftcoverIcon.ShoppingBag,
                         label = "Where you got it",
                         value = YourCopyValue.Set(text = "Bought in a bookshop"),
-                        trailing = "€14.50",
+                        trailing = YourCopyTrailing.Text(text = "€14.50"),
+                    ),
+                ),
+            ),
+            "Recommended" to YourCopyPanelUiModel(
+                rows = persistentListOf(
+                    YourCopyRowUiModel(
+                        key = "recommended",
+                        icon = SoftcoverIcon.Group,
+                        label = "Recommended by",
+                        value = YourCopyValue.Set(text = "Sam"),
+                        caption = "The last 100 pages are worth it.",
+                        trailing = YourCopyTrailing.Chevron,
                     ),
                 ),
             ),

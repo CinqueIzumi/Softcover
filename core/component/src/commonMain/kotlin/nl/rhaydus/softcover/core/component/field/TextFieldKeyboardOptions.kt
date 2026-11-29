@@ -17,6 +17,7 @@ private val TextFieldUiModel.keyboardType: KeyboardType
             TextFieldKeyboard.Decimal -> KeyboardType.Decimal
         }
         is TextFieldVariant.Pill,
+        is TextFieldVariant.Filled,
         TextFieldVariant.Multiline,
         TextFieldVariant.Hero,
         TextFieldVariant.Bare,

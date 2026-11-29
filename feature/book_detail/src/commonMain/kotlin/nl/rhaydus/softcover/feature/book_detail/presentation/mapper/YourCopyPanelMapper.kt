@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.feature.book_detail.presentation.mapper
 import kotlinx.collections.immutable.persistentListOf
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelUiModel
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyRowUiModel
+import nl.rhaydus.softcover.core.component.yourcopy.YourCopyTrailing
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyValue
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
@@ -27,7 +28,8 @@ internal fun BookCopy.toYourCopyPanel(currencies: List<Currency>): YourCopyPanel
                 null -> YourCopyValue.Empty(invitation = "Add where you got it")
             },
             trailing = price?.let { paid ->
-                currencies.firstOrNull { it.code == paid.currencyCode }?.let { paid.toPriceLabel(currency = it) }
+                currencies.firstOrNull { it.code == paid.currencyCode }
+                    ?.let { YourCopyTrailing.Text(text = paid.toPriceLabel(currency = it)) }
             },
         ),
     ),

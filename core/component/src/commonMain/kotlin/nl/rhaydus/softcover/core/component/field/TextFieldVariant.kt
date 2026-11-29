@@ -16,6 +16,15 @@ sealed interface TextFieldVariant {
         val size: TextFieldPillSize = TextFieldPillSize.Regular,
     ) : TextFieldVariant
 
+    /**
+     * A tall filled field for sheet forms; its fill deepens while focused. A [multiline] field top-aligns,
+     * grows with its text and takes Return as a new line.
+     */
+    data class Filled(
+        val leadingIcon: SoftcoverIcon? = null,
+        val multiline: Boolean = false,
+    ) : TextFieldVariant
+
     /** A non-null [label] floats above the value. */
     data class Outlined(
         val label: String? = null,

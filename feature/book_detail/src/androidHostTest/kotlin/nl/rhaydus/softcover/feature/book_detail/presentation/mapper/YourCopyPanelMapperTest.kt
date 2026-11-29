@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.feature.book_detail.presentation.mapper
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import nl.rhaydus.softcover.core.component.yourcopy.YourCopyTrailing
 import nl.rhaydus.softcover.core.component.yourcopy.YourCopyValue
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
@@ -76,7 +77,7 @@ class YourCopyPanelMapperTest {
 
             // ----- Assert -----
             result.rows.single().value shouldBe YourCopyValue.Set(text = "A street stall")
-            result.rows.single().trailing shouldBe "€14.50"
+            result.rows.single().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
         }
 
         @Test
@@ -95,7 +96,7 @@ class YourCopyPanelMapperTest {
 
             // ----- Assert -----
             result.rows.single().value shouldBe YourCopyValue.Empty(invitation = "Add where you got it")
-            result.rows.single().trailing shouldBe "¥1450"
+            result.rows.single().trailing shouldBe YourCopyTrailing.Text(text = "¥1450")
         }
 
         @Test

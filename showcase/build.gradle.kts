@@ -41,6 +41,7 @@ kotlin {
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:component"))
+    implementation(project(":core:uibinding"))
 
     implementation(libs.rhaydus.toad)
     implementation(libs.rhaydus.coreCommon)

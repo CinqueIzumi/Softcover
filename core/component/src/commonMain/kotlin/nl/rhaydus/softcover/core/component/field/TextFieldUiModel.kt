@@ -92,6 +92,24 @@ data class TextFieldUiModel(
                 ),
                 enabled = false,
             ),
+            "Filled" to TextFieldUiModel(
+                key = "filled",
+                text = "",
+                placeholder = "How you know them",
+                variant = TextFieldVariant.Filled(),
+            ),
+            "Filled, leading glyph" to TextFieldUiModel(
+                key = "filled-leading",
+                text = "",
+                placeholder = "Search your people",
+                variant = TextFieldVariant.Filled(leadingIcon = SoftcoverIcon.Search),
+            ),
+            "Filled, multiline" to TextFieldUiModel(
+                key = "filled-multiline",
+                text = "",
+                placeholder = "What they said about it",
+                variant = TextFieldVariant.Filled(multiline = true),
+            ),
             "Multiline" to TextFieldUiModel(
                 key = "multiline",
                 text = "",

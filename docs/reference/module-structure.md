@@ -147,6 +147,7 @@ component/
 + layout/      DesktopScrollPage  (jvmMain; slot container, no UI model)
 + lists/       ChooseListsBottomSheet  ChooseListsUiModel/RowUiModel
 +              ChooseListsEvent  ListMembership
++ person/      PersonRow(+UiModel, +Event)  PersonForm(+UiModel, +Event, +Group)  PersonAvatar
 + progress/    UpdateProgressBottomSheet  ProgressSheetUiModel
 +              ProgressSheetEvent  ProgressSheetTab  ProgressSheetMedium
 +              ProgressBar  WhenReadUiModel
@@ -177,7 +178,7 @@ component/
 +              SearchTopBar(+UiModel, +Event)   EditorialTopBar(+UiModel, +Event)
 + traits/      HowItReadBlock  HowItReadBlockUiModel/Event  HowItReadRowUiModel
 +              HowItReadSheet  HowItReadSheetUiModel/Event
-+ yourcopy/    YourCopyPanel  YourCopyPanelUiModel/Event  YourCopyRowUiModel  YourCopyValue
++ yourcopy/    YourCopyPanel  YourCopyPanelUiModel/Event  YourCopyRowUiModel  YourCopyValue/Trailing
 + verdict/     VerdictBlock  VerdictBlockUiModel/Event
 +              VerdictSheet  VerdictSheetUiModel/Event
 · bookcard/    BookCard  BookCardUiModel/Variant/Content/Decorations

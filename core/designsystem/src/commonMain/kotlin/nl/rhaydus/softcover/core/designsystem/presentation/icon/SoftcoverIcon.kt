@@ -23,6 +23,7 @@ import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_edit
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_euro
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_explore
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_filter_list
+import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_group
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_headset
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_history
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_info
@@ -85,6 +86,7 @@ enum class SoftcoverIcon(internal val resource: DrawableResource) {
     Euro(Res.drawable.ic_euro),
     Explore(Res.drawable.ic_explore),
     FilterList(Res.drawable.ic_filter_list),
+    Group(Res.drawable.ic_group),
     Headset(Res.drawable.ic_headset),
     History(Res.drawable.ic_history),
     Info(Res.drawable.ic_info),

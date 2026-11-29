@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.component.yourcopy.YourCopyTrailing
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookCopyUseCase
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
@@ -173,7 +174,7 @@ class YourCopySectionCollectorTest {
             launchCollector()
 
             // ----- Assert -----
-            stateFlow.value.yourCopy.shouldNotBeNull().rows.single().trailing shouldBe "€14.50"
+            stateFlow.value.yourCopy.shouldNotBeNull().rows.single().trailing shouldBe YourCopyTrailing.Text(text = "€14.50")
         }
     }
 }
