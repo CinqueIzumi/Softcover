@@ -65,6 +65,9 @@
   are in your library now."
 - The top bar's Edit opens `PersonForm` in a sheet (name, how you know them) with Remove, which confirms,
   runs after the sheet hides and pops the page once deleted. A taken name disables Save.
+- People page, under Settings → Your private data: a `PageMasthead` ("Your private data" / "People"), an
+  "Add someone" button opening `PersonForm` without the per-book note, then everyone, including people
+  with no books ("No books yet"), as link `PersonRow`s, most books first, then name.
 
 ### Statistics charts
 

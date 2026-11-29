@@ -35,4 +35,6 @@ sealed interface ScreenDestination {
     data object Profile : ScreenDestination
 
     data object HiddenSuggestions : ScreenDestination
+
+    data object People : ScreenDestination
 }

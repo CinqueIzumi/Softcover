@@ -34,7 +34,7 @@ class SettingsSidebarMapperTest {
         }
 
         @Test
-        fun `lists currency then moods under the private data section`() {
+        fun `lists people, currency then moods under the private data section`() {
             // ----- Arrange -----
             val currencyKey = SettingsSidebarKey.Category(category = SettingsCategory.CURRENCY)
             val moodsKey = SettingsSidebarKey.Category(category = SettingsCategory.MOODS)
@@ -45,7 +45,7 @@ class SettingsSidebarMapperTest {
             // ----- Assert -----
             val section = sidebar.sections.single { section -> section.rows.any { it.key == currencyKey } }
             section.label shouldBe SectionHeaderUiModel.Label(eyebrow = "Your private data")
-            section.rows.map { it.key } shouldBe listOf(currencyKey, moodsKey)
+            section.rows.map { it.key } shouldBe listOf(SettingsSidebarKey.People, currencyKey, moodsKey)
         }
     }
 }

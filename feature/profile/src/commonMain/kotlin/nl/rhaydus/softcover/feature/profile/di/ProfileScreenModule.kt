@@ -6,6 +6,7 @@ import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.preferences.di.preferencesModule
 import nl.rhaydus.softcover.core.presentation.di.presentationModule
 import nl.rhaydus.softcover.core.profile.di.profileModule
+import nl.rhaydus.softcover.feature.profile.presentation.collector.AddPersonSheetCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasProfileDataCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasScopeChipsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasScopedSectionsCollector
@@ -14,6 +15,9 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.EditionLangua
 import nl.rhaydus.softcover.feature.profile.presentation.collector.GenreRankingCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.HideBooksWithoutDetailCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.HowYouReadCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.PeopleCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.PeopleContentCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.PeopleNamesCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.PersonSheetCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeCollector
@@ -33,6 +37,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.YearGridColle
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearHistoryCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearMetricToggleCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YourRatingsCollector
+import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.PeopleScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileScreenScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.RecommenderScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasScreenModel
@@ -139,4 +144,18 @@ val profileScreenModule = module {
     factory { RecommenderContentCollector() } bind RecommenderCollector::class
     factory { RecommenderPeopleCollector() } bind RecommenderCollector::class
     factory { PersonSheetCollector() } bind RecommenderCollector::class
+
+    factory {
+        PeopleScreenModel(
+            observeRecommenderStandingsUseCase = get(),
+            observeRecommendersUseCase = get(),
+            createRecommenderUseCase = get(),
+            dispatchers = get(),
+            initializers = getAll(),
+        )
+    }
+
+    factory { PeopleContentCollector() } bind PeopleCollector::class
+    factory { PeopleNamesCollector() } bind PeopleCollector::class
+    factory { AddPersonSheetCollector() } bind PeopleCollector::class
 }

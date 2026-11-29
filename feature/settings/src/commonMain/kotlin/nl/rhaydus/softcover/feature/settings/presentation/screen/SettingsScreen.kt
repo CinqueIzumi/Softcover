@@ -120,6 +120,9 @@ object SettingsScreen : Screen {
             navigateToLibraryVisibility = {
                 navigator.parent?.push(LibraryVisibilitySettingsScreen())
             },
+            navigateToPeople = {
+                navigator.parent?.push(appNavigator.screen(ScreenDestination.People))
+            },
             navigateToCurrency = {
                 navigator.parent?.push(CurrencySettingsScreen())
             },
@@ -187,6 +190,7 @@ internal expect fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,

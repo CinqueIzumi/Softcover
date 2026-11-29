@@ -38,7 +38,7 @@ internal actual val settingsUsesMasterDetail: Boolean = true
 
 /**
  * Desktop Settings: a category source list beside a detail pane that swaps categories inline. Only
- * Profile and Hidden suggestions push a screen; the other `navigateTo*`
+ * Profile, People and Hidden suggestions push a screen; the other `navigateTo*`
  * callbacks are unused here.
  */
 @Composable
@@ -48,6 +48,7 @@ internal actual fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
@@ -83,6 +84,7 @@ internal actual fun SettingsScreenLayout(
             runAction = settingsRunAction,
             onProfileClick = navigateToProfile,
             onHiddenSuggestionsClick = navigateToHiddenSuggestions,
+            onPeopleClick = navigateToPeople,
             modifier = Modifier
                 .width(240.dp)
                 .fillMaxHeight(),

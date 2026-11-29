@@ -67,6 +67,7 @@ internal actual fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
@@ -198,6 +199,15 @@ internal actual fun SettingsScreenLayout(
             SettingsRowGroup {
                 DividedRow {
                     SettingsMenuRow(
+                        title = "People",
+                        gloss = "Who recommended you books",
+                        icon = SoftcoverIcon.Group,
+                        target = SettingsMenuRowTarget.SubPage(onClick = navigateToPeople),
+                    )
+                }
+
+                DividedRow {
+                    SettingsMenuRow(
                         title = "Currency",
                         gloss = state.currencyGloss,
                         icon = SoftcoverIcon.Euro,
@@ -265,6 +275,7 @@ private fun SettingsScreenPreview() {
             navigateToProfile = {},
             navigateToAppearanceSettings = {},
             navigateToLibraryVisibility = {},
+            navigateToPeople = {},
             navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
@@ -297,6 +308,7 @@ private fun SettingsScreenUpdateAvailablePreview() {
             navigateToProfile = {},
             navigateToAppearanceSettings = {},
             navigateToLibraryVisibility = {},
+            navigateToPeople = {},
             navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
