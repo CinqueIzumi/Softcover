@@ -1,7 +1,5 @@
 package nl.rhaydus.softcover.core.profile.domain.model
 
-import nl.rhaydus.softcover.core.domain.model.Recommender
-
 /**
  * @property baseCount the library books read or added in the range, recommended or not.
  * @property recommendedBookCount the books among them with at least one recommender.
@@ -12,9 +10,4 @@ data class RecommendersInRange(
     val recommendedBookCount: Int,
     val hasAnyRecommendation: Boolean,
     val people: List<RecommenderStanding>,
-)
-
-data class RecommenderStanding(
-    val recommender: Recommender,
-    val record: RecommenderRecord,
 )
