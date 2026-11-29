@@ -41,6 +41,17 @@
 - Tone: a reading list is something to look forward to and putting a book down is part of reading. No
   "backlog", no projections, no warning colour.
 
+### Person and People pages
+
+- The person page, from the Atlas or the People page: a `PageMasthead` ("Recommended by" / the name), the
+  "How you know them" line, a record line ("Recommended 5. Read 4, average 4.2. 1 still on your list."),
+  then groups of `BookCard` rows with the quoted note and a chevron (a rated Read row shows its rating):
+  Still on your list (Want to read, Reading, Paused), Read, Didn't finish. An empty group hides; each shows
+  5 rows, then an in-place "Show more" / "Show less". With none of their picks left: "None of their picks
+  are in your library now."
+- The top bar's Edit opens `PersonForm` in a sheet (name, how you know them) with Remove, which confirms,
+  runs after the sheet hides and pops the page once deleted. A taken name disables Save.
+
 ### Statistics charts
 
 - Monochrome `primary` with `ChartTone` alphas; shape carries the data. Flat bars, never the wavy indicator.

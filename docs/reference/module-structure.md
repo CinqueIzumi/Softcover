@@ -84,7 +84,7 @@ only on modules **below** its tier.
 | `core:corpus` | the private-corpus service: the reader's device-only per-book data (book traits, the reader's copy, did-not-finish reasons, moods, mood moments and who recommended a book), repository + use cases, no screen |
 | `core:deadlines` | the deadline-operations service: `BookDeadlineRepository`, `ObserveBookDeadlineUseCase`, `SetBookDeadlineUseCase` |
 | `core:personal` | the reading-activity service (sessions, quotes) — no screen |
-| `core:profile` | the profile-data service consumed by reading/book_detail (the `ProfileScreen` stays a feature) |
+| `core:profile` | the profile-data service: Atlas and person-page records, plus what reading/book_detail consume (the screens stay in `feature:profile`) |
 | `core:preferences` | `SettingsRepository`, `Get*AsFlowUseCase` readers, `AppSettingsDataStore`, `ApiKeyLocalDataSource`, the `CurrencyCatalog` behind `GetCurrenciesUseCase` |
 | `core:identity` | `GetUserIdUseCase`, `UpdateApiKeyUseCase` (storage lives in `core:preferences/data`) |
 | `core:connectivity` | offline write-queue / sync infra (contracts in `core:domain/connectivity`) |

@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.feature.profile.di
 
 import nl.rhaydus.softcover.core.book.di.bookModule
+import nl.rhaydus.softcover.core.corpus.di.corpusModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.preferences.di.preferencesModule
 import nl.rhaydus.softcover.core.presentation.di.presentationModule
@@ -13,11 +14,16 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.EditionLangua
 import nl.rhaydus.softcover.feature.profile.presentation.collector.GenreRankingCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.HideBooksWithoutDetailCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.HowYouReadCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.PersonSheetCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeShareCardCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingSummaryCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecentlyLovedCardsCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderContentCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderPageCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderPeopleCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.SpendingChapterCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.StatsAtlasCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.UserInformationCollector
@@ -27,6 +33,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.YearHistoryCo
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearMetricToggleCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YourRatingsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileScreenScreenModel
+import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.RecommenderScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasScreenModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -34,6 +41,7 @@ import org.koin.dsl.module
 val profileScreenModule = module {
     includes(
         bookModule,
+        corpusModule,
         dispatcherModule,
         profileModule,
         preferencesModule,
@@ -111,4 +119,21 @@ val profileScreenModule = module {
     factory { GenreRankingCollector() } bind StatsAtlasCollector::class
     factory { YearGridCollector() } bind StatsAtlasCollector::class
     factory { DayDetailCollector() } bind StatsAtlasCollector::class
+
+    factory { params ->
+        RecommenderScreenModel(
+            recommenderId = params.get(),
+            observeRecommenderPageUseCase = get(),
+            observeRecommendersUseCase = get(),
+            updateRecommenderUseCase = get(),
+            deleteRecommenderUseCase = get(),
+            dispatchers = get(),
+            initializers = getAll(),
+        )
+    }
+
+    factory { RecommenderPageCollector() } bind RecommenderCollector::class
+    factory { RecommenderContentCollector() } bind RecommenderCollector::class
+    factory { RecommenderPeopleCollector() } bind RecommenderCollector::class
+    factory { PersonSheetCollector() } bind RecommenderCollector::class
 }

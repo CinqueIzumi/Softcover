@@ -80,6 +80,7 @@ file under `patterns/`.
 - [Profile screen](patterns/explore-profile.md#profile-screen) — section order.
 - [Stats Atlas](patterns/explore-profile.md#stats-atlas) — one page of numbered chapters.
 - [Statistics charts](patterns/explore-profile.md#statistics-charts) — which chart each stat uses.
+- [Person and People pages](patterns/explore-profile.md#person-and-people-pages) — recommenders.
 - [Profile share sheet](patterns/explore-profile.md#profile-share-sheet) — share-card preview.
 - [Log-out confirm sheet](patterns/explore-profile.md#log-out-confirm-sheet) — confirm gating Log out.
 - [Title-page sheet](patterns/explore-profile.md#title-page-sheet-create-list) — centred naming sheet.
