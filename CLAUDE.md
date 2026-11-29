@@ -12,7 +12,7 @@ book tracking platform, on Android (SDK 26+), iOS and desktop (JVM). Shared UI a
 ## Working in this repo
 
 - **Session loop:** `docs/working/ACTIVE.md` → the active tracker's `## Now` block → do one step → `/rhaydus-kotlin:handoff`
-  → the user runs `/clear`. One step per session; a session that passes ~100k tokens wraps up its step.
+  → the user runs `/clear`. One step per session; a session that passes ~150k tokens wraps up its step.
 - **The main conversation builds.** It writes the code and its tests itself. Verify with the narrowest task
   (one module's `compileKotlinJvm` / `testAndroidHostTest`); run the full gate once, before reporting the step
   done. Gradle output is summarised automatically; the full log is at the printed path.
