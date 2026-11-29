@@ -563,6 +563,12 @@ interface BookDao {
     @Query("DELETE FROM mood_moments")
     suspend fun deleteAllMoodMoments()
 
+    @Query("DELETE FROM book_recommendations")
+    suspend fun deleteAllBookRecommendations()
+
+    @Query("DELETE FROM recommenders")
+    suspend fun deleteAllRecommenders()
+
     @Query("DELETE FROM pending_user_book_writes")
     suspend fun deleteAllPendingUserBookWrites()
 
@@ -931,6 +937,8 @@ interface BookDao {
         deleteAllDidNotFinishReasons()
         deleteAllBookMoods()
         deleteAllMoodMoments()
+        deleteAllBookRecommendations()
+        deleteAllRecommenders()
         deleteAllPendingUserBookWrites()
         deleteAllPendingListWrites()
         deleteAllQuotes()

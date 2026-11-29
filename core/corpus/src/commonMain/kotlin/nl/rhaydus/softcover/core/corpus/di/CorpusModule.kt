@@ -10,37 +10,50 @@ import nl.rhaydus.softcover.core.corpus.data.datasource.DidNotFinishReasonsLocal
 import nl.rhaydus.softcover.core.corpus.data.datasource.DidNotFinishReasonsLocalDataSourceImpl
 import nl.rhaydus.softcover.core.corpus.data.datasource.MoodMomentsLocalDataSource
 import nl.rhaydus.softcover.core.corpus.data.datasource.MoodMomentsLocalDataSourceImpl
+import nl.rhaydus.softcover.core.corpus.data.datasource.RecommendersLocalDataSource
+import nl.rhaydus.softcover.core.corpus.data.datasource.RecommendersLocalDataSourceImpl
 import nl.rhaydus.softcover.core.corpus.data.repository.BookCopyRepositoryImpl
 import nl.rhaydus.softcover.core.corpus.data.repository.BookMoodsRepositoryImpl
 import nl.rhaydus.softcover.core.corpus.data.repository.BookTraitsRepositoryImpl
 import nl.rhaydus.softcover.core.corpus.data.repository.DidNotFinishReasonsRepositoryImpl
 import nl.rhaydus.softcover.core.corpus.data.repository.MoodMomentsRepositoryImpl
+import nl.rhaydus.softcover.core.corpus.data.repository.RecommendersRepositoryImpl
 import nl.rhaydus.softcover.core.corpus.domain.repository.BookCopyRepository
 import nl.rhaydus.softcover.core.corpus.domain.repository.BookMoodsRepository
 import nl.rhaydus.softcover.core.corpus.domain.repository.BookTraitsRepository
 import nl.rhaydus.softcover.core.corpus.domain.repository.DidNotFinishReasonsRepository
 import nl.rhaydus.softcover.core.corpus.domain.repository.MoodMomentsRepository
+import nl.rhaydus.softcover.core.corpus.domain.repository.RecommendersRepository
 import nl.rhaydus.softcover.core.corpus.domain.usecase.AddMoodMomentUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.CreateRecommenderUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.DeleteMoodMomentUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.DeleteRecommenderUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetDidNotFinishReasonsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookCopiesUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookMoodsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllDidNotFinishReasonsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllMoodMomentsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookMoodsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveDidNotFinishReasonsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveMoodMomentsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveOwnMoodWordsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommenderBookRecommendationsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommenderUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookMoodsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveDidNotFinishReasonsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.UpdateMoodMomentUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.UpdateRecommenderUseCase
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.di.databaseModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
@@ -132,4 +145,24 @@ val corpusModule = module {
             moodMomentsRepository = get(),
         )
     }
+
+    single { get<SoftcoverDatabase>().recommendersDao() }
+
+    single<RecommendersLocalDataSource> {
+        RecommendersLocalDataSourceImpl(dao = get())
+    }
+
+    single<RecommendersRepository> {
+        RecommendersRepositoryImpl(localDataSource = get())
+    }
+
+    factory { ObserveRecommendersUseCase(repository = get()) }
+    factory { ObserveRecommenderUseCase(repository = get()) }
+    factory { ObserveAllBookRecommendationsUseCase(repository = get()) }
+    factory { ObserveBookRecommendationsUseCase(repository = get()) }
+    factory { ObserveRecommenderBookRecommendationsUseCase(repository = get()) }
+    factory { SaveBookRecommendationsUseCase(repository = get()) }
+    factory { CreateRecommenderUseCase(repository = get()) }
+    factory { UpdateRecommenderUseCase(repository = get()) }
+    factory { DeleteRecommenderUseCase(repository = get()) }
 }

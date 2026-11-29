@@ -315,6 +315,31 @@ class RoomOpenSurvivesUpgradeTest {
         }
 
         @Test
+        fun `the recommendation tables arrive empty and take rows after the chain`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema42,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.countRows("recommenders") shouldBe 0
+                connection.countRows("book_recommendations") shouldBe 0
+
+                connection.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Sam', 'sam', NULL)")
+                connection.execSQL("INSERT INTO book_recommendations (bookId, recommenderId, note) VALUES (1, 1, NULL)")
+
+                connection.countRows("book_recommendations") shouldBe 1
+            }
+        }
+
+        @Test
         fun `both reads of a user book survive the chain`() {
             // ----- Arrange -----
             val file = databaseFile()
