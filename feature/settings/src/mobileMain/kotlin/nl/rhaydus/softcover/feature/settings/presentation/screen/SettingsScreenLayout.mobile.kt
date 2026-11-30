@@ -32,7 +32,6 @@ import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAct
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.appUpdateCalloutFor
-import nl.rhaydus.softcover.feature.settings.presentation.screen.section.MoodPromptRow
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRow
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRowTarget
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsRowGroup
@@ -42,7 +41,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilit
 import nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState
 
 /**
- * Mobile keeps the master–detail off; Appearance and Library tabs are pushed as their own screens.
+ * Mobile keeps the master–detail off; each category is pushed as its own screen.
  */
 internal actual val settingsUsesMasterDetail: Boolean = false
 
@@ -51,7 +50,7 @@ internal actual val settingsUsesMasterDetail: Boolean = false
  * ([settingsRunAction], [libraryVisibilityState], [libraryVisibilityRunAction], [currencyState], [currencyRunAction], [roadmapState],
  * [roadmapRunAction], [whatsNewState], [whatsNewRunAction],
  * [onCreateListClick], [openUrl]) are unused here — the toggles live on the pushed
- * [AppearanceSettingsScreen] / [LibraryVisibilitySettingsScreen] / [AboutScreen] / [DocumentPageScreen], each
+ * [AppearanceSettingsScreen] / [ReadingSettingsScreen] / [LibraryVisibilitySettingsScreen] / [AboutScreen] / [DocumentPageScreen], each
  * with its own model (and, for About and Roadmap, their own `LocalUriHandler`). [state] now carries only
  * this menu's own page masthead — the app version moved off this list and onto [AboutScreen], its sole
  * home now, to avoid showing the version in two places. [navigateToRoadmap]
@@ -71,6 +70,7 @@ internal actual fun SettingsScreenLayout(
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,
@@ -188,6 +188,15 @@ internal actual fun SettingsScreenLayout(
                         target = SettingsMenuRowTarget.SubPage(onClick = navigateToHiddenSuggestions),
                     )
                 }
+
+                DividedRow {
+                    SettingsMenuRow(
+                        title = "Reading",
+                        gloss = "Progress, moods and finishing a book",
+                        icon = SoftcoverIcon.MenuBook,
+                        target = SettingsMenuRowTarget.SubPage(onClick = navigateToReadingSettings),
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(Spacing.section))
@@ -212,13 +221,6 @@ internal actual fun SettingsScreenLayout(
                         gloss = state.currencyGloss,
                         icon = SoftcoverIcon.Euro,
                         target = SettingsMenuRowTarget.SubPage(onClick = navigateToCurrency),
-                    )
-                }
-
-                DividedRow {
-                    MoodPromptRow(
-                        state = state,
-                        runAction = settingsRunAction,
                     )
                 }
             }
@@ -279,6 +281,7 @@ private fun SettingsScreenPreview() {
             navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
+            navigateToReadingSettings = {},
             navigateToAbout = {},
             navigateToWhatsNew = {},
             navigateToRoadmap = {},
@@ -312,6 +315,7 @@ private fun SettingsScreenUpdateAvailablePreview() {
             navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
+            navigateToReadingSettings = {},
             navigateToAbout = {},
             navigateToWhatsNew = {},
             navigateToRoadmap = {},

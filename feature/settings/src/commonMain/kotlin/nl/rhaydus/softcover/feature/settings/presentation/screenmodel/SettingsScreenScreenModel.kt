@@ -5,6 +5,7 @@ import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.domain.app.AppVersionProvider
 import nl.rhaydus.softcover.core.domain.appupdate.ObserveAppUpdateStateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetAskForMoodAfterProgressAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetShelfSwipeEnabledAsFlowUseCase
@@ -18,6 +19,7 @@ import nl.rhaydus.softcover.core.presentation.widget.HomeScreenWidgets
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetAskForMoodAfterProgressUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetBottomBarStyleUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetColorPaletteUseCase
+import nl.rhaydus.softcover.feature.settings.domain.usecase.SetConfirmFinishedBooksUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetDateStyleUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetDynamicColorUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetThemeModeUseCase
@@ -45,6 +47,8 @@ internal class SettingsScreenScreenModel(
     getUsualCurrencyAsFlowUseCase: GetUsualCurrencyAsFlowUseCase,
     getAskForMoodAfterProgressAsFlowUseCase: GetAskForMoodAfterProgressAsFlowUseCase,
     setAskForMoodAfterProgressUseCase: SetAskForMoodAfterProgressUseCase,
+    getConfirmFinishedBooksAsFlowUseCase: GetConfirmFinishedBooksAsFlowUseCase,
+    setConfirmFinishedBooksUseCase: SetConfirmFinishedBooksUseCase,
     observeAppUpdateStateUseCase: ObserveAppUpdateStateUseCase,
     appVersionProvider: AppVersionProvider,
     homeScreenWidgets: HomeScreenWidgets,
@@ -76,6 +80,8 @@ internal class SettingsScreenScreenModel(
         getUsualCurrencyAsFlowUseCase = getUsualCurrencyAsFlowUseCase,
         getAskForMoodAfterProgressAsFlowUseCase = getAskForMoodAfterProgressAsFlowUseCase,
         setAskForMoodAfterProgressUseCase = setAskForMoodAfterProgressUseCase,
+        getConfirmFinishedBooksAsFlowUseCase = getConfirmFinishedBooksAsFlowUseCase,
+        setConfirmFinishedBooksUseCase = setConfirmFinishedBooksUseCase,
         observeAppUpdateStateUseCase = observeAppUpdateStateUseCase,
         coroutineScope = screenModelScope,
         mainDispatcher = appDispatchers.main,

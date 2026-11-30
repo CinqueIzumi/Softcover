@@ -132,6 +132,9 @@ object SettingsScreen : Screen {
             navigateToHiddenSuggestions = {
                 navigator.parent?.push(appNavigator.screen(ScreenDestination.HiddenSuggestions))
             },
+            navigateToReadingSettings = {
+                navigator.parent?.push(ReadingSettingsScreen())
+            },
             navigateToAbout = {
                 navigator.parent?.push(AboutScreen())
             },
@@ -194,6 +197,7 @@ internal expect fun SettingsScreenLayout(
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,

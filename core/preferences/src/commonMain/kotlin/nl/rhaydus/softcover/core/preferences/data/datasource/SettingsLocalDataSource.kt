@@ -135,6 +135,10 @@ interface SettingsLocalDataSource {
     val askForMoodAfterProgress: Flow<Boolean>
 
     suspend fun setAskForMoodAfterProgress(enabled: Boolean)
+
+    val confirmFinishedBooks: Flow<Boolean>
+
+    suspend fun setConfirmFinishedBooks(enabled: Boolean)
 }
 
 internal class SettingsLocalDataSourceImpl(
@@ -448,6 +452,16 @@ internal class SettingsLocalDataSourceImpl(
     override suspend fun setAskForMoodAfterProgress(enabled: Boolean) {
         appSettingsDataStore.store.updateData { entity ->
             entity.copy(askForMoodAfterProgress = enabled)
+        }
+    }
+
+    override val confirmFinishedBooks: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.confirmFinishedBooks }
+        .distinctUntilChanged()
+
+    override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(confirmFinishedBooks = enabled)
         }
     }
 }

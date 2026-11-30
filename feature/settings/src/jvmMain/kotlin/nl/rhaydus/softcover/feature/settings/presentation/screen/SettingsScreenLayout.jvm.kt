@@ -26,9 +26,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.action.OnSettingsCateg
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.AboutPane
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.LibraryVisibilitySaveBar
-import nl.rhaydus.softcover.feature.settings.presentation.screen.section.MoodPromptRow
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsCategorySidebar
-import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsRowGroup
 import nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState
@@ -52,6 +50,7 @@ internal actual fun SettingsScreenLayout(
     navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,
@@ -136,18 +135,15 @@ internal actual fun SettingsScreenLayout(
                         .padding(horizontal = Spacing.gutter),
                 )
 
-                SettingsCategory.MOODS -> DesktopScrollPage(
+                SettingsCategory.READING -> DesktopScrollPage(
                     scrollState = pageScrollState,
-                    masthead = { PageMasthead(model = state.moodsPaneMasthead) },
+                    masthead = { PageMasthead(model = state.readingPaneMasthead) },
                 ) {
-                    SettingsRowGroup {
-                        DividedRow {
-                            MoodPromptRow(
-                                state = state,
-                                runAction = settingsRunAction,
-                            )
-                        }
-                    }
+                    ReadingSettingsContent(
+                        state = state,
+                        runAction = settingsRunAction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 SettingsCategory.ABOUT -> DesktopScrollPage(

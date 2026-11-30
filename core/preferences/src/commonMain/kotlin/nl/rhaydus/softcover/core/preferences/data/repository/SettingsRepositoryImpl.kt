@@ -213,4 +213,10 @@ internal class SettingsRepositoryImpl(
     override suspend fun setAskForMoodAfterProgress(enabled: Boolean) {
         settingsLocalDataSource.setAskForMoodAfterProgress(enabled = enabled)
     }
+
+    override val confirmFinishedBooks: Flow<Boolean> = settingsLocalDataSource.confirmFinishedBooks
+
+    override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
+        settingsLocalDataSource.setConfirmFinishedBooks(enabled = enabled)
+    }
 }
