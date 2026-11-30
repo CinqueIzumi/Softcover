@@ -12,6 +12,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:designsystem"))
             implementation(project(":core:component"))
+            implementation(project(":core:domain"))
+            implementation(project(":core:preferences"))
             implementation(project(":core:presentation"))
 
             implementation(libs.rhaydus.coreCommon)

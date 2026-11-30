@@ -21,7 +21,7 @@ class QuoteSheetMapperTest {
         hours: String = "",
         minutes: String = "",
         seconds: String = "",
-        progressAdvanceEnabled: Boolean = true,
+        progressAdvanceEnabled: Boolean? = null,
     ): QuoteDraft = QuoteDraft(
         tab = tab,
         privacy = PrivacySetting.PUBLIC,
@@ -360,6 +360,63 @@ class QuoteSheetMapperTest {
             // ----- Assert -----
             row.shouldNotBeNull().title shouldBe "Mark as read"
             row.gloss shouldBe "That's the end of the audiobook."
+        }
+
+        @Test
+        fun `starts a finishing toggle off when finished books are confirmed`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(positionText = "437"),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe false
+        }
+
+        @Test
+        fun `starts a forward-only toggle on when finished books are confirmed`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(positionText = "214"),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe true
+        }
+
+        @Test
+        fun `keeps the reader's own toggle choice over the setting`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(
+                    positionText = "437",
+                    progressAdvanceEnabled = true,
+                ),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe true
         }
 
         @Test

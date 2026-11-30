@@ -1471,29 +1471,28 @@ public fun nl.rhaydus.softcover.core.component.progress.ProgressBar(fraction: ko
     - isLoading: STABLE (primitive type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetContent(model: nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetContent(model: nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
-    - onNumberChange: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPageContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Paged, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPageContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Paged, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - medium: STABLE (class with no mutable properties)
-    - onNumberChange: STABLE (function type)
+    - onEvent: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPercentageContent(progressPercent: kotlin.Int, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPercentageContent(percentage: kotlin.String, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - progressPercent: STABLE (primitive type)
-    - onNumberChange: STABLE (function type)
+    - percentage: STABLE (String is immutable)
+    - onEvent: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetTimeContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Timed, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
@@ -1543,17 +1542,17 @@ private fun nl.rhaydus.softcover.core.component.progress.ProgressSuffixAndBar(su
     - fraction: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.progress.SteppedNumberContent(initial: kotlin.Int, max: kotlin.Int?, charCount: kotlin.Int, noun: kotlin.String, unitSymbol: kotlin.String?, suffix: kotlin.String?, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+private fun nl.rhaydus.softcover.core.component.progress.SteppedNumberContent(text: kotlin.String, max: kotlin.Int?, charCount: kotlin.Int, noun: kotlin.String, unitSymbol: kotlin.String?, suffix: kotlin.String?, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - initial: STABLE (primitive type)
+    - text: STABLE (String is immutable)
     - max: STABLE (class with no mutable properties)
     - charCount: STABLE (primitive type)
     - noun: STABLE (String is immutable)
     - unitSymbol: STABLE (class with no mutable properties)
     - suffix: STABLE (class with no mutable properties)
-    - onNumberChange: STABLE (function type)
+    - onEvent: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.progress.StepperCircle(icon: nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon, contentDescription: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, enabled: kotlin.Boolean): kotlin.Unit

@@ -28,18 +28,19 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
  * `modifier`. Its single *stored* home is the hosting feature's `UiState`; this field is derived from
  * it, so there is one writer and the two cannot drift.
  *
- * [progressPercent] is whole percent (0-100), already rounded — the sheet never sees the underlying
- * float.
+ * [percentage] is the Percentage tab's hero number: the reader's entry, or the book's whole percent
+ * (0-100), already rounded.
  *
  * [whenRead] is the backdating row shared by every tab.
  */
 @Immutable
 data class ProgressSheetUiModel(
     val medium: ProgressSheetMedium,
-    val progressPercent: Int,
+    val percentage: String,
     val tabs: SegmentedControlUiModel<ProgressSheetTab>,
     val whenRead: WhenReadUiModel,
     val scaffold: SheetScaffoldUiModel,
+    val stage: ProgressSheetStage = ProgressSheetStage.ENTRY,
 ) : SheetModel<ProgressSheetUiModel> {
     override val closeRequested: Boolean get() = scaffold.closeRequested
 
@@ -76,13 +77,21 @@ data class ProgressSheetUiModel(
                         )
                     }
                     .toImmutableList(),
-                selected = if (selectedTab in offered) selectedTab else primaryTab,
+                selected = selectedTab.shownFor(
+                    primaryTab = primaryTab,
+                    hasKnownTotal = medium.hasKnownTotal,
+                ),
             )
         }
 
+        /**
+         * With [asksBeforeFinish] neither button closes the sheet: "Mark as read" and an update that reaches the
+         * end turn to the finish question, so the host closes the sheet itself after a plain update.
+         */
         fun scaffoldFor(
             bookTitle: String,
             isPaused: Boolean = false,
+            asksBeforeFinish: Boolean = false,
         ): SheetScaffoldUiModel = SheetScaffoldUiModel(
             header = SheetHeaderUiModel(
                 section = SectionHeaderUiModel.Section(
@@ -93,11 +102,11 @@ data class ProgressSheetUiModel(
             footer = SheetFooterUiModel.Stacked(
                 primary = SheetFooterButton(
                     label = if (isPaused) "Update and resume" else "Update progress",
-                    dismissesSheet = true,
+                    dismissesSheet = asksBeforeFinish.not(),
                 ),
                 secondary = SheetFooterButton(
                     label = "Mark as read",
-                    dismissesSheet = true,
+                    dismissesSheet = asksBeforeFinish.not(),
                     emphasis = SheetFooterEmphasis.Outlined,
                     icon = SoftcoverIcon.Check,
                 ),
@@ -107,11 +116,11 @@ data class ProgressSheetUiModel(
         private fun fixture(
             bookTitle: String,
             medium: ProgressSheetMedium,
-            progressPercent: Int,
+            percentage: String,
             selectedTab: ProgressSheetTab,
         ): ProgressSheetUiModel = ProgressSheetUiModel(
             medium = medium,
-            progressPercent = progressPercent,
+            percentage = percentage,
             tabs = tabsFor(
                 medium = medium,
                 selectedTab = selectedTab,
@@ -140,30 +149,30 @@ data class ProgressSheetUiModel(
                 bookTitle = "The Dungeon Anarchist's Cookbook",
                 medium = ProgressSheetMedium.Paged(
                     totalPages = 534,
-                    currentPage = 80,
+                    page = "80",
                     suffix = "of 534 pages",
                 ),
-                progressPercent = 15,
+                percentage = "15",
                 selectedTab = ProgressSheetTab.PAGE,
             ),
             "Percentage" to fixture(
                 bookTitle = "The Dungeon Anarchist's Cookbook",
                 medium = ProgressSheetMedium.Paged(
                     totalPages = 534,
-                    currentPage = 187,
+                    page = "187",
                     suffix = "of 534 pages",
                 ),
-                progressPercent = 35,
+                percentage = "35",
                 selectedTab = ProgressSheetTab.PERCENTAGE,
             ),
             "Paged, no total" to fixture(
                 bookTitle = "Piranesi",
                 medium = ProgressSheetMedium.Paged(
                     totalPages = 0,
-                    currentPage = 42,
+                    page = "42",
                     suffix = null,
                 ),
-                progressPercent = 0,
+                percentage = "0",
                 selectedTab = ProgressSheetTab.PAGE,
             ),
             "Audiobook" to fixture(
@@ -187,8 +196,24 @@ data class ProgressSheetUiModel(
                     canDecreaseMinutes = true,
                     canIncreaseMinutes = true,
                 ),
-                progressPercent = 12,
+                percentage = "12",
                 selectedTab = ProgressSheetTab.TIME,
+            ),
+            "Finish question" to fixture(
+                bookTitle = "Piranesi",
+                medium = ProgressSheetMedium.Paged(
+                    totalPages = 272,
+                    page = "272",
+                    suffix = "of 272 pages",
+                ),
+                percentage = "100",
+                selectedTab = ProgressSheetTab.PAGE,
+            ).copy(
+                scaffold = finishQuestionScaffold(
+                    bookTitle = "Piranesi",
+                    isTimed = false,
+                ),
+                stage = ProgressSheetStage.CONFIRM_FINISH,
             ),
             "Audiobook, no total" to fixture(
                 bookTitle = "The Name of the Wind",
@@ -211,7 +236,7 @@ data class ProgressSheetUiModel(
                     canDecreaseMinutes = false,
                     canIncreaseMinutes = true,
                 ),
-                progressPercent = 0,
+                percentage = "0",
                 selectedTab = ProgressSheetTab.TIME,
             ),
         )

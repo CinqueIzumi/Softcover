@@ -11,6 +11,7 @@ import nl.rhaydus.softcover.core.domain.model.QuoteProgressAdvance
 import nl.rhaydus.softcover.core.domain.model.progressAdvanceFor
 import nl.rhaydus.softcover.core.uibinding.progress.toActionAt
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
+import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.advancesProgress
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.toPosition
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLocalVariables
@@ -40,7 +41,12 @@ internal class OnSaveQuoteAction : BookDetailAction {
 
         val advance: QuoteProgressAdvance? = position
             ?.let { book.progressAdvanceFor(it) }
-            ?.takeIf { draft.progressAdvanceEnabled }
+            ?.takeIf { advance ->
+                draft.advancesProgress(
+                    advance = advance,
+                    confirmFinish = scope.currentState.progressSheet.confirmFinish,
+                )
+            }
 
         scope.setState { it.copy(quoteDraft = null) }
 

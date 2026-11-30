@@ -65,7 +65,6 @@ internal val modalEntries: ImmutableList<GalleryEntry> = persistentListOf(
                 ProgressBottomSheetContent(
                     model = model,
                     onEvent = {},
-                    onNumberChange = {},
                 )
             }
         },

@@ -89,8 +89,14 @@ internal fun QuoteDraft.toPosition(book: Book): QuotePosition? = when (book.reso
     }
 }
 
+internal fun QuoteDraft.advancesProgress(
+    advance: QuoteProgressAdvance,
+    confirmFinish: Boolean,
+): Boolean = progressAdvanceEnabled ?: (confirmFinish && advance.finishesBook).not()
+
 internal fun Book.toQuoteSheetUiModel(
     draft: QuoteDraft,
+    confirmFinish: Boolean = false,
     now: LocalDateTime = currentLocalDateTime(),
 ): QuoteSheetUiModel {
     val tab = resolvedQuoteTab(draft)
@@ -105,7 +111,10 @@ internal fun Book.toQuoteSheetUiModel(
             tab = tab,
             draft = draft,
         ),
-        progressAdvance = toProgressAdvanceRow(draft = draft),
+        progressAdvance = toProgressAdvanceRow(
+            draft = draft,
+            confirmFinish = confirmFinish,
+        ),
         privacy = QuoteSheetUiModel.privacyFor(selected = draft.privacy.toQuotePrivacyOption()),
         whenRead = draft.readAt.toWhenReadUiModel(now = now),
         scaffold = QuoteSheetUiModel.scaffoldFor(
@@ -156,7 +165,10 @@ private fun Book.positionInputFor(
     )
 }
 
-private fun Book.toProgressAdvanceRow(draft: QuoteDraft): ToggleRowUiModel<String>? {
+private fun Book.toProgressAdvanceRow(
+    draft: QuoteDraft,
+    confirmFinish: Boolean,
+): ToggleRowUiModel<String>? {
     val position = draft.toPosition(book = this) ?: return null
 
     val advance = progressAdvanceFor(position) ?: return null
@@ -170,7 +182,10 @@ private fun Book.toProgressAdvanceRow(draft: QuoteDraft): ToggleRowUiModel<Strin
             isAudiobook = isAudiobook,
             read = currentRead,
         ),
-        checked = draft.progressAdvanceEnabled,
+        checked = draft.advancesProgress(
+            advance = advance,
+            confirmFinish = confirmFinish,
+        ),
     )
 }
 

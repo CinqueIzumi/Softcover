@@ -20,6 +20,14 @@
 - Its lock-screen counterpart is `ReadingSessionService`'s plain ongoing notification (cover, chronometer,
   pause/resume, stop, an inline page reply), never a media session. No screen renders its own timer.
 
+### Finish question
+
+- With Settings' "Confirm finished books" on, an Update progress sheet update that reaches the end (last page,
+  100%, final minute), or the sheet's own "Mark as read", crossfades the sheet (size-animated) to "Finished
+  <title>?". "Mark as read" finishes with the sheet's backdate; "Cancel" returns to the entry with the stored
+  value and saves nothing, as does dismissing.
+- With it off, both finish at once.
+
 ### Focus Mode
 
 - Full-screen session surface over the shell, an editorial hero on the page `surface`: `NOW READING`
@@ -27,6 +35,8 @@
   `PAUSED`, `statHero` `H:MM:SS`).
 - Below: the page as an editable hero stat (`HeroStatNumberField` + `EditorialSuffix` + `ProgressBar`),
   committing on focus loss, read-only "% complete" without a page count; then pause/resume + stop buttons.
+- With "Confirm finished books" on, a committed page at the book's end opens the finish question instead of
+  saving; dismissing it puts the stored page back in the field.
 - `FocusModeScreenModel` drives it off `ActiveSessionController`; it pops once no session is active.
   Reached from the peek bar, the featured card's "Focus mode" button and the notification's content tap.
 

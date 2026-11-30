@@ -30,7 +30,7 @@ fun Book.progressAdvanceFor(position: QuotePosition): QuoteProgressAdvance? {
     }
 }
 
-private fun audioAdvance(
+private fun Book.audioAdvance(
     position: QuotePosition,
     edition: BookEdition,
     read: UserBookRead,
@@ -52,7 +52,10 @@ private fun audioAdvance(
     return QuoteProgressAdvance(
         newPage = null,
         newSeconds = target,
-        finishesBook = edition.audioSeconds?.let { target >= it } == true,
+        finishesBook = progressReachesEnd(
+            newPage = null,
+            newSeconds = target,
+        ),
     )
 }
 
@@ -78,6 +81,9 @@ private fun Book.pagedAdvance(
     return QuoteProgressAdvance(
         newPage = target,
         newSeconds = null,
-        finishesBook = target == edition.pages,
+        finishesBook = progressReachesEnd(
+            newPage = target,
+            newSeconds = null,
+        ),
     )
 }

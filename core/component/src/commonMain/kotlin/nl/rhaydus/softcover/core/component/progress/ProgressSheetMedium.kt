@@ -17,12 +17,13 @@ sealed interface ProgressSheetMedium {
     val hasKnownTotal: Boolean
 
     /**
-     * Print or ebook: progress is a page number out of [totalPages]. [suffix] is the "of N pages"
-     * line under the number, `null` when the total is unknown.
+     * Print or ebook: progress is a page number out of [totalPages]; [page] is the reader's entry, or the
+     * book's current page. [suffix] is the "of N pages" line under the number, `null` when the total is
+     * unknown.
      */
     data class Paged(
         val totalPages: Int,
-        val currentPage: Int,
+        val page: String,
         val suffix: String?,
     ) : ProgressSheetMedium {
         override val hasKnownTotal: Boolean

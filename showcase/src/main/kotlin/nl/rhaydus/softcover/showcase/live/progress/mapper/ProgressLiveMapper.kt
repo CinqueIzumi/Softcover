@@ -52,6 +52,14 @@ internal fun ProgressSheetUiModel.selectingTab(tab: ProgressSheetTab): ProgressS
     ),
 )
 
+internal fun ProgressSheetUiModel.withNumber(text: String): ProgressSheetUiModel {
+    if (tabs.selected == ProgressSheetTab.PERCENTAGE) return copy(percentage = text)
+
+    val paged = medium as? ProgressSheetMedium.Paged ?: return this
+
+    return copy(medium = paged.copy(page = text))
+}
+
 internal fun ProgressSheetUiModel.withTime(
     unit: ProgressTimeUnit,
     text: String,

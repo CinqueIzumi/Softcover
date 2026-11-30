@@ -19,5 +19,6 @@ internal data class QuoteDraft(
     val minutes: String = "",
     val seconds: String = "",
     val readAt: LocalDateTime? = null,
-    val progressAdvanceEnabled: Boolean = true,
+    /** `null` until the reader touches the toggle; the default then depends on the advance and the confirm-finish setting. */
+    val progressAdvanceEnabled: Boolean? = null,
 )

@@ -1,6 +1,9 @@
 package nl.rhaydus.softcover.feature.session.presentation.action
 
 import androidx.compose.ui.text.TextRange
+import nl.rhaydus.softcover.core.component.progress.finishQuestionScaffold
+import nl.rhaydus.softcover.core.component.sheet.openOrUpdate
+import nl.rhaydus.softcover.core.domain.model.progressReachesEnd
 import nl.rhaydus.softcover.feature.session.presentation.event.FocusModeEvent
 import nl.rhaydus.softcover.feature.session.presentation.screenmodel.FocusModeDependencies
 import nl.rhaydus.softcover.feature.session.presentation.state.FocusModeUiState
@@ -25,8 +28,9 @@ internal data object OnPageFocusLostAction : FocusModeAction {
             )
         }
 
-        val storedPage = dependencies.activeSessionController.activeSession.value
-            ?.book
+        val book = dependencies.activeSessionController.activeSession.value?.book
+
+        val storedPage = book
             ?.currentRead
             ?.currentPage
             ?: 0
@@ -34,6 +38,31 @@ internal data object OnPageFocusLostAction : FocusModeAction {
         scope.currentState.pageDraft.text.toIntOrNull()
             ?.takeIf { it != storedPage }
             ?.let { page ->
+                val finishingBook = book?.takeIf {
+                    scope.currentState.confirmFinish &&
+                        it.progressReachesEnd(
+                            newPage = page,
+                            newSeconds = null,
+                        )
+                }
+
+                if (finishingBook != null) {
+                    scope.setLocalVariables { it.copy(finishQuestionBookId = finishingBook.id) }
+
+                    scope.setState {
+                        it.copy(
+                            finishSheet = it.finishSheet.openOrUpdate(
+                                model = finishQuestionScaffold(
+                                    bookTitle = finishingBook.displayTitle,
+                                    isTimed = false,
+                                ),
+                            ),
+                        )
+                    }
+
+                    return
+                }
+
                 dependencies.activeSessionController.updatePage(newPage = page)
 
                 scope.sendEvent(FocusModeEvent.PageCommittedEvent())
