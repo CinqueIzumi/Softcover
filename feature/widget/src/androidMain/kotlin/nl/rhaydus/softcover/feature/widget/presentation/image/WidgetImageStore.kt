@@ -38,6 +38,8 @@ internal class WidgetImageStore(
 
         if (touch(file)) decode(file)?.let { return it }
 
+        AppLog.d("Widget image cache miss for ${key.substringBefore(':')}")
+
         val bitmap = render() ?: return null
 
         write(
@@ -64,6 +66,8 @@ internal class WidgetImageStore(
         )
 
         if (touch(file)) return
+
+        AppLog.d("Widget image cache miss for ${key.substringBefore(':')}")
 
         val bitmap = render() ?: return
 

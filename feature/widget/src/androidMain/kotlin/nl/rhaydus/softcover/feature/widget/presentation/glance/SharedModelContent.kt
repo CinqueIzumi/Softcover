@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
+import nl.rhaydus.common.AppLog
+import nl.rhaydus.common.runCatchingCancellable
 
 internal suspend fun <T> GlanceAppWidget.provideSharedContent(
     source: WidgetModelSource<T>,
@@ -22,22 +24,35 @@ internal suspend fun <T> GlanceAppWidget.provideSharedContent(
 ): Nothing {
     liveSessions.markLive(appWidgetId)
 
+    val kind: String? = this::class.simpleName
+
+    AppLog.i("Glance session started for $kind $appWidgetId")
+
     try {
-        provideSharedContent(
-            models = { options ->
-                source.models(
+        runCatchingCancellable {
+            provideSharedContent(
+                models = { options ->
+                    source.models(
+                        appWidgetId = appWidgetId,
+                        options = options,
+                    )
+                },
+                initial = source.loadingModel(),
+            ) { model ->
+                source.Content(
                     appWidgetId = appWidgetId,
-                    options = options,
+                    model = model,
                 )
-            },
-            initial = source.loadingModel(),
-        ) { model ->
-            source.Content(
-                appWidgetId = appWidgetId,
-                model = model,
+            }
+        }.onFailure { error ->
+            AppLog.e(
+                error,
+                "Glance session for $kind $appWidgetId failed",
             )
-        }
+        }.getOrThrow()
     } finally {
+        AppLog.i("Glance session ended for $kind $appWidgetId")
+
         liveSessions.markEnded(appWidgetId)
     }
 }

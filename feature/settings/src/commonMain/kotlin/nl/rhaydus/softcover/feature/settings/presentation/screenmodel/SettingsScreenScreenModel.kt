@@ -2,11 +2,14 @@ package nl.rhaydus.softcover.feature.settings.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
+import nl.rhaydus.softcover.core.diagnostics.domain.usecase.GetDiagnosticLogReportUseCase
+import nl.rhaydus.softcover.core.diagnostics.domain.usecase.SetKeepDiagnosticLogUseCase
 import nl.rhaydus.softcover.core.domain.app.AppVersionProvider
 import nl.rhaydus.softcover.core.domain.appupdate.ObserveAppUpdateStateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetAskForMoodAfterProgressAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetKeepDiagnosticLogAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetShelfSwipeEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
@@ -49,6 +52,9 @@ internal class SettingsScreenScreenModel(
     setAskForMoodAfterProgressUseCase: SetAskForMoodAfterProgressUseCase,
     getConfirmFinishedBooksAsFlowUseCase: GetConfirmFinishedBooksAsFlowUseCase,
     setConfirmFinishedBooksUseCase: SetConfirmFinishedBooksUseCase,
+    getKeepDiagnosticLogAsFlowUseCase: GetKeepDiagnosticLogAsFlowUseCase,
+    setKeepDiagnosticLogUseCase: SetKeepDiagnosticLogUseCase,
+    getDiagnosticLogReportUseCase: GetDiagnosticLogReportUseCase,
     observeAppUpdateStateUseCase: ObserveAppUpdateStateUseCase,
     appVersionProvider: AppVersionProvider,
     homeScreenWidgets: HomeScreenWidgets,
@@ -82,6 +88,9 @@ internal class SettingsScreenScreenModel(
         setAskForMoodAfterProgressUseCase = setAskForMoodAfterProgressUseCase,
         getConfirmFinishedBooksAsFlowUseCase = getConfirmFinishedBooksAsFlowUseCase,
         setConfirmFinishedBooksUseCase = setConfirmFinishedBooksUseCase,
+        getKeepDiagnosticLogAsFlowUseCase = getKeepDiagnosticLogAsFlowUseCase,
+        setKeepDiagnosticLogUseCase = setKeepDiagnosticLogUseCase,
+        getDiagnosticLogReportUseCase = getDiagnosticLogReportUseCase,
         observeAppUpdateStateUseCase = observeAppUpdateStateUseCase,
         coroutineScope = screenModelScope,
         mainDispatcher = appDispatchers.main,

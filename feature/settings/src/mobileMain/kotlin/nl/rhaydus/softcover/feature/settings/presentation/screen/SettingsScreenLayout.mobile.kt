@@ -32,6 +32,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAct
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.appUpdateCalloutFor
+import nl.rhaydus.softcover.feature.settings.presentation.screen.section.DiagnosticLogSection
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRow
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRowTarget
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsRowGroup
@@ -224,6 +225,13 @@ internal actual fun SettingsScreenLayout(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(Spacing.section))
+
+            DiagnosticLogSection(
+                state = state,
+                runAction = settingsRunAction,
+            )
 
             Spacer(modifier = Modifier.height(Spacing.section))
 

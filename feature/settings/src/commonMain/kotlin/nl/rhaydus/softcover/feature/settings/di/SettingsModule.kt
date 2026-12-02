@@ -42,6 +42,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.collector.DisplayToggl
 import nl.rhaydus.softcover.feature.settings.presentation.collector.DocumentPageCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.DocumentPageContentCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.DocumentPageRefreshCollector
+import nl.rhaydus.softcover.feature.settings.presentation.collector.KeepDiagnosticLogToggleRowCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.LibraryTabCountsCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.LibraryVisibilityCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.MoodPromptToggleRowCollector
@@ -100,6 +101,9 @@ val settingsModule = module {
             setAskForMoodAfterProgressUseCase = get(),
             getConfirmFinishedBooksAsFlowUseCase = get(),
             setConfirmFinishedBooksUseCase = get(),
+            getKeepDiagnosticLogAsFlowUseCase = get(),
+            setKeepDiagnosticLogUseCase = get(),
+            getDiagnosticLogReportUseCase = get(),
             observeAppUpdateStateUseCase = get(),
             appVersionProvider = get(),
             homeScreenWidgets = get(),
@@ -121,6 +125,8 @@ val settingsModule = module {
     factory { MoodPromptToggleRowCollector() } bind SettingsCollector::class
 
     factory { ConfirmFinishToggleRowCollector() } bind SettingsCollector::class
+
+    factory { KeepDiagnosticLogToggleRowCollector() } bind SettingsCollector::class
 
     factory { SetBottomBarStyleUseCase(settingsRepository = get()) }
 

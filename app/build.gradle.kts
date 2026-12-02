@@ -107,9 +107,7 @@ dependencies {
     // binding implements the same interface with a no-op body.
     implementation(project(":core:presentation"))
 
-    // The logging facade the Application entry point installs (AppLog.install) now lives in the
-    // foundation core-common module.
-    implementation(libs.rhaydus.coreCommon)
+    debugImplementation(libs.rhaydus.coreCommon)
 
     // DI
     implementation(libs.koin.core)

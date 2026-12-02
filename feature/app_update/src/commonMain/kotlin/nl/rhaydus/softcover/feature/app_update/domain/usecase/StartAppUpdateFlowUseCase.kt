@@ -1,9 +1,13 @@
 package nl.rhaydus.softcover.feature.app_update.domain.usecase
 
-import nl.rhaydus.softcover.feature.app_update.domain.launcher.AppUpdateFlowLauncher
+import nl.rhaydus.common.runCatchingLogged
+import nl.rhaydus.softcover.feature.app_update.domain.model.AppUpdateConfirmation
+import nl.rhaydus.softcover.feature.app_update.domain.repository.AppUpdateRepository
 
-class StartAppUpdateFlowUseCase {
-    operator fun invoke(launcher: AppUpdateFlowLauncher) {
-        launcher.launch()
+class StartAppUpdateFlowUseCase(private val appUpdateRepository: AppUpdateRepository) {
+    suspend operator fun invoke(): Result<AppUpdateConfirmation?> = runCatchingLogged(
+        context = "Failed to start the app update",
+    ) {
+        appUpdateRepository.startUpdate()
     }
 }

@@ -181,7 +181,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -213,7 +213,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -224,7 +224,7 @@ class JvmAppUpdateDataSourceTest {
         }
 
         @Test
-        fun `ignores a second startDownload call while state is Downloading`() = runTest {
+        fun `ignores a second startUpdate call while state is Downloading`() = runTest {
             // ----- Arrange -----
             val dataSource = createDataSource()
             val release = stubRelease()
@@ -247,10 +247,10 @@ class JvmAppUpdateDataSourceTest {
             dataSource.checkForUpdate()
             advanceUntilIdle()
             // State transitions to Downloading synchronously before the background coroutine runs
-            dataSource.startDownload()
+            dataSource.startUpdate()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
 
             // ----- Assert -----
             assertEquals(
@@ -325,7 +325,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -367,7 +367,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -415,7 +415,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -458,7 +458,7 @@ class JvmAppUpdateDataSourceTest {
             advanceUntilIdle()
 
             // ----- Act -----
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----
@@ -520,7 +520,7 @@ class JvmAppUpdateDataSourceTest {
 
             dataSource.checkForUpdate()
             advanceUntilIdle()
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Act -----
@@ -537,7 +537,7 @@ class JvmAppUpdateDataSourceTest {
     @Nested
     inner class Close {
         @Test
-        fun `close cancels the scope so a later startDownload never downloads`() = runTest {
+        fun `close cancels the scope so a later startUpdate never downloads`() = runTest {
             // ----- Arrange -----
             val dataSource = createDataSource()
             val release = stubRelease()
@@ -551,7 +551,7 @@ class JvmAppUpdateDataSourceTest {
 
             // ----- Act -----
             dataSource.close()
-            dataSource.startDownload()
+            dataSource.startUpdate()
             advanceUntilIdle()
 
             // ----- Assert -----

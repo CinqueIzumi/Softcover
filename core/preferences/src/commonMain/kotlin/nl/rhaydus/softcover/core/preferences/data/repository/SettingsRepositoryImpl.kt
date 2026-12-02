@@ -219,4 +219,10 @@ internal class SettingsRepositoryImpl(
     override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
         settingsLocalDataSource.setConfirmFinishedBooks(enabled = enabled)
     }
+
+    override val keepDiagnosticLog: Flow<Boolean> = settingsLocalDataSource.keepDiagnosticLog
+
+    override suspend fun setKeepDiagnosticLog(enabled: Boolean) {
+        settingsLocalDataSource.setKeepDiagnosticLog(enabled = enabled)
+    }
 }

@@ -8,6 +8,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
+import nl.rhaydus.common.AppLog
+import nl.rhaydus.common.runCatchingCancellable
 
 internal class AndroidWidgetHost(
     context: Context,
@@ -61,12 +63,19 @@ internal class AndroidWidgetHost(
             context: Context,
             id: GlanceId,
         ) {
-            provideContent {
-                source.Content(
-                    appWidgetId = appWidgetId,
-                    model = model,
+            runCatchingCancellable {
+                provideContent {
+                    source.Content(
+                        appWidgetId = appWidgetId,
+                        model = model,
+                    )
+                }
+            }.onFailure { error ->
+                AppLog.e(
+                    error,
+                    "Rendering the ${widget.javaClass.simpleName} snapshot for $appWidgetId failed",
                 )
-            }
+            }.getOrThrow()
         }
     }
 }

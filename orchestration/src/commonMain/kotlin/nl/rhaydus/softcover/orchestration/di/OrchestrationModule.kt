@@ -5,6 +5,7 @@ import nl.rhaydus.softcover.core.connectivity.di.connectivityModule
 import nl.rhaydus.softcover.core.corpus.di.corpusModule
 import nl.rhaydus.softcover.core.database.di.databaseModule
 import nl.rhaydus.softcover.core.deadlines.di.deadlinesModule
+import nl.rhaydus.softcover.core.diagnostics.di.diagnosticsModule
 import nl.rhaydus.softcover.core.domain.account.InitializeUserIdAndBooksUseCase
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
@@ -58,6 +59,7 @@ internal val orchestrationModule = module {
         apolloModule,
         notificationModule,
         preferencesModule,
+        diagnosticsModule,
         identityModule,
         bookModule,
         listsModule,

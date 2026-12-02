@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.konsist
 import com.lemonappdev.konsist.api.Konsist
 import nl.rhaydus.konsist.ForbiddenImport
 import nl.rhaydus.konsist.assertLowerLayersDoNotImportUpperLayer
+import nl.rhaydus.konsist.assertLowerLayersDoNotUseUi
 import nl.rhaydus.konsist.assertNoForbiddenImports
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Nested
@@ -53,6 +54,18 @@ class ImportRulesTest {
 
             // ----- Act -----
             val failure = runCatching { scope.assertLowerLayersDoNotImportUpperLayer() }.exceptionOrNull()
+
+            // ----- Assert -----
+            assertNull(failure?.message)
+        }
+
+        @Test
+        fun `data and domain packages never present UI`() {
+            // ----- Arrange -----
+            val scope = Konsist.scopeFromProduction()
+
+            // ----- Act -----
+            val failure = runCatching { scope.assertLowerLayersDoNotUseUi() }.exceptionOrNull()
 
             // ----- Assert -----
             assertNull(failure?.message)

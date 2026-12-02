@@ -1,0 +1,6 @@
+# Consumer keep rules for :core:diagnostics, applied to the app's R8 run.
+
+# The diagnostic log records each started screen model and each dispatched action by class name, so a
+# shared log reads as the reader's path through the app rather than as obfuscated names.
+-keepnames class * extends nl.rhaydus.toad.ToadScreenModel
+-keepnames class * implements nl.rhaydus.toad.UiAction

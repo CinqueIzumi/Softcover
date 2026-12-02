@@ -15,6 +15,7 @@ import nl.rhaydus.softcover.core.domain.model.AppUpdateState
 import nl.rhaydus.softcover.feature.app_update.data.install.DesktopInstallerLauncher
 import nl.rhaydus.softcover.feature.app_update.data.model.AppRelease
 import nl.rhaydus.softcover.feature.app_update.data.release.ReleaseSource
+import nl.rhaydus.softcover.feature.app_update.domain.model.AppUpdateConfirmation
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -25,10 +26,10 @@ import kotlin.system.exitProcess
  * replace the running app.
  *
  * It maps onto the shared [AppUpdateState] machine so the common repository, use cases, and
- * snackbar/settings UI light up unchanged: [checkForUpdate] → `Available`, [startDownload] →
+ * snackbar/settings UI light up unchanged: [checkForUpdate] → `Available`, [startUpdate] →
  * `Downloading` → `Downloaded`, [completeUpdate] launches the installer. Any failure resolves to
  * `Failed` (download/launch) or `Idle` (check). The release provider is reached through
- * [AppUpdateRemoteDataSource], so nothing here is GitHub-specific.
+ * [ReleaseSource], so nothing here is GitHub-specific.
  */
 internal class JvmAppUpdateDataSource(
     private val appVersionProvider: AppVersionProvider,
@@ -75,14 +76,13 @@ internal class JvmAppUpdateDataSource(
 
     /**
      * Downloads the installer resolved by [checkForUpdate] in the background, moving the state to
-     * `Downloading` then `Downloaded` (or `Failed`). Driven by the desktop `AppUpdateFlowLauncher`
-     * when the user accepts the update; a no-op if nothing is pending or a download is already
-     * underway.
+     * `Downloading` then `Downloaded` (or `Failed`). A no-op if nothing is pending or a download is
+     * already underway. Always returns null: desktop needs no confirmation from the user's side.
      */
-    fun startDownload() {
-        val release = pendingRelease ?: return
+    override suspend fun startUpdate(): AppUpdateConfirmation? {
+        val release = pendingRelease ?: return null
 
-        if (_updateState.value is AppUpdateState.Downloading) return
+        if (_updateState.value is AppUpdateState.Downloading) return null
 
         _updateState.value = AppUpdateState.Downloading(
             bytesDownloaded = 0,
@@ -121,6 +121,8 @@ internal class JvmAppUpdateDataSource(
                 _updateState.value = AppUpdateState.Failed
             }
         }
+
+        return null
     }
 
     override fun completeUpdate() {

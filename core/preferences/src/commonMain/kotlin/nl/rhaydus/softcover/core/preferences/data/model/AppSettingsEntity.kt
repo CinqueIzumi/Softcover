@@ -51,4 +51,5 @@ internal data class AppSettingsEntity(
     val usualCurrencyCode: String? = null,
     val askForMoodAfterProgress: Boolean = false,
     val confirmFinishedBooks: Boolean = false,
+    val keepDiagnosticLog: Boolean = true,
 )

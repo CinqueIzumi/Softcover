@@ -2,8 +2,6 @@ package nl.rhaydus.softcover.feature.app_update.di
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
@@ -12,8 +10,6 @@ import nl.rhaydus.softcover.feature.app_update.data.datasource.AppUpdateDataSour
 import nl.rhaydus.softcover.feature.app_update.data.datasource.AppUpdateDataSourceImpl
 import nl.rhaydus.softcover.feature.app_update.data.simulator.DebugAppUpdateSimulator
 import nl.rhaydus.softcover.feature.app_update.data.simulator.NoOpAppUpdateSimulator
-import nl.rhaydus.softcover.feature.app_update.domain.launcher.AndroidAppUpdateFlowLauncher
-import nl.rhaydus.softcover.feature.app_update.domain.launcher.AppUpdateFlowLauncher
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -42,13 +38,6 @@ actual val platformAppUpdateModule: Module = module {
     }
 
     single<AppUpdateDataSource> { get<AppUpdateDataSourceImpl>() }
-
-    factory<AppUpdateFlowLauncher> { (launcher: ActivityResultLauncher<IntentSenderRequest>) ->
-        AndroidAppUpdateFlowLauncher(
-            appUpdateManager = get(),
-            activityResultLauncher = launcher,
-        )
-    }
 
     single<AppUpdateSimulator> {
         when (val manager = get<AppUpdateManager>()) {

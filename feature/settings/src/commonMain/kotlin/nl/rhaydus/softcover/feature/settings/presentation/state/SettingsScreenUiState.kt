@@ -20,6 +20,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.mapper.confirmFinishTo
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dateStyleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.displayToggleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dynamicColorSlotFor
+import nl.rhaydus.softcover.feature.settings.presentation.mapper.keepDiagnosticLogToggleRowFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.moodPromptToggleRowFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.paletteChoicesFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.settingsSidebarFor
@@ -27,6 +28,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.mapper.spineColourSect
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.themeChoicesFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.uiScaleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.model.ConfirmFinishToggle
+import nl.rhaydus.softcover.feature.settings.presentation.model.DiagnosticLogToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DisplayToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DynamicColorSlotUiModel
 import nl.rhaydus.softcover.feature.settings.presentation.model.MoodPromptToggle
@@ -75,6 +77,14 @@ internal data class SettingsScreenUiState(
     val settingsMenuAboutHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "About",
         headline = "The fine print",
+    ),
+
+    val diagnosticLogHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
+        eyebrow = "Diagnostics",
+        headline = "When something goes wrong",
+    ),
+    val keepDiagnosticLogToggleRow: ToggleRowUiModel<DiagnosticLogToggle> = keepDiagnosticLogToggleRowFor(
+        keepLogChecked = false,
     ),
 
     val appUpdateCallout: CalloutUiModel? = null,

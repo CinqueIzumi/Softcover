@@ -18,9 +18,14 @@ import kotlinx.coroutines.launch
 import nl.rhaydus.designsystem.component.RhaydusButton
 import nl.rhaydus.designsystem.model.ButtonSize
 import nl.rhaydus.designsystem.model.ButtonStyle
+import nl.rhaydus.designsystem.share.ShareOutcome
+import nl.rhaydus.designsystem.share.rememberTextFileShare
 import nl.rhaydus.designsystem.theme.Spacing
+import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
+import nl.rhaydus.softcover.core.component.share.LocalShareCardIoDispatcher
+import nl.rhaydus.softcover.core.component.share.softcoverShareCardCaptureConfig
 import nl.rhaydus.softcover.core.domain.appupdate.AppUpdateSimulator
 import nl.rhaydus.softcover.core.presentation.debug.DebugRoutesContent
 import nl.rhaydus.softcover.core.presentation.navigation.AppNavigator
@@ -30,7 +35,9 @@ import nl.rhaydus.softcover.core.presentation.util.LocalStartAppUpdate
 import nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
+import nl.rhaydus.softcover.feature.settings.presentation.action.OnDiagnosticLogShareFailedAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
+import nl.rhaydus.softcover.feature.settings.presentation.event.SettingsScreenEvent
 import nl.rhaydus.softcover.feature.settings.presentation.model.DocumentPage
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.CurrencySettingsScreenModel
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.LibraryVisibilitySettingsScreenModel
@@ -55,6 +62,26 @@ object SettingsScreen : Screen {
         val onStartAppUpdate = LocalStartAppUpdate.current
         val createListPresenter = LocalCreateListPresenter.current
         val uriHandler = LocalUriHandler.current
+
+        val textFileShare = rememberTextFileShare(
+            androidFileProviderAuthority = softcoverShareCardCaptureConfig.androidFileProviderAuthority,
+            ioDispatcher = LocalShareCardIoDispatcher.current,
+        )
+
+        ObserveAsEvents(flow = screenModel.events) { event ->
+            when (event) {
+                is SettingsScreenEvent.ShareDiagnosticLog -> {
+                    val outcome = textFileShare.share(
+                        fileName = event.fileName,
+                        text = event.report,
+                    )
+
+                    if (outcome is ShareOutcome.Failure) {
+                        screenModel.runAction(OnDiagnosticLogShareFailedAction(reason = outcome.reason))
+                    }
+                }
+            }
+        }
 
         // Desktop hosts the Library-tabs settings inline in the master–detail pane, so it needs that
         // screen's model under the Settings lifecycle. Mobile pushes a separate screen (with its own
