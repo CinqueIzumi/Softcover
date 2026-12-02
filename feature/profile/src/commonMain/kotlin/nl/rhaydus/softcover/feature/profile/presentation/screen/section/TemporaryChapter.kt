@@ -35,20 +35,6 @@ internal fun ColumnScope.TemporaryChapter(
 
     Spacer(modifier = Modifier.height(Spacing.section))
 
-    RatingsHistogramSection(
-        chart = state.ratingsChart,
-        average = state.ratingsAverage,
-        totalRatings = state.ratingsTotal,
-        averageLabel = state.ratingsAverageLabel,
-        isLoading = state.isReadingLifeLoading,
-        header = state.ratingsHistogramHeader,
-        caption = state.ratingsHistogramCaption,
-        emptyCaption = state.ratingsEmptyCaption,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    Spacer(modifier = Modifier.height(Spacing.section))
-
     RecentlyLovedSection(
         cards = state.recentlyLoved.cards,
         hasRecentlyLoved = state.hasRecentlyLoved,

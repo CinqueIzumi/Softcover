@@ -26,15 +26,19 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.longestStreakTil
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesMonthSetKey
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageTileUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.readingRecordsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeOfDayCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeOfDayChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeToFinishUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.toRatingsHistogramCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorRows
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorsCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.waitingLongestUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearAtAGlanceHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearGrid
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourRatingsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourReadingListUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileDidNotFinishPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileDiversityStatsPreview
@@ -44,6 +48,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileL
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileMonthlyPagesPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileOwnTagsPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profilePagesReadPreview
+import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileRatingsAgainstTraitsPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileReadingActivityPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileReadingHistoryPreview
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.profileReadingListStatsPreview
@@ -195,4 +200,8 @@ internal val StatsAtlasPreviewState = StatsAtlasUiState(
         stats = profileHowYouReadStatsPreview(),
         scope = StatsScope.AllTime,
     ),
+    yourRatings = yourRatingsUiModel(profileRatingsAgainstTraitsPreview()),
+    ratingsChart = ratingsChartUiModel(PreviewReadingStats.ratings),
+    ratingsAverageTile = ratingsAverageTileUiModel(PreviewReadingStats.ratings),
+    ratingsHistogramCaption = PreviewReadingStats.ratings.band.toRatingsHistogramCaption(),
 )

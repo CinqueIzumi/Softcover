@@ -22,6 +22,7 @@ import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveLongestWaitingUse
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveMonthlyPagesReadUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePageCreditInputsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRatingsAgainstTraitsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingDayUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
@@ -150,6 +151,15 @@ val profileModule = module {
             observeAllBookMoodsUseCase = get(),
             appDispatchers = get(),
             timeZone = get(),
+        )
+    }
+
+    factory {
+        ObserveRatingsAgainstTraitsUseCase(
+            getReadUserBooksUseCase = get(),
+            observeAllBookTraitsUseCase = get(),
+            observeAllBookMoodsUseCase = get(),
+            appDispatchers = get(),
         )
     }
 

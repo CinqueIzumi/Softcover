@@ -25,6 +25,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.WaitingLonges
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearGridCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearHistoryCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearMetricToggleCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.YourRatingsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileScreenScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasScreenModel
 import org.koin.dsl.bind
@@ -69,6 +70,7 @@ val profileScreenModule = module {
             observeDiversityStatsUseCase = get(),
             observeSpendStatsUseCase = get(),
             observeHowYouReadStatsUseCase = get(),
+            observeRatingsAgainstTraitsUseCase = get(),
             getCurrenciesUseCase = get(),
             getUsualCurrencyAsFlowUseCase = get(),
             observePagesReadUseCase = get(),
@@ -101,6 +103,7 @@ val profileScreenModule = module {
     factory { AtlasScopedSectionsCollector() } bind StatsAtlasCollector::class
     factory { SpendingChapterCollector() } bind StatsAtlasCollector::class
     factory { HowYouReadCollector() } bind StatsAtlasCollector::class
+    factory { YourRatingsCollector() } bind StatsAtlasCollector::class
     factory { HideBooksWithoutDetailCollector() } bind StatsAtlasCollector::class
     factory { EditionLanguagesCollector() } bind StatsAtlasCollector::class
     factory { YearMetricToggleCollector() } bind StatsAtlasCollector::class

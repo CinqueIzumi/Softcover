@@ -34,7 +34,7 @@
   entered the library. Chapter 03's How you read and chapter 08 also date a book by a read's start and by
   logged progress, and count the book base given under chapter 08 (below).
 - Contents rows (two-digit number, title, caption, chevron) scroll to their chapter's top. A chapter opens
-  with an eyebrow "02 · Title". Numbers follow the design's chapter list (01, 02, 03, 05, 06, 07, 08 and 99), not
+  with an eyebrow "02 · Title". Numbers follow the design's chapter list (01 to 08, and 99), not
   position, so row and header always agree.
 - A tapped book opens book detail, prefetched on press; a tapped tag closes the Atlas and opens Library on
   the Read shelf (All when Read is hidden) filtered to that tag.
@@ -83,6 +83,13 @@
   styles and flags are two rows of inert count chips by count, the top one selected, never a chart. Moods
   are `ScoreBars` of the five most-used moods by mean strength out of 5, "no strength given" as a dash. A
   sub-block with no answers hides; with none at all one line shows.
+- Chapter 04 "Your ratings" ("Stars and shape") opens with the half-star histogram under a compact "Average
+  rating" `StatTile`, then three blocks by the average rating of the books both rated and graded: "By kind
+  of book" (a `VersusCell` pair, Character-driven then Plot-driven, a mix in neither), "By pace" and "By
+  mood" (the five best-rated, `ScoreBars`, high first). A group needs three books; a footnote names those
+  left out, or counts them past two. Values show one decimal and rank on it: rows under the top one take
+  `Fourth` (a lower cell loses its `primary` rule), a tie at the top mutes none. A block with no groups
+  keeps its header over one line saying what would show.
 
 ### Profile share sheet
 

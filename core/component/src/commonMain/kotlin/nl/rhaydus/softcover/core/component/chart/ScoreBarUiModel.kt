@@ -8,4 +8,5 @@ data class ScoreBarUiModel(
     val valueText: String,
     val fill: Float,
     val valueContentDescription: String? = null,
+    val tone: ChartTone = ChartTone.Lead,
 )

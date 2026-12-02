@@ -381,10 +381,7 @@ class HowYouReadStatsMapperTest {
             profile.booksWithMoods shouldBe 1
             profile.topMoods.single().bookCount shouldBe 1
         }
-    }
 
-    @Nested
-    inner class TopFive {
         @Test
         fun `selects by most books then displays by average strength with null last`() {
             // ----- Arrange -----

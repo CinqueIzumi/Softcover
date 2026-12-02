@@ -139,6 +139,17 @@ internal fun ColumnScope.StatsAtlasBody(
         )
     }
 
+    YourRatingsChapter(
+        model = state.yourRatings,
+        chart = state.ratingsChart,
+        averageTile = state.ratingsAverageTile,
+        totalRatings = state.ratingsTotal,
+        caption = state.ratingsHistogramCaption,
+        emptyCaption = state.ratingsEmptyCaption,
+        isLoading = state.isReadingLifeLoading || state.yourRatings.isLoading,
+        jumper = jumper,
+    )
+
     YourReadingListChapter(
         model = state.yourReadingList,
         waiting = state.waitingLongest,

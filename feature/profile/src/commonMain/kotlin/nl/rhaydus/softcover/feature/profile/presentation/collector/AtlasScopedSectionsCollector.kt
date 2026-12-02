@@ -35,12 +35,10 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.inYourWordsUiMod
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.monthlyPagesMonthSetKey
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageCaption
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageTileUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsEmptyCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsHistogramCaption
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsHistogramHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.readingRecordsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeOfDayCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeOfDayChartUiModel
@@ -218,21 +216,13 @@ internal class AtlasScopedSectionsCollector : StatsAtlasCollector {
                 scope = scope,
             ),
             ratingsChart = ratingsChartUiModel(ratings),
-            ratingsAverage = ratingsAverageUiModel(ratings),
-            ratingsHistogramHeader = ratings?.let {
-                ratingsHistogramHeader(
-                    ratings = it,
-                    scope = scope,
-                )
-            } ?: ratingsHistogramHeader,
+            ratingsAverageTile = ratingsAverageTileUiModel(ratings),
             ratingsHistogramCaption = ratings?.let {
                 ratingsHistogramCaption(
                     ratings = it,
                     scope = scope,
                 )
             } ?: ratingsHistogramCaption,
-            ratingsAverageLabel = ratings?.let { ratingsAverageCaption(totalRatings = it.totalRatings) }
-                ?: ratingsAverageLabel,
             ratingsEmptyCaption = ratingsEmptyCaption(
                 booksRead = booksRead,
                 scope = scope,
