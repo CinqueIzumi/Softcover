@@ -12,9 +12,11 @@ book tracking platform, on Android (SDK 26+), iOS and desktop (JVM). Shared UI a
 ## Working in this repo
 
 - **Session loop:** `docs/working/ACTIVE.md` → the active tracker's `## Now` block → do one step → `/rhaydus-kotlin:handoff`
-  → the user runs `/clear`. One step per session.
-- **The main conversation directs.** No multi-step Gradle loops and no paging through large files in it. Gradle
-  output is summarised automatically; the full log is at the printed path.
+  → the user runs `/clear`. One step per session; a session that passes ~150k tokens wraps up its step.
+- **The main conversation builds.** It writes the code and its tests itself. Verify with the narrowest task
+  (one module's `compileKotlinJvm` / `testAndroidHostTest`); run the full gate once, before reporting the step
+  done. Gradle output is summarised automatically; the full log is at the printed path.
+- Read docs by section (grep the heading, then a ranged read), never whole.
 - Routing, tests and the doc map are in the Rhaydus block below; work inside `foundation/` follows
   `.claude/rules/foundation.md`.
 
@@ -74,20 +76,20 @@ descriptions — never hand-edit it. The full rules are in `.claude/rules/roadma
 
 ### Routing
 
-- A change touching 3 or fewer existing files, with no new file and no public API change, is done in the main conversation. Anything bigger goes to `rhaydus-kotlin:implementer`, one per vertical slice.
-- Tests always go to `rhaydus-kotlin:test-writer`, however small. Never write or modify unit tests in the main conversation.
-- Before reporting substantial work done (a new file or module, a multi-file change, or any layout / state / data-flow change), run `rhaydus-kotlin:reviewer` after the build succeeds.
-- Briefs follow `docs/reference/agent-briefs.md` (enforced by the brief-check hook).
-- Style gates: `/rhaydus-kotlin:style-check`.
+- The main conversation builds the change and writes its tests, following `.claude/rules/tests.md`.
+- Agents only where a fresh context pays for itself:
+  - `rhaydus-kotlin:reviewer` once per branch, after the build succeeds and before the work is reported done.
+  - `rhaydus-kotlin:implementer` / `rhaydus-kotlin:test-writer` in parallel, only for independent slices on disjoint modules or a bulk test sweep.
+  - `Explore` for a sweep across many modules where only the conclusion matters; at most one, at medium thoroughness.
+- Agent briefs follow `docs/reference/agent-briefs.md` (enforced by the brief-check hook).
+- Style gates: `/rhaydus-kotlin:style-check`, once before reporting a step done.
 - Reuse-first: check `foundation/docs/CAPABILITIES.md` before hand-rolling a component, modifier or util.
 - A foundation version change moves the submodule pointer: fetch in `foundation/`, check out the new tag, `git add foundation`.
 
-### Relaying the test-writer's report
+### Failing tests
 
-- All pass: say the suite was executed and passed.
-- Any fail: give the failing test names and the agent's diagnosis verbatim.
-- The diagnosis points at production behaviour: stop and wait for the user to approve a fix round.
-- The failure is test-side fallout from an intended change (setup the change now correctly rejects, a style gate on the test file): send the fix round straight away.
+- A failure that points at production behaviour: report the test names and the diagnosis, then stop for the user's go-ahead before changing production code.
+- A failure that is test-side fallout from an intended change: fix it straight away.
 
 ### Agent parameters
 

@@ -2,7 +2,7 @@
 
 The foundation backlog: findings from building Softcover that belong in the nl.rhaydus foundation, not in this
 app. The capability surface is indexed in [`CAPABILITIES.md`](../../../foundation/docs/CAPABILITIES.md).
-F-numbers are stable and never reused or renumbered; the next free number is F74.
+F-numbers are stable and never reused or renumbered; the next free number is F76.
 
 **Process.** Fix it in `foundation/` on a branch, following `.claude/rules/foundation.md`, then move the
 pointer. Or record it here until it is done.
