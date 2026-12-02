@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingDayUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingListStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingStatsUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommendersInRangeUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveSpendStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveTimeToFinishUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
@@ -37,6 +38,7 @@ internal data class StatsAtlasDependencies(
     val observeReadingStatsUseCase: ObserveReadingStatsUseCase,
     val observeDiversityStatsUseCase: ObserveDiversityStatsUseCase,
     val observeSpendStatsUseCase: ObserveSpendStatsUseCase,
+    val observeRecommendersInRangeUseCase: ObserveRecommendersInRangeUseCase,
     val observeHowYouReadStatsUseCase: ObserveHowYouReadStatsUseCase,
     val observeRatingsAgainstTraitsUseCase: ObserveRatingsAgainstTraitsUseCase,
     val getCurrenciesUseCase: GetCurrenciesUseCase,

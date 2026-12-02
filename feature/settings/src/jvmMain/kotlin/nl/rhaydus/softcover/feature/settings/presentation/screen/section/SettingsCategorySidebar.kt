@@ -31,6 +31,7 @@ internal fun SettingsCategorySidebar(
     runAction: (SettingsAction) -> Unit,
     onProfileClick: () -> Unit,
     onHiddenSuggestionsClick: () -> Unit,
+    onPeopleClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val onRowEvent: (SidebarEvent<SettingsSidebarKey>) -> Unit = onRowEvent@{ event ->
@@ -39,6 +40,7 @@ internal fun SettingsCategorySidebar(
         when (key) {
             SettingsSidebarKey.Profile -> onProfileClick()
             SettingsSidebarKey.HiddenSuggestions -> onHiddenSuggestionsClick()
+            SettingsSidebarKey.People -> onPeopleClick()
             is SettingsSidebarKey.Category -> runAction(OnSettingsCategorySelectedAction(category = key.category))
         }
     }

@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":core:profile"))
             implementation(project(":core:preferences"))
             implementation(project(":core:component"))
+            implementation(project(":core:corpus"))
             implementation(project(":core:uibinding"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:presentation"))

@@ -50,6 +50,12 @@ internal fun settingsSidebarFor(selectedCategory: SettingsCategory): SidebarUiMo
             label = SectionHeaderUiModel.Label(eyebrow = "Your private data"),
             rows = persistentListOf(
                 SidebarRowUiModel(
+                    key = SettingsSidebarKey.People,
+                    label = "People",
+                    icon = SoftcoverIcon.Group,
+                    variant = SidebarRowVariant.Push,
+                ),
+                SidebarRowUiModel(
                     key = SettingsSidebarKey.Category(category = SettingsCategory.CURRENCY),
                     label = "Currency",
                     icon = SoftcoverIcon.Euro,

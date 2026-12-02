@@ -28,6 +28,9 @@ import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingDayUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingListStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingStatsUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommenderPageUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommenderStandingsUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommendersInRangeUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveSpendStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveTimeToFinishUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
@@ -37,7 +40,6 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import kotlin.time.Clock
 
-// Skipped at most once per session - see RefreshUserProfileStatsUseCase.
 private val statsRefreshGateQualifier = named("statsRefreshGate")
 
 val profileModule = module {
@@ -164,6 +166,35 @@ val profileModule = module {
     }
 
     factory {
+        ObserveRecommenderPageUseCase(
+            observeRecommenderUseCase = get(),
+            observeRecommenderBookRecommendationsUseCase = get(),
+            getAllUserBooksUseCase = get(),
+            appDispatchers = get(),
+        )
+    }
+
+    factory {
+        ObserveRecommenderStandingsUseCase(
+            getAllUserBooksUseCase = get(),
+            observeAllBookRecommendationsUseCase = get(),
+            observeRecommendersUseCase = get(),
+            appDispatchers = get(),
+        )
+    }
+
+    factory {
+        ObserveRecommendersInRangeUseCase(
+            getAllUserBooksUseCase = get(),
+            observeProgressUpdatesUseCase = get(),
+            observeAllBookRecommendationsUseCase = get(),
+            observeRecommendersUseCase = get(),
+            appDispatchers = get(),
+            timeZone = get(),
+        )
+    }
+
+    factory {
         ObserveSpendStatsUseCase(
             getCurrentlyReadingUserBooksUseCase = get(),
             getPausedUserBooksUseCase = get(),
@@ -250,11 +281,8 @@ val profileModule = module {
         )
     }
 
-    // Reading-activity dates are bucketed in the user's local timezone so a streak day matches the
-    // calendar day they actually read on; Clock + TimeZone are the shared basis every collaborator uses.
     single<Clock> { Clock.System }
 
-    // Captured once at graph creation (not a live call), so a mid-session timezone change only takes
-    // effect after an app restart — an acceptable trade-off for a day-granularity streak.
+    // Captured once at graph creation, so a mid-session timezone change only takes effect after a restart.
     single<TimeZone> { TimeZone.currentSystemDefault() }
 }

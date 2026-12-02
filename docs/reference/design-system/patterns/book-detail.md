@@ -65,17 +65,27 @@
 
 - The last section of the Yours lens, after Your tags, for any book the reader has a copy of (Want to read
   included): a bar-less `YOUR COPY` label over `YourCopyPanel`. The data is private and stays on the device.
-- One row, "Where you got it", shows the chosen source, or the invitation "Add where you got it" when
-  none is set, with the price trailing, also when no source is set. Tapping it opens the sheet.
+- Two rows: "Where you got it", then Recommended by (below). The first shows the chosen source, or "Add
+  where you got it" when none is set, with the price trailing, also when no source is set. It opens the sheet.
 - The sheet body lives in the feature: a `SheetRowGroup` of eight presets (Library, Bought in a bookshop,
   Bought online, Bought second-hand, Bought digital, Subscription or audio credit, Borrowed, A gift) plus a
   "Somewhere else…" input row. Picking a preset clears the typed text; typing unticks the presets.
 - Under the choices a "Price paid" label holds an optional amount field beside a currency `SelectField`,
   then a caption. The currency starts at the usual currency from Settings. Tapping it swaps the sheet body
   to a searchable currency list; picking a currency, or back, returns to the choices.
-- Save is disabled while the amount is invalid ("Enter a price like 14.50.").
-- Re-tapping the chosen preset clears it. Save closes the sheet before the write and keeps every other
-  stored copy field; an empty choice clears the source.
+- Re-tapping the chosen preset clears it; an empty choice clears the source. Save, disabled while the amount
+  is invalid ("Enter a price like 14.50."), closes the sheet before the write and keeps every other copy field.
+
+### Recommended by
+
+- The second row of Your copy: "Recommended by" names the people ("Sam", "Sam and Mum", "Sam, Mum and Jun") with a
+  chevron, the quoted note as its caption only when there is one person, or "Add who recommended it".
+- It opens the feature's `RecommendSheet`: a "Find or add a person" search over `PersonRow` picks
+  (most books first, then name), multi-select, with an "Add “name”" row for a typed name no one has, else
+  "Add someone new". Adding swaps the body to `PersonForm` with the per-book note; Back returns.
+- Names are unique ignoring case; a taken name warns under the field and disables Add.
+- Save creates every person added in the sheet, picked or not, and links the picked ones in one
+  transaction; Cancel discards them.
 
 ### Why you set it aside
 

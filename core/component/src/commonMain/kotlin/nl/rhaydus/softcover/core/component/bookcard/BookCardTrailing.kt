@@ -10,7 +10,7 @@ import nl.rhaydus.softcover.core.component.control.ToggleVariant
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 
 /**
- * [Badge], [Rating] and [Restore] are read-only — a hidden row restores through the card's own tap. [Bookmark] and
+ * [Badge], [Rating], [Restore] and [Chevron] are read-only — a hidden row restores through the card's own tap. [Bookmark] and
  * [SetProgress] are their own tap targets and emit [BookCardEvent.TrailingClicked].
  */
 @Immutable
@@ -23,6 +23,8 @@ sealed interface BookCardTrailing {
     ) : BookCardTrailing
 
     data object Restore : BookCardTrailing
+
+    data object Chevron : BookCardTrailing
 
     data class Bookmark(val toggle: ToggleUiModel) : BookCardTrailing {
         companion object {

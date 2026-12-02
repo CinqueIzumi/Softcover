@@ -14,6 +14,8 @@ import nl.rhaydus.softcover.showcase.live.field.state.FieldLiveUiState
 
 private const val PILL = "pill"
 private const val PILL_COMPACT = "pill-compact"
+private const val FILLED = "filled"
+private const val FILLED_MULTILINE = "filled-multiline"
 private const val TITLE = "title"
 private const val PAGES = "pages"
 private const val PRICE = "price"
@@ -43,6 +45,26 @@ internal fun fieldLiveState(): FieldLiveUiState = FieldLiveUiState(
                 text = "",
                 placeholder = "Filter by title",
                 variant = TextFieldVariant.Pill(size = TextFieldPillSize.Compact),
+            ),
+        ),
+        section(
+            eyebrow = "Filled",
+            description = "A tall field for sheet forms; it deepens while you type.",
+            field = TextFieldUiModel(
+                key = FILLED,
+                text = "",
+                placeholder = "How you know them",
+                variant = TextFieldVariant.Filled(),
+            ),
+        ),
+        section(
+            eyebrow = "Filled, multiline",
+            description = "Grows with its text, and Return starts a new line.",
+            field = TextFieldUiModel(
+                key = FILLED_MULTILINE,
+                text = "",
+                placeholder = "What they said about it",
+                variant = TextFieldVariant.Filled(multiline = true),
             ),
         ),
         section(

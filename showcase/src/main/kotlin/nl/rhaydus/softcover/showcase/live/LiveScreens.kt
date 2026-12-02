@@ -10,6 +10,7 @@ import nl.rhaydus.softcover.showcase.live.control.screen.ControlLiveScreen
 import nl.rhaydus.softcover.showcase.live.dialog.screen.DialogLiveScreen
 import nl.rhaydus.softcover.showcase.live.field.screen.FieldLiveScreen
 import nl.rhaydus.softcover.showcase.live.lists.screen.ListsLiveScreen
+import nl.rhaydus.softcover.showcase.live.person.screen.PersonLiveScreen
 import nl.rhaydus.softcover.showcase.live.progress.screen.ProgressLiveScreen
 import nl.rhaydus.softcover.showcase.live.quote.screen.QuoteLiveScreen
 import nl.rhaydus.softcover.showcase.live.selection.screen.SelectionLiveScreen
@@ -40,6 +41,7 @@ internal fun GalleryFamily.liveScreen(): Screen? = when (this) {
     GalleryFamily.FIELD -> FieldLiveScreen()
     GalleryFamily.SELECTION -> SelectionLiveScreen()
     GalleryFamily.CHROME -> ChromeLiveScreen()
+    GalleryFamily.PERSON -> PersonLiveScreen()
     else -> null
 }
 

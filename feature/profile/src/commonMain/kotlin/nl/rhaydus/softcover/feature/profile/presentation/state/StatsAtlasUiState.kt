@@ -63,7 +63,8 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsAverageTi
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ratingsEmptyCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.readingRecordsUiModel
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingChapterUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.recommendersSectionUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingSectionUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.timeToFinishUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.toRatingsHistogramCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorRows
@@ -201,7 +202,12 @@ internal data class StatsAtlasUiState(
         scope = StatsScope.AllTime,
     ),
 
-    val spendingChapter: SpendingChapterUiModel = spendingChapterUiModel(
+    val recommendersSection: RecommendersSectionUiModel = recommendersSectionUiModel(
+        recommenders = null,
+        scope = StatsScope.AllTime,
+    ),
+
+    val spendingSection: SpendingSectionUiModel = spendingSectionUiModel(
         stats = null,
         currencies = emptyList(),
         usual = null,

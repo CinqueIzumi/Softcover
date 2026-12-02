@@ -379,6 +379,11 @@ internal fun BookDetailOverlays(
         )
     }
 
+    RecommendSheetHost(
+        state = state,
+        runAction = runAction,
+    )
+
     state.didNotFinishReasonSheet.modelOrNull?.let { reasonSheet ->
         DidNotFinishReasonSheet(
             model = reasonSheet,

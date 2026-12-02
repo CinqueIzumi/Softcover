@@ -31,6 +31,7 @@ import nl.rhaydus.softcover.core.component.DISABLED_ALPHA
 import nl.rhaydus.softcover.core.component.badge.Badge
 import nl.rhaydus.softcover.core.component.button.PillButton
 import nl.rhaydus.softcover.core.component.control.Toggle
+import nl.rhaydus.softcover.core.component.lists.TrailingChevron
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
@@ -63,6 +64,8 @@ internal fun BookCardTrailingControl(
             )
 
             is BookCardTrailing.Restore -> RestoreLabel(label = "Restore")
+
+            is BookCardTrailing.Chevron -> TrailingChevron()
 
             is BookCardTrailing.Bookmark -> Toggle(
                 model = trailing.toggle,

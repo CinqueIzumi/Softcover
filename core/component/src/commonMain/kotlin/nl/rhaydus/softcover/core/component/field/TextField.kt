@@ -78,6 +78,13 @@ internal fun TextFieldBody(
                 focusRequester = focusRequester,
             )
 
+            is TextFieldVariant.Filled -> FilledTextField(
+                model = model,
+                variant = variant,
+                onEvent = onEvent,
+                focusRequester = focusRequester,
+            )
+
             is TextFieldVariant.Outlined -> OutlinedTextFieldBody(
                 model = model,
                 variant = variant,

@@ -33,11 +33,15 @@ sealed interface BookCardVariant {
         val text: BookCardContent,
     ) : BookCardVariant
 
-    /** @property lead `null` is a coverless row. */
+    /**
+     * @property lead `null` is a coverless row.
+     * @property note Replaces the byline when present.
+     */
     data class Row(
         val size: Size,
         val lead: BookCardLead?,
         val text: BookCardContent,
+        val note: String? = null,
         val trailing: BookCardTrailing? = null,
         val deadline: DeadlineSummaryUiModel? = null,
         val contentHorizontalInset: Dp = 0.dp,

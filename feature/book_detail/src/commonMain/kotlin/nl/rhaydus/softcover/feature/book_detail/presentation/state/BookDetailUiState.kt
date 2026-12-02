@@ -149,6 +149,8 @@ internal data class BookDetailUiState(
     val whereYouGotItDraft: WhereYouGotItDraft? = null,
     val whereYouGotItSheet: SheetSession<WhereYouGotItSheetUiModel, Nothing> = SheetSession.Closed,
 
+    val recommendSheet: RecommendSheetState = RecommendSheetState(),
+
     /** Non-null exactly while the did-not-finish reason sheet is requested. */
     val didNotFinishReasonDraft: DidNotFinishReasonDraft? = null,
     val didNotFinishReasonSheet: SheetSession<DidNotFinishReasonSheetUiModel, Nothing> = SheetSession.Closed,

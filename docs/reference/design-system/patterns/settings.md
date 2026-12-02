@@ -8,7 +8,8 @@
 - **Personalisation** / "Look and feel": Appearance ("Theme, accent and text size"), Library tabs ("Which shelves
   show, and their order"), Widgets ("Your shelves, on your home screen", only where the platform has widgets),
   Hidden suggestions ("Books you've asked us to stop recommending").
-- **Your private data** / "Kept on this phone": Currency, the usual currency as its gloss.
+- **Your private data** / "Kept on this phone": People ("Who recommended you books", pushes the People
+  page), Currency, the usual currency as its gloss.
 - **About** / "The fine print": About Softcover ("Credits, source, and how to reach us"), What's new ("What
   changed in each version."), Roadmap ("What's coming next, in the order it's planned").
 - Every row is a `SubPage` row. The groups sit flat on the page background, never on cards.
@@ -30,7 +31,8 @@
 - With `settingsUsesMasterDetail` (desktop), Settings is a category source-list sidebar beside a detail
   pane that swaps inline; Account → Your profile still pushes. Appearance, Library tabs and About render
   in the pane under a `DesktopVerticalScrollbar`, the Library-tabs save bar docked at the pane's foot.
-- The sidebar's "Your private data" section holds Currency, which renders in the pane.
+- The sidebar's "Your private data" section holds People (pushes), then Currency and "Moods along
+  the way" (render in the pane).
 - Sub-screen bodies are shared composables: mobile wraps them in a pushed `TopBar` page.
 - Desktop Library and Explore never take the book-detail pane (`wideGridTabsUseDetailPane`); Reading
   keeps it on every platform.

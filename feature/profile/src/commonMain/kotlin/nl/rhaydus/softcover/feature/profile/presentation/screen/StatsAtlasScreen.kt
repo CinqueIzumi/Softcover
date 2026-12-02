@@ -12,8 +12,6 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
-import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.presentation.model.BookInitialCover
 import nl.rhaydus.softcover.core.presentation.navigation.AppNavigator
@@ -60,6 +58,10 @@ class StatsAtlasScreen : Screen {
                     navigator.push(item = appNavigator.screen(destination))
                 }
 
+                is StatsAtlasEvent.OpenRecommender -> {
+                    navigator.push(item = RecommenderScreen(recommenderId = it.recommenderId))
+                }
+
                 is StatsAtlasEvent.OpenLibraryForTag -> {
                     libraryFilterRequests.request(
                         request = LibraryTagFilterRequest(
@@ -97,11 +99,6 @@ class StatsAtlasScreen : Screen {
     }
 }
 
-/**
- * The Stats Atlas body. Desktop (`jvmMain`) and mobile (`mobileMain`) each provide a bespoke `actual`;
- * `expect` cannot carry default argument values, so every parameter is supplied at the single call
- * site above.
- */
 @Composable
 internal expect fun StatsAtlasScreenLayout(
     state: StatsAtlasUiState,
@@ -112,10 +109,6 @@ internal expect fun StatsAtlasScreenLayout(
     onWaitingEvent: (BookCardEvent) -> Unit,
 )
 
-/**
- * Opens book detail for a tapped "Recently loved" card and warms the detail on finger-down. The
- * cached library book seeds the destination.
- */
 @Composable
 private fun rememberRecentlyLovedEventHandler(
     state: StatsAtlasUiState,
@@ -131,35 +124,6 @@ private fun rememberRecentlyLovedEventHandler(
             val destination = ScreenDestination.BookDetail(
                 id = entry.loved.bookId,
                 initialCover = BookInitialCover.fromBook(entry.libraryBook),
-            )
-
-            currentNavigator.push(item = appNavigator.screen(destination))
-        }
-    }
-}
-
-/**
- * Opens book detail for a tapped card of [set] with the cover's shared-element transition, and warms the
- * detail on finger-down. [surfaceOf] reads an entry's book and the surface its transition keys are scoped by.
- */
-@Composable
-private fun <E : Any> rememberSurfaceBookEventHandler(
-    set: BookCardSet<E>,
-    navigator: Navigator,
-    surfaceOf: (E) -> Pair<Book, String>,
-): (BookCardEvent) -> Unit {
-    val appNavigator = koinInject<AppNavigator>()
-    val currentNavigator by rememberUpdatedState(navigator)
-    val currentSurfaceOf by rememberUpdatedState(surfaceOf)
-
-    return rememberPrefetchingBookCardEventHandler(set = set) { event, entry ->
-        if (event is BookCardEvent.Clicked) {
-            val (book, surface) = currentSurfaceOf(entry)
-
-            val destination = ScreenDestination.BookDetail(
-                id = book.id,
-                initialCover = BookInitialCover.fromBook(book),
-                transitionSurface = surface,
             )
 
             currentNavigator.push(item = appNavigator.screen(destination))

@@ -20,7 +20,7 @@ rules all components follow are in [component-contract.md](component-contract.md
 - **PillButton** — `button` — action pill or icon-only circle in five tones.
 - **Toggle** — `control` — filled or bare icon toggle, or a display-only switch inside a row that owns the tap.
 - **ToggleRow** — `control` — a title over an optional gloss with a trailing switch; the row is the tap target.
-- **TextField** — `field` — pill, outlined (text, number or decimal keyboard), multi-line, hero or numeral input, optional error.
+- **TextField** — `field` — pill, filled, outlined (text, number or decimal keyboard), multi-line, hero or numeral input, optional error.
 - **SelectField** — `field` — the outlined field as a tap target: chosen value and a caret, options open elsewhere.
 - **SegmentedControl** — `control` — one-of-N choice as a pill track or as words in a sentence.
 - **ThemePreviewTile** — `control` — mini-page theme choice.
@@ -28,16 +28,16 @@ rules all components follow are in [component-contract.md](component-contract.md
 
 ## Chips
 
-- **Chip** — `chip` — the one chip, in ten tones (`TonalDashed` the indeterminate third state), with leading and trailing slots; `Disclosure` flips while expanded; `Count` adds a muted count; `Eyebrow` sets caps.
+- **Chip** — `chip` — the one chip: ten tones, leading and trailing slots, and disclosure, count and eyebrow faces.
 - **ChipFlow** — `chip` — wraps a `ChipSet` in one flow row.
 
 ## Covers & cards
 
 - **Cover** — `cover` — the only book-cover renderer; falls back to a coverless title jacket, never blank.
 - **CoverOverlay** — `badge` — pins a `Badge` to a cover's corner, optionally greying the cover.
-- **BookCard** — `bookcard` — the one book or series card: cover-only, column, row or tile.
+- **BookCard** — `bookcard` — the one book or series card: cover-only, column, row (optional note and chevron) or tile.
 - **BookCardRail** — `bookcard` — a pageable card rail.
-- **QuoteCard** — `quote` — a quote in the editorial quote pattern: saved with a Delete menu, or over a tappable book footer.
+- **QuoteCard** — `quote` — a quote, saved with a Delete menu or over a tappable book footer.
 - **MoodTile** — `mood` — a mood's title and book count on one of four inks.
 
 ## States & feedback
@@ -60,7 +60,7 @@ rules all components follow are in [component-contract.md](component-contract.md
 
 - **AdaptiveModalSheet** — `sheet` — foundation sheet plus the snackbar host and `Corners.xxl` panel.
 - **SheetScaffold** — `sheet` — chrome every modal sheet shares: header, body, footer and close; `SheetSession` holds its lifetime.
-- **SheetRowGroup** — `sheet` — hairline-divided single-choice rows that dismiss on selection; an optional free-text row; rows may lead with a code; `sheetRowItems` lays them into a lazy list.
+- **SheetRowGroup** — `sheet` — hairline-divided single-choice rows that dismiss on selection, optionally a free-text row; `sheetRowItems` for a lazy list.
 - **SheetActionRow** — `sheet` — a plain tappable menu row that acts at once.
 - **LoadingSheet** — `sheet` — full-screen blocking wait.
 - **UpdateProgressBottomSheet** — `progress` — pages, percentage or time reading-progress editor.
@@ -71,10 +71,10 @@ rules all components follow are in [component-contract.md](component-contract.md
 ## Statistics
 
 - **StatNumber** — `statistic` — springs or rolls a number into place, with optional prefix or suffix.
-- **StatTile** — `statistic` — a labelled stat on a hero, standard or compact tile; null is a dash; compact adds a caption, no unit.
+- **StatTile** — `statistic` — a labelled stat on a hero, standard or compact tile.
 - **CountRows** — `statistic` — label-and-count rows, no bar.
 - **ColumnChart** — `chart` — vertical columns on one baseline with a per-column readout.
-- **RankedBars** — `chart` — numbered rows, a name over a bar sized to the lead row, with its value; rows can be tappable and fold past `visibleCount`.
+- **RankedBars** — `chart` — numbered name-over-bar rows sized to the lead row; tappable, folding past `visibleCount`.
 - **ScoreBars** — `chart` — italic label and value over a hairline bar filled to a share.
 - **ProportionChart** — `chart` — one slim stacked bar of parts of a whole; legend as rows, inline keys or rows alone (`ProportionChartVariant`).
 - **YearGrid** — `chart` — a year of day squares, a row per month, tinted by pages read; read days are tappable.
@@ -95,7 +95,9 @@ rules all components follow are in [component-contract.md](component-contract.md
 - **VerdictBlock** — `verdict` — book-page rating and review card that opens the verdict sheet.
 - **HowItReadBlock / HowItReadSheet** — `traits` — the private reading-survey panel and the sheet that edits it.
 - **HowItFeltBlock / HowItFeltSheet / MoodMomentSheet / MoodRibbon** — `feeling` — private moods: the block, its editor, one mood at a point, and the dots under the progress bar.
-- **YourCopyPanel** — `yourcopy` — the book page's private per-copy rows: a value or an invitation, optionally a figure.
+- **YourCopyPanel** — `yourcopy` — the book page's private per-copy rows: a value or an invitation, an optional caption, a figure or chevron.
+- **PersonRow** — `person` — an avatar and name: a pick row with a check, or a link row with a caption.
+- **PersonForm** — `person` — the add or edit person body.
 
 ## Modifiers & helpers
 

@@ -58,6 +58,7 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.collector.QuoteShee
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.QuotesRefreshCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.QuotesSectionCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.ReadingPaceForecastCollector
+import nl.rhaydus.softcover.feature.book_detail.presentation.collector.RecommendSheetCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.ReviewsSummaryCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.ShareCardsCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.ShelveControlHeaderCollector
@@ -148,6 +149,7 @@ val bookDetailModule = module {
     factory { MoodMomentSheetCollector() } bind BookDetailCollector::class
     factory { YourCopySectionCollector() } bind BookDetailCollector::class
     factory { WhereYouGotItSheetCollector() } bind BookDetailCollector::class
+    factory { RecommendSheetCollector() } bind BookDetailCollector::class
     factory { DidNotFinishReasonSheetCollector() } bind BookDetailCollector::class
 
     single<BookReviewsRemoteDataSource> {
@@ -254,6 +256,11 @@ val bookDetailModule = module {
             getBookTraitsUseCase = get(),
             saveBookTraitsUseCase = get(),
             observeBookCopyUseCase = get(),
+            observeBookRecommendationsUseCase = get(),
+            observeAllBookRecommendationsUseCase = get(),
+            observeRecommendersUseCase = get(),
+            saveBookRecommendationsUseCase = get(),
+            getAllUserBooksUseCase = get(),
             getBookCopyUseCase = get(),
             saveBookCopyUseCase = get(),
             observeDidNotFinishReasonsUseCase = get(),

@@ -9,6 +9,7 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.screen.BookDetailSc
 import nl.rhaydus.softcover.feature.explore.presentation.screen.ExploreTab
 import nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSuggestionsScreen
 import nl.rhaydus.softcover.feature.library.presentation.screen.LibraryTab
+import nl.rhaydus.softcover.feature.profile.presentation.screen.PeopleScreen
 import nl.rhaydus.softcover.feature.profile.presentation.screen.ProfileScreen
 import nl.rhaydus.softcover.feature.reading.presentation.screen.ReadingTab
 import nl.rhaydus.softcover.feature.scan.presentation.screen.BarcodeScannerScreen
@@ -42,6 +43,8 @@ internal class AppNavigatorImpl : AppNavigator {
         ScreenDestination.Profile -> ProfileScreen()
 
         ScreenDestination.HiddenSuggestions -> HiddenSuggestionsScreen()
+
+        ScreenDestination.People -> PeopleScreen()
     }
 
     override fun tab(destination: TabDestination): Tab = when (destination) {

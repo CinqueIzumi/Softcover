@@ -137,7 +137,7 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTagStripRow(st
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(content: nl.rhaydus.softcover.core.component.bookcard.BookCardContent, titleStyle: androidx.compose.ui.text.TextStyle, titleMinLines: kotlin.Int, titleMaxLines: kotlin.Int, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, progress: nl.rhaydus.softcover.core.component.bookcard.BookCardProgress?): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(content: nl.rhaydus.softcover.core.component.bookcard.BookCardContent, titleStyle: androidx.compose.ui.text.TextStyle, titleMinLines: kotlin.Int, titleMaxLines: kotlin.Int, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, progress: nl.rhaydus.softcover.core.component.bookcard.BookCardProgress?, note: kotlin.String?): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -148,6 +148,7 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(cont
     - isLoading: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - progress: STABLE (marked @Stable or @Immutable)
+    - note: STABLE (class with no mutable properties)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTile(model: nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel, variant: nl.rhaydus.softcover.core.component.bookcard.BookCardVariant.Tile, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -1112,6 +1113,16 @@ internal fun nl.rhaydus.softcover.core.component.field.BareTextField(model: nl.r
     - ink: STABLE (marked @Stable or @Immutable)
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.field.FilledTextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, variant: nl.rhaydus.softcover.core.component.field.TextFieldVariant.Filled, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - variant: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - focusRequester: STABLE (marked @Stable or @Immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.core.component.field.HeroTextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester): kotlin.Unit
   skippable: true
   restartable: true
@@ -1197,7 +1208,7 @@ private fun nl.rhaydus.softcover.core.component.field.TextFieldErrorLine(message
     - centred: STABLE (primitive type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, textStyle: androidx.compose.ui.text.TextStyle, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester, decorationBox: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<@[ParameterName(name = \, modifier: androidx.compose.ui.Modifier, ink: androidx.compose.ui.graphics.Color): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, textStyle: androidx.compose.ui.text.TextStyle, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester, decorationBox: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<@[ParameterName(name = \, modifier: androidx.compose.ui.Modifier, ink: androidx.compose.ui.graphics.Color, singleLine: kotlin.Boolean, interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -1208,9 +1219,11 @@ internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.
     - decorationBox: STABLE (composable function type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - ink: STABLE (marked @Stable or @Immutable)
+    - singleLine: STABLE (primitive type)
+    - interactionSource: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text: kotlin.String, enabled: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, style: androidx.compose.ui.text.TextStyle): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text: kotlin.String, enabled: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -1218,6 +1231,7 @@ internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text
     - enabled: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (marked @Stable or @Immutable)
+    - color: STABLE (marked @Stable or @Immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.field.outlinedFieldColors(): androidx.compose.material3.TextFieldColors
@@ -1368,6 +1382,13 @@ private fun nl.rhaydus.softcover.core.component.lists.PartialBookmarkMark(): kot
   params:
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.lists.TrailingChevron(modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.modifier.navSharedBounds(key: nl.rhaydus.softcover.core.component.transition.BookTransitionKey?, resizeMode: androidx.compose.animation.SharedTransitionScope.ResizeMode): androidx.compose.ui.Modifier
   skippable: false
   restartable: true
@@ -1377,6 +1398,62 @@ public fun nl.rhaydus.softcover.core.component.modifier.navSharedBounds(key: nl.
 
 @Composable
 public fun nl.rhaydus.softcover.core.component.mood.MoodTile(model: nl.rhaydus.softcover.core.component.mood.MoodTileUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.mood.MoodTileEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.person.PersonAvatar(initial: kotlin.String, size: androidx.compose.ui.unit.Dp, style: androidx.compose.ui.text.TextStyle, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - initial: STABLE (String is immutable)
+    - size: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.person.PersonForm(model: nl.rhaydus.softcover.core.component.person.PersonFormUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonFormEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.person.PersonFormGroupBody(group: nl.rhaydus.softcover.core.component.person.PersonFormGroup, onTextChange: kotlin.Function1<kotlin.String, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - group: STABLE (marked @Stable or @Immutable)
+    - onTextChange: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.person.PersonLinkRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel.Link<K of nl.rhaydus.softcover.core.component.person.PersonLinkRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonLinkRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.person.PersonPickRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel.Pick<K of nl.rhaydus.softcover.core.component.person.PersonPickRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonPickRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.person.PersonRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel<K of nl.rhaydus.softcover.core.component.person.PersonRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:

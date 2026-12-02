@@ -1,0 +1,80 @@
+package nl.rhaydus.softcover.feature.profile.presentation.action
+
+import io.kotest.matchers.shouldBe
+import io.mockk.mockk
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.feature.profile.presentation.event.RecommenderEvent
+import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.RecommenderDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.PersonDraft
+import nl.rhaydus.softcover.feature.profile.presentation.state.RecommenderLocalVariables
+import nl.rhaydus.softcover.feature.profile.presentation.state.RecommenderUiState
+import nl.rhaydus.toad.ActionScope
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+
+class OnPersonSheetBodySwapActionsTest {
+    private lateinit var dependencies: RecommenderDependencies
+    private lateinit var stateFlow: MutableStateFlow<RecommenderUiState>
+    private lateinit var eventChannel: Channel<RecommenderEvent>
+    private lateinit var scope: ActionScope<RecommenderUiState, RecommenderEvent, RecommenderLocalVariables>
+
+    @BeforeEach
+    fun setUp() {
+        dependencies = mockk(relaxed = true)
+        stateFlow = MutableStateFlow(RecommenderUiState())
+        eventChannel = Channel(Channel.BUFFERED)
+
+        scope = ActionScope(
+            stateFlow = stateFlow,
+            localVariablesFlow = MutableStateFlow(RecommenderLocalVariables),
+            eventChannel = eventChannel,
+        )
+    }
+
+    private val draft = PersonDraft(
+        savedName = "Sam",
+        name = "Samuel",
+        relation = "friend",
+    )
+
+    @Nested
+    inner class RemoveClick {
+        @Test
+        fun `swaps to the confirm body and keeps the typed fields`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = RecommenderUiState(personDraft = draft)
+            val action = OnPersonSheetRemoveClickAction()
+
+            // ----- Act -----
+            action.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.personDraft shouldBe draft.copy(confirmingRemove = true)
+        }
+    }
+
+    @Nested
+    inner class Keep {
+        @Test
+        fun `swaps back to the edit body and keeps the typed fields`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = RecommenderUiState(personDraft = draft.copy(confirmingRemove = true))
+            val action = OnPersonSheetKeepAction()
+
+            // ----- Act -----
+            action.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.personDraft shouldBe draft
+        }
+    }
+}

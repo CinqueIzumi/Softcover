@@ -351,6 +351,19 @@ data class BookCardUiModel(
                     trailing = BookCardTrailing.Restore,
                 ),
             ),
+            "Row Standard, note and chevron" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 12),
+                variant = BookCardVariant.Row(
+                    size = BookCardVariant.Row.Size.Standard,
+                    lead = BookCardLead.Cover(cover = bookCover(title = "Piranesi")),
+                    text = BookCardContent(
+                        title = "Piranesi",
+                        byline = "By Susanna Clarke",
+                    ),
+                    note = "The last 100 pages are worth it.",
+                    trailing = BookCardTrailing.Chevron,
+                ),
+            ),
             "Row Compact, selected, coverless" to BookCardUiModel(
                 key = BookCardKey.Edition(editionId = 10),
                 variant = BookCardVariant.Row(

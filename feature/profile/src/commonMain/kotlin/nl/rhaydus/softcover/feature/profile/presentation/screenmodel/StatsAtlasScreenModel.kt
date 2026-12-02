@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingDayUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingListStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingStatsUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecommendersInRangeUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveSpendStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveTimeToFinishUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
@@ -42,6 +43,7 @@ internal class StatsAtlasScreenModel(
     observeReadingStatsUseCase: ObserveReadingStatsUseCase,
     observeDiversityStatsUseCase: ObserveDiversityStatsUseCase,
     observeSpendStatsUseCase: ObserveSpendStatsUseCase,
+    observeRecommendersInRangeUseCase: ObserveRecommendersInRangeUseCase,
     observeHowYouReadStatsUseCase: ObserveHowYouReadStatsUseCase,
     observeRatingsAgainstTraitsUseCase: ObserveRatingsAgainstTraitsUseCase,
     getCurrenciesUseCase: GetCurrenciesUseCase,
@@ -84,6 +86,7 @@ internal class StatsAtlasScreenModel(
         observeReadingStatsUseCase = observeReadingStatsUseCase,
         observeDiversityStatsUseCase = observeDiversityStatsUseCase,
         observeSpendStatsUseCase = observeSpendStatsUseCase,
+        observeRecommendersInRangeUseCase = observeRecommendersInRangeUseCase,
         observeHowYouReadStatsUseCase = observeHowYouReadStatsUseCase,
         observeRatingsAgainstTraitsUseCase = observeRatingsAgainstTraitsUseCase,
         getCurrenciesUseCase = getCurrenciesUseCase,

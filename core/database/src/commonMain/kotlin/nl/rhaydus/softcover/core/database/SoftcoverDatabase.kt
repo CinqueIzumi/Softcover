@@ -24,6 +24,7 @@ import nl.rhaydus.softcover.core.database.dao.ProgressHistoryDao
 import nl.rhaydus.softcover.core.database.dao.PublishedDocumentDao
 import nl.rhaydus.softcover.core.database.dao.QuoteDao
 import nl.rhaydus.softcover.core.database.dao.ReadingSessionDao
+import nl.rhaydus.softcover.core.database.dao.RecommendersDao
 import nl.rhaydus.softcover.core.database.dao.UserTagVocabularyDao
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
@@ -34,6 +35,7 @@ import nl.rhaydus.softcover.core.database.model.BookEditionView
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.BookMoodEntity
+import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.BookTraitsEntity
@@ -55,6 +57,7 @@ import nl.rhaydus.softcover.core.database.model.RankedBookEntity
 import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
@@ -98,11 +101,13 @@ import kotlin.coroutines.CoroutineContext
         DidNotFinishReasonsEntity::class,
         BookMoodEntity::class,
         MoodMomentEntity::class,
+        RecommenderEntity::class,
+        BookRecommendationEntity::class,
     ],
     views = [
         BookEditionView::class
     ],
-    version = 71,
+    version = 72,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -127,6 +132,8 @@ abstract class SoftcoverDatabase : RoomDatabase() {
     abstract fun bookMoodsDao(): BookMoodsDao
 
     abstract fun moodMomentsDao(): MoodMomentsDao
+
+    abstract fun recommendersDao(): RecommendersDao
 
     abstract fun quoteDao(): QuoteDao
 
@@ -1621,6 +1628,31 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_71_72 = object : Migration(71, 72) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recommenders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `nameKey` TEXT NOT NULL, `note` TEXT)",
+                )
+
+                connection.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_recommenders_nameKey` ON `recommenders` (`nameKey`)",
+                )
+
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_recommendations` (`bookId` INTEGER NOT NULL, " +
+                        "`recommenderId` INTEGER NOT NULL, `note` TEXT, PRIMARY KEY(`bookId`, `recommenderId`), " +
+                        "FOREIGN KEY(`recommenderId`) REFERENCES `recommenders`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_book_recommendations_recommenderId` " +
+                        "ON `book_recommendations` (`recommenderId`)",
+                )
+            }
+        }
+
         private val MIGRATION_70_71 = object : Migration(70, 71) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1828,6 +1860,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_68_69,
             MIGRATION_69_70,
             MIGRATION_70_71,
+            MIGRATION_71_72,
         )
     }
 }
