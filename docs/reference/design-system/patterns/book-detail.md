@@ -57,9 +57,10 @@
   ("62%"). Tapping a moment row opens `MoodMomentSheet` in edit mode (Save, Delete).
 - `HowItFeltSheet`, hosted by `HowItFeltSheetCollector` from `howItFeltDraft`: the nine presets, the own
   words in use and a dashed "Your own word" chip; one strength row per chosen mood, null until slid.
-- After a plain progress update (never a finish, no change or a failed save, and only with the preference on)
-  `MoodMomentSheetSlice` in `:core:progresssheet` opens "How is it feeling?" for one mood at that position. The
-  same moments draw as a `MoodRibbon` under the progress bar, in lowercase.
+- After a plain progress update (never a finish, no change or a failed save, and only with Settings' "Moods
+  along the way" on, which starts off) `MoodMomentSheetSlice` in `:core:progresssheet` opens "How is it
+  feeling?" for one mood at that position. The same moments draw as a `MoodRibbon` under the progress bar, in
+  lowercase.
 
 ### Your copy
 
@@ -115,9 +116,11 @@
   backdates the quote alone.
 - Tabs follow the edition: a paged book offers Page then Percentage, an audiobook Time then Percentage, a
   book with no total Percentage only. A page stops at the total and a percentage at 100.
-- With a position that would move the reader forward, a toggle (on by default) offers "Update my progress to
-  page 214" or "Update my progress to 1:02:03", or "Mark as read" on the last page. Saving records the quote
-  and the progress as two separate writes, so one failing never loses the other.
+- With a position that would move the reader forward, a toggle offers "Update my progress to page 214" or
+  "Update my progress to 1:02:03", or "Mark as read" on the last page. It starts on, except a "Mark as read"
+  toggle while "Confirm finished books" is on. Switching that toggle on is the reader's answer, so saving
+  marks the book read without asking. Saving records the quote and the progress as two separate writes,
+  so one failing never loses the other.
 
 ### Tag editor sheet
 

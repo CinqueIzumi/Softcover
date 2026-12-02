@@ -77,7 +77,7 @@ class ProgressSheetUiModelTest {
             // ----- Arrange -----
             val medium = ProgressSheetMedium.Paged(
                 totalPages = 300,
-                currentPage = 10,
+                page = "10",
                 suffix = null,
             )
 
@@ -99,7 +99,7 @@ class ProgressSheetUiModelTest {
             // ----- Arrange -----
             val medium = ProgressSheetMedium.Paged(
                 totalPages = 0,
-                currentPage = 0,
+                page = "0",
                 suffix = null,
             )
 
@@ -155,7 +155,7 @@ class ProgressSheetUiModelTest {
             // ----- Arrange -----
             val medium = ProgressSheetMedium.Paged(
                 totalPages = 300,
-                currentPage = 10,
+                page = "10",
                 suffix = null,
             )
 
@@ -174,7 +174,7 @@ class ProgressSheetUiModelTest {
             // ----- Arrange -----
             val medium = ProgressSheetMedium.Paged(
                 totalPages = 0,
-                currentPage = 0,
+                page = "0",
                 suffix = null,
             )
 

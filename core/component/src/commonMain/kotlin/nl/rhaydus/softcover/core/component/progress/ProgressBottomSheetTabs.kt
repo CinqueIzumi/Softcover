@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,32 +35,32 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypogr
 @Composable
 internal fun ColumnScope.ProgressBottomSheetPageContent(
     medium: ProgressSheetMedium.Paged,
-    onNumberChange: (String) -> Unit,
+    onEvent: (ProgressSheetEvent) -> Unit,
 ) {
     SteppedNumberContent(
-        initial = medium.currentPage,
+        text = medium.page,
         max = if (medium.hasKnownTotal) medium.totalPages else null,
         charCount = 4,
         noun = "page",
         unitSymbol = null,
         suffix = medium.suffix,
-        onNumberChange = onNumberChange,
+        onEvent = onEvent,
     )
 }
 
 @Composable
 internal fun ColumnScope.ProgressBottomSheetPercentageContent(
-    progressPercent: Int,
-    onNumberChange: (String) -> Unit,
+    percentage: String,
+    onEvent: (ProgressSheetEvent) -> Unit,
 ) {
     SteppedNumberContent(
-        initial = progressPercent,
+        text = percentage,
         max = 100,
         charCount = 3,
         noun = "percentage",
         unitSymbol = "%",
         suffix = "of the way through",
-        onNumberChange = onNumberChange,
+        onEvent = onEvent,
     )
 }
 
@@ -140,22 +139,34 @@ internal fun ColumnScope.ProgressBottomSheetTimeContent(
  * A hero number between a minus and a plus stepper, kept within `0..max` (no upper bound when [max] is
  * null): the steppers stop at either end, and a typed number above [max] shakes the field and is
  * dropped rather than clamped. [unitSymbol] is drawn after the number when set.
+ *
+ * The text round-trips through the host as [ProgressSheetEvent.NumberChanged], so the field keeps its
+ * own value and re-seeds only when [text] moves away from it; the selection and focus stay its own.
  */
 @Composable
 private fun ColumnScope.SteppedNumberContent(
-    initial: Int,
+    text: String,
     max: Int?,
     charCount: Int,
     noun: String,
     unitSymbol: String?,
     suffix: String?,
-    onNumberChange: (String) -> Unit,
+    onEvent: (ProgressSheetEvent) -> Unit,
 ) {
-    var number by remember {
-        mutableStateOf(TextFieldValue(text = initial.toString()))
+    var number by remember { mutableStateOf(TextFieldValue(text = text)) }
+
+    if (number.text != text) {
+        number = TextFieldValue(
+            text = text,
+            selection = TextRange(text.length),
+        )
     }
 
-    LaunchedEffect(number.text) { onNumberChange(number.text) }
+    fun accept(value: TextFieldValue) {
+        number = value
+
+        onEvent(ProgressSheetEvent.NumberChanged(text = value.text))
+    }
 
     var firstTimeFocusedGained by remember { mutableStateOf(true) }
 
@@ -177,9 +188,11 @@ private fun ColumnScope.SteppedNumberContent(
             max,
         ) else stepped.coerceAtLeast(0)
 
-        number = number.copy(
-            text = next.toString(),
-            selection = TextRange(next.toString().length),
+        accept(
+            number.copy(
+                text = next.toString(),
+                selection = TextRange(next.toString().length),
+            ),
         )
     }
 
@@ -211,14 +224,16 @@ private fun ColumnScope.SteppedNumberContent(
                     if (newValue.text == number.text) return@HeroStatNumberField
 
                     if (newValue.text.isEmpty()) {
-                        number = newValue
+                        accept(newValue)
                         return@HeroStatNumberField
                     }
 
                     val newNumber = newValue.text.toIntOrNull() ?: run {
-                        number = number.copy(
-                            text = "",
-                            selection = newValue.selection,
+                        accept(
+                            number.copy(
+                                text = "",
+                                selection = newValue.selection,
+                            ),
                         )
 
                         return@HeroStatNumberField
@@ -229,7 +244,7 @@ private fun ColumnScope.SteppedNumberContent(
                         return@HeroStatNumberField
                     }
 
-                    number = newValue
+                    accept(newValue)
                 },
                 onFocusReset = {
                     firstTimeFocusedGained = true

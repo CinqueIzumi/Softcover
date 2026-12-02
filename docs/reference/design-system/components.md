@@ -63,7 +63,8 @@ rules all components follow are in [component-contract.md](component-contract.md
 - **SheetRowGroup** — `sheet` — hairline-divided single-choice rows that dismiss on selection, optionally a free-text row; `sheetRowItems` for a lazy list.
 - **SheetActionRow** — `sheet` — a plain tappable menu row that acts at once.
 - **LoadingSheet** — `sheet` — full-screen blocking wait.
-- **UpdateProgressBottomSheet** — `progress` — pages, percentage or time reading-progress editor.
+- **UpdateProgressBottomSheet** — `progress` — pages, percentage or time reading-progress editor; the host holds the typed number, and the sheet can turn to a finish question.
+- **finishQuestionScaffold** — `progress` — the "Finished <title>?" question's scaffold, shared by the progress sheet and Focus Mode.
 - **QuoteSheet** — `quote` — the add-a-quote editor: passage, position, privacy and backdate.
 - **ProgressBar** — `progress` — determinate wavy bar.
 - **ChooseListsBottomSheet** — `lists` — adds or removes one or many books to the user's lists.

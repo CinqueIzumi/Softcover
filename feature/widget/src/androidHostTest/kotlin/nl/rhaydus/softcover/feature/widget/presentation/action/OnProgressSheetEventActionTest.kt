@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
 import nl.rhaydus.softcover.core.progresssheet.di.progressSheetModule
@@ -42,6 +43,7 @@ class OnProgressSheetEventActionTest {
                 module {
                     single { getLastUsedUnit }
                     single { mockk<SetLastUsedProgressUnitUseCase>(relaxed = true) }
+                    single<GetConfirmFinishedBooksAsFlowUseCase> { mockk() }
                 },
             )
         }.koin

@@ -13,10 +13,12 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
 import nl.rhaydus.softcover.core.progresssheet.di.progressSheetModule
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
@@ -58,6 +60,7 @@ class OnProgressSheetEventActionTest {
                 module {
                     single { getLastUsedUnit }
                     single { mockk<SetLastUsedProgressUnitUseCase>(relaxed = true) }
+                    single<GetConfirmFinishedBooksAsFlowUseCase> { mockk() }
                 },
             )
         }.koin.get()
@@ -92,7 +95,7 @@ class OnProgressSheetEventActionTest {
     @Nested
     inner class Execute {
         @Test
-        fun `forwards a submitted page to the book detail host's record`() = runTest {
+        fun `forwards a drafted page to the book detail host's record`() = runTest {
             // ----- Arrange -----
             val book = mockk<Book>().also {
                 every {
@@ -108,7 +111,10 @@ class OnProgressSheetEventActionTest {
                 } returns null
             }
 
-            stateFlow.value = buildBookDetailUiState().copy(book = book)
+            stateFlow.value = buildBookDetailUiState().copy(
+                book = book,
+                progressSheet = ProgressSheetState(numberDraft = "250"),
+            )
 
             coEvery {
                 recordBookProgressUseCase(
@@ -120,7 +126,7 @@ class OnProgressSheetEventActionTest {
             } returns Result.success(null)
 
             // ----- Act -----
-            OnProgressSheetEventAction(event = ProgressSheetEvent.PagesSubmitted(page = "250")).execute(
+            OnProgressSheetEventAction(event = ProgressSheetEvent.UpdateRequested).execute(
                 dependencies = stubDependencies(this),
                 scope = scope,
             )

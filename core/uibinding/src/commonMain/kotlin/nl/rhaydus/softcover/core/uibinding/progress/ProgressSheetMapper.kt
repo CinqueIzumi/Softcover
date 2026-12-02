@@ -4,20 +4,23 @@ import kotlinx.datetime.LocalDateTime
 import nl.rhaydus.common.currentLocalDateTime
 import nl.rhaydus.common.toHoursMinutesSeconds
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium
+import nl.rhaydus.softcover.core.component.progress.ProgressSheetStage
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetTab
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel
 import nl.rhaydus.softcover.core.component.progress.ProgressTimeUnit
+import nl.rhaydus.softcover.core.component.progress.finishQuestionScaffold
 import nl.rhaydus.softcover.core.component.progress.progressTimeField
+import nl.rhaydus.softcover.core.component.progress.shownFor
 import nl.rhaydus.softcover.core.domain.model.Book
 import kotlin.math.roundToInt
 
 /**
  * Maps a [Book] onto what the progress sheet renders.
  *
- * [selectedTab] is the reader's stored last-used unit; [timeDraft] is their uncommitted time entry, or
- * `null` to seed the fields from the book's position. [readAt] is the reader's backdate, or `null` for
- * "just now", shown relative to [now]. A stored `PAGE` on an audiobook is not a valid
- * tab, so [ProgressSheetUiModel.tabsFor] falls back to the medium's primary unit.
+ * [selectedTab] is the reader's stored last-used unit, shown through [shownProgressSheetTab].
+ * [timeDraft] and [numberDraft] are their uncommitted time entry and hero number, or `null` to seed
+ * from the book's position; the number lands on whichever of Page and Percentage is showing. [readAt]
+ * is the reader's backdate, or `null` for "just now", shown relative to [now].
  *
  * **Two resolution asymmetries are deliberate.** The page
  * total falls back to the book's default edition when the current one has no page count, but the
@@ -28,18 +31,21 @@ import kotlin.math.roundToInt
 fun Book.toProgressSheetUiModel(
     selectedTab: ProgressSheetTab,
     timeDraft: ProgressTimeDraft? = null,
+    numberDraft: String? = null,
     readAt: LocalDateTime? = null,
     now: LocalDateTime = currentLocalDateTime(),
+    asksBeforeFinish: Boolean = false,
+    stage: ProgressSheetStage = ProgressSheetStage.ENTRY,
 ): ProgressSheetUiModel {
-    val edition = currentEdition
+    val shownTab = shownProgressSheetTab(selectedTab = selectedTab)
 
-    val medium = if (edition?.isAudiobook == true) {
+    val medium = if (isTimedProgress) {
         val draft = ProgressTimeDraft.resolve(
             stored = timeDraft,
             currentSeconds = progressCurrentSeconds,
         )
 
-        val totalSeconds = edition.audioSeconds ?: 0
+        val totalSeconds = progressTotalSeconds
 
         val enteredMinutes = draft.minutes.toIntOrNull() ?: 0
 
@@ -67,27 +73,36 @@ fun Book.toProgressSheetUiModel(
             canIncreaseMinutes = enteredMinutes < ProgressTimeUnit.MINUTES.maximum,
         )
     } else {
-        val totalPages = edition?.pages ?: defaultEdition?.pages ?: 0
+        val totalPages = progressTotalPages
 
         ProgressSheetMedium.Paged(
             totalPages = totalPages,
-            currentPage = currentRead?.currentPage ?: 0,
+            page = numberDraft.takeIf { shownTab == ProgressSheetTab.PAGE } ?: progressPageText,
             suffix = if (totalPages > 0) "of $totalPages pages" else null,
         )
     }
 
     return ProgressSheetUiModel(
         medium = medium,
-        progressPercent = currentRead?.progress?.roundToInt() ?: 0,
+        percentage = numberDraft.takeIf { shownTab == ProgressSheetTab.PERCENTAGE } ?: progressPercentText,
         tabs = ProgressSheetUiModel.tabsFor(
             medium = medium,
-            selectedTab = selectedTab,
+            selectedTab = shownTab,
         ),
         whenRead = readAt.toWhenReadUiModel(now = now),
-        scaffold = ProgressSheetUiModel.scaffoldFor(
-            bookTitle = displayTitle,
-            isPaused = isPaused,
-        ),
+        scaffold = when (stage) {
+            ProgressSheetStage.ENTRY -> ProgressSheetUiModel.scaffoldFor(
+                bookTitle = displayTitle,
+                isPaused = isPaused,
+                asksBeforeFinish = asksBeforeFinish,
+            )
+
+            ProgressSheetStage.CONFIRM_FINISH -> finishQuestionScaffold(
+                bookTitle = displayTitle,
+                isTimed = isTimedProgress,
+            )
+        },
+        stage = stage,
     )
 }
 
@@ -115,3 +130,23 @@ private fun Int.toClockText(): String {
 /** Where the book's listening position currently stands, the seed for a fresh [ProgressTimeDraft]. */
 val Book.progressCurrentSeconds: Int
     get() = currentRead?.currentSeconds ?: 0
+
+fun Book.shownProgressSheetTab(selectedTab: ProgressSheetTab): ProgressSheetTab = selectedTab.shownFor(
+    primaryTab = if (isTimedProgress) ProgressSheetTab.TIME else ProgressSheetTab.PAGE,
+    hasKnownTotal = (if (isTimedProgress) progressTotalSeconds else progressTotalPages) > 0,
+)
+
+val Book.progressPageText: String
+    get() = (currentRead?.currentPage ?: 0).toString()
+
+val Book.progressPercentText: String
+    get() = (currentRead?.progress?.roundToInt() ?: 0).toString()
+
+private val Book.isTimedProgress: Boolean
+    get() = currentEdition?.isAudiobook == true
+
+private val Book.progressTotalPages: Int
+    get() = currentEdition?.pages ?: defaultEdition?.pages ?: 0
+
+private val Book.progressTotalSeconds: Int
+    get() = currentEdition?.audioSeconds ?: 0

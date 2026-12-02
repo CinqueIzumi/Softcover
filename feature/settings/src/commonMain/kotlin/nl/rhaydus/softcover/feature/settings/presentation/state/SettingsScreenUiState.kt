@@ -16,6 +16,7 @@ import nl.rhaydus.softcover.core.domain.model.ColorPalette
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.ThemeMode
 import nl.rhaydus.softcover.core.domain.model.UiScale
+import nl.rhaydus.softcover.feature.settings.presentation.mapper.confirmFinishToggleRowFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dateStyleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.displayToggleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dynamicColorSlotFor
@@ -25,6 +26,7 @@ import nl.rhaydus.softcover.feature.settings.presentation.mapper.settingsSidebar
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.spineColourSectionFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.themeChoicesFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.uiScaleRowsFor
+import nl.rhaydus.softcover.feature.settings.presentation.model.ConfirmFinishToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DisplayToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DynamicColorSlotUiModel
 import nl.rhaydus.softcover.feature.settings.presentation.model.MoodPromptToggle
@@ -37,6 +39,7 @@ import nl.rhaydus.toad.UiState
 
 private const val ABOUT_TITLE = "About"
 private const val APPEARANCE_TITLE = "Appearance"
+private const val READING_TITLE = "Reading"
 
 internal data class SettingsScreenUiState(
     /** Mobile only; desktop uses [settingsSidebarMasthead] instead. */
@@ -69,11 +72,6 @@ internal data class SettingsScreenUiState(
         headline = "Kept on this phone",
     ),
     val currencyGloss: String = "",
-    val moodPromptToggleRow: ToggleRowUiModel<MoodPromptToggle> = moodPromptToggleRowFor(askForMoodChecked = true),
-    val moodsPaneMasthead: PageMastheadUiModel = PageMastheadUiModel(
-        eyebrow = "Your private data",
-        title = "Moods along the way",
-    ),
     val settingsMenuAboutHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "About",
         headline = "The fine print",
@@ -112,6 +110,13 @@ internal data class SettingsScreenUiState(
         title = "Appearance",
         subtitle = PageMastheadSubtitle.Text("Change how Softcover looks."),
     ),
+    val readingPaneMasthead: PageMastheadUiModel = PageMastheadUiModel(
+        eyebrow = "Personalisation",
+        title = READING_TITLE,
+        subtitle = PageMastheadSubtitle.Text("Progress, moods and finishing a book."),
+    ),
+    val confirmFinishToggleRow: ToggleRowUiModel<ConfirmFinishToggle> = confirmFinishToggleRowFor(confirmFinishChecked = false),
+    val moodPromptToggleRow: ToggleRowUiModel<MoodPromptToggle> = moodPromptToggleRowFor(askForMoodChecked = false),
     val themeSectionHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "Theme",
         headline = "Light, dark or dim",
@@ -176,5 +181,8 @@ internal data class SettingsScreenUiState(
     ),
     val appearanceTopBar: TopBarUiModel = TopBarUiModel(
         title = APPEARANCE_TITLE,
+    ),
+    val readingTopBar: TopBarUiModel = TopBarUiModel(
+        title = READING_TITLE,
     ),
 ) : UiState

@@ -4,7 +4,7 @@ internal enum class SettingsCategory {
     APPEARANCE,
     LIBRARY_TABS,
     CURRENCY,
-    MOODS,
+    READING,
     ABOUT,
     WHATS_NEW,
     ROADMAP,

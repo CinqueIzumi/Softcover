@@ -15,9 +15,15 @@ import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.haptics.FeedbackEvent
 import nl.rhaydus.softcover.core.component.haptics.play
+import nl.rhaydus.softcover.core.component.sheet.SheetScaffold
+import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldEvent
+import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionUiModel
 import nl.rhaydus.softcover.feature.session.presentation.action.FocusModeAction
+import nl.rhaydus.softcover.feature.session.presentation.action.OnFinishCancelledAction
+import nl.rhaydus.softcover.feature.session.presentation.action.OnFinishConfirmedAction
+import nl.rhaydus.softcover.feature.session.presentation.action.OnFinishSheetDismissedAction
 import nl.rhaydus.softcover.feature.session.presentation.event.FocusModeEvent
 import nl.rhaydus.softcover.feature.session.presentation.screen.section.FocusReadingPanel
 import nl.rhaydus.softcover.feature.session.presentation.screenmodel.FocusModeScreenModel
@@ -78,6 +84,24 @@ object FocusModeScreen : Screen {
             runAction = screenModel::runAction,
             onClose = { navigator.pop() },
         )
+
+        state.finishSheet.modelOrNull?.let { scaffold ->
+            SheetScaffold(
+                model = scaffold,
+                onEvent = { event ->
+                    when (event) {
+                        SheetScaffoldEvent.PrimaryClicked -> screenModel.runAction(OnFinishConfirmedAction)
+
+                        SheetScaffoldEvent.SecondaryClicked -> screenModel.runAction(OnFinishCancelledAction)
+
+                        SheetScaffoldEvent.Dismissed -> screenModel.runAction(OnFinishSheetDismissedAction)
+
+                        SheetScaffoldEvent.HeaderActionClicked -> Unit
+                    }
+                },
+                content = {},
+            )
+        }
     }
 }
 

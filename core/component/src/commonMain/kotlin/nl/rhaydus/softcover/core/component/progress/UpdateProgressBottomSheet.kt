@@ -1,16 +1,20 @@
 package nl.rhaydus.softcover.core.component.progress
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -18,7 +22,7 @@ import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.designsystem.theme.StandardPreview
 import nl.rhaydus.softcover.core.component.control.SegmentedControl
 import nl.rhaydus.softcover.core.component.control.SegmentedControlEvent
-import nl.rhaydus.softcover.core.component.sheet.SheetScaffold
+import nl.rhaydus.softcover.core.component.sheet.AdaptiveModalSheet
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldContent
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldEvent
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
@@ -36,7 +40,9 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
  * before inventing a new "edit a single number on a book" surface.
  *
  * Both footer buttons dismiss the sheet through its animated hide after emitting their event; the host
- * only records the result and closes its session on [ProgressSheetEvent.Dismissed].
+ * only records the result and closes its session on [ProgressSheetEvent.Dismissed]. A sheet whose
+ * scaffold comes from [ProgressSheetUiModel.scaffoldFor] with `asksBeforeFinish` stays open instead, and
+ * the host may turn it to [ProgressSheetStage.CONFIRM_FINISH].
  */
 @Composable
 fun UpdateProgressBottomSheet(
@@ -44,45 +50,62 @@ fun UpdateProgressBottomSheet(
     onEvent: (ProgressSheetEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var enteredNumber by remember(model.tabs.selected) { mutableStateOf("") }
+    val dismissStarted = remember { mutableStateOf(false) }
+    val outsideDismissAllowed = model.scaffold.dismissible && model.scaffold.busy.not() && dismissStarted.value.not()
+    val motionScheme = MaterialTheme.motionScheme
 
-    SheetScaffold(
-        model = model.scaffold,
-        onEvent = { event ->
-            when (event) {
-                SheetScaffoldEvent.PrimaryClicked -> onEvent(model.submitEvent(enteredNumber = enteredNumber))
-
-                SheetScaffoldEvent.SecondaryClicked -> onEvent(ProgressSheetEvent.MarkAsReadRequested)
-
-                SheetScaffoldEvent.Dismissed -> onEvent(ProgressSheetEvent.Dismissed)
-
-                SheetScaffoldEvent.HeaderActionClicked -> Unit
-            }
-        },
-        modifier = modifier,
+    AdaptiveModalSheet(
+        onDismissRequest = { onEvent(ProgressSheetEvent.Dismissed) },
+        dismissOnTapOutside = outsideDismissAllowed,
+        dismissOnBackPress = outsideDismissAllowed,
     ) {
-        ProgressBottomSheetContent(
-            model = model,
-            onEvent = onEvent,
-            onNumberChange = { enteredNumber = it },
-        )
+        // Keyed on the stage, so typing recomposes in place and only a stage change animates.
+        AnimatedContent(
+            targetState = model,
+            modifier = modifier,
+            transitionSpec = {
+                val fadeIn = fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
+                val fadeOut = fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
+
+                val sizeTransform = SizeTransform(clip = false) { _, _ ->
+                    motionScheme.defaultSpatialSpec()
+                }
+
+                fadeIn togetherWith fadeOut using sizeTransform
+            },
+            contentKey = { shown -> shown.stage },
+            label = "ProgressSheetStage",
+        ) { shown ->
+            SheetScaffoldContent(
+                model = shown.scaffold,
+                onEvent = { event ->
+                    shown.stage.eventFor(event)?.let(onEvent)
+                },
+                dismissStarted = dismissStarted,
+            ) {
+                ProgressBottomSheetContent(
+                    model = shown,
+                    onEvent = onEvent,
+                )
+            }
+        }
     }
 }
 
-private fun ProgressSheetUiModel.submitEvent(enteredNumber: String): ProgressSheetEvent {
-    if (tabs.selected == ProgressSheetTab.PERCENTAGE) {
-        return ProgressSheetEvent.PercentageSubmitted(percentage = enteredNumber)
+private fun ProgressSheetStage.eventFor(event: SheetScaffoldEvent): ProgressSheetEvent? = when (event) {
+    SheetScaffoldEvent.PrimaryClicked -> when (this) {
+        ProgressSheetStage.ENTRY -> ProgressSheetEvent.UpdateRequested
+        ProgressSheetStage.CONFIRM_FINISH -> ProgressSheetEvent.FinishConfirmed
     }
 
-    return when (medium) {
-        is ProgressSheetMedium.Paged -> ProgressSheetEvent.PagesSubmitted(page = enteredNumber)
-
-        is ProgressSheetMedium.Timed -> ProgressSheetEvent.TimeSubmitted(
-            hours = medium.hours.text,
-            minutes = medium.minutes.text,
-            seconds = medium.seconds.text,
-        )
+    SheetScaffoldEvent.SecondaryClicked -> when (this) {
+        ProgressSheetStage.ENTRY -> ProgressSheetEvent.MarkAsReadRequested
+        ProgressSheetStage.CONFIRM_FINISH -> ProgressSheetEvent.FinishCancelled
     }
+
+    SheetScaffoldEvent.Dismissed -> ProgressSheetEvent.Dismissed
+
+    SheetScaffoldEvent.HeaderActionClicked -> null
 }
 
 /** The sheet's body without the modal container, so the gallery and previews can host it inline. */
@@ -90,8 +113,11 @@ private fun ProgressSheetUiModel.submitEvent(enteredNumber: String): ProgressShe
 internal fun ProgressBottomSheetContent(
     model: ProgressSheetUiModel,
     onEvent: (ProgressSheetEvent) -> Unit,
-    onNumberChange: (String) -> Unit,
 ) {
+    if (model.stage == ProgressSheetStage.CONFIRM_FINISH) {
+        return
+    }
+
     val medium = model.medium
 
     val activeTab = model.tabs.selected
@@ -136,14 +162,14 @@ internal fun ProgressBottomSheetContent(
         // `activeTab` branch that would need an unreachable else.
         if (activeTab == ProgressSheetTab.PERCENTAGE) {
             ProgressBottomSheetPercentageContent(
-                progressPercent = model.progressPercent,
-                onNumberChange = onNumberChange,
+                percentage = model.percentage,
+                onEvent = onEvent,
             )
         } else {
             when (medium) {
                 is ProgressSheetMedium.Paged -> ProgressBottomSheetPageContent(
                     medium = medium,
-                    onNumberChange = onNumberChange,
+                    onEvent = onEvent,
                 )
 
                 is ProgressSheetMedium.Timed -> ProgressBottomSheetTimeContent(
@@ -205,7 +231,6 @@ private fun ProgressSheetPreview(model: ProgressSheetUiModel) {
             ProgressBottomSheetContent(
                 model = model,
                 onEvent = {},
-                onNumberChange = {},
             )
         }
     }

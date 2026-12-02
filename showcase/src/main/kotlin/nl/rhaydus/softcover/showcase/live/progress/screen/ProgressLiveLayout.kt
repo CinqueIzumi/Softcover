@@ -31,6 +31,7 @@ import nl.rhaydus.softcover.showcase.live.progress.action.OnDemoSelectedAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressDismissedAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressMarkedAsReadAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressMinutesSteppedAction
+import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressNumberChangedAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressSubmittedAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressTabSelectedAction
 import nl.rhaydus.softcover.showcase.live.progress.action.OnProgressTimeChangedAction
@@ -104,13 +105,14 @@ internal fun ProgressLiveLayout(
                         ),
                     )
                     is ProgressSheetEvent.MinutesStepped -> runAction(OnProgressMinutesSteppedAction(delta = event.delta))
-                    is ProgressSheetEvent.PagesSubmitted,
-                    is ProgressSheetEvent.PercentageSubmitted,
-                    is ProgressSheetEvent.TimeSubmitted -> runAction(OnProgressSubmittedAction())
+                    is ProgressSheetEvent.NumberChanged -> runAction(OnProgressNumberChangedAction(text = event.text))
+                    ProgressSheetEvent.UpdateRequested -> runAction(OnProgressSubmittedAction())
                     ProgressSheetEvent.MarkAsReadRequested -> runAction(OnProgressMarkedAsReadAction())
                     ProgressSheetEvent.Dismissed -> runAction(OnProgressDismissedAction())
                     is ProgressSheetEvent.WhenReadShifted,
-                    ProgressSheetEvent.WhenReadReset -> Unit
+                    ProgressSheetEvent.WhenReadReset,
+                    ProgressSheetEvent.FinishConfirmed,
+                    ProgressSheetEvent.FinishCancelled -> Unit
                 }
             },
         )

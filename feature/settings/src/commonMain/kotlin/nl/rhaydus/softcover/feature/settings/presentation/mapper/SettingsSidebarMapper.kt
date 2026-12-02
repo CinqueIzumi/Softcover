@@ -44,6 +44,12 @@ internal fun settingsSidebarFor(selectedCategory: SettingsCategory): SidebarUiMo
                     icon = SoftcoverIcon.FilterList,
                     variant = SidebarRowVariant.Push,
                 ),
+                SidebarRowUiModel(
+                    key = SettingsSidebarKey.Category(category = SettingsCategory.READING),
+                    label = "Reading",
+                    icon = SoftcoverIcon.MenuBook,
+                    variant = SidebarRowVariant.Destination(selected = selectedCategory == SettingsCategory.READING),
+                ),
             ),
         ),
         SidebarSectionUiModel(
@@ -60,12 +66,6 @@ internal fun settingsSidebarFor(selectedCategory: SettingsCategory): SidebarUiMo
                     label = "Currency",
                     icon = SoftcoverIcon.Euro,
                     variant = SidebarRowVariant.Destination(selected = selectedCategory == SettingsCategory.CURRENCY),
-                ),
-                SidebarRowUiModel(
-                    key = SettingsSidebarKey.Category(category = SettingsCategory.MOODS),
-                    label = "Moods along the way",
-                    icon = SoftcoverIcon.Mood,
-                    variant = SidebarRowVariant.Destination(selected = selectedCategory == SettingsCategory.MOODS),
                 ),
             ),
         ),

@@ -7,4 +7,5 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.state.QuoteDraft
 internal data class QuoteSheetSnapshot(
     val book: Book?,
     val draft: QuoteDraft?,
+    val confirmFinish: Boolean,
 )

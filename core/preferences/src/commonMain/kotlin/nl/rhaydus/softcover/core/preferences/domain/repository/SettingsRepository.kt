@@ -137,4 +137,8 @@ interface SettingsRepository {
     val askForMoodAfterProgress: Flow<Boolean>
 
     suspend fun setAskForMoodAfterProgress(enabled: Boolean)
+
+    val confirmFinishedBooks: Flow<Boolean>
+
+    suspend fun setConfirmFinishedBooks(enabled: Boolean)
 }

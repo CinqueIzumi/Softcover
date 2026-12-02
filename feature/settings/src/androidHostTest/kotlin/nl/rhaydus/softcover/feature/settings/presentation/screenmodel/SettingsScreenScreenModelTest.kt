@@ -70,6 +70,8 @@ class SettingsScreenScreenModelTest {
                 getUsualCurrencyAsFlowUseCase = mockk(relaxed = true),
                 getAskForMoodAfterProgressAsFlowUseCase = mockk(relaxed = true),
                 setAskForMoodAfterProgressUseCase = mockk(relaxed = true),
+                getConfirmFinishedBooksAsFlowUseCase = mockk(relaxed = true),
+                setConfirmFinishedBooksUseCase = mockk(relaxed = true),
                 observeAppUpdateStateUseCase = mockk(relaxed = true),
                 appVersionProvider = appVersionProvider,
                 homeScreenWidgets = FakeHomeScreenWidgets(),

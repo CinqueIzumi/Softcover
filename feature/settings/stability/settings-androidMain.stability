@@ -213,13 +213,43 @@ internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.LibraryVi
     - onCreateListClick: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.ReadingSettingsContent(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.settings.presentation.screen.ReadingSettingsPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+public fun nl.rhaydus.softcover.feature.settings.presentation.screen.ReadingSettingsScreen.Content(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.ReadingSettingsScreenLayout(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>, onNavigateBack: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
+    - onNavigateBack: STABLE (function type)
+
+@Composable
 public fun nl.rhaydus.softcover.feature.settings.presentation.screen.SettingsScreen.Content(): kotlin.Unit
   skippable: true
   restartable: true
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.SettingsScreenLayout(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, settingsRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>, navigateToProfile: kotlin.Function0<kotlin.Unit>, navigateToAppearanceSettings: kotlin.Function0<kotlin.Unit>, navigateToLibraryVisibility: kotlin.Function0<kotlin.Unit>, navigateToPeople: kotlin.Function0<kotlin.Unit>, navigateToCurrency: kotlin.Function0<kotlin.Unit>, navigateToWidgets: kotlin.Function0<kotlin.Unit>, navigateToHiddenSuggestions: kotlin.Function0<kotlin.Unit>, navigateToAbout: kotlin.Function0<kotlin.Unit>, navigateToWhatsNew: kotlin.Function0<kotlin.Unit>, navigateToRoadmap: kotlin.Function0<kotlin.Unit>, libraryVisibilityState: nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState, libraryVisibilityRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction, kotlin.Unit>, currencyState: nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState, currencyRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction, kotlin.Unit>, roadmapState: nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState?, roadmapRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction, kotlin.Unit>?, whatsNewState: nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState?, whatsNewRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction, kotlin.Unit>?, onCreateListClick: kotlin.Function0<kotlin.Unit>, onStartAppUpdate: kotlin.Function0<kotlin.Unit>, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, debugSection: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.SettingsScreenLayout(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, settingsRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>, navigateToProfile: kotlin.Function0<kotlin.Unit>, navigateToAppearanceSettings: kotlin.Function0<kotlin.Unit>, navigateToLibraryVisibility: kotlin.Function0<kotlin.Unit>, navigateToPeople: kotlin.Function0<kotlin.Unit>, navigateToCurrency: kotlin.Function0<kotlin.Unit>, navigateToWidgets: kotlin.Function0<kotlin.Unit>, navigateToHiddenSuggestions: kotlin.Function0<kotlin.Unit>, navigateToReadingSettings: kotlin.Function0<kotlin.Unit>, navigateToAbout: kotlin.Function0<kotlin.Unit>, navigateToWhatsNew: kotlin.Function0<kotlin.Unit>, navigateToRoadmap: kotlin.Function0<kotlin.Unit>, libraryVisibilityState: nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState, libraryVisibilityRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction, kotlin.Unit>, currencyState: nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState, currencyRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction, kotlin.Unit>, roadmapState: nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState?, roadmapRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction, kotlin.Unit>?, whatsNewState: nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState?, whatsNewRunAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction, kotlin.Unit>?, onCreateListClick: kotlin.Function0<kotlin.Unit>, onStartAppUpdate: kotlin.Function0<kotlin.Unit>, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, debugSection: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -232,6 +262,7 @@ internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.SettingsS
     - navigateToCurrency: STABLE (function type)
     - navigateToWidgets: STABLE (function type)
     - navigateToHiddenSuggestions: STABLE (function type)
+    - navigateToReadingSettings: STABLE (function type)
     - navigateToAbout: STABLE (function type)
     - navigateToWhatsNew: STABLE (function type)
     - navigateToRoadmap: STABLE (function type)
@@ -314,6 +345,14 @@ private fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.Cl
     - onClick: STABLE (function type)
     - trailingIcon: STABLE (class with no mutable properties)
     - trailingContentDescription: STABLE (String is immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.ConfirmFinishRow(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.DateStyleSection(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>): kotlin.Unit

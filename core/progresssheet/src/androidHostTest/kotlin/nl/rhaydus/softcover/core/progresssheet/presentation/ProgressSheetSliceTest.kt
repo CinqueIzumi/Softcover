@@ -22,6 +22,7 @@ import kotlinx.datetime.LocalDateTime
 import nl.rhaydus.common.currentLocalDateTime
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium
+import nl.rhaydus.softcover.core.component.progress.ProgressSheetStage
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetTab
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel
 import nl.rhaydus.softcover.core.component.progress.ProgressTimeUnit
@@ -29,9 +30,11 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.ProgressUnit
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
 import nl.rhaydus.softcover.core.uibinding.progress.ProgressTimeDraft
@@ -46,6 +49,7 @@ import org.junit.jupiter.api.Test
 class ProgressSheetSliceTest {
     private lateinit var getLastUsedUnit: GetLastUsedProgressUnitAsFlowUseCase
     private lateinit var setLastUsedUnit: SetLastUsedProgressUnitUseCase
+    private lateinit var getConfirmFinishedBooks: GetConfirmFinishedBooksAsFlowUseCase
     private lateinit var slice: ProgressSheetSlice
     private lateinit var host: RecordingHost
     private lateinit var stateFlow: MutableStateFlow<TestState>
@@ -80,9 +84,16 @@ class ProgressSheetSliceTest {
 
         setLastUsedUnit = mockk(relaxed = true)
 
+        getConfirmFinishedBooks = mockk()
+
+        every {
+            getConfirmFinishedBooks()
+        } returns emptyFlow()
+
         slice = ProgressSheetSlice(
             getLastUsedProgressUnitAsFlowUseCase = getLastUsedUnit,
             setLastUsedProgressUnitUseCase = setLastUsedUnit,
+            getConfirmFinishedBooksAsFlowUseCase = getConfirmFinishedBooks,
         )
 
         host = RecordingHost()
@@ -137,6 +148,34 @@ class ProgressSheetSliceTest {
 
             // ----- Assert -----
             stateFlow.value.progressSheet.tab shouldBe ProgressSheetTab.PERCENTAGE
+            job.cancel()
+        }
+
+        @Test
+        fun `a last used unit arriving after the reader typed keeps the tab and the draft`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            every {
+                getLastUsedUnit()
+            } returns flowOf(ProgressUnit.PERCENTAGE)
+
+            stateFlow.value = TestState(
+                progressSheet = ProgressSheetState(
+                    tab = ProgressSheetTab.PAGE,
+                    numberDraft = "212",
+                ),
+            )
+
+            // ----- Act -----
+            val job = launch {
+                slice.collect(
+                    host,
+                    scope,
+                )
+            }
+
+            // ----- Assert -----
+            stateFlow.value.progressSheet.tab shouldBe ProgressSheetTab.PAGE
+            stateFlow.value.progressSheet.numberDraft shouldBe "212"
             job.cancel()
         }
 
@@ -362,6 +401,32 @@ class ProgressSheetSliceTest {
         }
 
         @Test
+        fun `a number draft alone re-emits the model with the drafted page`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launch {
+                slice.collect(
+                    host,
+                    scope,
+                )
+            }
+
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = ProgressSheetState(tab = ProgressSheetTab.PAGE).opened(),
+            )
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.withSheet { it.copy(numberDraft = "150") }
+
+            // ----- Assert -----
+            val medium = stateFlow.value.progressSheet.session.modelOrNull?.medium
+                .shouldBeInstanceOf<ProgressSheetMedium.Paged>()
+
+            medium.page shouldBe "150"
+            job.cancel()
+        }
+
+        @Test
         fun `clearing the time draft reseeds the fields from the book position`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val job = launch {
@@ -501,6 +566,40 @@ class ProgressSheetSliceTest {
             // ----- Assert -----
             stateFlow.value.progressSheet.tab shouldBe ProgressSheetTab.PAGE
             coVerify { setLastUsedUnit(unit = ProgressUnit.PAGE) }
+        }
+
+        @Test
+        fun `a tab change drops the number draft`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(progressSheet = ProgressSheetState(numberDraft = "150"))
+
+            // ----- Act -----
+            slice.onEvent(
+                ProgressSheetEvent.TabSelected(ProgressSheetTab.PERCENTAGE),
+                host,
+                stubDependencies(this),
+                scope,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.progressSheet.numberDraft.shouldBeNull()
+        }
+
+        @Test
+        fun `a number change drafts the typed text`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(book = PreviewData.baseBook)
+
+            // ----- Act -----
+            slice.onEvent(
+                ProgressSheetEvent.NumberChanged(text = "150"),
+                host,
+                stubDependencies(this),
+                scope,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.progressSheet.numberDraft shouldBe "150"
         }
 
         @Test
@@ -689,18 +788,21 @@ class ProgressSheetSliceTest {
         }
 
         @Test
-        fun `submitting pages records a page entry with the backdated actionAt`() = runTest {
+        fun `an update on the page tab records the drafted page with the backdated actionAt`() = runTest {
             // ----- Arrange -----
             val book = PreviewData.baseBook
 
             stateFlow.value = TestState(
                 book = book,
-                progressSheet = ProgressSheetState(readAt = pastReadAt),
+                progressSheet = ProgressSheetState(
+                    numberDraft = "150",
+                    readAt = pastReadAt,
+                ),
             )
 
             // ----- Act -----
             slice.onEvent(
-                ProgressSheetEvent.PagesSubmitted(page = "150"),
+                ProgressSheetEvent.UpdateRequested,
                 host,
                 stubDependencies(this),
                 scope,
@@ -720,13 +822,37 @@ class ProgressSheetSliceTest {
         }
 
         @Test
-        fun `submitting pages without a book records nothing`() = runTest {
+        fun `an update without a draft records the book's own page`() = runTest {
+            // ----- Arrange -----
+            val book = PreviewData.baseBook.copy(
+                userBook = PreviewData.baseBook.userBook?.copy(
+                    status = BookStatus.Reading,
+                    reads = PreviewData.baseBook.userBook?.reads.orEmpty().map { it.copy(currentPage = 42) },
+                ),
+            )
+
+            stateFlow.value = TestState(book = book)
+
+            // ----- Act -----
+            slice.onEvent(
+                ProgressSheetEvent.UpdateRequested,
+                host,
+                stubDependencies(this),
+                scope,
+            )
+
+            // ----- Assert -----
+            host.records.single().entry.newPage shouldBe 42
+        }
+
+        @Test
+        fun `an update without a book records nothing`() = runTest {
             // ----- Arrange -----
             stateFlow.value = TestState(book = null)
 
             // ----- Act -----
             slice.onEvent(
-                ProgressSheetEvent.PagesSubmitted(page = "150"),
+                ProgressSheetEvent.UpdateRequested,
                 host,
                 stubDependencies(this),
                 scope,
@@ -737,7 +863,7 @@ class ProgressSheetSliceTest {
         }
 
         @Test
-        fun `submitting a percentage records the fraction of the current edition`() = runTest {
+        fun `an update on the percentage tab records the drafted fraction of the current edition`() = runTest {
             // ----- Arrange -----
             val edition = PreviewData.baseEdition.copy(
                 readingFormat = ReadingFormat.Physical,
@@ -751,11 +877,17 @@ class ProgressSheetSliceTest {
                 userBook = PreviewData.baseBook.userBook?.copy(editionId = null),
             )
 
-            stateFlow.value = TestState(book = book)
+            stateFlow.value = TestState(
+                book = book,
+                progressSheet = ProgressSheetState(
+                    tab = ProgressSheetTab.PERCENTAGE,
+                    numberDraft = "25",
+                ),
+            )
 
             // ----- Act -----
             slice.onEvent(
-                ProgressSheetEvent.PercentageSubmitted(percentage = "25"),
+                ProgressSheetEvent.UpdateRequested,
                 host,
                 stubDependencies(this),
                 scope,
@@ -766,7 +898,7 @@ class ProgressSheetSliceTest {
         }
 
         @Test
-        fun `submitting a percentage for a book without a current edition records nothing`() = runTest {
+        fun `an update on a stored percentage tab without a known total records the drafted page`() = runTest {
             // ----- Arrange -----
             val book = PreviewData.baseBook.copy(
                 editions = emptyList(),
@@ -774,32 +906,44 @@ class ProgressSheetSliceTest {
                 userBook = PreviewData.baseBook.userBook?.copy(editionId = null),
             )
 
-            stateFlow.value = TestState(book = book)
+            stateFlow.value = TestState(
+                book = book,
+                progressSheet = ProgressSheetState(
+                    tab = ProgressSheetTab.PERCENTAGE,
+                    numberDraft = "25",
+                ),
+            )
 
             // ----- Act -----
             slice.onEvent(
-                ProgressSheetEvent.PercentageSubmitted(percentage = "25"),
+                ProgressSheetEvent.UpdateRequested,
                 host,
                 stubDependencies(this),
                 scope,
             )
 
             // ----- Assert -----
-            host.records shouldBe emptyList()
+            host.records.single().entry.newPage shouldBe 25
         }
 
         @Test
-        fun `submitting a time records the entered seconds`() = runTest {
+        fun `an update on an audiobook records the drafted seconds`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = TestState(book = audioBook)
+            stateFlow.value = TestState(
+                book = audioBook,
+                progressSheet = ProgressSheetState(
+                    timeDraft = ProgressTimeDraft(
+                        forSeconds = 0,
+                        hours = "1",
+                        minutes = "2",
+                        seconds = "5",
+                    ),
+                ),
+            )
 
             // ----- Act -----
             slice.onEvent(
-                ProgressSheetEvent.TimeSubmitted(
-                    hours = "1",
-                    minutes = "2",
-                    seconds = "5",
-                ),
+                ProgressSheetEvent.UpdateRequested,
                 host,
                 stubDependencies(this),
                 scope,
@@ -870,6 +1014,7 @@ class ProgressSheetSliceTest {
                         minutes = "2",
                         seconds = "5",
                     ),
+                    numberDraft = "150",
                     session = SheetSession.Open(model = ProgressSheetUiModel.previews.values.first()),
                 ),
             )
@@ -887,6 +1032,7 @@ class ProgressSheetSliceTest {
             sheet.requested shouldBe false
             sheet.session shouldBe SheetSession.Closed
             sheet.timeDraft.shouldBeNull()
+            sheet.numberDraft.shouldBeNull()
         }
 
         @Test
@@ -934,6 +1080,237 @@ class ProgressSheetSliceTest {
             host.sheetAtAwait.single().session.shouldBeInstanceOf<SheetSession.Open<*, *>>()
             host.sheetAtAfterClose.single().requested shouldBe false
             host.sheetAtAfterClose.single().session shouldBe SheetSession.Closed
+        }
+    }
+
+    @Nested
+    inner class ConfirmFinish {
+        private val askingSheet = ProgressSheetState(
+            requested = true,
+            confirmFinish = true,
+            readAt = pastReadAt,
+        )
+
+        private suspend fun TestScope.send(event: ProgressSheetEvent) {
+            slice.onEvent(
+                event,
+                host,
+                stubDependencies(this),
+                scope,
+            )
+        }
+
+        @Test
+        fun `collects the setting into the sheet state`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            every {
+                getConfirmFinishedBooks()
+            } returns flowOf(true)
+
+            // ----- Act -----
+            val job = launch {
+                slice.collect(
+                    host,
+                    scope,
+                )
+            }
+
+            // ----- Assert -----
+            stateFlow.value.progressSheet.confirmFinish shouldBe true
+
+            job.cancel()
+        }
+
+        @Test
+        fun `the question stage reaches the mapped model`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(stage = ProgressSheetStage.CONFIRM_FINISH),
+            )
+
+            // ----- Act -----
+            val job = launch {
+                slice.collect(
+                    host,
+                    scope,
+                )
+            }
+
+            // ----- Assert -----
+            stateFlow.value.progressSheet.session.modelOrNull.shouldNotBeNull().stage shouldBe
+                ProgressSheetStage.CONFIRM_FINISH
+
+            job.cancel()
+        }
+
+        @Test
+        fun `without the setting an update at the end records without asking`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(
+                    confirmFinish = false,
+                    numberDraft = "100",
+                ),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.UpdateRequested)
+
+            // ----- Assert -----
+            host.records.single().entry.newPage shouldBe 100
+            stateFlow.value.progressSheet.stage shouldBe ProgressSheetStage.ENTRY
+            stateFlow.value.progressSheet.requested shouldBe true
+        }
+
+        @Test
+        fun `without the setting mark as read finishes at once`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(confirmFinish = false),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.MarkAsReadRequested)
+
+            // ----- Assert -----
+            host.markedRead.single().actionAt shouldBe pastReadAt.toActionAt()
+        }
+
+        @Test
+        fun `mark as read turns to the question and records nothing`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet,
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.MarkAsReadRequested)
+
+            // ----- Assert -----
+            val sheet = stateFlow.value.progressSheet
+            sheet.stage shouldBe ProgressSheetStage.CONFIRM_FINISH
+            sheet.numberDraft shouldBe null
+            sheet.requested shouldBe true
+            host.records shouldBe emptyList()
+            host.markedRead shouldBe emptyList()
+        }
+
+        @Test
+        fun `an update that reaches the end turns to the question and records nothing`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(numberDraft = "100"),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.UpdateRequested)
+
+            // ----- Assert -----
+            val sheet = stateFlow.value.progressSheet
+            sheet.stage shouldBe ProgressSheetStage.CONFIRM_FINISH
+            sheet.requested shouldBe true
+            host.records shouldBe emptyList()
+            host.markedRead shouldBe emptyList()
+        }
+
+        @Test
+        fun `an update short of the end records and closes`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(numberDraft = "40"),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.UpdateRequested)
+
+            // ----- Assert -----
+            host.records.single().entry.newPage shouldBe 40
+            stateFlow.value.progressSheet.requested shouldBe false
+            stateFlow.value.progressSheet.stage shouldBe ProgressSheetStage.ENTRY
+        }
+
+        @Test
+        fun `confirming the finish marks the book read with the backdate`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(
+                    numberDraft = "100",
+                    stage = ProgressSheetStage.CONFIRM_FINISH,
+                ),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.FinishConfirmed)
+
+            // ----- Assert -----
+            host.markedRead shouldBe listOf(
+                RecordingHost.MarkedRead(
+                    book = PreviewData.baseBook,
+                    actionAt = pastReadAt.toActionAt(),
+                ),
+            )
+
+            host.records shouldBe emptyList()
+        }
+
+        @Test
+        fun `cancelling the question returns to the stored value, keeps the backdate and records nothing`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = audioBook,
+                progressSheet = askingSheet.copy(
+                    tab = ProgressSheetTab.TIME,
+                    numberDraft = "100",
+                    timeDraft = ProgressTimeDraft(
+                        forSeconds = 0,
+                        hours = "2",
+                        minutes = "0",
+                        seconds = "0",
+                    ),
+                    stage = ProgressSheetStage.CONFIRM_FINISH,
+                ),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.FinishCancelled)
+
+            // ----- Assert -----
+            val sheet = stateFlow.value.progressSheet
+            sheet.stage shouldBe ProgressSheetStage.ENTRY
+            sheet.numberDraft shouldBe null
+            sheet.timeDraft shouldBe null
+            sheet.readAt shouldBe pastReadAt
+            sheet.requested shouldBe true
+            host.records shouldBe emptyList()
+            host.markedRead shouldBe emptyList()
+        }
+
+        @Test
+        fun `dismissing the question saves nothing and returns to the entry`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = TestState(
+                book = PreviewData.baseBook,
+                progressSheet = askingSheet.copy(
+                    numberDraft = "100",
+                    stage = ProgressSheetStage.CONFIRM_FINISH,
+                ),
+            )
+
+            // ----- Act -----
+            send(ProgressSheetEvent.Dismissed)
+
+            // ----- Assert -----
+            val sheet = stateFlow.value.progressSheet
+            sheet.stage shouldBe ProgressSheetStage.ENTRY
+            host.records shouldBe emptyList()
+            host.markedRead shouldBe emptyList()
         }
     }
 }

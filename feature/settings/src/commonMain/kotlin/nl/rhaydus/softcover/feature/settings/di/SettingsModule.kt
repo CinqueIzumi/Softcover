@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.feature.settings.domain.usecase.RefreshRoadmapUseCas
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetAskForMoodAfterProgressUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetBottomBarStyleUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetColorPaletteUseCase
+import nl.rhaydus.softcover.feature.settings.domain.usecase.SetConfirmFinishedBooksUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetDateStyleUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetDynamicColorUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetEnabledListIdsUseCase
@@ -34,6 +35,7 @@ import nl.rhaydus.softcover.feature.settings.domain.usecase.SetLibraryTabOrderUs
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetThemeModeUseCase
 import nl.rhaydus.softcover.feature.settings.domain.usecase.SetUsualCurrencyUseCase
 import nl.rhaydus.softcover.feature.settings.presentation.collector.AppUpdateCollector
+import nl.rhaydus.softcover.feature.settings.presentation.collector.ConfirmFinishToggleRowCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.CurrencySettingsCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.DateStyleCollector
 import nl.rhaydus.softcover.feature.settings.presentation.collector.DisplayToggleRowsCollector
@@ -96,6 +98,8 @@ val settingsModule = module {
             getUsualCurrencyAsFlowUseCase = get(),
             getAskForMoodAfterProgressAsFlowUseCase = get(),
             setAskForMoodAfterProgressUseCase = get(),
+            getConfirmFinishedBooksAsFlowUseCase = get(),
+            setConfirmFinishedBooksUseCase = get(),
             observeAppUpdateStateUseCase = get(),
             appVersionProvider = get(),
             homeScreenWidgets = get(),
@@ -116,6 +120,8 @@ val settingsModule = module {
 
     factory { MoodPromptToggleRowCollector() } bind SettingsCollector::class
 
+    factory { ConfirmFinishToggleRowCollector() } bind SettingsCollector::class
+
     factory { SetBottomBarStyleUseCase(settingsRepository = get()) }
 
     factory { SetThemeModeUseCase(settingsRepository = get()) }
@@ -135,6 +141,8 @@ val settingsModule = module {
     factory { SetUsualCurrencyUseCase(settingsRepository = get()) }
 
     factory { SetAskForMoodAfterProgressUseCase(settingsRepository = get()) }
+
+    factory { SetConfirmFinishedBooksUseCase(settingsRepository = get()) }
 
     factory { UsualCurrencyCollector() } bind CurrencySettingsCollector::class
 

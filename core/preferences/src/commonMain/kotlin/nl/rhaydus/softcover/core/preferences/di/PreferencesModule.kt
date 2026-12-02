@@ -14,6 +14,7 @@ import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepositor
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetAskForMoodAfterProgressAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetBecauseYouReadGenreAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDesktopWindowStateAsFlowUseCase
@@ -113,6 +114,8 @@ val preferencesModule = module {
     factory { GetReadingStreakEnabledAsFlowUseCase(settingsRepository = get()) }
 
     factory { GetAskForMoodAfterProgressAsFlowUseCase(settingsRepository = get()) }
+
+    factory { GetConfirmFinishedBooksAsFlowUseCase(settingsRepository = get()) }
 
     factory { SetReadingStreakEnabledUseCase(settingsRepository = get()) }
 

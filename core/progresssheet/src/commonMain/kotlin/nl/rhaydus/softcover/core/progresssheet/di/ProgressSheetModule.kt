@@ -16,6 +16,7 @@ val progressSheetModule = module {
         ProgressSheetSlice(
             getLastUsedProgressUnitAsFlowUseCase = get(),
             setLastUsedProgressUnitUseCase = get(),
+            getConfirmFinishedBooksAsFlowUseCase = get(),
         )
     }
 

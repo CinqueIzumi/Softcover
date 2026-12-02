@@ -105,6 +105,7 @@ internal val orchestrationModule = module {
             pauseReadingSessionUseCase = get(),
             resumeReadingSessionUseCase = get(),
             recordBookProgressUseCase = get(),
+            markBookAsReadUseCase = get(),
             applicationScope = get(),
             appDispatchers = get(),
             readingSessionLauncher = get(),

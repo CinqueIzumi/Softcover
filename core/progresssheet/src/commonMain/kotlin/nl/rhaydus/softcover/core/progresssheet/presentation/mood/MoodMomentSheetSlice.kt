@@ -65,7 +65,7 @@ class MoodMomentSheetSlice internal constructor(
     ) {
         val askForMood = runCatchingCancellable {
             getAskForMoodAfterProgressAsFlowUseCase().firstOrNull()
-        }.getOrNull() ?: true
+        }.getOrNull() ?: false
 
         if (askForMood.not()) return
 

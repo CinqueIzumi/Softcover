@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.feature.session.presentation.action
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -11,6 +12,8 @@ import io.mockk.verify
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.component.progress.finishQuestionScaffold
+import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.presentation.session.ActiveSession
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
@@ -59,7 +62,10 @@ class OnPageFocusLostActionTest {
         )
     }
 
-    private fun storePage(currentPage: Int?) {
+    private fun storePage(
+        currentPage: Int?,
+        totalPages: Int? = null,
+    ) {
         val read = mockk<UserBookRead> {
             every {
                 this@mockk.currentPage
@@ -73,6 +79,22 @@ class OnPageFocusLostActionTest {
                 every {
                     currentRead
                 } returns read
+
+                every {
+                    currentEdition
+                } returns mockk(relaxed = true) {
+                    every {
+                        pages
+                    } returns totalPages
+                }
+
+                every {
+                    displayTitle
+                } returns "Piranesi"
+
+                every {
+                    id
+                } returns 42
             }
         }
     }
@@ -204,6 +226,87 @@ class OnPageFocusLostActionTest {
 
             // ----- Assert -----
             stateFlow.value.pageDraftRejected shouldBe false
+        }
+    }
+
+    @Nested
+    inner class ConfirmFinish {
+        private fun setConfirmFinish(enabled: Boolean) {
+            stateFlow.value = stateFlow.value.copy(confirmFinish = enabled)
+        }
+
+        @Test
+        fun `finishes the book straight away when the setting is off`() = runTest {
+            // ----- Arrange -----
+            storePage(
+                currentPage = 300,
+                totalPages = 320,
+            )
+
+            typeDraft("320")
+            setConfirmFinish(enabled = false)
+
+            // ----- Act -----
+            OnPageFocusLostAction.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            verify(exactly = 1) { controller.updatePage(newPage = 320) }
+            stateFlow.value.finishSheet shouldBe SheetSession.Closed
+        }
+
+        @Test
+        fun `asks before finishing when the setting is on and the page reaches the end`() = runTest {
+            // ----- Arrange -----
+            storePage(
+                currentPage = 300,
+                totalPages = 320,
+            )
+
+            typeDraft("320")
+            setConfirmFinish(enabled = true)
+
+            // ----- Act -----
+            OnPageFocusLostAction.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.finishSheet shouldBe SheetSession.Open(
+                model = finishQuestionScaffold(
+                    bookTitle = "Piranesi",
+                    isTimed = false,
+                ),
+            )
+
+            localVariablesFlow.value.finishQuestionBookId shouldBe 42
+            verify(exactly = 0) { controller.updatePage(any()) }
+            eventChannel.tryReceive().getOrNull().shouldBeNull()
+        }
+
+        @Test
+        fun `commits a page short of the end without asking`() = runTest {
+            // ----- Arrange -----
+            storePage(
+                currentPage = 300,
+                totalPages = 320,
+            )
+
+            typeDraft("310")
+            setConfirmFinish(enabled = true)
+
+            // ----- Act -----
+            OnPageFocusLostAction.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            verify(exactly = 1) { controller.updatePage(newPage = 310) }
+            stateFlow.value.finishSheet shouldBe SheetSession.Closed
         }
     }
 }

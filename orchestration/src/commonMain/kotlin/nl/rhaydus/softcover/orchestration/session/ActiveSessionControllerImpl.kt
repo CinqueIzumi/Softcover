@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.common.AppLog
+import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUserBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
@@ -36,6 +37,7 @@ internal class ActiveSessionControllerImpl(
     private val pauseReadingSessionUseCase: PauseReadingSessionUseCase,
     private val resumeReadingSessionUseCase: ResumeReadingSessionUseCase,
     private val recordBookProgressUseCase: RecordBookProgressUseCase,
+    private val markBookAsReadUseCase: MarkBookAsReadUseCase,
     private val applicationScope: ApplicationScope,
     private val appDispatchers: AppDispatchers,
     private val readingSessionLauncher: ReadingSessionLauncher,
@@ -155,6 +157,16 @@ internal class ActiveSessionControllerImpl(
                 book = book,
                 newPage = newPage,
             ).onFailure { error ->
+                AppLog.e("$error")
+            }
+        }
+    }
+
+    override fun finishBook(bookId: Int) {
+        val book = activeSession.value?.book?.takeIf { it.id == bookId } ?: return
+
+        applicationScope.scope.launch(appDispatchers.io) {
+            markBookAsReadUseCase(book = book).onFailure { error ->
                 AppLog.e("$error")
             }
         }
