@@ -20,6 +20,7 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseC
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
+import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
 import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetSlice
@@ -47,6 +48,7 @@ internal data class ReadingScreenDependencies(
     val moodMomentSheetSlice: MoodMomentSheetSlice,
     val observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
     val refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    val activeSessionController: ActiveSessionController,
     override val coroutineScope: CoroutineScope,
     override val mainDispatcher: CoroutineDispatcher,
 ) : ActionDependencies()

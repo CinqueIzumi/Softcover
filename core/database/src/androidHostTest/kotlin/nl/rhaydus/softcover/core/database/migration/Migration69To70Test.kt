@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.core.database.migration
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
@@ -58,9 +57,9 @@ class Migration69To70Test {
     }
 
     @Nested
-    inner class DidNotFinishReasonsTable {
+    inner class BookCopiesTable {
         @Test
-        fun `the table arrives empty`() {
+        fun `an existing copy arrives with no price`() {
             // ----- Arrange -----
             val db = connection
 
@@ -68,37 +67,15 @@ class Migration69To70Test {
             migration.migrate(db)
 
             // ----- Assert -----
-            db.countRows("did_not_finish_reasons") shouldBe 0
-        }
+            db.countRows("book_copies") shouldBe 1
 
-        @Test
-        fun `a row written after the migration reads its flags back`() {
-            // ----- Arrange -----
-            val db = connection
-
-            migration.migrate(db)
-
-            // ----- Act -----
-            db.execSQL(
-                "INSERT INTO did_not_finish_reasons " +
-                    "(bookId, notTheRightTime, notMyKindOfWriting, tooSlow, lostInterest, unwantedContent, " +
-                    "ownWords, updatedAt) VALUES (7, 0, 1, 0, 1, 0, NULL, 99)",
-            )
-
-            // ----- Assert -----
             db.snapshot(
-                "did_not_finish_reasons",
+                "book_copies",
                 listOf(
-                    "bookId",
-                    "notTheRightTime",
-                    "notMyKindOfWriting",
-                    "tooSlow",
-                    "lostInterest",
-                    "unwantedContent",
-                    "ownWords",
-                    "updatedAt",
+                    "priceThousandths",
+                    "priceCurrency",
                 ),
-            ) shouldBe listOf(listOf("7", "0", "1", "0", "1", "0", null, "99"))
+            ) shouldBe listOf(listOf(null, null))
         }
     }
 

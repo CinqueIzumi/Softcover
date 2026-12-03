@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 70,
-    "identityHash": "1a1cf47d7318f018aafb0a16f0444430",
+    "identityHash": "c70812fc5800caf31f986a5a2fc7d9ee",
     "entities": [
       {
         "tableName": "books",
@@ -534,7 +534,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -555,8 +555,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1844,65 +1844,6 @@
             "bookId"
           ]
         }
-      },
-      {
-        "tableName": "did_not_finish_reasons",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `notTheRightTime` INTEGER NOT NULL, `notMyKindOfWriting` INTEGER NOT NULL, `tooSlow` INTEGER NOT NULL, `lostInterest` INTEGER NOT NULL, `unwantedContent` INTEGER NOT NULL, `ownWords` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`bookId`))",
-        "fields": [
-          {
-            "fieldPath": "bookId",
-            "columnName": "bookId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "notTheRightTime",
-            "columnName": "notTheRightTime",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "notMyKindOfWriting",
-            "columnName": "notMyKindOfWriting",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "tooSlow",
-            "columnName": "tooSlow",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lostInterest",
-            "columnName": "lostInterest",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "unwantedContent",
-            "columnName": "unwantedContent",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "ownWords",
-            "columnName": "ownWords",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "bookId"
-          ]
-        }
       }
     ],
     "views": [
@@ -1913,7 +1854,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1a1cf47d7318f018aafb0a16f0444430')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c70812fc5800caf31f986a5a2fc7d9ee')"
     ]
   }
 }

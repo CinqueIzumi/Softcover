@@ -57,7 +57,22 @@ class Migration66To67Test {
     }
 
     @Nested
-    inner class BookCopiesTable {
+    inner class NewReadColumns {
+        @Test
+        fun `an existing read reads the precision and edition pages as null`() {
+            // ----- Arrange -----
+            val db = connection
+
+            // ----- Act -----
+            migration.migrate(db)
+
+            // ----- Assert -----
+            db.snapshot(
+                "user_book_reads",
+                listOf("finishedAtPrecision", "editionPages"),
+            ) shouldBe listOf(listOf(null, null))
+        }
+
         @Test
         fun `resulting tables, columns, indices and views equal the v67 schema`() {
             // ----- Arrange -----

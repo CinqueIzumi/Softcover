@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 59,
-    "identityHash": "07996b3aa1aedc63fecd7eea4a322729",
+    "identityHash": "b3588679ce0aa5e660106ccedf41278c",
     "entities": [
       {
         "tableName": "books",
@@ -485,7 +485,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -506,8 +506,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1480,12 +1480,12 @@
         ]
       },
       {
-        "tableName": "ranked_books",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`listKey` TEXT NOT NULL, `bookId` INTEGER NOT NULL, `rank` INTEGER NOT NULL, PRIMARY KEY(`listKey`, `bookId`), FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "tableName": "trending_books",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`period` TEXT NOT NULL, `bookId` INTEGER NOT NULL, `rank` INTEGER NOT NULL, PRIMARY KEY(`period`, `bookId`), FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
-            "fieldPath": "listKey",
-            "columnName": "listKey",
+            "fieldPath": "period",
+            "columnName": "period",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -1505,19 +1505,19 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "listKey",
+            "period",
             "bookId"
           ]
         },
         "indices": [
           {
-            "name": "index_ranked_books_bookId",
+            "name": "index_trending_books_bookId",
             "unique": false,
             "columnNames": [
               "bookId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_ranked_books_bookId` ON `${TABLE_NAME}` (`bookId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trending_books_bookId` ON `${TABLE_NAME}` (`bookId`)"
           }
         ],
         "foreignKeys": [
@@ -1535,12 +1535,12 @@
         ]
       },
       {
-        "tableName": "ranked_list_meta",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`listKey` TEXT NOT NULL, `fetchedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`listKey`))",
+        "tableName": "trending_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`period` TEXT NOT NULL, `fetchedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`period`))",
         "fields": [
           {
-            "fieldPath": "listKey",
-            "columnName": "listKey",
+            "fieldPath": "period",
+            "columnName": "period",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -1554,7 +1554,7 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "listKey"
+            "period"
           ]
         }
       }
@@ -1567,7 +1567,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '07996b3aa1aedc63fecd7eea4a322729')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b3588679ce0aa5e660106ccedf41278c')"
     ]
   }
 }

@@ -66,8 +66,8 @@ data class UserBook(
     val stopDate: LocalDate?
         get() = journals
             .filter { it.event == JournalEventType.StatusDidNotFinish.eventName }
-            .maxByOrNull { it.updatedAt }
-            ?.let { utcJournalTimeToLocalDate(it.updatedAt) }
+            .maxByOrNull { it.actionAt }
+            ?.let { utcJournalTimeToLocalDate(it.actionAt) }
 
     fun getDnfDateString(style: DateStyle): String? = stopDate?.let { style.formatter.format(it) }
 

@@ -58,23 +58,27 @@ class Migration64To65Test {
     }
 
     @Nested
-    inner class IsPrimaryAuthorColumn {
+    inner class PagesReadColumn {
         @Test
-        fun `existing author links are marked as primary authors`() {
+        fun `existing progress history rows get zero pages read`() {
             // ----- Arrange -----
-            connection.execSQL("DELETE FROM book_author_cross_ref")
-            connection.execSQL("INSERT INTO book_author_cross_ref (bookId, authorId) VALUES (1, 10), (1, 11)")
+            connection.execSQL("DELETE FROM progress_history")
+
+            connection.execSQL(
+                "INSERT INTO progress_history (bookId, actionAtEpochMillis, pages, seconds, pending) " +
+                    "VALUES (1, 1000, 40, NULL, 0), (1, 2000, 90, NULL, 1)",
+            )
 
             // ----- Act -----
             migration.migrate(connection)
 
             // ----- Assert -----
             connection.snapshot(
-                "book_author_cross_ref",
-                listOf("bookId", "authorId", "isPrimaryAuthor"),
+                "progress_history",
+                listOf("actionAtEpochMillis", "pages", "pending", "pagesRead"),
             ) shouldBe listOf(
-                listOf("1", "10", "1"),
-                listOf("1", "11", "1"),
+                listOf("1000", "40", "0", "0"),
+                listOf("2000", "90", "1", "0"),
             )
         }
 

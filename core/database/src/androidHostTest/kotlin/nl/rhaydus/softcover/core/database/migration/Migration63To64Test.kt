@@ -58,30 +58,7 @@ class Migration63To64Test {
     }
 
     @Nested
-    inner class PagesReadColumn {
-        @Test
-        fun `existing progress history rows get zero pages read`() {
-            // ----- Arrange -----
-            connection.execSQL("DELETE FROM progress_history")
-
-            connection.execSQL(
-                "INSERT INTO progress_history (bookId, actionAtEpochMillis, pages, seconds, pending) " +
-                    "VALUES (1, 1000, 40, NULL, 0), (1, 2000, 90, NULL, 1)",
-            )
-
-            // ----- Act -----
-            migration.migrate(connection)
-
-            // ----- Assert -----
-            connection.snapshot(
-                "progress_history",
-                listOf("actionAtEpochMillis", "pages", "pending", "pagesRead"),
-            ) shouldBe listOf(
-                listOf("1000", "40", "0", "0"),
-                listOf("2000", "90", "1", "0"),
-            )
-        }
-
+    inner class BookUserTagsTable {
         @Test
         fun `resulting tables, columns, indices and views equal the v64 schema`() {
             // ----- Arrange -----
@@ -96,8 +73,28 @@ class Migration63To64Test {
             db.viewNames() shouldBe exported.viewNames
 
             exported.tables.forEach {
-                db.columnNames(it.name).toSet() shouldBe it.columns.map { column -> column.name }.toSet()
+                db.columnNames(it.name) shouldBe it.columns.map { column -> column.name }
             }
+        }
+
+        @Test
+        fun `the new table starts empty and accepts a tag for a migrated book`() {
+            // ----- Arrange -----
+            migration.migrate(connection)
+            val emptyAfterMigration = connection.countRows("book_user_tags")
+
+            // ----- Act -----
+            connection.execSQL(
+                "INSERT INTO book_user_tags (bookId, category, name, spoiler) VALUES (1, 'genre', 'sci-fi', 0)",
+            )
+
+            // ----- Assert -----
+            emptyAfterMigration shouldBe 0
+
+            connection.snapshot(
+                "book_user_tags",
+                listOf("bookId", "category", "name", "spoiler"),
+            ) shouldBe listOf(listOf("1", "genre", "sci-fi", "0"))
         }
     }
 }

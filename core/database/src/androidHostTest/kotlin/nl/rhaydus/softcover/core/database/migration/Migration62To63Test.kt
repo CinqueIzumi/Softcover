@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.core.database.migration
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
@@ -49,16 +49,45 @@ class Migration62To63Test {
 
             // ----- Assert -----
             schema62.tables.forEach { table ->
-                connection.snapshot(
+                val after = connection.snapshot(
                     table.name,
                     table.columns.map { it.name },
-                ) shouldBe rowsBefore.getValue(table.name)
+                )
+
+                after shouldBe rowsBefore.getValue(table.name)
             }
         }
     }
 
     @Nested
-    inner class BookUserTagsTable {
+    inner class NewColumns {
+        @Test
+        fun `existing authors and books get null in the added columns`() {
+            // ----- Arrange -----
+            val db = connection
+
+            // ----- Act -----
+            migration.migrate(db)
+
+            // ----- Assert -----
+            db.snapshot(
+                "authors",
+                listOf(
+                    "isBipoc",
+                    "isLgbtq",
+                    "genderId",
+                ),
+            ) shouldBe listOf(listOf<String?>(null, null, null))
+
+            db.snapshot(
+                "books",
+                listOf("pages"),
+            ) shouldBe listOf(listOf<String?>(null))
+        }
+    }
+
+    @Nested
+    inner class ResultingSchema {
         @Test
         fun `resulting tables, columns, indices and views equal the v63 schema`() {
             // ----- Arrange -----
@@ -72,29 +101,11 @@ class Migration62To63Test {
             db.indexNames() shouldBe exported.indexNames
             db.viewNames() shouldBe exported.viewNames
 
-            exported.tables.forEach {
-                db.columnNames(it.name) shouldBe it.columns.map { column -> column.name }
+            exported.tables.forEach { table ->
+                val actual = db.columnNames(table.name)
+                // ALTER TABLE ADD COLUMN appends, so books.pages sits last; Room matches columns by name.
+                actual shouldContainExactlyInAnyOrder table.columns.map { column -> column.name }
             }
-        }
-
-        @Test
-        fun `the new table starts empty and accepts a tag for a migrated book`() {
-            // ----- Arrange -----
-            migration.migrate(connection)
-            val emptyAfterMigration = connection.countRows("book_user_tags")
-
-            // ----- Act -----
-            connection.execSQL(
-                "INSERT INTO book_user_tags (bookId, category, name, spoiler) VALUES (1, 'genre', 'sci-fi', 0)",
-            )
-
-            // ----- Assert -----
-            emptyAfterMigration shouldBe 0
-
-            connection.snapshot(
-                "book_user_tags",
-                listOf("bookId", "category", "name", "spoiler"),
-            ) shouldBe listOf(listOf("1", "genre", "sci-fi", "0"))
         }
     }
 }

@@ -131,8 +131,8 @@ class LibraryStatsTest {
         )
     }
 
-    private fun buildFinishedJournal(updatedAt: String) = ReadingJournal(
-        updatedAt = updatedAt,
+    private fun buildFinishedJournal(actionAt: String) = ReadingJournal(
+        actionAt = actionAt,
         event = JournalEventType.StatusFinished.eventName,
     )
     // endregion

@@ -148,7 +148,7 @@ internal fun dnfBook(
             journals = listOfNotNull(
                 stoppedAt?.let {
                     ReadingJournal(
-                        updatedAt = it,
+                        actionAt = it,
                         event = "status_stopped",
                     )
                 },

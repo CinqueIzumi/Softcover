@@ -57,9 +57,28 @@ class Migration68To69Test {
     }
 
     @Nested
-    inner class BookCopiesTable {
+    inner class BookEditionsTable {
         @Test
-        fun `an existing copy arrives with no price`() {
+        fun `an existing edition arrives with no language and not fetched`() {
+            // ----- Arrange -----
+            val db = connection
+
+            // ----- Act -----
+            migration.migrate(db)
+
+            // ----- Assert -----
+            db.snapshot(
+                "book_editions",
+                listOf(
+                    "id",
+                    "language",
+                    "languageFetched",
+                ),
+            ) shouldBe listOf(listOf("1", null, "0"))
+        }
+
+        @Test
+        fun `book copies and book traits keep their rows`() {
             // ----- Arrange -----
             val db = connection
 
@@ -68,14 +87,7 @@ class Migration68To69Test {
 
             // ----- Assert -----
             db.countRows("book_copies") shouldBe 1
-
-            db.snapshot(
-                "book_copies",
-                listOf(
-                    "priceThousandths",
-                    "priceCurrency",
-                ),
-            ) shouldBe listOf(listOf(null, null))
+            db.countRows("book_traits") shouldBe 1
         }
     }
 

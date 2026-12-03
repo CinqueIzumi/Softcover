@@ -48,18 +48,16 @@ class Migration60To61Test {
 
             // ----- Assert -----
             schema60.tables.forEach { table ->
-                val after = connection.snapshot(
+                connection.snapshot(
                     table.name,
                     table.columns.map { it.name },
-                )
-
-                after shouldBe rowsBefore.getValue(table.name)
+                ) shouldBe rowsBefore.getValue(table.name)
             }
         }
     }
 
     @Nested
-    inner class BookTraitsTable {
+    inner class HiddenRecommendationsTable {
         @Test
         fun `resulting tables, columns, indices and views equal the v61 schema`() {
             // ----- Arrange -----
@@ -73,9 +71,8 @@ class Migration60To61Test {
             db.indexNames() shouldBe exported.indexNames
             db.viewNames() shouldBe exported.viewNames
 
-            exported.tables.forEach { table ->
-                val actual = db.columnNames(table.name)
-                actual shouldBe table.columns.map { column -> column.name }
+            exported.tables.forEach {
+                db.columnNames(it.name) shouldBe it.columns.map { column -> column.name }
             }
         }
     }

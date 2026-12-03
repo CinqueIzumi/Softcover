@@ -484,16 +484,16 @@ internal class OfflineUserBookSyncImpl(
 
         val stoppedEntry: ReadingJournal? = snapshotUserBook.journals
             .filter { it.event == JournalEventType.StatusDidNotFinish.eventName }
-            .maxByOrNull { it.updatedAt }
+            .maxByOrNull { it.actionAt }
             .takeIf { snapshotUserBook.status == BookStatus.DidNotFinish }
 
-        val snapshotJournalTimestamps: Set<String> = snapshotUserBook.journals.map { it.updatedAt }.toSet()
+        val snapshotJournalTimestamps: Set<String> = snapshotUserBook.journals.map { it.actionAt }.toSet()
 
         val fetchedHasStoppedEntry: Boolean = stoppedEntry == null ||
             (
                 fetchedUserBook.status == BookStatus.DidNotFinish &&
                     fetchedUserBook.journals.any {
-                        it.event == stoppedEntry.event && it.updatedAt !in snapshotJournalTimestamps
+                        it.event == stoppedEntry.event && it.actionAt !in snapshotJournalTimestamps
                     }
             )
 

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 60,
-    "identityHash": "0caf29f103896687c08f906dd71a0397",
+    "identityHash": "07996b3aa1aedc63fecd7eea4a322729",
     "entities": [
       {
         "tableName": "books",
@@ -485,7 +485,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -506,8 +506,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1557,39 +1557,6 @@
             "listKey"
           ]
         }
-      },
-      {
-        "tableName": "hidden_recommendations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `bookTitle` TEXT, `coverUrl` TEXT, `authorText` TEXT, PRIMARY KEY(`bookId`))",
-        "fields": [
-          {
-            "fieldPath": "bookId",
-            "columnName": "bookId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "bookTitle",
-            "columnName": "bookTitle",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "coverUrl",
-            "columnName": "coverUrl",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "authorText",
-            "columnName": "authorText",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "bookId"
-          ]
-        }
       }
     ],
     "views": [
@@ -1600,7 +1567,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0caf29f103896687c08f906dd71a0397')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '07996b3aa1aedc63fecd7eea4a322729')"
     ]
   }
 }

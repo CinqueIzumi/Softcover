@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 66,
-    "identityHash": "cc68651f36116b6d899c4b788a98944d",
+    "identityHash": "4fcee95bc4e2de2a311e3c5b6336f963",
     "entities": [
       {
         "tableName": "books",
@@ -225,7 +225,7 @@
       },
       {
         "tableName": "user_book_reads",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `userBookId` INTEGER NOT NULL, `currentPage` INTEGER, `currentSeconds` INTEGER, `progress` REAL, `startedAt` TEXT, `finishedAt` TEXT, `finishedAtPrecision` INTEGER, `editionPages` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`userBookId`) REFERENCES `user_books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `userBookId` INTEGER NOT NULL, `currentPage` INTEGER, `currentSeconds` INTEGER, `progress` REAL, `startedAt` TEXT, `finishedAt` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`userBookId`) REFERENCES `user_books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -263,16 +263,6 @@
             "fieldPath": "finishedAt",
             "columnName": "finishedAt",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "finishedAtPrecision",
-            "columnName": "finishedAtPrecision",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "editionPages",
-            "columnName": "editionPages",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -522,7 +512,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -543,8 +533,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1798,7 +1788,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cc68651f36116b6d899c4b788a98944d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4fcee95bc4e2de2a311e3c5b6336f963')"
     ]
   }
 }

@@ -58,9 +58,9 @@ class Migration70To71Test {
     }
 
     @Nested
-    inner class MoodTables {
+    inner class DidNotFinishReasonsTable {
         @Test
-        fun `both tables arrive empty`() {
+        fun `the table arrives empty`() {
             // ----- Arrange -----
             val db = connection
 
@@ -68,29 +68,11 @@ class Migration70To71Test {
             migration.migrate(db)
 
             // ----- Assert -----
-            db.countRows("book_moods") shouldBe 0
-            db.countRows("mood_moments") shouldBe 0
+            db.countRows("did_not_finish_reasons") shouldBe 0
         }
 
         @Test
-        fun `a book mood written after the migration reads back`() {
-            // ----- Arrange -----
-            val db = connection
-
-            migration.migrate(db)
-
-            // ----- Act -----
-            db.execSQL("INSERT INTO book_moods (bookId, word, isOwn, strength) VALUES (7, 'cozy', 1, NULL)")
-
-            // ----- Assert -----
-            db.snapshot(
-                "book_moods",
-                listOf("bookId", "word", "isOwn", "strength"),
-            ) shouldBe listOf(listOf("7", "cozy", "1", null))
-        }
-
-        @Test
-        fun `a mood moment written after the migration reads back with a generated id`() {
+        fun `a row written after the migration reads its flags back`() {
             // ----- Arrange -----
             val db = connection
 
@@ -98,15 +80,25 @@ class Migration70To71Test {
 
             // ----- Act -----
             db.execSQL(
-                "INSERT INTO mood_moments (bookId, word, isOwn, strength, percent, page, seconds, recordedAt) " +
-                    "VALUES (7, 'bleak', 0, 3, NULL, 12, NULL, 99)",
+                "INSERT INTO did_not_finish_reasons " +
+                    "(bookId, notTheRightTime, notMyKindOfWriting, tooSlow, lostInterest, unwantedContent, " +
+                    "ownWords, updatedAt) VALUES (7, 0, 1, 0, 1, 0, NULL, 99)",
             )
 
             // ----- Assert -----
             db.snapshot(
-                "mood_moments",
-                listOf("id", "bookId", "word", "isOwn", "strength", "percent", "page", "seconds", "recordedAt"),
-            ) shouldBe listOf(listOf("1", "7", "bleak", "0", "3", null, "12", null, "99"))
+                "did_not_finish_reasons",
+                listOf(
+                    "bookId",
+                    "notTheRightTime",
+                    "notMyKindOfWriting",
+                    "tooSlow",
+                    "lostInterest",
+                    "unwantedContent",
+                    "ownWords",
+                    "updatedAt",
+                ),
+            ) shouldBe listOf(listOf("7", "0", "1", "0", "1", "0", null, "99"))
         }
     }
 

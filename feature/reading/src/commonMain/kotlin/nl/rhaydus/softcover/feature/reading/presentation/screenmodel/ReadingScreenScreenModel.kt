@@ -20,6 +20,7 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseC
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
+import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
 import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetSlice
@@ -52,6 +53,7 @@ internal class ReadingScreenScreenModel(
     moodMomentSheetSlice: MoodMomentSheetSlice,
     observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
     refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    activeSessionController: ActiveSessionController,
     appDispatchers: AppDispatchers,
     flows: List<ReadingCollector>,
 ) : ToadScreenModel<ReadingScreenUiState, ReadingScreenEvent, ReadingScreenDependencies, ReadingCollector, ReadingLocalVariables>(
@@ -62,6 +64,7 @@ internal class ReadingScreenScreenModel(
     override val dependencies = ReadingScreenDependencies(
         coroutineScope = screenModelScope,
         mainDispatcher = appDispatchers.main,
+        activeSessionController = activeSessionController,
         getCurrentlyReadingBooksUseCase = getCurrentlyReadingBooksUseCase,
         updateBookProgressUseCase = updateBookProgressUseCase,
         markBookAsReadUseCase = markBookAsReadUseCase,

@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.core.database.migration
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
@@ -60,34 +59,7 @@ class Migration61To62Test {
     }
 
     @Nested
-    inner class NewColumns {
-        @Test
-        fun `existing authors and books get null in the added columns`() {
-            // ----- Arrange -----
-            val db = connection
-
-            // ----- Act -----
-            migration.migrate(db)
-
-            // ----- Assert -----
-            db.snapshot(
-                "authors",
-                listOf(
-                    "isBipoc",
-                    "isLgbtq",
-                    "genderId",
-                ),
-            ) shouldBe listOf(listOf<String?>(null, null, null))
-
-            db.snapshot(
-                "books",
-                listOf("pages"),
-            ) shouldBe listOf(listOf<String?>(null))
-        }
-    }
-
-    @Nested
-    inner class ResultingSchema {
+    inner class BookTraitsTable {
         @Test
         fun `resulting tables, columns, indices and views equal the v62 schema`() {
             // ----- Arrange -----
@@ -103,8 +75,7 @@ class Migration61To62Test {
 
             exported.tables.forEach { table ->
                 val actual = db.columnNames(table.name)
-                // ALTER TABLE ADD COLUMN appends, so books.pages sits last; Room matches columns by name.
-                actual shouldContainExactlyInAnyOrder table.columns.map { column -> column.name }
+                actual shouldBe table.columns.map { column -> column.name }
             }
         }
     }
