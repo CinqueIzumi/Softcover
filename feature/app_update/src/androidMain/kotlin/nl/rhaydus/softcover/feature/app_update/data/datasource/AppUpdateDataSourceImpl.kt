@@ -1,6 +1,9 @@
 package nl.rhaydus.softcover.feature.app_update.data.datasource
 
+import android.content.IntentSender
 import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.common.IntentSenderForResultStarter
 import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
@@ -10,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.core.domain.model.AppUpdateState
+import nl.rhaydus.softcover.feature.app_update.domain.model.AppUpdateConfirmation
 
 internal class AppUpdateDataSourceImpl(private val appUpdateManager: AppUpdateManager) : AppUpdateDataSource {
     private val _updateState = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
@@ -62,11 +66,30 @@ internal class AppUpdateDataSourceImpl(private val appUpdateManager: AppUpdateMa
         }
     }
 
+    override suspend fun startUpdate(): AppUpdateConfirmation? {
+        val info = appUpdateManager.requestAppUpdateInfo()
+
+        var intentSender: IntentSender? = null
+
+        appUpdateManager.startUpdateFlowForResult(
+            info,
+            IntentSenderForResultStarter { sender, _, _, _, _, _, _ -> intentSender = sender },
+            AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build(),
+            UPDATE_REQUEST_CODE,
+        )
+
+        return intentSender?.let(::AppUpdateConfirmation)
+    }
+
     override fun completeUpdate() {
         appUpdateManager.completeUpdate()
     }
 
     fun forceState(state: AppUpdateState) {
         _updateState.value = state
+    }
+
+    private companion object {
+        const val UPDATE_REQUEST_CODE = 0
     }
 }

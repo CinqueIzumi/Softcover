@@ -2,7 +2,7 @@
 
 ### Main Settings menu (mobile)
 
-- A `PageMasthead` "Settings" / "Set Softcover up the way you like it.", then four groups, each a
+- A `PageMasthead` "Settings" / "Set Softcover up the way you like it.", then five groups, each a
   `SectionHeader`, `space-md`, a flat `SettingsRowGroup`, and `space-section` before the next.
 - **Account** / "Your account": Your profile ("Your shelves, stats and reading year").
 - **Personalisation** / "Look and feel": Appearance ("Theme, accent and text size"), Library tabs ("Which shelves
@@ -11,9 +11,13 @@
   book").
 - **Your private data** / "Kept on this phone": People ("Who recommended you books", pushes the People
   page), Currency, the usual currency as its gloss.
+- **Diagnostics** / "When something goes wrong" (`DiagnosticLogSection`): the "Keep a diagnostic log"
+  `ToggleRow`, then Share log ("Send it to the developer when something goes wrong"), which hands the log to
+  the system share sheet and expands in only while the log is kept. Desktop renders this group in the About pane, between `AboutContent` and the
+  update card.
 - **About** / "The fine print": About Softcover ("Credits, source, and how to reach us"), What's new ("What
   changed in each version."), Roadmap ("What's coming next, in the order it's planned").
-- Every row is a `SubPage` row. The groups sit flat on the page background, never on cards.
+- Every row but the log switch is a `SubPage` row. The groups sit flat on the page background, never on cards.
 
 ### Settings rows
 

@@ -17,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.Navigator
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.layout.WindowWidthClass
 import nl.rhaydus.designsystem.layout.rememberWindowSizeClass
@@ -70,14 +72,21 @@ internal fun App() {
     val spinePalette by viewModel.spinePalette.collectAsStateWithLifecycle()
     val reAuthSheet by viewModel.reAuthSheet.collectAsStateWithLifecycle()
 
-    val appUpdateFlowLauncher = rememberAppUpdateFlowLauncher()
+    val confirmAppUpdate = rememberConfirmAppUpdate()
+    val coroutineScope = rememberCoroutineScope()
+
+    val startAppUpdate: () -> Unit = {
+        coroutineScope.launch {
+            startAppUpdateFlowUseCase().onSuccess { confirmation -> confirmation?.let(confirmAppUpdate) }
+        }
+    }
 
     var appUpdateState by remember { mutableStateOf<AppUpdateState>(AppUpdateState.Idle) }
 
     val onStartAppUpdate: () -> Unit = {
         when (appUpdateState) {
             AppUpdateState.Downloaded -> completeAppUpdateUseCase()
-            else -> startAppUpdateFlowUseCase(appUpdateFlowLauncher)
+            else -> startAppUpdate()
         }
     }
 
@@ -110,9 +119,7 @@ internal fun App() {
                                 title = "A new version of Softcover is available.",
                                 actionLabel = "Update",
                                 duration = SnackbarDuration.Indefinite,
-                                onActionClick = {
-                                    startAppUpdateFlowUseCase(appUpdateFlowLauncher)
-                                },
+                                onActionClick = startAppUpdate,
                             )
                         }
 

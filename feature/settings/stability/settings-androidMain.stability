@@ -363,6 +363,15 @@ internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.D
     - runAction: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.DiagnosticLogSection(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.feature.settings.presentation.screen.section.DisplaySection(state: nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
