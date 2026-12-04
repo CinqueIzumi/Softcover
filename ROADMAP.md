@@ -18,31 +18,40 @@ A few honest caveats:
 Everything you might want to record about a book, and every statistic that comes out of it. What you keep private never leaves your device.
 
 **Make a book yours:**
-- Log personal **moods**, overall or chapter-by-chapter, with how strongly you felt them.
+- Log personal **moods**, for the book overall or at a moment in it, with how strongly you felt them.
 - Grade each book on **how it read**: pace, plot- or character-driven, its characters, its writing style.
 - Note **where you got it**: library, bought, borrowed, gifted, a subscription credit.
-- Keep **notes** on a book, synced with Hardcover.
 - Record **what you paid**, **who recommended it**, and, for a book you didn't finish, **why you stopped**.
-- **Export and import all of it** as a file you keep, from day one, so nothing you record is ever one lost phone away from gone.
+- Mark a book **Did not finish**, straight from its page.
 
 **Find it, and find it again:**
-- **Filter by your own tags**, and combine them: *mystery* and *dark*, but not *romance*.
+- **Filter the library by your own tags.**
 - **Similar reads** on every book: a carousel of books like the one you're looking at.
 - A **Kobo** link next to Bookshop and Amazon.
 
-**And the payoff, a long editorial Stats Atlas:**
+**And the payoff, an editorial Stats Atlas:**
+- **Stats opens on an overview** of eight chapters, each with its lead finding. Open one and it gets a page of its own; Previous and Next walk you through the rest.
 - **Pick your own window.** Read every stat below for the last 30 days, 6 months, 12 months, a single year, or all time.
 - **A year at a glance**: a full-year reading grid, a streak heatmap, and the time of day you actually read. Tap any day to see what you read.
 - **Your seasons, your authors, your records**: pages by month, the authors you return to, your format split, your longest haul and quickest read.
 - **Every genre, not just your top five**: one tap opens the full ranking.
 - **How you read**: whether your year leaned plot- or character-driven, your pace and style mix, and the moods you reach for most.
-- **Diversity & publication**: your reading by author background, how many books had diverse casts, language and how much you read in translation, publication years, and where your books came from.
+- **Diversity & publication**: your reading by author background, whose stories your books told (from your own answers), the languages you read in, the decades they were published, and where your books came from.
 - **More of your reading**: the books you didn't finish, how long your books take, what you reviewed and quoted, your own tags, how your list grows, what you spent, and how your moods line up with your ratings.
 - **Your recommenders**: who recommended what, and how their picks turned out for you.
 
 **Recommended for you.** Hardcover's personal recommendations open Explore, right under the Featured card: books picked from what you've read, with anything already on your shelves left out. Nothing picked yet? You see Hardcover's Top picks instead. Mark a book **Not for me** and it stays gone, with a way back in Settings. And while your Want to read shelf holds fewer than five books, Library offers the same picks with a one-tap bookmark.
 
-**Sign in with Hardcover.** No more copying an API key: sign in through Hardcover itself, and stay signed in.
+**Reading, smoothed out:**
+- **Paused books fold away** into a single row on the Reading screen, out of the way of what you're reading now.
+- A book with a deadline shows on its **progress bar** whether you're ahead or behind.
+- An update that reaches the last page **asks before it marks the book read**. Rather not be asked? Turn it off under Reading in Settings.
+- A sheet you're halfway through **no longer closes on a stray swipe**.
+- On book detail, the actions sit behind a **⋮ menu**, and your own review opens up in place with **Show more**.
+
+**Sign in with Hardcover.** No more copying an API key: sign in through Hardcover itself, and stay signed in. Your books stay on this phone until you log out.
+
+**A log you can share.** When something goes wrong, Settings can share a diagnostic log. It's kept on your device, holds nothing you've written, and only leaves the phone when you send it.
 
 ## 3.4.0: Passages, logs & the calendar
 
@@ -50,6 +59,13 @@ Everything you might want to record about a book, and every statistic that comes
 - A **Reading Sessions** log of everything you've read and for how long.
 - **Edit or remove** the reading updates you've logged, and change when they happened.
 - A **Reading Activity Calendar**: every day you read, with the covers you touched, laid out as a month you can page through. It comes to your **home screen** too, as a calendar widget.
+
+**And more of your reading record:**
+- **Export and import** everything you record privately (moods, traits, where you got it, what you paid, who recommended it, why you stopped) as a file you keep, so none of it is ever one lost phone away from gone.
+- **Your Hardcover notes** on book detail: write them with a page and who can see them, edit or delete them, offline too.
+- **Combine your tags** when you filter the library: *mystery* and *dark*, but not *romance*.
+- See whether a book is in **Kobo Plus** or **Kindle Unlimited** before you buy it.
+- A **monthly wrapped** image: the month's charts and stats in one picture, ready to share.
 
 ## 3.5.0: Author pages, Series & Lists
 
