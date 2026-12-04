@@ -127,6 +127,10 @@ interface BooksLocalDataSource {
 
     suspend fun getAllUserBookIds(): List<Int>
 
+    suspend fun getUnfetchedUserBookIds(): List<Int>
+
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
     suspend fun getUserBookIdsByStatuses(statuses: Set<UserBookStatus>): List<Int>
 
     suspend fun getExistingBookIds(ids: List<Int>): List<Int>
@@ -340,6 +344,14 @@ internal class BooksLocalDataSourceImpl(
 
     override suspend fun getAllUserBookIds(): List<Int> {
         return dao.getAllUserBookIds()
+    }
+
+    override suspend fun getUnfetchedUserBookIds(): List<Int> {
+        return dao.getUnfetchedUserBookIds()
+    }
+
+    override fun observeUnfetchedUserBookCount(): Flow<Int> {
+        return dao.observeUnfetchedUserBookCount()
     }
 
     override suspend fun getUserBookIdsByStatuses(statuses: Set<UserBookStatus>): List<Int> {

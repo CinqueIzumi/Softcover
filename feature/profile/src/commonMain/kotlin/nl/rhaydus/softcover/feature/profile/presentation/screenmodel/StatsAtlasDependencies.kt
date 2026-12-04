@@ -2,15 +2,15 @@ package nl.rhaydus.softcover.feature.profile.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveBooksByIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideBooksWithoutDetailAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUsualCurrencyAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveQuotesSyncedUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideBooksWithoutDetailUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.FillReaderEditionLanguagesUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveDidNotFinishStatsUseCase
@@ -50,8 +50,8 @@ internal data class StatsAtlasDependencies(
     val observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     val observeReadingDayUseCase: ObserveReadingDayUseCase,
     val observeReadingHistoryUseCase: ObserveReadingHistoryUseCase,
-    val observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase,
-    val observeReadDatesBackfilledUseCase: ObserveReadDatesBackfilledUseCase,
+    val observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
+    val fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     val refreshLibraryUseCase: RefreshLibraryUseCase,
     val observeTimeToFinishUseCase: ObserveTimeToFinishUseCase,
     val observeReadingListStatsUseCase: ObserveReadingListStatsUseCase,

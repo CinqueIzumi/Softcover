@@ -7,6 +7,7 @@ import nl.rhaydus.softcover.core.preferences.di.preferencesModule
 import nl.rhaydus.softcover.core.presentation.di.presentationModule
 import nl.rhaydus.softcover.core.profile.di.profileModule
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AddPersonSheetCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasLibraryUpdateCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasProfileDataCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasScopeChipsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.AtlasScopedSectionsCollector
@@ -20,6 +21,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.PeopleContent
 import nl.rhaydus.softcover.feature.profile.presentation.collector.PeopleNamesCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.PersonSheetCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileCollector
+import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileLibraryUpdateCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeShareCardCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingSummaryCollector
@@ -65,7 +67,8 @@ val profileScreenModule = module {
             observeReadingHistoryUseCase = get(),
             observeReadingActivityUseCase = get(),
             observeCurrentDateUseCase = get(),
-            observeReadingStatsBackfilledUseCase = get(),
+            observeUnfetchedUserBookCountUseCase = get(),
+            fillUnfetchedUserBooksUseCase = get(),
             refreshUserProfileStatsUseCase = get(),
         )
     }
@@ -74,6 +77,7 @@ val profileScreenModule = module {
     factory { ReadingLifeCollector() } bind ProfileCollector::class
     factory { ReadingLifeShareCardCollector() } bind ProfileCollector::class
     factory { ReadingSummaryCollector() } bind ProfileCollector::class
+    factory { ProfileLibraryUpdateCollector() } bind ProfileCollector::class
 
     factory {
         StatsAtlasScreenModel(
@@ -95,8 +99,8 @@ val profileScreenModule = module {
             observeReadingActivityUseCase = get(),
             observeReadingDayUseCase = get(),
             observeReadingHistoryUseCase = get(),
-            observeReadingStatsBackfilledUseCase = get(),
-            observeReadDatesBackfilledUseCase = get(),
+            observeUnfetchedUserBookCountUseCase = get(),
+            fillUnfetchedUserBooksUseCase = get(),
             refreshLibraryUseCase = get(),
             observeTimeToFinishUseCase = get(),
             observeReadingListStatsUseCase = get(),
@@ -122,6 +126,7 @@ val profileScreenModule = module {
     factory { YourRatingsCollector() } bind StatsAtlasCollector::class
     factory { HideBooksWithoutDetailCollector() } bind StatsAtlasCollector::class
     factory { EditionLanguagesCollector() } bind StatsAtlasCollector::class
+    factory { AtlasLibraryUpdateCollector() } bind StatsAtlasCollector::class
     factory { YearMetricToggleCollector() } bind StatsAtlasCollector::class
     factory { YearHistoryCollector() } bind StatsAtlasCollector::class
     factory { GenreRankingCollector() } bind StatsAtlasCollector::class

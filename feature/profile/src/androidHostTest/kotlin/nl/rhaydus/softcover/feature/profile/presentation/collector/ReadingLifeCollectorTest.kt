@@ -9,8 +9,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.model.StatsRange
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.PagesRead
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStats
@@ -30,14 +30,14 @@ class ReadingLifeCollectorTest {
     private lateinit var observeReadingStatsUseCase: ObserveReadingStatsUseCase
     private lateinit var observePagesReadUseCase: ObservePagesReadUseCase
     private lateinit var observeReadingHistoryUseCase: ObserveReadingHistoryUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
     private lateinit var stateFlow: MutableStateFlow<ProfileUiState>
     private lateinit var eventChannel: Channel<ProfileEvent>
     private lateinit var scope: ActionScope<ProfileUiState, ProfileEvent, LocalProfileVariables>
     private lateinit var readingStatsFlow: MutableStateFlow<ReadingStats>
     private lateinit var pagesReadFlow: MutableStateFlow<PagesRead>
     private lateinit var readingHistoryFlow: MutableStateFlow<ReadingHistory>
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
 
     @BeforeEach
     fun setUp() {
@@ -54,11 +54,11 @@ class ReadingLifeCollectorTest {
         )
 
         readingHistoryFlow = MutableStateFlow(ReadingHistory())
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         observeReadingStatsUseCase = mockk()
         observePagesReadUseCase = mockk()
         observeReadingHistoryUseCase = mockk()
-        observeReadingStatsBackfilledUseCase = mockk()
+        observeUnfetchedUserBookCountUseCase = mockk()
         stateFlow = MutableStateFlow(ProfileUiState())
         eventChannel = Channel(Channel.BUFFERED)
 
@@ -81,8 +81,8 @@ class ReadingLifeCollectorTest {
         } returns readingHistoryFlow
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
     }
 
     private fun stubDependencies(testScope: TestScope): ProfileDependencies {
@@ -102,8 +102,8 @@ class ReadingLifeCollectorTest {
             } returns observeReadingHistoryUseCase
 
             every {
-                mock.observeReadingStatsBackfilledUseCase
-            } returns observeReadingStatsBackfilledUseCase
+                mock.observeUnfetchedUserBookCountUseCase
+            } returns observeUnfetchedUserBookCountUseCase
 
             every {
                 mock.coroutineScope
@@ -118,7 +118,7 @@ class ReadingLifeCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `updates the reading stats, pages read and history once the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `updates the reading stats, pages read and history once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val stats = ReadingStats(booksRead = 12)
 
@@ -154,9 +154,9 @@ class ReadingLifeCollectorTest {
         }
 
         @Test
-        fun `leaves the reading stats and history unset while the library is not backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `leaves the reading stats and history unset while the library is not fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val dependencies = stubDependencies(this)
             val collector = ReadingLifeCollector()
 

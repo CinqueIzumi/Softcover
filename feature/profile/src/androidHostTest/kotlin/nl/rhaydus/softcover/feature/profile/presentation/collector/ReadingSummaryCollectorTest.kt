@@ -9,8 +9,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingActivity
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStreak
@@ -32,7 +32,7 @@ class ReadingSummaryCollectorTest {
     private lateinit var scope: ActionScope<ProfileUiState, ProfileEvent, LocalProfileVariables>
     private lateinit var historyFlow: MutableStateFlow<ReadingHistory>
     private lateinit var activityFlow: MutableStateFlow<ReadingActivity>
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var dateFlow: MutableStateFlow<LocalDate>
 
     private val newYearsEve = LocalDate(
@@ -75,7 +75,7 @@ class ReadingSummaryCollectorTest {
             ),
         )
 
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         dateFlow = MutableStateFlow(newYearsEve)
         stateFlow = MutableStateFlow(ProfileUiState())
 
@@ -87,7 +87,7 @@ class ReadingSummaryCollectorTest {
 
         val observeReadingHistoryUseCase = mockk<ObserveReadingHistoryUseCase>()
         val observeReadingActivityUseCase = mockk<ObserveReadingActivityUseCase>()
-        val observeReadingStatsBackfilledUseCase = mockk<ObserveReadingStatsBackfilledUseCase>()
+        val observeUnfetchedUserBookCountUseCase = mockk<ObserveUnfetchedUserBookCountUseCase>()
         val observeCurrentDateUseCase = mockk<ObserveCurrentDateUseCase>()
 
         every {
@@ -99,8 +99,8 @@ class ReadingSummaryCollectorTest {
         } returns activityFlow
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
 
         every {
             observeCurrentDateUseCase()
@@ -117,8 +117,8 @@ class ReadingSummaryCollectorTest {
         } returns observeReadingActivityUseCase
 
         every {
-            dependencies.observeReadingStatsBackfilledUseCase
-        } returns observeReadingStatsBackfilledUseCase
+            dependencies.observeUnfetchedUserBookCountUseCase
+        } returns observeUnfetchedUserBookCountUseCase
 
         every {
             dependencies.observeCurrentDateUseCase
@@ -178,9 +178,9 @@ class ReadingSummaryCollectorTest {
         }
 
         @Test
-        fun `keeps the loading summary while the library is not backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the loading summary while the library is not fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val collector = ReadingSummaryCollector()
 
             val job = launch {
@@ -200,9 +200,9 @@ class ReadingSummaryCollectorTest {
         }
 
         @Test
-        fun `lifts the loading summary once the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `lifts the loading summary once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val collector = ReadingSummaryCollector()
 
             val job = launch {
@@ -213,7 +213,7 @@ class ReadingSummaryCollectorTest {
             }
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.readingSummary.stats.map { it.stat.isLoading } shouldBe listOf(false, false, false)
@@ -288,9 +288,9 @@ class ReadingSummaryCollectorTest {
         }
 
         @Test
-        fun `stays zero while the library is not backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `stays zero while the library is not fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val collector = ReadingSummaryCollector()
 
             val job = launch {

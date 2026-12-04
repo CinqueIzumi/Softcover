@@ -10,13 +10,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.model.Currency
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUsualCurrencyAsFlowUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.CurrencySpend
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.SourceSpend
@@ -41,10 +40,9 @@ class SpendingSectionCollectorTest {
     )
 
     private lateinit var observeSpendStatsUseCase: ObserveSpendStatsUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
-    private lateinit var observeReadDatesBackfilledUseCase: ObserveReadDatesBackfilledUseCase
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
     private lateinit var dependencies: StatsAtlasDependencies
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
     private val requestedRanges: MutableList<StatsRange> = mutableListOf()
@@ -72,12 +70,11 @@ class SpendingSectionCollectorTest {
     @BeforeEach
     fun setUp() {
         requestedRanges.clear()
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         stateFlow = MutableStateFlow(StatsAtlasUiState(readingHistory = ReadingHistory()))
 
         observeSpendStatsUseCase = mockk()
-        observeReadingStatsBackfilledUseCase = mockk()
-        observeReadDatesBackfilledUseCase = mockk()
+        observeUnfetchedUserBookCountUseCase = mockk()
 
         every {
             observeSpendStatsUseCase(any())
@@ -87,12 +84,8 @@ class SpendingSectionCollectorTest {
         }
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
-
-        every {
-            observeReadDatesBackfilledUseCase()
-        } returns MutableStateFlow(true)
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
 
         val observeCurrentDateUseCase = mockk<ObserveCurrentDateUseCase>()
 
@@ -125,12 +118,8 @@ class SpendingSectionCollectorTest {
         } returns observeSpendStatsUseCase
 
         every {
-            dependencies.observeReadingStatsBackfilledUseCase
-        } returns observeReadingStatsBackfilledUseCase
-
-        every {
-            dependencies.observeReadDatesBackfilledUseCase
-        } returns observeReadDatesBackfilledUseCase
+            dependencies.observeUnfetchedUserBookCountUseCase
+        } returns observeUnfetchedUserBookCountUseCase
 
         every {
             dependencies.observeCurrentDateUseCase
@@ -196,9 +185,9 @@ class SpendingSectionCollectorTest {
         }
 
         @Test
-        fun `keeps the masked section until the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the masked section until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
 
             val job = launch {
                 SpendingSectionCollector().onLaunch(
@@ -210,7 +199,7 @@ class SpendingSectionCollectorTest {
             val whileUnfilled = stateFlow.value.spendingSection.isLoading
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             listOf(whileUnfilled, stateFlow.value.spendingSection.isLoading) shouldBe listOf(true, false)

@@ -2,9 +2,10 @@ package nl.rhaydus.softcover.feature.profile.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
@@ -25,7 +26,8 @@ internal class ProfileScreenScreenModel(
     observeReadingHistoryUseCase: ObserveReadingHistoryUseCase,
     observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     observeCurrentDateUseCase: ObserveCurrentDateUseCase,
-    observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase,
+    observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
+    fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
     resetUserDataUseCase: ResetUserDataUseCase,
     dispatchers: AppDispatchers,
@@ -42,7 +44,8 @@ internal class ProfileScreenScreenModel(
         observeReadingHistoryUseCase = observeReadingHistoryUseCase,
         observeReadingActivityUseCase = observeReadingActivityUseCase,
         observeCurrentDateUseCase = observeCurrentDateUseCase,
-        observeReadingStatsBackfilledUseCase = observeReadingStatsBackfilledUseCase,
+        observeUnfetchedUserBookCountUseCase = observeUnfetchedUserBookCountUseCase,
+        fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
         refreshUserProfileStatsUseCase = refreshUserProfileStatsUseCase,
         resetUserDataUseCase = resetUserDataUseCase,
         mainDispatcher = dispatchers.main,

@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
 import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.button.PillButtonUiModel
+import nl.rhaydus.softcover.core.component.callout.CalloutUiModel
 import nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel
 import nl.rhaydus.softcover.core.component.chart.ProportionChartUiModel
 import nl.rhaydus.softcover.core.component.chart.RankedBarsUiModel
@@ -81,6 +82,7 @@ internal data class StatsAtlasUiState(
     val readingStats: ReadingStats? = null,
     val readingHistory: ReadingHistory? = null,
     val isLoading: Boolean = true,
+    val libraryUpdate: CalloutUiModel? = null,
 
     val scopeChips: ChipSet<StatsScope> = atlasScopeChips(
         yearsRead = emptyList(),

@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.core.book.domain.usecase.CommitBookRemovalUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.DidNotFinishBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FetchBookByIdUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FillEditionLanguagesUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
@@ -49,6 +50,7 @@ import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeBooksUseCa
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUpcomingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUpcomingFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUserBookUseCase
@@ -309,6 +311,17 @@ val bookModule = module {
 
     factory {
         FillEditionLanguagesUseCase(booksRepository = get())
+    }
+
+    factory {
+        FillUnfetchedUserBooksUseCase(
+            booksRepository = get(),
+            getUserIdUseCase = get(),
+        )
+    }
+
+    factory {
+        ObserveUnfetchedUserBookCountUseCase(booksRepository = get())
     }
 
     factory {

@@ -19,18 +19,18 @@ internal class UserInformationCollector : ProfileCollector {
                 .onApiFailure()
         }
 
-        // The page keeps loading until the library is backfilled, so an unfilled library never reads as
+        // The page keeps loading until the library is fetched, so an unfilled library never reads as
         // an empty one.
         combine(
             dependencies.observeUserProfileDataUseCase().filterNotNull(),
-            dependencies.observeReadingStatsBackfilledUseCase(),
-        ) { profileData, isBackfilled ->
-            profileData to isBackfilled
-        }.collect { (profileData, isBackfilled) ->
+            dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched(),
+        ) { profileData, isLibraryFetched ->
+            profileData to isLibraryFetched
+        }.collect { (profileData, isLibraryFetched) ->
             scope.setState {
                 it.copy(
                     userProfileData = profileData,
-                    isLoading = isBackfilled.not(),
+                    isLoading = isLibraryFetched.not(),
                 )
             }
         }

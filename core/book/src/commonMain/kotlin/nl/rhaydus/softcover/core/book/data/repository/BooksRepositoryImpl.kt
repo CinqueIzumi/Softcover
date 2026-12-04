@@ -51,6 +51,7 @@ import kotlin.time.Instant
 private const val RECENT_BOOKS_LIMIT = 10
 private const val UPCOMING_BOOKS_LIMIT = 10
 private const val RECOMMENDED_BOOKS_LIMIT = 50
+private const val UNFETCHED_USER_BOOKS_CHUNK_SIZE = 200
 
 internal class BooksRepositoryImpl(
     private val booksRemoteDataSource: BooksRemoteDataSource,
@@ -69,6 +70,8 @@ internal class BooksRepositoryImpl(
     override fun observeBooksByIds(ids: List<Int>): Flow<List<Book>> = booksLocalDataSource.observeBooksByIds(ids = ids)
 
     private val inflightMutex = Mutex()
+
+    private val unfetchedFillMutex = Mutex()
 
     private val trendingRefreshMutexes = TrendingPeriod.entries.associateWith { Mutex() }
 
@@ -177,6 +180,39 @@ internal class BooksRepositoryImpl(
             booksLocalDataSource.getUserBookIdsByStatuses(statuses = it)
         } ?: booksLocalDataSource.getAllUserBookIds()
 
+        fetchReconcileAndPrune(
+            userId = userId,
+            statusIds = statusIds,
+            userBookIds = statusFilter?.let { locallyStoredUserBookIds.toSet() }.orEmpty(),
+            pruneCandidates = locallyStoredUserBookIds,
+        )
+    }
+
+    override fun observeUnfetchedUserBookCount(): Flow<Int> = booksLocalDataSource.observeUnfetchedUserBookCount()
+
+    override suspend fun fetchUnfetchedUserBooks(userId: Int) {
+        unfetchedFillMutex.withLock {
+            withContext(appDispatchers.io) {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+                    .chunked(UNFETCHED_USER_BOOKS_CHUNK_SIZE)
+                    .forEach { chunk ->
+                        fetchReconcileAndPrune(
+                            userId = userId,
+                            statusIds = emptySet(),
+                            userBookIds = chunk.toSet(),
+                            pruneCandidates = chunk,
+                        )
+                    }
+            }
+        }
+    }
+
+    private suspend fun fetchReconcileAndPrune(
+        userId: Int,
+        statusIds: Set<Int>,
+        userBookIds: Set<Int>,
+        pruneCandidates: List<Int>,
+    ) {
         // Drain the offline write queue, fetch fresh server data, reconcile owned fields and cache the
         // result in one step; the reconcile only drops books removed during the fetch, so orphan removal
         // below can key off the reconciled result.
@@ -185,7 +221,7 @@ internal class BooksRepositoryImpl(
                 booksRemoteDataSource.initializeBooks(
                     userId = userId,
                     statusIds = statusIds,
-                    userBookIds = statusFilter?.let { locallyStoredUserBookIds.toSet() }.orEmpty(),
+                    userBookIds = userBookIds,
                 )
             },
             selectBooksToCache = { it.withoutStagedRemovals() },
@@ -193,7 +229,7 @@ internal class BooksRepositoryImpl(
 
         val fetchedBookUserBookIds: Set<Int> = booksToCache.mapNotNull { it.userBook?.id }.toSet()
 
-        val missingUserBookIds: List<Int> = locallyStoredUserBookIds
+        val missingUserBookIds: List<Int> = pruneCandidates
             .filterNot { it in fetchedBookUserBookIds }
 
         // Absence from the fetch is not proof of removal, so each candidate is confirmed gone with a

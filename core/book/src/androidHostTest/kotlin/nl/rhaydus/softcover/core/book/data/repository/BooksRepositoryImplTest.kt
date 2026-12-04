@@ -1,6 +1,8 @@
 package nl.rhaydus.softcover.core.book.data.repository
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -979,6 +981,151 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
             }
+        }
+    }
+
+    @Nested
+    inner class FetchUnfetchedUserBooks {
+        private val requestedIds = mutableListOf<Set<Int>>()
+
+        private val goneFromServer = mutableSetOf<Int>()
+
+        @BeforeEach
+        fun stubFetchById() {
+            coEvery {
+                booksRemoteDataSource.initializeBooks(
+                    userId = any(),
+                    statusIds = any(),
+                    userBookIds = any(),
+                )
+            } coAnswers {
+                val ids = thirdArg<Set<Int>>()
+                requestedIds += ids
+                snapshotOf(ids.filterNot { id -> id in goneFromServer }.map { id -> stubBook(userBookId = id) })
+            }
+
+            coEvery {
+                offlineSync.drainReconcileAndCache(
+                    fetchFromServer = any(),
+                    selectBooksToCache = any(),
+                )
+            } coAnswers {
+                firstArg<suspend () -> UserBooksSnapshot>().invoke().books
+            }
+        }
+
+        @Test
+        fun `asks for only the unfetched user books by id, under no status`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns listOf(55, 56)
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds shouldContainExactly listOf(setOf(55, 56))
+
+            coVerify {
+                booksRemoteDataSource.initializeBooks(
+                    userId = 20,
+                    statusIds = emptySet(),
+                    userBookIds = setOf(55, 56),
+                )
+            }
+        }
+
+        @Test
+        fun `fetches a large backlog in chunks that together cover every id`() = runTest {
+            // ----- Arrange -----
+            val ids = (1..450).toList()
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns ids
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds.size shouldBe 3
+            requestedIds.flatten() shouldContainExactly ids
+        }
+
+        @Test
+        fun `removes an unfetched user book the server confirms is gone`() = runTest {
+            // ----- Arrange -----
+            goneFromServer += 56
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns listOf(55, 56)
+
+            coEvery {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = listOf(56))
+            } returns emptySet()
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.removeUserBooksById(ids = listOf(56))
+            }
+        }
+
+        @Test
+        fun `fetches nothing when every user book is fully fetched`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns emptyList()
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds.shouldBeEmpty()
+        }
+
+        @Test
+        fun `a second fill started during the first fetches nothing more`() = runTest {
+            // ----- Arrange -----
+            val firstFetchGate = CompletableDeferred<Unit>()
+            val unfetchedInRoom = mutableListOf(55)
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } coAnswers { unfetchedInRoom.toList() }
+
+            coEvery {
+                booksRemoteDataSource.initializeBooks(
+                    userId = any(),
+                    statusIds = any(),
+                    userBookIds = any(),
+                )
+            } coAnswers {
+                requestedIds += thirdArg<Set<Int>>()
+                firstFetchGate.await()
+                unfetchedInRoom.clear()
+                snapshotOf(listOf(stubBook(userBookId = 55)))
+            }
+
+            // ----- Act -----
+            val first = launch { repository.fetchUnfetchedUserBooks(userId = 20) }
+            val second = launch { repository.fetchUnfetchedUserBooks(userId = 20) }
+
+            runCurrent()
+            firstFetchGate.complete(Unit)
+
+            joinAll(
+                first,
+                second,
+            )
+
+            // ----- Assert -----
+            requestedIds shouldContainExactly listOf(setOf(55))
         }
     }
 
@@ -4843,9 +4990,8 @@ class BooksRepositoryImplTest {
                 )
             }
 
-            val stamped = Instant.fromEpochMilliseconds(actionAtSlot.captured)
-            (stamped >= before) shouldBe true
-            (stamped <= Clock.System.now()) shouldBe true
+            (actionAtSlot.captured >= before.toEpochMilliseconds()) shouldBe true
+            (actionAtSlot.captured <= Clock.System.now().toEpochMilliseconds()) shouldBe true
         }
 
         @Test
@@ -5090,7 +5236,7 @@ class BooksRepositoryImplTest {
 
             Instant.parse(remoteSlot.captured).toEpochMilliseconds() shouldBe millisSlot.captured
             Instant.parse(enqueueSlot.captured).toEpochMilliseconds() shouldBe millisSlot.captured
-            (Instant.fromEpochMilliseconds(millisSlot.captured) >= before) shouldBe true
+            (millisSlot.captured >= before.toEpochMilliseconds()) shouldBe true
         }
 
         @Test

@@ -213,6 +213,12 @@ interface BookDao {
     @Query("SELECT id FROM user_books")
     suspend fun getAllUserBookIds(): List<Int>
 
+    @Query("SELECT id FROM user_books WHERE fullyFetched = 0")
+    suspend fun getUnfetchedUserBookIds(): List<Int>
+
+    @Query("SELECT COUNT(*) FROM user_books WHERE fullyFetched = 0")
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
     @Query("SELECT id FROM user_books WHERE statusCode IN (:statusCodes)")
     suspend fun getUserBookIdsByStatuses(statusCodes: List<Int>): List<Int>
 

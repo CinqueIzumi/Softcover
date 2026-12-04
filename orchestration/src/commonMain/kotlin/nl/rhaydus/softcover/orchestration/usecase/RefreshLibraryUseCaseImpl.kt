@@ -14,7 +14,6 @@ import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
-import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.lists.domain.model.ListsRefreshResult
 import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
@@ -52,13 +51,6 @@ internal class RefreshLibraryUseCaseImpl(
             }
         }
 
-        if (scope.coversReadBooks()) {
-            settingsRepository.markAuthorDemographicsBackfilled()
-            settingsRepository.markAuthorRolesBackfilled()
-        }
-
-        if (scope.coversEveryStatus()) settingsRepository.markReadDatesBackfilled()
-
         if (scope !is RefreshScope.ByList) refreshReadingJournalInBackground(mode = journalSyncMode)
     }
 
@@ -68,19 +60,6 @@ internal class RefreshLibraryUseCaseImpl(
         applicationScope.scope.launch(dispatchers.io) {
             syncReadingJournalUseCase(mode = mode)
         }
-    }
-
-    // The reading stats need only the Read status, so any refresh that covers it completes the demographics backfill.
-    private fun RefreshScope.coversReadBooks(): Boolean = when (this) {
-        RefreshScope.All -> true
-        is RefreshScope.ByStatuses -> UserBookStatus.READ in statuses
-        is RefreshScope.ByList -> false
-    }
-
-    private fun RefreshScope.coversEveryStatus(): Boolean = when (this) {
-        RefreshScope.All -> true
-        is RefreshScope.ByStatuses -> statuses.containsAll(UserBookStatus.entries)
-        is RefreshScope.ByList -> false
     }
 
     private suspend fun refreshAll(userId: Int) = coroutineScope {

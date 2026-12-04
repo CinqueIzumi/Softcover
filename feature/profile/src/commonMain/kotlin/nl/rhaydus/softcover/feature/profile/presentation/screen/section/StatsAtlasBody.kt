@@ -36,6 +36,11 @@ internal fun ColumnScope.StatsAtlasBody(
 
     Spacer(modifier = Modifier.height(Spacing.xl))
 
+    LibraryUpdateCallout(
+        model = state.libraryUpdate,
+        spacingBelow = Spacing.xl,
+    )
+
     AtlasScopeSection(
         scopeChips = state.scopeChips,
         isHistoryLoaded = state.readingHistory != null,

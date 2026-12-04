@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.LongestWaiting
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveLongestWaitingUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
@@ -30,13 +30,13 @@ class WaitingLongestCollectorTest {
     private lateinit var dependencies: StatsAtlasDependencies
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
-    private lateinit var readDatesFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var waitingFlow: MutableSharedFlow<LongestWaiting>
     private lateinit var refreshLibraryUseCase: RefreshLibraryUseCase
 
     @BeforeEach
     fun setUp() {
-        readDatesFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         waitingFlow = MutableSharedFlow(replay = 1)
         stateFlow = MutableStateFlow(StatsAtlasUiState())
 
@@ -46,13 +46,13 @@ class WaitingLongestCollectorTest {
             eventChannel = Channel(Channel.BUFFERED),
         )
 
-        val observeReadDatesBackfilledUseCase = mockk<ObserveReadDatesBackfilledUseCase>()
+        val observeUnfetchedUserBookCountUseCase = mockk<ObserveUnfetchedUserBookCountUseCase>()
         val observeLongestWaitingUseCase = mockk<ObserveLongestWaitingUseCase>()
         refreshLibraryUseCase = mockk()
 
         every {
-            observeReadDatesBackfilledUseCase()
-        } returns readDatesFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
 
         every {
             observeLongestWaitingUseCase()
@@ -65,8 +65,8 @@ class WaitingLongestCollectorTest {
         dependencies = mockk(relaxed = true)
 
         every {
-            dependencies.observeReadDatesBackfilledUseCase
-        } returns observeReadDatesBackfilledUseCase
+            dependencies.observeUnfetchedUserBookCountUseCase
+        } returns observeUnfetchedUserBookCountUseCase
 
         every {
             dependencies.observeLongestWaitingUseCase
@@ -80,9 +80,9 @@ class WaitingLongestCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `stays loading until the read dates are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `stays loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesFlow.value = false
+            unfetchedCountFlow.value = 3
 
             val job = launch {
                 WaitingLongestCollector().onLaunch(
@@ -100,9 +100,9 @@ class WaitingLongestCollectorTest {
         }
 
         @Test
-        fun `shows the mapped model once the read dates are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `shows the mapped model once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesFlow.value = false
+            unfetchedCountFlow.value = 3
 
             val job = launch {
                 WaitingLongestCollector().onLaunch(
@@ -114,7 +114,7 @@ class WaitingLongestCollectorTest {
             waitingFlow.emit(LongestWaiting())
 
             // ----- Act -----
-            readDatesFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.waitingLongest.isLoading shouldBe false

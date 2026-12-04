@@ -30,7 +30,7 @@ internal class AtlasScopeChipsCollector : StatsAtlasCollector {
 
         combine(
             dependencies.observeReadingHistoryUseCase()
-                .untilBackfilled(dependencies.observeReadingStatsBackfilledUseCase()),
+                .untilLibraryFetched(dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched()),
             scope.state.map { it.selectedScopeKey }.distinctUntilChanged(),
         ) { history, selectedKey ->
             history to selectedKey

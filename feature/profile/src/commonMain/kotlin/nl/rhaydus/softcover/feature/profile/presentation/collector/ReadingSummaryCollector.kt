@@ -15,9 +15,9 @@ internal class ReadingSummaryCollector : ProfileCollector {
     ) {
         combine(
             dependencies.observeReadingHistoryUseCase()
-                .untilBackfilled(dependencies.observeReadingStatsBackfilledUseCase()),
+                .untilLibraryFetched(dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched()),
             dependencies.observeReadingActivityUseCase()
-                .untilBackfilled(dependencies.observeReadingStatsBackfilledUseCase()),
+                .untilLibraryFetched(dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched()),
             dependencies.observeCurrentDateUseCase(),
         ) { history, activity, today ->
             Triple(

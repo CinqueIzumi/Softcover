@@ -18,7 +18,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Holds the stats back until the library is backfilled, so an unfilled one never reads as a reader who paid
+ * Holds the stats back until the library is fetched, so an unfilled one never reads as a reader who paid
  * nothing.
  */
 internal class SpendingSectionCollector : StatsAtlasCollector {
@@ -58,12 +58,7 @@ internal class SpendingSectionCollector : StatsAtlasCollector {
         observeCurrentDateUseCase().flatMapLatest { today ->
             combine(
                 observeSpendStatsUseCase(scope.resolve(today))
-                    .untilBackfilled(
-                        combine(
-                            observeReadingStatsBackfilledUseCase(),
-                            observeReadDatesBackfilledUseCase(),
-                        ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled },
-                    ),
+                    .untilLibraryFetched(observeUnfetchedUserBookCountUseCase.isLibraryFetched()),
                 getUsualCurrencyAsFlowUseCase(),
             ) { stats, usual -> stats to usual }
         }

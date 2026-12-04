@@ -1,7 +1,6 @@
 package nl.rhaydus.softcover.feature.profile.presentation.collector
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -51,12 +50,7 @@ internal class HowYouReadCollector : StatsAtlasCollector {
     private fun StatsAtlasDependencies.observeHowYouRead(scope: StatsScope): Flow<HowYouReadStats?> =
         observeCurrentDateUseCase().flatMapLatest { today ->
             observeHowYouReadStatsUseCase(scope.resolve(today))
-                .untilBackfilled(
-                    combine(
-                        observeReadingStatsBackfilledUseCase(),
-                        observeReadDatesBackfilledUseCase(),
-                    ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled },
-                )
+                .untilLibraryFetched(observeUnfetchedUserBookCountUseCase.isLibraryFetched())
         }
 
     private data class ScopeSnapshot(

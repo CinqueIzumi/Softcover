@@ -103,30 +103,6 @@ internal class SettingsRepositoryImpl(
 
     override val listDefaultsSeeded: Flow<Boolean> = settingsLocalDataSource.listDefaultsSeeded
 
-    override val readThroughsBackfilled: Flow<Boolean> = settingsLocalDataSource.readThroughsBackfilled
-
-    override suspend fun markReadThroughsBackfilled() {
-        settingsLocalDataSource.markReadThroughsBackfilled()
-    }
-
-    override val authorDemographicsBackfilled: Flow<Boolean> = settingsLocalDataSource.authorDemographicsBackfilled
-
-    override suspend fun markAuthorDemographicsBackfilled() {
-        settingsLocalDataSource.markAuthorDemographicsBackfilled()
-    }
-
-    override val authorRolesBackfilled: Flow<Boolean> = settingsLocalDataSource.authorRolesBackfilled
-
-    override suspend fun markAuthorRolesBackfilled() {
-        settingsLocalDataSource.markAuthorRolesBackfilled()
-    }
-
-    override val readDatesBackfilled: Flow<Boolean> = settingsLocalDataSource.readDatesBackfilled
-
-    override suspend fun markReadDatesBackfilled() {
-        settingsLocalDataSource.markReadDatesBackfilled()
-    }
-
     override val quotesSynced: Flow<Boolean> = settingsLocalDataSource.quotesSynced
 
     override suspend fun markQuotesSynced() {

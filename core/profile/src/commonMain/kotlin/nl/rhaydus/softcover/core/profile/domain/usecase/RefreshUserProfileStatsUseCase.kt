@@ -29,8 +29,8 @@ class RefreshUserProfileStatsUseCase internal constructor(
 
             profileRepository.cacheUserProfileIdentity(snapshot = snapshot)
 
-            // A refresh that already covered both statuses this session (re-auth, onboarding, the start-up
-            // backfill) left the same rows in Room, so fetching them again would only repeat it.
+            // A refresh that already covered both statuses this session (re-auth, onboarding)
+            // left the same rows in Room, so fetching them again would only repeat it.
             if (hasSyncedStatusesThisSessionUseCase(PROFILE_STATUSES).not()) {
                 refreshLibraryUseCase(scope = RefreshScope.ByStatuses(PROFILE_STATUSES)).getOrThrow()
             }

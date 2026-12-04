@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.feature.profile.presentation.state
 
+import nl.rhaydus.softcover.core.component.callout.CalloutUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.share.ShareCaptureState
 import nl.rhaydus.softcover.core.component.share.ShareCardSheetUiModel
@@ -24,6 +25,7 @@ internal data class ProfileUiState(
     val isShareSheetRequested: Boolean = false,
     val shareCapture: ShareCaptureState = ShareCaptureState(),
     val isLoading: Boolean = true,
+    val libraryUpdate: CalloutUiModel? = null,
 
     /** Mapped by `ReadingSummaryCollector` off the reading history, the reading activity and today's date. */
     val readingSummary: ReadingSummaryUiModel = readingSummaryUiModel(

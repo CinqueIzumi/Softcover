@@ -109,7 +109,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 74,
+    version = 75,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1619,7 +1619,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        // Existing links default to primary authors; the start-up Read-shelf refresh stores the real roles.
+        // Existing links default to primary authors.
         private val MIGRATION_65_66 = object : Migration(65, 66) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1628,11 +1628,17 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        // Existing reads keep null until the start-up refresh refetches every shelf.
+        // Existing reads keep null precision and edition pages.
         private val MIGRATION_66_67 = object : Migration(66, 67) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN finishedAtPrecision INTEGER")
                 connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN editionPages INTEGER")
+            }
+        }
+
+        private val MIGRATION_74_75 = object : Migration(74, 75) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE user_books ADD COLUMN fullyFetched INTEGER NOT NULL DEFAULT 0")
             }
         }
 
@@ -1888,6 +1894,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_71_72,
             MIGRATION_72_73,
             MIGRATION_73_74,
+            MIGRATION_74_75,
         )
     }
 }
