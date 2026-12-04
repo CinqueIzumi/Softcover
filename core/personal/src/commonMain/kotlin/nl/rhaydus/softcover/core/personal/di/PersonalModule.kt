@@ -32,12 +32,11 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHi
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveSessionsForBookUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.PauseReadingSessionUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshAllQuotesUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshAllReadingJournalHistoryUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshBookQuotesUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ResumeReadingSessionUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.StartReadingSessionUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.StopReadingSessionUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import org.koin.dsl.module
 import kotlin.time.Clock
 
@@ -79,12 +78,12 @@ val personalModule = module {
         ReadingJournalHistoryRepositoryImpl(
             readingJournalHistoryRemoteDataSource = get(),
             readingJournalHistoryLocalDataSource = get(),
+            clock = Clock.System,
         )
     }
 
     factory { ObserveReadingJournalHistoryUseCase(repository = get()) }
-    factory { RefreshReadingJournalHistoryUseCase(repository = get()) }
-    factory { RefreshAllReadingJournalHistoryUseCase(repository = get()) }
+    factory { SyncReadingJournalUseCase(repository = get()) }
 
     single<QuoteLocalDataSource> {
         QuoteLocalDataSourceImpl(dao = get<SoftcoverDatabase>().quoteDao())

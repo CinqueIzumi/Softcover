@@ -8,6 +8,7 @@ import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 
 /**
  * Replays a single queued list mutation and caches the server's response. Always [ReplayOutcome.SYNCED] on
@@ -80,9 +81,9 @@ internal class ListWriteReplay(
             editionId = editionId,
         )
 
-        val updatedList: BookList = listsRemoteDataSource.removeListBook(book = snapshot)
+        val updatedList: ListMetadata = listsRemoteDataSource.removeListBook(book = snapshot)
 
-        listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedList))
+        listsLocalDataSource.updateListMetadata(metadata = updatedList)
     }
 
     private suspend fun replayReorderListBooks(write: PendingListWrite) {

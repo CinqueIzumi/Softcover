@@ -1,0 +1,10 @@
+query GetListBooks($listIds: [Int!]!, $limit: Int!, $offset: Int!) {
+    list_books(
+        where: { list_id: { _in: $listIds } }
+        order_by: [{ list_id: asc }, { id: asc }]
+        limit: $limit
+        offset: $offset
+    ) {
+        ...ListBookFragment
+    }
+}

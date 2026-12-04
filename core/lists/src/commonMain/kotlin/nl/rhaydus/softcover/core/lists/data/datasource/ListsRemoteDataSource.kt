@@ -6,7 +6,7 @@ import kotlinx.coroutines.withContext
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.CreateListBookMutation
 import nl.rhaydus.softcover.CreateListMutation
-import nl.rhaydus.softcover.GetListBooksPageQuery
+import nl.rhaydus.softcover.GetListBooksQuery
 import nl.rhaydus.softcover.GetUserBookListsQuery
 import nl.rhaydus.softcover.GetUserListSignaturesQuery
 import nl.rhaydus.softcover.MarkEditionAsOwnedMutation
@@ -21,11 +21,13 @@ import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.mapper.buildListSignature
 import nl.rhaydus.softcover.core.lists.data.mapper.toBookList
 import nl.rhaydus.softcover.core.lists.data.mapper.toListBook
+import nl.rhaydus.softcover.core.lists.data.mapper.toListMetadata
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import nl.rhaydus.softcover.core.lists.domain.exception.ListNameTakenException
 import nl.rhaydus.softcover.core.lists.domain.model.ListSignature
+import nl.rhaydus.softcover.core.network.helper.fetchAllPagesOrThrow
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import nl.rhaydus.softcover.core.network.helper.safeQuery
-import nl.rhaydus.softcover.fragment.ListFragment
 import nl.rhaydus.softcover.type.Int_comparison_exp
 import nl.rhaydus.softcover.type.ListBookInput
 import nl.rhaydus.softcover.type.ListInput
@@ -35,11 +37,10 @@ import nl.rhaydus.softcover.type.List_books_updates
 import nl.rhaydus.softcover.type.Lists_bool_exp
 import nl.rhaydus.softcover.CreateListBookMutation.Data.Insert_list_book.List_book.Companion.listBookFragment as createListBookListBookFragment
 import nl.rhaydus.softcover.CreateListMutation.Data.Insert_list.List.Companion.listFragment as createListListFragment
-import nl.rhaydus.softcover.GetListBooksPageQuery.Data.List_book.Companion.listBookFragment as pageListBookFragment
+import nl.rhaydus.softcover.GetListBooksQuery.Data.List_book.Companion.listBookFragment as listBooksListBookFragment
 import nl.rhaydus.softcover.GetUserBookListsQuery.Data.Me.List.Companion.listFragment as userListsListFragment
 import nl.rhaydus.softcover.RemoveListBookMutation.Data.Delete_list_book.List.Companion.listFragment as removeListBookListFragment
 import nl.rhaydus.softcover.UpdateListMutation.Data.ListResponse.List.Companion.listFragment as updateListListFragment
-import nl.rhaydus.softcover.fragment.ListFragment.List_book.Companion.listBookFragment as rawListBookFragment
 
 interface ListsRemoteDataSource {
     /**
@@ -66,7 +67,7 @@ interface ListsRemoteDataSource {
         editionId: Int,
     ): ListBook
 
-    suspend fun removeListBook(book: ListBook): BookList
+    suspend fun removeListBook(book: ListBook): ListMetadata
 
     /**
      * Rewrites a contiguous slice of [listId]'s `list_books.position` column: clears positions
@@ -82,30 +83,38 @@ interface ListsRemoteDataSource {
     )
 
     /**
-     * Toggles a custom list's `ranked` flag on Hardcover. Returns the refreshed [BookList] so
+     * Toggles a custom list's `ranked` flag on Hardcover. Returns the refreshed [ListMetadata] so
      * callers can reconcile any other server-side fields the mutation response carries.
      */
     suspend fun setListRanked(
         listId: Int,
         ranked: Boolean,
-    ): BookList
+    ): ListMetadata
 }
 
 private const val DEFAULT_LIST_VIEW: String = "card"
-private const val NAME_TAKEN_MARKER: String = "already been taken"
+private const val LISTS_PAGE_SIZE: Int = 100
 private const val LIST_BOOKS_PAGE_SIZE: Int = 1000
+private const val NAME_TAKEN_MARKER: String = "already been taken"
 
 internal class ListsRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
     private val appDispatchers: AppDispatchers,
 ) : ListsRemoteDataSource {
     override suspend fun fetchListSignatures(): List<ListSignature> = withContext(appDispatchers.io) {
-        val result = apolloClient.safeQuery(
-            query = GetUserListSignaturesQuery(),
-        )
-
-        val lists = result.me.firstOrNull()?.lists
-            ?: throw Exception("No lists were found")
+        val lists = fetchAllPagesOrThrow(
+            pageSize = LISTS_PAGE_SIZE,
+            key = { it.id },
+        ) { limit, offset ->
+            apolloClient
+                .safeQuery(
+                    GetUserListSignaturesQuery(
+                        limit = limit,
+                        offset = offset,
+                    ),
+                ).me.firstOrNull()?.lists
+                ?: throw Exception("No lists were found")
+        }
 
         lists.map { list ->
             ListSignature(
@@ -133,49 +142,48 @@ internal class ListsRemoteDataSourceImpl(
             )
         }
 
-        val result = apolloClient.safeQuery(
-            query = GetUserBookListsQuery(where = whereFilter),
+        val metadata = fetchAllPagesOrThrow(
+            pageSize = LISTS_PAGE_SIZE,
+            key = { it.id },
+        ) { limit, offset ->
+            apolloClient
+                .safeQuery(
+                    GetUserBookListsQuery(
+                        where = whereFilter,
+                        limit = limit,
+                        offset = offset,
+                    ),
+                ).me.firstOrNull()?.lists
+                ?.mapNotNull { it.userListsListFragment()?.toListMetadata() }
+                ?: throw Exception("No lists were found")
+        }
+
+        if (metadata.isEmpty()) return@withContext emptyList()
+
+        val listIdsToFetch = metadata.map { it.id }
+
+        val booksByListId = fetchAllPagesOrThrow(
+            pageSize = LIST_BOOKS_PAGE_SIZE,
+            key = { it.id },
+        ) { limit, offset ->
+            apolloClient
+                .safeQuery(
+                    GetListBooksQuery(
+                        listIds = listIdsToFetch,
+                        limit = limit,
+                        offset = offset,
+                    ),
+                ).list_books
+        }.groupBy(
+            keySelector = { it.list_id },
+            valueTransform = { it.listBooksListBookFragment()?.toListBook() },
         )
 
-        val lists = result.me.firstOrNull()?.lists
-            ?: throw Exception("No lists were found")
-
-        lists.mapNotNull { list ->
-            list.userListsListFragment()?.toCompleteBookList()
+        metadata.map { list ->
+            list.toBookList(
+                books = booksByListId[list.id].orEmpty().filterNotNull(),
+            )
         }
-    }
-
-    private suspend fun ListFragment.toCompleteBookList(): BookList {
-        val bookList = toBookList()
-        val total = list_books_aggregate.aggregate?.count ?: 0
-
-        if (total <= list_books.size) return bookList
-
-        var afterId = list_books.lastOrNull()?.rawListBookFragment()?.id
-            ?: throw Exception("List $id is missing its list books")
-
-        val remaining = mutableListOf<ListBook>()
-
-        while (true) {
-            val page = apolloClient
-                .safeQuery(
-                    query = GetListBooksPageQuery(
-                        listId = id,
-                        afterId = afterId,
-                        limit = LIST_BOOKS_PAGE_SIZE,
-                    ),
-                )
-                .list_books
-
-            remaining += page.mapNotNull { it.pageListBookFragment()?.toListBook() }
-
-            if (page.size < LIST_BOOKS_PAGE_SIZE) break
-
-            afterId = page.lastOrNull()?.pageListBookFragment()?.id
-                ?: throw Exception("List $id returned a list books page without ids")
-        }
-
-        return bookList.copy(books = bookList.books + remaining)
     }
 
     override suspend fun createList(
@@ -211,7 +219,9 @@ internal class ListsRemoteDataSourceImpl(
             ?.createListListFragment()
             ?: throw Exception("Did not receive a list fragment")
 
-        return listFragment.toBookList()
+        return listFragment
+            .toListMetadata()
+            .toBookList(books = emptyList())
     }
 
     override suspend fun markEditionAsOwned(edition: BookEdition): ListBook {
@@ -251,7 +261,7 @@ internal class ListsRemoteDataSourceImpl(
             ?: throw Exception("List book mapping resulted in null")
     }
 
-    override suspend fun removeListBook(book: ListBook): BookList {
+    override suspend fun removeListBook(book: ListBook): ListMetadata {
         val mutation = RemoveListBookMutation(id = book.listBookId)
 
         val listFragment = apolloClient
@@ -261,7 +271,7 @@ internal class ListsRemoteDataSourceImpl(
             ?.removeListBookListFragment()
             ?: throw Exception("Did not receive a list fragment")
 
-        return listFragment.toCompleteBookList()
+        return listFragment.toListMetadata()
     }
 
     override suspend fun updateListBookPositions(
@@ -302,7 +312,7 @@ internal class ListsRemoteDataSourceImpl(
     override suspend fun setListRanked(
         listId: Int,
         ranked: Boolean,
-    ): BookList = withContext(appDispatchers.io) {
+    ): ListMetadata = withContext(appDispatchers.io) {
         val input = ListInput(
             ranked = Optional.Present(ranked),
         )
@@ -328,7 +338,7 @@ internal class ListsRemoteDataSourceImpl(
             ?.updateListListFragment()
             ?: throw Exception("Did not receive a list fragment")
 
-        listFragment.toCompleteBookList()
+        listFragment.toListMetadata()
     }
 }
 

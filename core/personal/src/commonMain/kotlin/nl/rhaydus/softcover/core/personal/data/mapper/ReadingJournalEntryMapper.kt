@@ -1,9 +1,13 @@
 package nl.rhaydus.softcover.core.personal.data.mapper
 
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
+import nl.rhaydus.softcover.core.personal.data.model.ReadingJournalPull
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
+import nl.rhaydus.softcover.fragment.ReadingJournalSyncFragment
 import kotlin.time.Instant
 
 private const val METADATA_PAGES_KEY = "progress_pages"
@@ -19,6 +23,7 @@ private const val METADATA_SECONDS_KEY = "progress_seconds"
  * is a book's first update, counted from page 0; a missing `progress_pages`, or a step back, counts none.
  */
 internal fun toProgressHistoryEntity(
+    remoteId: Long,
     bookId: Int,
     actionAt: String,
     metadata: Any?,
@@ -35,6 +40,7 @@ internal fun toProgressHistoryEntity(
     val pagesWas = metadataMap.intValueOrNull(key = METADATA_PAGES_WAS_KEY)
 
     return ProgressHistoryEntity(
+        remoteId = remoteId,
         bookId = bookId,
         actionAtEpochMillis = instant.toEpochMilliseconds(),
         pages = pages,
@@ -49,6 +55,26 @@ internal fun ProgressHistoryEntity.toReadingJournalEntry(timeZone: TimeZone): Re
     pages = pages,
     seconds = seconds,
 )
+
+internal fun List<ReadingJournalSyncFragment>.toReadingJournalPull(): ReadingJournalPull = ReadingJournalPull(
+    entities = mapNotNull { row ->
+        row.book_id?.let { bookId ->
+            toProgressHistoryEntity(
+                remoteId = row.id,
+                bookId = bookId,
+                actionAt = row.action_at,
+                metadata = row.metadata,
+            )
+        }
+    },
+    newestUpdatedAtEpochMillis = maxOfOrNull { parseJournalTimestamp(timestamp = it.updated_at) },
+)
+
+internal fun parseJournalTimestamp(timestamp: String): Long =
+    LocalDateTime.parse(timestamp).toInstant(TimeZone.UTC).toEpochMilliseconds()
+
+internal fun formatJournalTimestamp(epochMillis: Long): String =
+    Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.UTC).toString()
 
 private fun Map<*, *>.intValueOrNull(key: String): Int? = when (val value = this[key]) {
     is Number -> value.toInt()

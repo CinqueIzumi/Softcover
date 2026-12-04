@@ -22,6 +22,7 @@ import nl.rhaydus.softcover.GetNextBookInSeriesQuery
 import nl.rhaydus.softcover.GetNextBooksInSeriesQuery
 import nl.rhaydus.softcover.core.book.data.mapper.toBook
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.network.helper.fetchAllPagesOrThrow
 import nl.rhaydus.softcover.core.network.helper.safeQuery
 import nl.rhaydus.softcover.feature.explore.data.mapper.toMoodTag
 import nl.rhaydus.softcover.feature.explore.data.mapper.toTypesenseSort
@@ -43,6 +44,8 @@ private const val MOOD_BOOKS_LIMIT = 25
 // Must match GetIdsForQuery.graphql's $perPage default - a page shorter than this signals the
 // end of the Typesense result set, since `search` returns no total hit count to compare against.
 private const val SEARCH_RESULTS_PAGE_SIZE = 25
+
+private const val SERIES_ROWS_PAGE_SIZE = 1000
 
 internal class SearchRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
@@ -136,16 +139,25 @@ internal class SearchRemoteDataSourceImpl(
             ),
         )
 
-        val response = apolloClient.safeQuery(
-            query = GetNextBooksInSeriesQuery(where = where),
-            fetchPolicy = FetchPolicy.CacheFirst,
-        )
+        val seriesRows = fetchAllPagesOrThrow(
+            pageSize = SERIES_ROWS_PAGE_SIZE,
+            key = { it.series_id to it.book_id },
+        ) { limit, offset ->
+            apolloClient.safeQuery(
+                query = GetNextBooksInSeriesQuery(
+                    where = where,
+                    limit = limit,
+                    offset = offset,
+                ),
+                fetchPolicy = FetchPolicy.CacheFirst,
+            ).book_series
+        }
 
         // Hasura can't limit per group, so the response holds every remaining book in every
         // requested series. Taking the first row per series_id reproduces the single-series
         // query's `limit: 1` semantics, relying on the query's ordering (position asc, then
         // users_count desc) - re-sorting by position alone here would drop that tiebreak.
-        val nextBookIdBySeriesId = response.book_series
+        val nextBookIdBySeriesId = seriesRows
             .groupBy { it.series_id }
             .mapValues { (_, rows) -> rows.first().book_id }
 

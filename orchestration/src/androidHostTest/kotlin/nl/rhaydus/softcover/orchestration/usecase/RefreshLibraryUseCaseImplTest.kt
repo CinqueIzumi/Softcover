@@ -13,13 +13,14 @@ import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.lists.domain.model.ListsRefreshResult
 import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshAllReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -30,7 +31,7 @@ class RefreshLibraryUseCaseImplTest {
     private lateinit var booksRepository: BooksRepository
     private lateinit var listsRepository: ListsRepository
     private lateinit var settingsRepository: SettingsRepository
-    private lateinit var refreshAllReadingJournalHistoryUseCase: RefreshAllReadingJournalHistoryUseCase
+    private lateinit var syncReadingJournalUseCase: SyncReadingJournalUseCase
     private lateinit var useCase: RefreshLibraryUseCaseImpl
 
     @BeforeEach
@@ -39,10 +40,10 @@ class RefreshLibraryUseCaseImplTest {
         booksRepository = mockk(relaxed = true)
         listsRepository = mockk(relaxed = true)
         settingsRepository = mockk(relaxed = true)
-        refreshAllReadingJournalHistoryUseCase = mockk()
+        syncReadingJournalUseCase = mockk()
 
         coEvery {
-            refreshAllReadingJournalHistoryUseCase()
+            syncReadingJournalUseCase(mode = any())
         } returns Result.success(Unit)
 
         every {
@@ -56,7 +57,7 @@ class RefreshLibraryUseCaseImplTest {
             booksRepository = booksRepository,
             listsRepository = listsRepository,
             settingsRepository = settingsRepository,
-            refreshAllReadingJournalHistoryUseCase = refreshAllReadingJournalHistoryUseCase,
+            syncReadingJournalUseCase = syncReadingJournalUseCase,
             applicationScope = ApplicationScope(scope = CoroutineScope(dispatcher)),
             dispatchers = AppDispatchers(
                 main = dispatcher,
@@ -388,7 +389,25 @@ class RefreshLibraryUseCaseImplTest {
 
             // ----- Assert -----
             result.isSuccess shouldBe true
-            coVerify(exactly = 1) { refreshAllReadingJournalHistoryUseCase() }
+            coVerify(exactly = 1) { syncReadingJournalUseCase(mode = JournalSyncMode.Auto) }
+        }
+
+        @Test
+        fun `passes the requested journal sync mode on`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(55)
+
+            // ----- Act -----
+            val result = useCase(
+                scope = RefreshScope.All,
+                journalSyncMode = JournalSyncMode.Full,
+            )
+
+            // ----- Assert -----
+            result.isSuccess shouldBe true
+            coVerify(exactly = 1) { syncReadingJournalUseCase(mode = JournalSyncMode.Full) }
         }
 
         @Test
@@ -403,7 +422,7 @@ class RefreshLibraryUseCaseImplTest {
 
             // ----- Assert -----
             result.isSuccess shouldBe true
-            coVerify(exactly = 1) { refreshAllReadingJournalHistoryUseCase() }
+            coVerify(exactly = 1) { syncReadingJournalUseCase(mode = JournalSyncMode.Auto) }
         }
 
         @Test
@@ -418,7 +437,7 @@ class RefreshLibraryUseCaseImplTest {
 
             // ----- Assert -----
             result.isSuccess shouldBe true
-            coVerify(exactly = 0) { refreshAllReadingJournalHistoryUseCase() }
+            coVerify(exactly = 0) { syncReadingJournalUseCase(mode = any()) }
         }
 
         @Test
@@ -429,7 +448,7 @@ class RefreshLibraryUseCaseImplTest {
             } returns Result.success(55)
 
             coEvery {
-                refreshAllReadingJournalHistoryUseCase()
+                syncReadingJournalUseCase(mode = JournalSyncMode.Auto)
             } returns Result.failure(IllegalStateException("journal down"))
 
             // ----- Act -----

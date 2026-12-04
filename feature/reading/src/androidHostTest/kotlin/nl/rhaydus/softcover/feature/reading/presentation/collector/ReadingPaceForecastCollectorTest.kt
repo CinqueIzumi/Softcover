@@ -16,10 +16,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Test
 
 class ReadingPaceForecastCollectorTest {
     private lateinit var observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase
-    private lateinit var refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase
+    private lateinit var syncReadingJournalUseCase: SyncReadingJournalUseCase
     private val historyFlows = mutableMapOf<Int, MutableStateFlow<List<ReadingJournalEntry>>>()
     private lateinit var stateFlow: MutableStateFlow<ReadingScreenUiState>
     private lateinit var scope: ActionScope<ReadingScreenUiState, ReadingScreenEvent, ReadingLocalVariables>
@@ -39,14 +40,14 @@ class ReadingPaceForecastCollectorTest {
     @BeforeEach
     fun setUp() {
         observeReadingJournalHistoryUseCase = mockk()
-        refreshReadingJournalHistoryUseCase = mockk()
+        syncReadingJournalUseCase = mockk()
 
         every {
             observeReadingJournalHistoryUseCase(bookId = any())
         } answers { historyFlow(firstArg()) }
 
         coEvery {
-            refreshReadingJournalHistoryUseCase(bookId = any())
+            syncReadingJournalUseCase(mode = any())
         } returns Result.success(Unit)
 
         stateFlow = MutableStateFlow(ReadingScreenUiState())
@@ -67,8 +68,8 @@ class ReadingPaceForecastCollectorTest {
             } returns observeReadingJournalHistoryUseCase
 
             every {
-                mock.refreshReadingJournalHistoryUseCase
-            } returns refreshReadingJournalHistoryUseCase
+                mock.syncReadingJournalUseCase
+            } returns syncReadingJournalUseCase
 
             every {
                 mock.coroutineScope
@@ -398,7 +399,7 @@ class ReadingPaceForecastCollectorTest {
         }
 
         @Test
-        fun `does not set featuredBookPace and never observes or refreshes the journal history when there is no featured book`() =
+        fun `does not set featuredBookPace and never observes or syncs the journal when there is no featured book`() =
             runTest(UnconfinedTestDispatcher()) {
                 // ----- Arrange -----
                 stateFlow.value = ReadingScreenUiState(books = persistentListOf())
@@ -421,7 +422,7 @@ class ReadingPaceForecastCollectorTest {
                 }
 
                 coVerify(exactly = 0) {
-                    refreshReadingJournalHistoryUseCase(bookId = any())
+                    syncReadingJournalUseCase(mode = any())
                 }
 
                 job.cancel()
@@ -474,7 +475,7 @@ class ReadingPaceForecastCollectorTest {
         }
 
         @Test
-        fun `refreshes once per book id despite progress changes`() = runTest(UnconfinedTestDispatcher()) {
+        fun `syncs once despite progress changes`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val edition = stubEdition(pages = 300)
 
@@ -509,14 +510,14 @@ class ReadingPaceForecastCollectorTest {
 
             // ----- Assert -----
             coVerify(exactly = 1) {
-                refreshReadingJournalHistoryUseCase(bookId = 1)
+                syncReadingJournalUseCase(mode = JournalSyncMode.Auto)
             }
 
             job.cancel()
         }
 
         @Test
-        fun `refreshes again when the featured book id changes`() = runTest(UnconfinedTestDispatcher()) {
+        fun `syncs once when the featured book id changes`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val edition = stubEdition(pages = 300)
 
@@ -551,21 +552,17 @@ class ReadingPaceForecastCollectorTest {
 
             // ----- Assert -----
             coVerify(exactly = 1) {
-                refreshReadingJournalHistoryUseCase(bookId = 1)
-            }
-
-            coVerify(exactly = 1) {
-                refreshReadingJournalHistoryUseCase(bookId = 2)
+                syncReadingJournalUseCase(mode = JournalSyncMode.Auto)
             }
 
             job.cancel()
         }
 
         @Test
-        fun `still shows the pace from local history when the refresh fails`() = runTest(UnconfinedTestDispatcher()) {
+        fun `still shows the pace from local history when the sync fails`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             coEvery {
-                refreshReadingJournalHistoryUseCase(bookId = any())
+                syncReadingJournalUseCase(mode = any())
             } returns Result.failure(IllegalStateException("offline"))
 
             historyFlow(1).value = listOf(

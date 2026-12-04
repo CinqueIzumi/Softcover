@@ -41,7 +41,7 @@ internal class QuoteRemoteDataSourceImpl(
 
         return fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,
-            maxPages = MAX_PAGES,
+            key = { it.id },
         ) { limit, offset ->
             apolloClient.safeQuery(
                 query = GetBookQuotesQuery(
@@ -59,7 +59,7 @@ internal class QuoteRemoteDataSourceImpl(
 
         return fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,
-            maxPages = MAX_PAGES,
+            key = { it.id },
         ) { limit, offset ->
             apolloClient.safeQuery(
                 query = GetAllQuotesQuery(
@@ -100,7 +100,4 @@ internal class QuoteRemoteDataSourceImpl(
     }
 }
 
-// Request-multiplier budget: ceiling of PAGE_SIZE * MAX_PAGES rows before the fetch fails.
 private const val PAGE_SIZE: Int = 100
-
-private const val MAX_PAGES: Int = 100

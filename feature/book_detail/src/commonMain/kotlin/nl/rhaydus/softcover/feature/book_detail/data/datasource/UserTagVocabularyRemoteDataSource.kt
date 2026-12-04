@@ -32,7 +32,7 @@ internal class UserTagVocabularyRemoteDataSourceImpl(
 
     private suspend fun fetchAllTagRows(userId: Int): List<FindUserTagVocabularyQuery.Data.Tag> = fetchAllPagesOrThrow(
         pageSize = PAGE_SIZE,
-        maxPages = MAX_PAGES,
+        key = { it.id },
     ) { limit, offset ->
         apolloClient.safeQuery(
             query = FindUserTagVocabularyQuery(
@@ -44,7 +44,4 @@ internal class UserTagVocabularyRemoteDataSourceImpl(
     }
 }
 
-// Request-multiplier budget: ceiling of PAGE_SIZE * MAX_PAGES rows before the fetch fails.
 private const val PAGE_SIZE: Int = 100
-
-private const val MAX_PAGES: Int = 100

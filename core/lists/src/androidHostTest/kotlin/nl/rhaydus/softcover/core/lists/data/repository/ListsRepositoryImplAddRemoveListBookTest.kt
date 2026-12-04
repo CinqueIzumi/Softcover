@@ -18,10 +18,11 @@ import nl.rhaydus.softcover.core.domain.connectivity.PendingListWriteKind
 import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -85,11 +86,13 @@ class ListsRepositoryImplAddRemoveListBookTest {
         editionId = editionId,
     )
 
-    private fun stubBookList(id: Int = 1): BookList = BookList(
-        id = id,
+    private fun stubListMetadata(): ListMetadata = ListMetadata(
+        id = 1,
         name = "my list",
         slug = "my-list",
-        books = emptyList(),
+        ranked = false,
+        privacy = PrivacySetting.PUBLIC,
+        signature = "signature",
     )
 
     @Nested
@@ -375,7 +378,7 @@ class ListsRepositoryImplAddRemoveListBookTest {
         }
 
         @Test
-        fun `removes locally by listBookId, then caches the BookList returned by remote`() = runTest {
+        fun `removes locally by listBookId, then stores the list metadata returned by remote`() = runTest {
             // ----- Arrange -----
             val listId = 5
             val bookId = 3
@@ -386,7 +389,7 @@ class ListsRepositoryImplAddRemoveListBookTest {
                 bookId = bookId,
             )
 
-            val updatedBookList = stubBookList()
+            val updatedMetadata = stubListMetadata()
 
             coEvery {
                 listsLocalDataSource.findListBookByListAndBook(
@@ -397,7 +400,7 @@ class ListsRepositoryImplAddRemoveListBookTest {
 
             coEvery {
                 listsRemoteDataSource.removeListBook(book = snapshot)
-            } returns updatedBookList
+            } returns updatedMetadata
 
             // ----- Act -----
             repository.removeBookFromList(
@@ -411,7 +414,7 @@ class ListsRepositoryImplAddRemoveListBookTest {
             }
 
             coVerify {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedBookList))
+                listsLocalDataSource.updateListMetadata(metadata = updatedMetadata)
             }
         }
 

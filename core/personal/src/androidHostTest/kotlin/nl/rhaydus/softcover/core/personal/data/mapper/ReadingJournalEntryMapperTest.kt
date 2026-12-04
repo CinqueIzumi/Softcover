@@ -5,6 +5,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import nl.rhaydus.softcover.GetReadingJournalChangesQuery
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
 import org.junit.jupiter.api.Nested
@@ -33,6 +34,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 9,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -40,6 +42,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Assert -----
             val entity = result.shouldNotBeNull()
+            entity.remoteId shouldBe 1L
             entity.bookId shouldBe 9
             entity.pages shouldBe 120
             entity.seconds shouldBe null
@@ -56,6 +59,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -72,6 +76,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -91,6 +96,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -110,6 +116,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -126,6 +133,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -142,6 +150,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = "2024-10-05T12:30:00+02:00",
                 metadata = metadata,
@@ -158,6 +167,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -179,6 +189,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -197,6 +208,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -213,6 +225,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -229,6 +242,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -245,6 +259,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -261,6 +276,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -277,6 +293,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = hasuraInstant,
                 metadata = metadata,
@@ -293,6 +310,7 @@ class ReadingJournalEntryMapperTest {
 
             // ----- Act -----
             val result = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = "not-a-date",
                 metadata = metadata,
@@ -383,6 +401,7 @@ class ReadingJournalEntryMapperTest {
         fun `dates a Hasura offset instant with fractional seconds by the local day`() {
             // ----- Arrange -----
             val source = toProgressHistoryEntity(
+                remoteId = 1L,
                 bookId = 1,
                 actionAt = "2024-10-05T22:30:00.5+00:00",
                 metadata = mapOf("progress_pages" to 1),
@@ -397,6 +416,74 @@ class ReadingJournalEntryMapperTest {
                 10,
                 6,
             )
+        }
+    }
+
+    @Nested
+    inner class ToReadingJournalPull {
+        private fun row(
+            id: Long,
+            bookId: Int?,
+            updatedAt: String,
+        ) = GetReadingJournalChangesQuery.Data.Reading_journal(
+            __typename = "reading_journals",
+            id = id,
+            book_id = bookId,
+            action_at = hasuraInstant,
+            updated_at = updatedAt,
+            metadata = mapOf("progress_pages" to 10),
+        )
+
+        @Test
+        fun `drops rows without a book but still counts their edit time as seen`() {
+            // ----- Arrange -----
+            val rows = listOf(
+                row(
+                    id = 1L,
+                    bookId = 4,
+                    updatedAt = "2024-10-05T10:30:00.123456",
+                ),
+                row(
+                    id = 2L,
+                    bookId = null,
+                    updatedAt = "2024-10-06T08:00:00",
+                ),
+            )
+
+            // ----- Act -----
+            val result = rows.toReadingJournalPull()
+
+            // ----- Assert -----
+            result.entities.map { it.remoteId to it.bookId } shouldBe listOf(1L to 4)
+            result.newestUpdatedAtEpochMillis shouldBe millis(instant = "2024-10-06T08:00:00Z")
+        }
+
+        @Test
+        fun `has no newest edit time for an empty pull`() {
+            // ----- Arrange -----
+            val rows = emptyList<GetReadingJournalChangesQuery.Data.Reading_journal>()
+
+            // ----- Act -----
+            val result = rows.toReadingJournalPull()
+
+            // ----- Assert -----
+            result.entities shouldBe emptyList()
+            result.newestUpdatedAtEpochMillis shouldBe null
+        }
+    }
+
+    @Nested
+    inner class JournalTimestamps {
+        @Test
+        fun `a formatted time parses back to the same instant`() {
+            // ----- Arrange -----
+            val epochMillis = millis(instant = "2024-10-05T10:30:00.123Z")
+
+            // ----- Act -----
+            val result = parseJournalTimestamp(timestamp = formatJournalTimestamp(epochMillis = epochMillis))
+
+            // ----- Assert -----
+            result shouldBe epochMillis
         }
     }
 }

@@ -347,21 +347,15 @@ internal class BooksLocalDataSourceImpl(
     }
 
     override suspend fun getExistingBookIds(ids: List<Int>): List<Int> {
-        if (ids.isEmpty()) return emptyList()
-
         return dao.getExistingBookIds(bookIds = ids)
     }
 
     override suspend fun getExistingEditionIds(ids: List<Int>): List<Int> {
-        if (ids.isEmpty()) return emptyList()
-
         return dao.getExistingEditionIds(editionIds = ids)
     }
 
     override suspend fun getEditionIdsWithoutFetchedLanguage(ids: List<Int>): List<Int> {
-        return ids.distinct().chunked(SQLITE_VARIABLE_CHUNK).flatMap { chunk ->
-            dao.getEditionIdsWithoutFetchedLanguage(editionIds = chunk)
-        }
+        return dao.getEditionIdsWithoutFetchedLanguage(editionIds = ids)
     }
 
     override suspend fun cacheEditions(editions: List<BookEdition>) {
@@ -619,5 +613,3 @@ internal class BooksLocalDataSourceImpl(
         }.flowOn(appDispatchers.default)
     }
 }
-
-private const val SQLITE_VARIABLE_CHUNK = 500

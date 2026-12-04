@@ -1,5 +1,5 @@
 # Batched sibling of GetNextBookInSeries.graphql: resolves the "next unread book" cursor for many
-# series in a single request instead of one request per series. The caller builds $where as an
+# series in one paged query instead of one request per series. The caller builds $where as an
 # `_or` of one `{ series_id: { _eq: … }, position: { _gt: … } }` clause per series seed.
 #
 # Hasura cannot limit per group, so this returns every remaining book in every requested series,
@@ -7,19 +7,24 @@
 # row per series_id, relying on the ordering below. Keeping the selection to id-only columns is
 # what makes that full-series payload safe to fetch; do not add BookDetailFragment here.
 #
-# Ordering matches GetNextBookInSeries.graphql exactly - position ascending, then book popularity
+# Ordering matches GetNextBookInSeries.graphql - position ascending, then book popularity
 # descending as a tiebreak - because that tiebreak is part of the existing single-series contract
-# and must survive the batching.
-query GetNextBooksInSeries($where: book_series_bool_exp!) {
+# and must survive the batching. book_id ascending is added last so the order is total and the
+# offset windows never overlap or skip a row.
+query GetNextBooksInSeries(
+    $where: book_series_bool_exp!,
+    $limit: Int!,
+    $offset: Int!,
+) {
     book_series(
         where: $where
         order_by: [
             { position: asc },
             { book: { users_count: desc } },
+            { book_id: asc },
         ]
-        # Runaway guard, not a result-shaping limit: bounds the payload for a pathological account
-        # with an unusually large number of in-progress series, each with many remaining books.
-        limit: 5000
+        limit: $limit
+        offset: $offset
     ) {
         series_id
         position
