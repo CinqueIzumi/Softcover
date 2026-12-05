@@ -157,6 +157,7 @@ internal val orchestrationModule = module {
     factory {
         RefreshLibraryOnStartUseCase(
             refreshLibraryUseCase = get(),
+            fillUnfetchedUserBooksUseCase = get(),
         )
     }
 

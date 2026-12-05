@@ -49,6 +49,10 @@ class GetContinueSeriesBooksUseCaseTest {
             exploreRepository.fetchNextBooksInSeries(seeds = any())
         } returns emptyList()
 
+        every {
+            booksRepository.observeUnfetchedUserBookCount()
+        } returns flowOf(0)
+
         useCase = GetContinueSeriesBooksUseCase(
             booksRepository = booksRepository,
             exploreRepository = exploreRepository,
@@ -932,6 +936,79 @@ class GetContinueSeriesBooksUseCaseTest {
     }
 
     // ----- DismissalCursorAdvance -----
+
+    @Nested
+    inner class UnfetchedLibrary {
+        private val readBook = bookInSeries(
+            id = 1,
+            seriesId = 100,
+            positionsInSeries = listOf(1.0),
+            status = BookStatus.Read,
+        )
+
+        @Test
+        fun `suggests nothing while the library still holds unfetched books`() = runTest {
+            // ----- Arrange -----
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook))
+
+            every {
+                booksRepository.observeUnfetchedUserBookCount()
+            } returns flowOf(3)
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            } returns listOf(
+                suggestion(
+                    bookId = 2,
+                    seriesId = 100,
+                ),
+            )
+
+            // ----- Act -----
+            val result = useCase().first()
+
+            // ----- Assert -----
+            result shouldBe emptyList()
+
+            coVerify(exactly = 0) {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            }
+        }
+
+        @Test
+        fun `suggests once the last unfetched book is filled`() = runTest {
+            // ----- Arrange -----
+            val unfetchedCount = MutableStateFlow(1)
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook))
+
+            every {
+                booksRepository.observeUnfetchedUserBookCount()
+            } returns unfetchedCount
+
+            val next = suggestion(
+                bookId = 2,
+                seriesId = 100,
+            )
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            } returns listOf(next)
+
+            // ----- Act & Assert -----
+            useCase().test {
+                awaitItem() shouldBe emptyList()
+
+                unfetchedCount.value = 0
+
+                awaitItem() shouldBe listOf(next)
+            }
+        }
+    }
 
     @Nested
     inner class DismissalCursorAdvance {

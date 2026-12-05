@@ -31,7 +31,10 @@ class GetContinueSeriesBooksUseCase(
             booksRepository.books,
             dismissedBooks,
             dismissedSeriesIds,
-        ) { books, dismissed, dismissedSeries ->
+            booksRepository.observeUnfetchedUserBookCount(),
+        ) { books, dismissed, dismissedSeries, unfetchedCount ->
+            if (unfetchedCount > 0) return@combine emptyList()
+
             deriveSeeds(
                 books = books,
                 dismissedBooks = dismissed,
