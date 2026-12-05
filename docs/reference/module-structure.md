@@ -72,7 +72,7 @@ only on modules **below** its tier.
 | T3 app shell | `:app`, `:showcase` (the design-preset showcase app; depends on `:core:designsystem` and `:core:component` only) |
 | T3 orchestration | `:orchestration` |
 | T1 features | `:feature:{lists, profile, onboarding, explore, library, book_detail, reading, session, scan, settings, app_update, widget}` |
-| T0 core | `:core:{domain, database, network, notification, preferences, identity, book, lists, corpus, deadlines, personal, profile, connectivity, diagnostics, designsystem, component, uibinding, presentation, progresssheet}` |
+| T0 core | `:core:{domain, database, network, notification, preferences, auth, identity, book, lists, corpus, deadlines, personal, profile, connectivity, diagnostics, designsystem, component, uibinding, presentation, progresssheet}` |
 
 ### What each `core:*` module holds (Softcover roster)
 
@@ -85,8 +85,9 @@ only on modules **below** its tier.
 | `core:deadlines` | the deadline-operations service: `BookDeadlineRepository`, `ObserveBookDeadlineUseCase`, `SetBookDeadlineUseCase` |
 | `core:personal` | the reading-activity service (sessions, quotes) — no screen |
 | `core:profile` | the profile-data service: Atlas and person-page records, plus what reading/book_detail consume (the screens stay in `feature:profile`) |
-| `core:preferences` | `SettingsRepository`, `Get*AsFlowUseCase` readers, `AppSettingsDataStore`, `ApiKeyLocalDataSource`, the `CurrencyCatalog` behind `GetCurrenciesUseCase` |
-| `core:identity` | `GetUserIdUseCase`, `UpdateApiKeyUseCase` (storage lives in `core:preferences/data`) |
+| `core:preferences` | `SettingsRepository`, `Get*AsFlowUseCase` readers, `AppSettingsDataStore`, the `CurrencyCatalog` behind `GetCurrenciesUseCase` |
+| `core:auth` | the Hardcover credential: `CredentialRepository` (save, clear), the `AuthTokenProvider` implementation that refreshes an OAuth access token before it expires, the credential's `SecureStorage` home with the legacy key migration, the OAuth authorize, token and revoke calls, `SignInWithHardcoverUseCase` and the per-platform `AuthorizationLauncher` that opens the consent page |
+| `core:identity` | `GetUserIdUseCase`, `GetUserIdAsFlowUseCase` |
 | `core:connectivity` | offline write-queue / sync infra (contracts in `core:domain/connectivity`) |
 | `core:diagnostics` | the on-device diagnostic log: the Kermit `DiagnosticLogWriter` installed through `AppLog`, the per-platform crash handlers, and the keep-log and share use cases Settings calls |
 | `core:designsystem` | **Tokens and the system-bar seam.** Material 3 theme, editorial typography, the icon/illustration catalogs, modifiers, the bottom-chrome padding seam, shared-element scopes, and the Android system-bar seam (`presentation/systembar/`: `transparentSystemBarStyle`, `ApplySystemBarAppearance`), plus the build-time token exporter in the `jvmDesignPreset` source set (`.claude/rules/build-wiring.md` § Design preset tasks). Holds **zero project dependencies** — asserted by `checkModuleGraph`, with a scoped detekt `ForbiddenImport` closing the source-level half. See the three rows below for where its components live |

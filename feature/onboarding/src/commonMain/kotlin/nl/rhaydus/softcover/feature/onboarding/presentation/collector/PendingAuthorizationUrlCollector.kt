@@ -1,0 +1,18 @@
+package nl.rhaydus.softcover.feature.onboarding.presentation.collector
+
+import nl.rhaydus.softcover.feature.onboarding.presentation.event.OnboardingEvent
+import nl.rhaydus.softcover.feature.onboarding.presentation.screenmodel.OnboardingDependencies
+import nl.rhaydus.softcover.feature.onboarding.presentation.state.LocalOnboardingVariables
+import nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState
+import nl.rhaydus.toad.ActionScope
+
+internal class PendingAuthorizationUrlCollector : OnboardingCollector {
+    override suspend fun onLaunch(
+        scope: ActionScope<OnboardingUiState, OnboardingEvent, LocalOnboardingVariables>,
+        dependencies: OnboardingDependencies,
+    ) {
+        dependencies.observePendingAuthorizationUrlUseCase().collect { url ->
+            scope.setState { it.copy(pendingAuthorizationUrl = url) }
+        }
+    }
+}

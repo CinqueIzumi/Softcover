@@ -5,14 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import nl.rhaydus.softcover.core.auth.launcher.OAuthRedirectReceiver
 import nl.rhaydus.softcover.core.designsystem.presentation.systembar.transparentSystemBarStyle
 import nl.rhaydus.softcover.feature.app_update.domain.usecase.CheckForAppUpdateUseCase
 import nl.rhaydus.softcover.orchestration.navigation.parseExternalNavigationRequest
@@ -27,11 +23,12 @@ import org.koin.android.ext.android.inject
 internal class MainActivity : ComponentActivity() {
     private val viewModel: MainActivityViewModel by inject()
     private val checkForAppUpdateUseCase: CheckForAppUpdateUseCase by inject()
+    private val oAuthRedirectReceiver: OAuthRedirectReceiver by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) handleExternalNavigationIntent(intent = intent)
+        if (savedInstanceState == null) handleIncomingIntent(intent = intent)
 
         // The stored theme preference hasn't loaded yet, so the bars follow the system for now;
         // `ApplyPlatformThemeAppearance` re-applies them from inside [App] once it resolves.
@@ -45,9 +42,7 @@ internal class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            Box(modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-                App()
-            }
+            App()
         }
     }
 
@@ -56,11 +51,19 @@ internal class MainActivity : ComponentActivity() {
 
         setIntent(intent)
 
-        handleExternalNavigationIntent(intent = intent)
+        handleIncomingIntent(intent = intent)
     }
 
-    private fun handleExternalNavigationIntent(intent: Intent?) {
-        val request = intent?.data?.toString()?.let(::parseExternalNavigationRequest) ?: return
+    private fun handleIncomingIntent(intent: Intent?) {
+        val uri = intent?.data?.toString() ?: return
+
+        if (oAuthRedirectReceiver.onRedirect(url = uri)) {
+            intent.data = null
+
+            return
+        }
+
+        val request = parseExternalNavigationRequest(uri = uri) ?: return
 
         viewModel.onExternalNavigationRequest(request = request)
 
@@ -69,6 +72,8 @@ internal class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        oAuthRedirectReceiver.onAppResumed()
 
         lifecycleScope.launch {
             checkForAppUpdateUseCase()

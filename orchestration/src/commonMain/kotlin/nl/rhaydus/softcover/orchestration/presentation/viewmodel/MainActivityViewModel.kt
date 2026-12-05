@@ -2,25 +2,31 @@ package nl.rhaydus.softcover.orchestration.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppLog
+import nl.rhaydus.platform.NetworkAvailabilityProvider
+import nl.rhaydus.softcover.core.auth.domain.usecase.IsSignedInWithLegacyKeyUseCase
+import nl.rhaydus.softcover.core.auth.domain.usecase.ObserveInterruptedSignInUseCase
+import nl.rhaydus.softcover.core.auth.domain.usecase.ObservePendingAuthorizationUrlUseCase
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.sheet.dismissed
 import nl.rhaydus.softcover.core.component.sheet.isOpen
-import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.component.sheet.open
 import nl.rhaydus.softcover.core.component.sheet.requestClose
 import nl.rhaydus.softcover.core.component.sheet.withModel
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SpinePalette
+import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.message.SessionExpiredNotifier
@@ -38,7 +44,11 @@ import nl.rhaydus.softcover.core.presentation.state.SplashState
 import nl.rhaydus.softcover.core.uibinding.theme.toSpinePalette
 import nl.rhaydus.softcover.orchestration.presentation.ReAuthLogOut
 import nl.rhaydus.softcover.orchestration.presentation.ReAuthSheetUiModel
+import nl.rhaydus.softcover.orchestration.presentation.SwitchSheetUiModel
+import nl.rhaydus.softcover.orchestration.presentation.state.SwitchSheetState
+import nl.rhaydus.softcover.orchestration.presentation.toReAuthNotice
 import nl.rhaydus.softcover.orchestration.presentation.toSheetUiModel
+import nl.rhaydus.softcover.orchestration.presentation.toSignInNotice
 import nl.rhaydus.softcover.orchestration.usecase.RefreshLibraryOnStartUseCase
 
 internal class MainActivityViewModel(
@@ -48,6 +58,10 @@ internal class MainActivityViewModel(
     private val drainPendingListWritesUseCase: DrainPendingListWritesUseCase,
     private val reAuthenticateUseCase: ReAuthenticateUseCase,
     private val resetUserDataUseCase: ResetUserDataUseCase,
+    private val isSignedInWithLegacyKeyUseCase: IsSignedInWithLegacyKeyUseCase,
+    private val observePendingAuthorizationUrlUseCase: ObservePendingAuthorizationUrlUseCase,
+    private val observeInterruptedSignInUseCase: ObserveInterruptedSignInUseCase,
+    private val networkAvailabilityProvider: NetworkAvailabilityProvider,
     private val externalNavigationRequests: ExternalNavigationRequests,
     private val libraryFilterRequests: LibraryFilterRequests,
 ) : ViewModel(), SessionAuthenticator {
@@ -85,6 +99,18 @@ internal class MainActivityViewModel(
             initialValue = null,
         )
 
+    private val switchSession = MutableStateFlow<SheetSession<SwitchSheetState, Nothing>>(SheetSession.Closed)
+
+    val switchSheet: StateFlow<SwitchSheetUiModel?> = switchSession
+        .map { it.toSheetUiModel() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = null,
+        )
+
+    private var signInJob: Job? = null
+
     init {
         initializeCollectors()
     }
@@ -102,13 +128,47 @@ internal class MainActivityViewModel(
         }
 
         viewModelScope.launch {
-            // A rejected token raises the re-auth dialog — but only for an authenticated session.
-            // While onboarding (unauthenticated) the API-key screen already owns token entry.
             SessionExpiredNotifier.events.collect {
-                if (_state.value.authenticated) {
+                if (_state.value.authenticated && switchSession.value.isOpen.not()) {
                     reAuthSession.update { session ->
                         if (session.isOpen) session else session.open(model = ReAuthState())
                     }
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            networkAvailabilityProvider.isOnline.collect { online ->
+                switchSession.update { it.withModel { sheet -> sheet.copy(offline = online.not()) } }
+            }
+        }
+
+        viewModelScope.launch {
+            observePendingAuthorizationUrlUseCase().collect { url ->
+                val awaitingBrowser = url != null
+
+                reAuthSession.update { it.withModel { sheet -> sheet.copy(awaitingBrowser = awaitingBrowser) } }
+                switchSession.update { it.withModel { sheet -> sheet.copy(awaitingBrowser = awaitingBrowser) } }
+            }
+        }
+
+        viewModelScope.launch {
+            var resumed = false
+
+            combine(
+                observeInterruptedSignInUseCase(),
+                reAuthSession,
+                switchSession,
+            ) { interrupted, reAuth, switch ->
+                interrupted to (reAuth.isOpen || switch.isOpen)
+            }.collect { (interrupted, sheetOpen) ->
+                if (interrupted.not()) {
+                    resumed = false
+                } else if (resumed.not() && sheetOpen) {
+                    resumed = true
+
+                    reAuthenticate()
+                    onSwitchSignInClicked()
                 }
             }
         }
@@ -135,44 +195,86 @@ internal class MainActivityViewModel(
         _state.update { it.copy(authenticated = authenticated) }
     }
 
-    fun onReAuthApiKeyChanged(value: String) {
-        reAuthSession.update { it.withModel { form -> form.copy(apiKey = value) } }
-    }
-
-    /**
-     * Re-authenticates with a freshly entered token without wiping local data (the use case only
-     * clears data when the token belongs to a different account). On success the dialog hides itself; on
-     * failure it stays open with an inline error so the user can retry.
-     */
     fun reAuthenticate() {
-        val apiKey = reAuthSession.value.modelOrNull?.apiKey ?: return
+        if (reAuthSession.value.isOpen.not()) return
 
-        viewModelScope.launch {
+        if (signInJob?.isActive == true) return
+
+        signInJob = viewModelScope.launch {
             reAuthSession.update {
-                it.withModel { form ->
-                    form.copy(
+                it.withModel { sheet ->
+                    sheet.copy(
                         isSubmitting = true,
                         errorMessage = null,
                     )
                 }
             }
 
-            reAuthenticateUseCase(apiKey)
-                .onSuccess { reAuthSession.update { session -> session.requestClose() } }
-                .onFailure { error ->
-                    AppLog.e("Re-authentication failed $error")
+            val notice = signInNotice(logOutOffered = true)
 
-                    reAuthSession.update {
-                        it.withModel { form ->
-                            form.copy(
-                                isSubmitting = false,
-                                errorMessage = "That token didn't work. Check it and try again.",
-                            )
-                        }
+            reAuthSession.update { session ->
+                if (notice == null) {
+                    session.requestClose()
+                } else {
+                    session.withModel { sheet ->
+                        sheet.copy(
+                            isSubmitting = false,
+                            errorMessage = notice,
+                        )
                     }
                 }
+            }
         }
     }
+
+    fun onSwitchSignInClicked() {
+        if (switchSession.value.isOpen.not()) return
+
+        if (signInJob?.isActive == true) return
+
+        signInJob = viewModelScope.launch {
+            switchSession.update {
+                it.withModel { sheet ->
+                    sheet.copy(
+                        isSigningIn = true,
+                        errorMessage = null,
+                    )
+                }
+            }
+
+            val notice = signInNotice(logOutOffered = false)
+
+            switchSession.update { session ->
+                if (notice == null) {
+                    session.requestClose()
+                } else {
+                    session.withModel { sheet ->
+                        sheet.copy(
+                            isSigningIn = false,
+                            errorMessage = notice,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelSignIn() {
+        signInJob?.cancel()
+        signInJob = null
+
+        reAuthSession.update { it.withModel { sheet -> sheet.copy(isSubmitting = false) } }
+        switchSession.update { it.withModel { sheet -> sheet.copy(isSigningIn = false) } }
+    }
+
+    fun onSwitchDismissed() {
+        switchSession.value = SheetSession.Closed
+    }
+
+    private suspend fun signInNotice(logOutOffered: Boolean): String? = reAuthenticateUseCase().fold(
+        onSuccess = { outcome: ReAuthOutcome -> outcome.toSignInNotice(logOutOffered = logOutOffered) },
+        onFailure = { error -> error.toReAuthNotice() },
+    )
 
     fun onReAuthDismissed() {
         val pending = reAuthSession.value.dismissed()
@@ -198,7 +300,7 @@ internal class MainActivityViewModel(
         }
     }
 
-    private fun handleCollectedUserId(userId: Int) {
+    private suspend fun handleCollectedUserId(userId: Int) {
         if (userId == -1) {
             externalNavigationRequests.clear()
             libraryFilterRequests.clear()
@@ -228,6 +330,12 @@ internal class MainActivityViewModel(
 
         backgroundScope.launch {
             drainPendingListWritesUseCase().onApiFailure()
+        }
+
+        if (isSignedInWithLegacyKeyUseCase()) {
+            switchSession.update { session ->
+                session.open(model = SwitchSheetState(offline = networkAvailabilityProvider.isOnline.value.not()))
+            }
         }
     }
 }

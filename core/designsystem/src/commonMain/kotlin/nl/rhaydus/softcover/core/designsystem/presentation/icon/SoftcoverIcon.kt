@@ -27,10 +27,13 @@ import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_group
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_headset
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_history
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_info
+import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_key_off
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_keyboard_arrow_down
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_keyboard_arrow_left
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_keyboard_arrow_right
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_library_books
+import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_lock
+import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_mail
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_menu_book
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_mood
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_more_vert
@@ -51,6 +54,7 @@ import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_sort
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_star_filled
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_stop
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_storefront
+import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_sync
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_view_layout
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_visibility
 import nl.rhaydus.softcover.core.designsystem.generated.resources.ic_visibility_off
@@ -90,10 +94,13 @@ enum class SoftcoverIcon(internal val resource: DrawableResource) {
     Headset(Res.drawable.ic_headset),
     History(Res.drawable.ic_history),
     Info(Res.drawable.ic_info),
+    KeyOff(Res.drawable.ic_key_off),
     KeyboardArrowDown(Res.drawable.ic_keyboard_arrow_down),
     KeyboardArrowLeft(Res.drawable.ic_keyboard_arrow_left),
     KeyboardArrowRight(Res.drawable.ic_keyboard_arrow_right),
     LibraryBooks(Res.drawable.ic_library_books),
+    Lock(Res.drawable.ic_lock),
+    Mail(Res.drawable.ic_mail),
     MenuBook(Res.drawable.ic_menu_book),
     Mood(Res.drawable.ic_mood),
     MoreVert(Res.drawable.ic_more_vert),
@@ -114,6 +121,7 @@ enum class SoftcoverIcon(internal val resource: DrawableResource) {
     StarFilled(Res.drawable.ic_star_filled),
     Stop(Res.drawable.ic_stop),
     Storefront(Res.drawable.ic_storefront),
+    Sync(Res.drawable.ic_sync),
     ViewLayout(Res.drawable.ic_view_layout),
     Visibility(Res.drawable.ic_visibility),
     VisibilityOff(Res.drawable.ic_visibility_off),

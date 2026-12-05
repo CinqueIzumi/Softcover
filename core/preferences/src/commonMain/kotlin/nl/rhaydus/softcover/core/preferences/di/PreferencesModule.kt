@@ -1,10 +1,9 @@
 package nl.rhaydus.softcover.core.preferences.di
 
-import nl.rhaydus.softcover.core.domain.auth.AuthTokenProvider
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.network.di.apolloModule
-import nl.rhaydus.softcover.core.preferences.data.datasource.ApiKeyLocalDataSource
-import nl.rhaydus.softcover.core.preferences.data.datasource.ApiKeyLocalDataSourceImpl
+import nl.rhaydus.softcover.core.preferences.data.datasource.PlainTextApiKeyLocalDataSource
+import nl.rhaydus.softcover.core.preferences.data.datasource.PlainTextApiKeyLocalDataSourceImpl
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsLocalDataSource
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsLocalDataSourceImpl
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsRemoteDataSource
@@ -51,22 +50,12 @@ val preferencesModule = module {
         apolloModule,
     )
 
-    single<ApiKeyLocalDataSource> {
-        ApiKeyLocalDataSourceImpl(
-            secureStorage = get(),
-            appSettingsDataStore = get(),
-            dispatchers = get(),
-            legacySecureStorage = getOrNull(),
-        )
+    single<PlainTextApiKeyLocalDataSource> {
+        PlainTextApiKeyLocalDataSourceImpl(appSettingsDataStore = get())
     }
 
-    single<AuthTokenProvider> { get<ApiKeyLocalDataSource>() }
-
     single<SettingsLocalDataSource> {
-        SettingsLocalDataSourceImpl(
-            appSettingsDataStore = get(),
-            apiKeyLocalDataSource = get(),
-        )
+        SettingsLocalDataSourceImpl(appSettingsDataStore = get())
     }
 
     single<SettingsRemoteDataSource> {

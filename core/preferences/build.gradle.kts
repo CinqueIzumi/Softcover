@@ -14,7 +14,6 @@ kotlin {
             implementation(project(":core:network"))
 
             implementation(libs.rhaydus.coreCommon)
-            implementation(libs.rhaydus.corePlatform)
 
             implementation(libs.datastore.core)
             implementation(libs.datastore.core.okio)
@@ -25,12 +24,5 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.android)
         }
-
-        jvmMain.dependencies {
-            // The app constructs the namespaced KSafe and injects it into the foundation's
-            // JvmSecureStorage (OS secret store + software fallback).
-            implementation(libs.ksafe)
-        }
     }
-
 }

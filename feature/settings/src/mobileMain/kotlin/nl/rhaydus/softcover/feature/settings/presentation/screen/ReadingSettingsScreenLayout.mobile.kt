@@ -8,7 +8,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import nl.rhaydus.designsystem.layout.cappedContentWidth
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.designsystem.theme.StandardPreview
@@ -26,7 +25,6 @@ internal actual fun ReadingSettingsScreenLayout(
     onNavigateBack: () -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.testTag(SettingsTestTags.READING_PAGE),
         topBar = {
             TopBar(
                 model = state.readingTopBar,

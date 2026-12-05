@@ -153,6 +153,21 @@ class DiagnosticLogWriterTest {
         }
 
         @Test
+        fun `redacts Hardcover OAuth tokens and the authorization code of a redirect`() {
+            // ----- Arrange -----
+            val message = "stored hc_at_abc-123 and hc_rt_def.456 from softcover://oauth/callback?code=xyz789&state=s1 " +
+                "code_verifier=v3r1f13r statusCode=401"
+
+            // ----- Act -----
+            logger.w { message }
+            writer.flush()
+
+            // ----- Assert -----
+            localDataSource.read() shouldBe "2026-12-03 08:24:17.123 W stored [redacted token] and [redacted token] from " +
+                "softcover://oauth/callback?code=[redacted]&state=s1 code_verifier=[redacted] statusCode=401\n"
+        }
+
+        @Test
         fun `redacts secret key-value pairs`() {
             // ----- Arrange -----
             val message = "access_token=abc123&api_key: \"k-9\" secret=s3 password=hunter2 Cookie: session=xyz"

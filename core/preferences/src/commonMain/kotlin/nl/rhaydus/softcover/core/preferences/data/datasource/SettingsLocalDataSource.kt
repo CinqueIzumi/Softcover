@@ -44,8 +44,6 @@ interface SettingsLocalDataSource {
 
     suspend fun setLibraryGridLayout(layout: LibraryGridLayout)
 
-    suspend fun updateApiKey(key: String)
-
     fun getUserId(): Flow<Int>
 
     fun getThemeConfig(): Flow<ThemeConfiguration>
@@ -131,7 +129,6 @@ interface SettingsLocalDataSource {
 
 internal class SettingsLocalDataSourceImpl(
     private val appSettingsDataStore: AppSettingsDataStore,
-    private val apiKeyLocalDataSource: ApiKeyLocalDataSource,
 ) : SettingsLocalDataSource {
     override val dateStyle: Flow<DateStyle> = appSettingsDataStore.store.data
         .map { it.dateStyle }
@@ -197,10 +194,6 @@ internal class SettingsLocalDataSourceImpl(
         appSettingsDataStore.store.updateData { entity ->
             entity.copy(dismissedPlanTodayByBook = entity.dismissedPlanTodayByBook + (bookId to isoDate))
         }
-    }
-
-    override suspend fun updateApiKey(key: String) {
-        apiKeyLocalDataSource.updateApiKey(key = key)
     }
 
     override fun getUserId(): Flow<Int> {

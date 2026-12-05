@@ -8,7 +8,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import nl.rhaydus.designsystem.layout.cappedContentWidth
 import nl.rhaydus.designsystem.layout.rememberBottomBarPadding
 import nl.rhaydus.designsystem.theme.Spacing
@@ -31,7 +30,6 @@ internal actual fun PeopleScreenLayout(
     onNavigateUp: () -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.testTag(PeopleTestTags.PEOPLE_SCREEN),
         topBar = {
             TopBar(
                 model = state.topBar,

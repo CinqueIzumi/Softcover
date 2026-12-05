@@ -13,7 +13,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDepe
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.LogOut
 import nl.rhaydus.softcover.feature.profile.presentation.state.ProfileUiState
-import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheetScaffold
+import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheet
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -40,14 +40,14 @@ class OnLogOutClickActionTest {
         )
     }
 
-    private val openScaffold = logOutSheetScaffold()
+    private val openSheet = logOutSheet(unsyncedWriteCount = 0)
 
     @Nested
     inner class Execute {
         @Test
         fun `records the log-out without performing it or sending an event`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = ProfileUiState(logOutSheet = SheetSession.Open(model = openScaffold))
+            stateFlow.value = ProfileUiState(logOutSheet = SheetSession.Open(model = openSheet))
             val action = OnLogOutClickAction()
 
             // ----- Act -----
@@ -58,7 +58,7 @@ class OnLogOutClickActionTest {
 
             // ----- Assert -----
             stateFlow.value.logOutSheet shouldBe SheetSession.Open(
-                model = openScaffold.requestingClose(),
+                model = openSheet.requestingClose(),
                 pending = LogOut,
             )
 

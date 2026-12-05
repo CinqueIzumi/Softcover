@@ -248,7 +248,7 @@ git submodule update --init      # existing clone
 ./gradlew test                   # Run :app / :desktopApp / :konsist unit tests only
 ./gradlew testAndroidHostTest --continue   # Run the KMP module unit tests
 ./gradlew :app:test              # Run unit tests for the app module
-./gradlew :smoketest:pixelApi36MinifiedAndroidTest   # Device suite on the R8-minified app (managed emulator; needs HARDCOVER_SMOKE_TOKEN or hardcover.apiToken in local.properties)
+./gradlew :smoketest:pixelApi36MinifiedAndroidTest   # Device suite on the R8-minified app (managed emulator)
 ./gradlew lint                   # Run Android Lint
 ```
 

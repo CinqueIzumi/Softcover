@@ -13,7 +13,7 @@ import nl.rhaydus.softcover.core.preferences.data.datastore.serializer.SortDirec
 
 @Serializable
 internal data class AppSettingsEntity(
-    // Kept only so ApiKeyLocalDataSource can migrate pre-1.2.3 plaintext keys into the Keystore-backed store. Cleared after migration.
+    // Pre-1.2.3 plaintext key. Kept only so it can be migrated into secure storage, then cleared.
     val apiKey: String = "",
     val userId: Int = -1,
     val themeConfig: ThemeConfigurationEntity = ThemeConfigurationEntity(),

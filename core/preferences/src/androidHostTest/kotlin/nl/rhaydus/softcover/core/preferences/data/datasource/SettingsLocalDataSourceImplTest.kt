@@ -47,7 +47,6 @@ class SettingsLocalDataSourceImplTest {
 
         dataSource = SettingsLocalDataSourceImpl(
             appSettingsDataStore = AppSettingsDataStore(store = dataStore),
-            apiKeyLocalDataSource = mockk(relaxed = true),
         )
     }
 
