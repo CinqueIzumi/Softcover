@@ -15,6 +15,7 @@ import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.repository.ExploreRepository
 
 // Matches the mood grid's fixed 2x2 tile layout (explore-3a spec).
@@ -61,7 +62,7 @@ internal class ExploreRepositoryImpl(
         afterPosition = afterPosition,
     )
 
-    override suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<Book> =
+    override suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<SeriesSuggestion> =
         searchRemoteDataSource.fetchNextBooksInSeries(seeds = seeds)
 
     override suspend fun searchForName(

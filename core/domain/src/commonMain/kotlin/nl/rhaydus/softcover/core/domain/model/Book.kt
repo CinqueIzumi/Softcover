@@ -26,6 +26,7 @@ data class Book(
     val ratingsCount: Int,
     val bookSeries: BookSeries?,
     val positionsInSeries: List<Double>,
+    val seriesMemberships: List<SeriesMembership> = emptyList(),
     val isCompilation: Boolean,
     val tags: List<Tag> = emptyList(),
 
@@ -87,18 +88,5 @@ data class Book(
         }
 
     val positionInSeriesDisplay: String?
-        get() {
-            if (positionsInSeries.isEmpty()) return null
-
-            val first = positionsInSeries.first().formatPosition()
-
-            if (positionsInSeries.size == 1) return first
-
-            val last = positionsInSeries.last().formatPosition()
-
-            return "$first-$last"
-        }
-
-    private fun Double.formatPosition(): String =
-        if (this % 1.0 == 0.0) toInt().toString() else toString()
+        get() = positionsInSeries.toPositionDisplay()
 }

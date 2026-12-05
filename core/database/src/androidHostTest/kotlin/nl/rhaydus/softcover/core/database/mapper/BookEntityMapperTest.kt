@@ -602,6 +602,7 @@ class BookEntityMapperTest {
         book = book,
         bookAuthors = bookAuthors,
         series = series,
+        seriesMemberships = emptyList(),
         editions = editions,
         userBookWithJournals = userBookWithJournals,
         tags = tags,

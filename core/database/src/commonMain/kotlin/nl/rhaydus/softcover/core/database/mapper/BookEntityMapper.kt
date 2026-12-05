@@ -7,6 +7,8 @@ import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipFull
 import nl.rhaydus.softcover.core.database.model.BookTagFull
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
@@ -21,6 +23,7 @@ import nl.rhaydus.softcover.core.domain.model.DatePrecision
 import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -58,10 +61,24 @@ internal fun Book.toEntity(): BookEntity = BookEntity(
     defaultEditionId = defaultEdition?.id,
     usersCount = usersCount,
     ratingsCount = ratingsCount,
-    positionsInSeries = positionsInSeries.joinToString(separator = ","),
+    positionsInSeries = positionsInSeries.toPositionsColumn(),
     isCompilation = isCompilation,
     seriesId = bookSeries?.id,
 )
+
+internal fun Book.toSeriesMembershipEntities(): List<BookSeriesMembershipEntity> = seriesMemberships.map {
+    BookSeriesMembershipEntity(
+        bookId = id,
+        seriesId = it.series.id,
+        positions = it.positions.toPositionsColumn(),
+    )
+}
+
+private fun List<Double>.toPositionsColumn(): String = joinToString(separator = ",")
+
+private fun String.toPositions(): List<Double> = split(",")
+    .filter { it.isNotBlank() }
+    .mapNotNull { it.toDoubleOrNull() }
 
 internal fun UserBookRead.toEntity(userBookId: Int): UserBookReadEntity = UserBookReadEntity(
     id = id,
@@ -270,10 +287,8 @@ fun BookFullEntity.toModel(): Book {
             journals = journals,
             reads = reads,
         ),
-        positionsInSeries = book.positionsInSeries
-            .split(",")
-            .filter { it.isNotBlank() }
-            .mapNotNull { it.toDoubleOrNull() },
+        positionsInSeries = book.positionsInSeries.toPositions(),
+        seriesMemberships = seriesMemberships.mapNotNull { it.toModel() },
         isCompilation = book.isCompilation,
         tags = tags.map { it.toModel() },
         bookSeries = series?.toModel(),
@@ -285,4 +300,13 @@ fun BookSeriesEntity.toModel(): BookSeries = BookSeries(
     name = name,
     amountOfBooks = amountOfBooks,
 )
+
+fun BookSeriesMembershipFull.toModel(): SeriesMembership? {
+    val series = series ?: return null
+
+    return SeriesMembership(
+        series = series.toModel(),
+        positions = membership.positions.toPositions(),
+    )
+}
 // endregion

@@ -14,6 +14,7 @@ import nl.rhaydus.softcover.core.component.bookcard.BookCardVariant
 import nl.rhaydus.softcover.core.component.cover.CoverUiModel
 import nl.rhaydus.softcover.core.component.transition.BookTransitionElement
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.uibinding.book.bookStatsLine
 import nl.rhaydus.softcover.core.uibinding.book.byline
 import nl.rhaydus.softcover.core.uibinding.book.ratingPart
@@ -54,6 +55,7 @@ internal fun Book.toTrendingCard(
 
 /** An "Up next in your series" card, released or not; the overflow button opens the dismiss sheet. */
 internal fun Book.toUpNextCard(
+    membership: SeriesMembership,
     cover: CoverUiModel?,
     coverBadge: CoverOverlayUiModel?,
     transitionSurface: String? = null,
@@ -66,8 +68,8 @@ internal fun Book.toUpNextCard(
             element = BookTransitionElement.Title,
             surface = transitionSurface,
         ),
-        eyebrow = seriesEyebrow(seriesText = bookSeries?.name),
-        supportingLines = positionInSeriesDisplay
+        eyebrow = seriesEyebrow(seriesText = membership.series.name),
+        supportingLines = membership.positionDisplay
             ?.let { position ->
                 persistentListOf(persistentListOf(BookCardLinePart.Text(text = "Book #$position")))
             }

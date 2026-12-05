@@ -18,10 +18,11 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
-import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.usecase.DismissContinueSeriesBookUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.DismissContinueSeriesUseCase
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.continueSeriesMenuSheetFor
 import nl.rhaydus.softcover.feature.explore.presentation.model.ContinueSeriesDismissalKind
@@ -48,7 +49,7 @@ class OnContinueSeriesMenuDismissedActionTest {
         amountOfBooks = 6,
     )
 
-    private val menu = continueSeriesMenuSheetFor(book = PreviewData.baseBook)
+    private val menu = continueSeriesMenuSheetFor(suggestion = seriesSuggestion())
 
     @BeforeEach
     fun setUp() {
@@ -94,35 +95,42 @@ class OnContinueSeriesMenuDismissedActionTest {
         unmockkObject(SnackBarManager)
     }
 
-    private fun book(
-        bookSeries: BookSeries? = series,
+    private fun suggestion(
         authors: List<Author> = emptyList(),
-        positionsInSeries: List<Double> = listOf(2.0),
-    ): Book = Book(
-        id = 3,
-        title = "The Tombs of Atuan",
-        editions = emptyList(),
-        defaultEdition = null,
-        rating = 0.0,
-        description = "",
-        releaseYear = 1971,
-        coverUrl = "https://covers.test/3.jpg",
-        authors = authors,
-        usersCount = 0,
-        ratingsCount = 0,
-        bookSeries = bookSeries,
-        positionsInSeries = positionsInSeries,
-        isCompilation = false,
-        userBook = null,
+        positions: List<Double> = listOf(2.0),
+    ): SeriesSuggestion = seriesSuggestion(
+        book = Book(
+            id = 3,
+            title = "The Tombs of Atuan",
+            editions = emptyList(),
+            defaultEdition = null,
+            rating = 0.0,
+            description = "",
+            releaseYear = 1971,
+            coverUrl = "https://covers.test/3.jpg",
+            authors = authors,
+            usersCount = 0,
+            ratingsCount = 0,
+            bookSeries = BookSeries(
+                id = 40,
+                name = "Earthsea Audio",
+                amountOfBooks = 12,
+            ),
+            positionsInSeries = listOf(9.0),
+            isCompilation = false,
+            userBook = null,
+        ),
+        series = series,
+        positions = positions,
     )
 
     private fun pend(
         bookId: Int,
         kind: ContinueSeriesDismissalKind,
-        books: List<Book>,
+        suggestions: List<SeriesSuggestion>,
     ) {
         stateFlow.value = stateFlow.value.copy(
-            continueSeriesBooks = books.toImmutableList(),
+            continueSeriesBooks = suggestions.toImmutableList(),
             continueSeriesMenu = SheetSession.Open(
                 model = menu.requestingClose(),
                 pending = PendingContinueSeriesDismissal(
@@ -141,15 +149,15 @@ class OnContinueSeriesMenuDismissedActionTest {
             pend(
                 bookId = 3,
                 kind = ContinueSeriesDismissalKind.THIS_BOOK,
-                books = listOf(
-                    book(
+                suggestions = listOf(
+                    suggestion(
                         authors = listOf(
                             Author(
                                 id = 1,
                                 name = "Ursula K. Le Guin",
                             ),
                         ),
-                        positionsInSeries = listOf(2.0, 3.0),
+                        positions = listOf(2.0, 3.0),
                     ),
                 ),
             )
@@ -182,7 +190,7 @@ class OnContinueSeriesMenuDismissedActionTest {
             pend(
                 bookId = 3,
                 kind = ContinueSeriesDismissalKind.THIS_BOOK,
-                books = listOf(book(authors = emptyList())),
+                suggestions = listOf(suggestion(authors = emptyList())),
             )
 
             // ----- Act -----
@@ -198,43 +206,13 @@ class OnContinueSeriesMenuDismissedActionTest {
         }
 
         @Test
-        fun `hides a book without a series with no series link or position`() = runTest {
-            // ----- Arrange -----
-            pend(
-                bookId = 3,
-                kind = ContinueSeriesDismissalKind.THIS_BOOK,
-                books = listOf(
-                    book(
-                        bookSeries = null,
-                        positionsInSeries = emptyList(),
-                    ),
-                ),
-            )
-
-            // ----- Act -----
-            OnContinueSeriesMenuDismissedAction().execute(
-                dependencies = dependencies,
-                scope = scope,
-            )
-
-            // ----- Assert -----
-            coVerify {
-                dismissBookUseCase(
-                    book = match {
-                        it.seriesId == null && it.seriesName == null && it.seriesPosition == null
-                    },
-                )
-            }
-        }
-
-        @Test
         fun `hides the series with its name, cover, author text and book count`() = runTest {
             // ----- Arrange -----
             pend(
                 bookId = 3,
                 kind = ContinueSeriesDismissalKind.WHOLE_SERIES,
-                books = listOf(
-                    book(
+                suggestions = listOf(
+                    suggestion(
                         authors = listOf(
                             Author(
                                 id = 1,
@@ -264,41 +242,12 @@ class OnContinueSeriesMenuDismissedActionTest {
         }
 
         @Test
-        fun `hides nothing for a whole-series choice when the book has no series`() = runTest {
-            // ----- Arrange -----
-            pend(
-                bookId = 3,
-                kind = ContinueSeriesDismissalKind.WHOLE_SERIES,
-                books = listOf(book(bookSeries = null)),
-            )
-
-            // ----- Act -----
-            OnContinueSeriesMenuDismissedAction().execute(
-                dependencies = dependencies,
-                scope = scope,
-            )
-
-            // ----- Assert -----
-            coVerify(exactly = 0) { dismissBookUseCase(book = any()) }
-
-            coVerify(exactly = 0) {
-                dismissSeriesUseCase(
-                    seriesId = any(),
-                    seriesName = any(),
-                    coverUrl = any(),
-                    authorText = any(),
-                    bookCount = any(),
-                )
-            }
-        }
-
-        @Test
         fun `closes the session after resolving the pending dismissal`() = runTest {
             // ----- Arrange -----
             pend(
                 bookId = 3,
                 kind = ContinueSeriesDismissalKind.THIS_BOOK,
-                books = listOf(book()),
+                suggestions = listOf(suggestion()),
             )
 
             // ----- Act -----
@@ -316,7 +265,7 @@ class OnContinueSeriesMenuDismissedActionTest {
         fun `closes the session and hides nothing when the sheet was swiped away without a choice`() = runTest {
             // ----- Arrange -----
             stateFlow.value = stateFlow.value.copy(
-                continueSeriesBooks = persistentListOf(book()),
+                continueSeriesBooks = persistentListOf(suggestion()),
                 continueSeriesMenu = SheetSession.Open(model = menu),
                 continueSeriesMenuBookId = 3,
             )
@@ -336,7 +285,7 @@ class OnContinueSeriesMenuDismissedActionTest {
         @Test
         fun `does nothing when the session is already closed`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = stateFlow.value.copy(continueSeriesBooks = persistentListOf(book()))
+            stateFlow.value = stateFlow.value.copy(continueSeriesBooks = persistentListOf(suggestion()))
 
             // ----- Act -----
             OnContinueSeriesMenuDismissedAction().execute(
@@ -355,7 +304,7 @@ class OnContinueSeriesMenuDismissedActionTest {
             pend(
                 bookId = 99,
                 kind = ContinueSeriesDismissalKind.THIS_BOOK,
-                books = listOf(book()),
+                suggestions = listOf(suggestion()),
             )
 
             // ----- Act -----

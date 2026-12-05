@@ -4,6 +4,8 @@ import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 
 internal object ExploreMockData {
     private fun mockEdition(
@@ -75,6 +77,14 @@ internal object ExploreMockData {
             ratingsCount = ratingsCount,
             bookSeries = series,
             positionsInSeries = positionsInSeries,
+            seriesMemberships = listOfNotNull(
+                series?.let {
+                    SeriesMembership(
+                        series = it,
+                        positions = positionsInSeries,
+                    )
+                },
+            ),
             isCompilation = false,
             userBook = null,
         )
@@ -176,7 +186,7 @@ internal object ExploreMockData {
         ),
     )
 
-    val continueSeries: List<Book> = listOf(
+    val continueSeries: List<SeriesSuggestion> = listOf(
         mockBook(
             id = 9101,
             title = "A Court of Wings and Ruin",
@@ -237,5 +247,10 @@ internal object ExploreMockData {
             ),
             positionsInSeries = listOf(4.0),
         ),
-    )
+    ).map { book ->
+        SeriesSuggestion(
+            book = book,
+            membership = book.seriesMemberships.single(),
+        )
+    }
 }

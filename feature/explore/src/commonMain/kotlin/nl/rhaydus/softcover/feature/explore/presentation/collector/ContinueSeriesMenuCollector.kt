@@ -18,15 +18,15 @@ internal class ContinueSeriesMenuCollector : ExploreCollector {
         dependencies: ExploreDependencies,
     ) {
         scope.state
-            .map { state -> state.continueSeriesBooks.find { it.id == state.continueSeriesMenuBookId } }
+            .map { state -> state.continueSeriesBooks.find { it.book.id == state.continueSeriesMenuBookId } }
             .distinctUntilChanged()
-            .collectLatest { book ->
+            .collectLatest { suggestion ->
                 scope.setState {
                     it.copy(
-                        continueSeriesMenu = if (book == null || it.continueSeriesMenuBookId == null) {
+                        continueSeriesMenu = if (suggestion == null || it.continueSeriesMenuBookId == null) {
                             it.continueSeriesMenu.requestClose()
                         } else {
-                            it.continueSeriesMenu.openOrUpdate(model = continueSeriesMenuSheetFor(book = book))
+                            it.continueSeriesMenu.openOrUpdate(model = continueSeriesMenuSheetFor(suggestion = suggestion))
                         },
                     )
                 }

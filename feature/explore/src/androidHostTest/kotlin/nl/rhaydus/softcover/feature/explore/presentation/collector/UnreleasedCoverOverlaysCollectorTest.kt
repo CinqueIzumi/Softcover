@@ -15,6 +15,7 @@ import nl.rhaydus.softcover.core.component.badge.CoverOverlayUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.uibinding.release.toCompactUnreleasedBadgeUiModel
 import nl.rhaydus.softcover.core.uibinding.release.toFeaturedUnreleasedBadgeUiModel
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreLocalVariables
@@ -149,7 +150,7 @@ class UnreleasedCoverOverlaysCollectorTest {
             stateFlow.value = ExploreScreenUiState(
                 trendingBooks = persistentListOf(stubBook(id = 1)),
                 becauseYouReadBooks = persistentListOf(stubBook(id = 2)),
-                continueSeriesBooks = persistentListOf(stubBook(id = 3)),
+                continueSeriesBooks = persistentListOf(seriesSuggestion(book = stubBook(id = 3))),
                 queriedBooks = persistentListOf(stubBook(id = 4)),
             )
 

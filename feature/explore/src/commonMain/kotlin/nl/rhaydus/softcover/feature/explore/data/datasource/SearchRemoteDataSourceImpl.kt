@@ -30,6 +30,7 @@ import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.FEATURED_RELEASE_WINDOW_DAYS
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.type.Book_series_bool_exp
 import nl.rhaydus.softcover.type.Float8_comparison_exp
 import nl.rhaydus.softcover.type.Int_comparison_exp
@@ -121,7 +122,7 @@ internal class SearchRemoteDataSourceImpl(
         return book.nextInSeriesBookDetailFragment()?.toBook()
     }
 
-    override suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<Book> {
+    override suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<SeriesSuggestion> {
         if (seeds.isEmpty()) return emptyList()
 
         val where = Book_series_bool_exp(
@@ -163,20 +164,36 @@ internal class SearchRemoteDataSourceImpl(
 
         // Seeds arrive already sorted by recency, and that ordering is the shelf's ordering -
         // preserve it rather than the where-clause's undefined response order.
-        val bookIds = seeds.mapNotNull { nextBookIdBySeriesId[it.seriesId] }
+        val nextBooks = seeds
+            .mapNotNull { seed ->
+                val bookId = nextBookIdBySeriesId[seed.seriesId] ?: return@mapNotNull null
 
-        if (bookIds.isEmpty()) return emptyList()
+                seed.seriesId to bookId
+            }
+            .distinctBy { (_, bookId) -> bookId }
 
-        val idOrdered = bookIds.withIndex().associate { it.value to it.index }
+        if (nextBooks.isEmpty()) return emptyList()
 
-        return apolloClient
+        val booksById = apolloClient
             .safeQuery(
-                query = GetBooksByIdsQuery(ids = bookIds),
+                query = GetBooksByIdsQuery(ids = nextBooks.map { (_, bookId) -> bookId }),
                 fetchPolicy = FetchPolicy.CacheFirst,
             )
             .books
             .mapNotNull { it.bookDetailFragment()?.toBook() }
-            .sortedBy { book -> idOrdered[book.id] }
+            .associateBy { it.id }
+
+        return nextBooks.mapNotNull { (seriesId, bookId) ->
+            val book = booksById[bookId] ?: return@mapNotNull null
+
+            val membership = book.seriesMemberships.firstOrNull { it.series.id == seriesId }
+                ?: return@mapNotNull null
+
+            SeriesSuggestion(
+                book = book,
+                membership = membership,
+            )
+        }
     }
 
     override suspend fun fetchFeaturedUpcomingRelease(): Book? {

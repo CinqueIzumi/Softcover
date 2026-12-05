@@ -12,6 +12,7 @@ import nl.rhaydus.softcover.core.database.mapper.planEditionCaching
 import nl.rhaydus.softcover.core.database.mapper.toBookAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEditionAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEntity
+import nl.rhaydus.softcover.core.database.mapper.toSeriesMembershipEntities
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
@@ -21,6 +22,7 @@ import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.EditionImageRef
@@ -96,6 +98,7 @@ interface BookDao {
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
             BookSeriesEntity::class,
+            BookSeriesMembershipEntity::class,
             BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
@@ -339,9 +342,10 @@ interface BookDao {
      */
     @Transaction
     suspend fun cacheBook(book: Book): List<String> {
-        book.bookSeries?.let { series ->
-            insertBookSeries(bookSeries = series.toEntity())
-        }
+        val allSeries = (listOfNotNull(book.bookSeries) + book.seriesMemberships.map { it.series })
+            .distinctBy { it.id }
+
+        insertBookSeries(allSeries.map { it.toEntity() })
 
         insertBook(book.toEntity())
 
@@ -407,6 +411,9 @@ interface BookDao {
                 },
             )
         }
+
+        clearBookSeriesMemberships(bookId = book.id)
+        insertBookSeriesMemberships(book.toSeriesMembershipEntities())
 
         return editionPlan.stalePaths
     }
@@ -502,7 +509,7 @@ interface BookDao {
     suspend fun insertBookList(bookList: BookListEntity)
 
     @Upsert
-    suspend fun insertBookSeries(bookSeries: BookSeriesEntity)
+    suspend fun insertBookSeries(series: List<BookSeriesEntity>)
 
     @Upsert
     suspend fun insertUserBook(userBook: UserBookEntity)
@@ -536,6 +543,9 @@ interface BookDao {
 
     @Upsert
     suspend fun insertBookTags(refs: List<BookTagCrossRef>)
+
+    @Upsert
+    suspend fun insertBookSeriesMemberships(memberships: List<BookSeriesMembershipEntity>)
     // endregion
     // region Data removers
     @Query("DELETE FROM books")
@@ -903,6 +913,7 @@ interface BookDao {
             clearBookAuthors(bookId)
             clearEditionAuthors(bookId)
             clearBookTags(bookId = bookId)
+            clearBookSeriesMemberships(bookId = bookId)
             deleteEditions(bookId)
             deleteBook(bookId)
         }
@@ -936,6 +947,7 @@ interface BookDao {
         clearBookAuthors(bookId)
         clearEditionAuthors(bookId)
         clearBookTags(bookId = bookId)
+        clearBookSeriesMemberships(bookId = bookId)
         deleteEditions(bookId)
         deleteBook(bookId)
     }
@@ -953,6 +965,7 @@ interface BookDao {
         deleteAllBookAuthorCrossRefs()
         deleteAllEditionAuthorCrossRefs()
         deleteAllBookTagCrossRefs()
+        deleteAllBookSeriesMemberships()
         deleteAllShelfManualOrder()
         deleteAllDismissedContinueSeriesBooks()
         deleteAllDismissedContinueSeries()
@@ -1006,6 +1019,12 @@ interface BookDao {
 
     @Query("DELETE FROM book_tag_cross_ref")
     suspend fun deleteAllBookTagCrossRefs()
+
+    @Query("DELETE FROM book_series_membership WHERE bookId = :bookId")
+    suspend fun clearBookSeriesMemberships(bookId: Int)
+
+    @Query("DELETE FROM book_series_membership")
+    suspend fun deleteAllBookSeriesMemberships()
 
     @Query("DELETE FROM tags")
     suspend fun deleteAllTags()

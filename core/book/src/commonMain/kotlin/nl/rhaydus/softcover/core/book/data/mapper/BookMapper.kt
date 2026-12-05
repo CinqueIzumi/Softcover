@@ -11,6 +11,7 @@ import nl.rhaydus.softcover.core.domain.model.DatePrecision
 import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -203,6 +204,22 @@ private fun BookListFragment.positionsInSeries(): List<Double> {
     )
 }
 
+private fun BookListFragment.seriesMemberships(): List<SeriesMembership> = book_series
+    .mapNotNull { row ->
+        val fragment = row.bookSeriesFragment() ?: return@mapNotNull null
+
+        val series = fragment.toBookSeries() ?: return@mapNotNull null
+
+        SeriesMembership(
+            series = series,
+            positions = parsePositionDetails(
+                details = fragment.details,
+                fallback = fragment.position,
+            ),
+        )
+    }
+    .distinctBy { it.series.id }
+
 private fun parsePositionDetails(
     details: String?,
     fallback: Double?,
@@ -284,6 +301,7 @@ internal fun UserBookFragment.toBook(): Book? {
         ratingsCount = listFragment.ratings_count,
         bookSeries = listFragment.bookSeries(),
         positionsInSeries = listFragment.positionsInSeries(),
+        seriesMemberships = listFragment.seriesMemberships(),
         isCompilation = listFragment.compilation,
         tags = listFragment.tags(),
         userBook = toUserBook(),
@@ -320,6 +338,7 @@ fun BookDetailFragment.toBook(): Book? {
         ratingsCount = listFragment.ratings_count,
         bookSeries = listFragment.bookSeries(),
         positionsInSeries = listFragment.positionsInSeries(),
+        seriesMemberships = listFragment.seriesMemberships(),
         isCompilation = listFragment.compilation,
         tags = listFragment.tags(),
         userBook = null,
