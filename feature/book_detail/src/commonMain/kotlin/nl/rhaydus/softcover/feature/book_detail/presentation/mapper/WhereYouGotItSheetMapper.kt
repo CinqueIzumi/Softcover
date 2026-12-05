@@ -109,6 +109,7 @@ private fun WhereYouGotItDraft.toChoicesBody(currencies: List<Currency>): WhereY
                         label = kind.toLabel(),
                         selected = kind.toKey() == selectedKey,
                         gloss = kind.toGloss(),
+                        face = SheetRowFace.Body,
                     )
                 }
                 .toImmutableList(),
@@ -122,7 +123,6 @@ private fun WhereYouGotItDraft.toChoicesBody(currencies: List<Currency>): WhereY
                 ),
                 selected = customText != null,
             ),
-            face = SheetRowFace.Body,
         ),
         priceHeader = SectionHeaderUiModel.Label(eyebrow = "Price paid"),
         amount = TextFieldUiModel(

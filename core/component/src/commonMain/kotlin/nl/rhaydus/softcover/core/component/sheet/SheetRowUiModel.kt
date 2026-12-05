@@ -15,6 +15,7 @@ data class SheetRowUiModel<K>(
     val count: SheetRowCount? = null,
     val gloss: String? = null,
     val leadingText: String? = null,
+    val face: SheetRowFace = SheetRowFace.Editorial,
 ) {
     companion object : UiModelPreviews<SheetRowUiModel<String>> {
         override val previews: ImmutableMap<String, SheetRowUiModel<String>> = persistentMapOf(
@@ -39,12 +40,14 @@ data class SheetRowUiModel<K>(
                 label = "Pound sterling",
                 selected = false,
                 leadingText = "GBP",
+                face = SheetRowFace.Body,
             ),
             "Selected, leading text" to SheetRowUiModel(
                 key = "selected-leading-text",
                 label = "Euro",
                 selected = true,
                 leadingText = "EUR",
+                face = SheetRowFace.Body,
             ),
             "Icon and count" to SheetRowUiModel(
                 key = "icon-and-count",
