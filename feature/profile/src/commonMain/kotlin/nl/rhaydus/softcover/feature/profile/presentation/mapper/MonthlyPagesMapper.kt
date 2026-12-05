@@ -15,6 +15,8 @@ import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.resolve
 import nl.rhaydus.softcover.core.profile.domain.model.MonthlyPages
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasMarkColumn
 
 private val MONTHLY_PAGES_EYEBROW = atlasChapterEyebrow(AtlasChapter.SEASONS_AND_RECORDS)
 private const val EMPTY_HEADLINE = "A year in pages"
@@ -25,6 +27,7 @@ private val VOWEL_MONTHS = setOf(4, 8, 10)
 private const val LOADING_COLUMN_COUNT = 12
 private const val LOADING_COLUMN_FRACTION = 0.5f
 private const val LABEL_STRIDE = 3
+private const val MARK_COLUMN_COUNT = 7
 private const val ALL_TIME_MONTH_SET_KEY = "1/12"
 
 /** One chart column, whichever shape the stats carry. [year] is null across every year. */
@@ -114,6 +117,37 @@ internal fun monthlyPagesChartUiModel(
             }
             .toImmutableList(),
         showsValues = true,
+    )
+}
+
+internal fun monthlyPagesMark(
+    monthlyPages: MonthlyPages,
+    scope: StatsScope,
+    today: LocalDate,
+): AtlasContentsMark {
+    if (hasMonthlyPages(monthlyPages).not()) return AtlasContentsMark.None
+
+    val pages = monthlyPages
+        .monthColumns(
+            scope = scope,
+            today = today,
+        )
+        .filterNot { it.isStillToCome }
+        .takeLast(MARK_COLUMN_COUNT)
+        .map { it.pages }
+
+    val peak = pages.max().coerceAtLeast(1)
+    val tones = rankedColumnTones(pages)
+
+    return AtlasContentsMark.Columns(
+        columns = pages
+            .mapIndexed { index, count ->
+                AtlasMarkColumn(
+                    fraction = count.toFloat() / peak,
+                    tone = tones[index],
+                )
+            }
+            .toImmutableList(),
     )
 }
 

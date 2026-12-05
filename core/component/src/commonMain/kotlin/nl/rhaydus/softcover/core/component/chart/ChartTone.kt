@@ -22,7 +22,7 @@ enum class ChartTone {
     }
 }
 
-internal fun ChartTone.color(colors: ColorScheme): Color = when (this) {
+fun ChartTone.color(colors: ColorScheme): Color = when (this) {
     ChartTone.Lead -> colors.primary
     ChartTone.Second -> colors.primary.copy(alpha = 0.82f)
     ChartTone.Third -> colors.primary.copy(alpha = 0.64f)

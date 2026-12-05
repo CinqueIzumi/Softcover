@@ -6,12 +6,9 @@ import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.profile.domain.model.MonthCount
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
-import nl.rhaydus.softcover.core.profile.domain.model.RecentlyLovedBook
 import nl.rhaydus.softcover.core.profile.domain.model.YearCount
 
 private const val MONTHS_IN_YEAR = 12
-private const val RECENTLY_LOVED_COUNT = 3
-private const val LOVED_RATING_FLOOR = 4.0
 
 /**
  * Buckets every finished book by its finish date, so a re-read counts once, in its latest year; books
@@ -76,7 +73,6 @@ internal fun toReadingHistory(
         yearsRead = years,
         trackedYears = years.size,
         pagesByMonth = credits.toPagesByMonth(year = today.year),
-        recentlyLoved = dated.toRecentlyLoved(),
     )
 }
 
@@ -101,17 +97,3 @@ private fun List<AttributedPages>.toPagesByMonth(year: Int): List<MonthCount> {
         )
     }
 }
-
-private fun List<DatedBook>.toRecentlyLoved(): List<RecentlyLovedBook> = mapNotNull { dated ->
-    val rating = dated.book.userBook?.rating
-
-    if (rating == null || rating < LOVED_RATING_FLOOR) return@mapNotNull null
-
-    RecentlyLovedBook(
-        bookId = dated.book.id,
-        ratingStars = rating,
-        finishedOn = dated.finishDate,
-    )
-}
-    .sortedWith(compareByDescending<RecentlyLovedBook> { it.finishedOn }.thenByDescending { it.bookId })
-    .take(RECENTLY_LOVED_COUNT)

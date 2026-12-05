@@ -4,5 +4,7 @@ internal data class AtlasContentsRowUiModel(
     val chapter: AtlasChapter,
     val number: String,
     val title: String,
-    val caption: String,
+    val finding: String,
+    val mark: AtlasContentsMark,
+    val isLoading: Boolean,
 )

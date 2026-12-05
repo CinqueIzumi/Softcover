@@ -88,6 +88,12 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.Recommender
   params:
 
 @Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasChapterPageLightPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
 public fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasScreen.Content(): kotlin.Unit
   skippable: true
   restartable: true
@@ -100,14 +106,13 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasS
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasScreenLayout(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onNavigateUp: kotlin.Function0<kotlin.Unit>, onBookCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onRecordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasScreenLayout(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onNavigateUp: kotlin.Function0<kotlin.Unit>, onRecordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
   skippable: false
   restartable: true
   params:
     - state: UNSTABLE (has mutable properties or unstable members)
     - runAction: STABLE (function type)
     - onNavigateUp: STABLE (function type)
-    - onBookCardEvent: STABLE (function type)
     - onRecordEvent: STABLE (function type)
     - onWaitingEvent: STABLE (function type)
 
@@ -116,14 +121,6 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.StatsAtlasS
   skippable: true
   restartable: true
   params:
-
-@Composable
-private fun nl.rhaydus.softcover.feature.profile.presentation.screen.rememberRecentlyLovedEventHandler(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, navigator: cafe.adriel.voyager.navigator.Navigator): kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>
-  skippable: false
-  restartable: true
-  params:
-    - state: UNSTABLE (has mutable properties or unstable members)
-    - navigator: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.rememberSurfaceBookEventHandler(set: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<E of nl.rhaydus.softcover.feature.profile.presentation.screen.rememberSurfaceBookEventHandler>, navigator: cafe.adriel.voyager.navigator.Navigator, surfaceOf: kotlin.Function1<E of nl.rhaydus.softcover.feature.profile.presentation.screen.rememberSurfaceBookEventHandler, kotlin.Pair<nl.rhaydus.softcover.core.domain.model.Book, kotlin.String>>): kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>
@@ -152,6 +149,26 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Add
     - onClick: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterLinks(links: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapterLinksUiModel, onOpen: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - links: STABLE (marked @Stable or @Immutable)
+    - onOpen: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterPage(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, chapter: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onRecordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
+  skippable: false
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - chapter: STABLE (class with no mutable properties)
+    - runAction: STABLE (function type)
+    - onRecordEvent: STABLE (function type)
+    - onWaitingEvent: STABLE (function type)
+
+@Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasContentsRow(model: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsRowUiModel, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -171,6 +188,14 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.At
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasMark(mark: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - mark: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasOpeningSection(opening: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasOpeningUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -179,13 +204,31 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.At
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasScopeSection(scopeChips: nl.rhaydus.softcover.core.component.chip.ChipSet<nl.rhaydus.softcover.core.domain.model.StatsScope>, isHistoryLoaded: kotlin.Boolean, scopeLine: kotlin.String, onScopeSelected: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.StatsScope, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasOverview(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>): kotlin.Unit
+  skippable: false
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - runAction: STABLE (function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasPages(openChapter: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter?, onCloseChapter: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, page: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter?, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - openChapter: STABLE (class with no mutable properties)
+    - onCloseChapter: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - page: STABLE (composable function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasScopeSection(scopeChips: nl.rhaydus.softcover.core.component.chip.ChipSet<nl.rhaydus.softcover.core.domain.model.StatsScope>, isHistoryLoaded: kotlin.Boolean, scopeLine: kotlin.String?, onScopeSelected: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.StatsScope, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - scopeChips: STABLE (marked @Stable or @Immutable)
     - isHistoryLoaded: STABLE (primitive type)
-    - scopeLine: STABLE (String is immutable)
+    - scopeLine: STABLE (class with no mutable properties)
     - onScopeSelected: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
 
@@ -247,12 +290,28 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Bre
     - standIn: STABLE (String is immutable)
 
 @Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.ChapterLink(link: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapterLinkUiModel, isNext: kotlin.Boolean, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - link: STABLE (marked @Stable or @Immutable)
+    - isNext: STABLE (primitive type)
+    - onClick: STABLE (function type)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.ColumnSection(section: nl.rhaydus.softcover.feature.profile.presentation.state.ColumnSectionUiModel, isLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - section: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.ColumnsMark(columns: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.feature.profile.presentation.state.AtlasMarkColumn>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - columns: STABLE (known stable type)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.DayDetailBody(model: nl.rhaydus.softcover.feature.profile.presentation.state.DayDetailUiModel, onBookCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
@@ -275,6 +334,13 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Da
   params:
     - session: STABLE (marked @Stable or @Immutable)
     - runAction: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.DaysMark(steps: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.component.chart.YearGridStep?>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - steps: STABLE (known stable type)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.DidNotFinishSection(model: nl.rhaydus.softcover.feature.profile.presentation.state.DidNotFinishUiModel, isLoading: kotlin.Boolean): kotlin.Unit
@@ -301,6 +367,13 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Di
     - hideBooksWithoutDetailToggle: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
     - onHideBooksWithoutDetailChange: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.FigureMark(text: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (String is immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.GenresChapter(header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, ranking: nl.rhaydus.softcover.core.component.chart.RankedBarsUiModel, showMore: nl.rhaydus.softcover.core.component.button.PillButtonUiModel?, showLess: nl.rhaydus.softcover.core.component.button.PillButtonUiModel?, onShowMore: kotlin.Function0<kotlin.Unit>, onShowLess: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -333,12 +406,11 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Ho
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.InYourWordsChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.InYourWordsUiModel, jumper: nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper, onMostQuotedTapped: kotlin.Function0<kotlin.Unit>, onOwnTagTapped: kotlin.Function1<kotlin.String, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.InYourWordsChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.InYourWordsUiModel, onMostQuotedTapped: kotlin.Function0<kotlin.Unit>, onOwnTagTapped: kotlin.Function1<kotlin.String, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (class with no mutable properties)
-    - jumper: STABLE (marked @Stable or @Immutable)
     - onMostQuotedTapped: STABLE (function type)
     - onOwnTagTapped: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
@@ -368,6 +440,13 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Li
     - model: STABLE (marked @Stable or @Immutable)
     - spacingBelow: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.LinkChevron(icon: nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - icon: STABLE (class with no mutable properties)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.MoodsBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.MoodsBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
@@ -473,6 +552,13 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Pu
     - isLoading: STABLE (primitive type)
 
 @Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingMark(average: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - average: STABLE (String is immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RatingsHistogramSection(chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, averageTile: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, totalRatings: kotlin.Int, isLoading: kotlin.Boolean, caption: kotlin.String, emptyCaption: kotlin.String, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -509,18 +595,6 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Re
   params:
     - summary: STABLE (class with no mutable properties)
     - onClick: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.RecentlyLovedSection(cards: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel>, hasRecentlyLoved: kotlin.Boolean, isLoading: kotlin.Boolean, header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - cards: STABLE (known stable type)
-    - hasRecentlyLoved: STABLE (primitive type)
-    - isLoading: STABLE (primitive type)
-    - header: STABLE (marked @Stable or @Immutable)
-    - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -706,25 +780,15 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Spl
     - isLoading: STABLE (primitive type)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.StatsAtlasBody(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, jumper: nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onBookCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onRecordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.StatsAtlasBody(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, chapter: nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter?, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onRecordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
   skippable: false
   restartable: true
   params:
     - state: UNSTABLE (has mutable properties or unstable members)
-    - jumper: STABLE (marked @Stable or @Immutable)
+    - chapter: STABLE (class with no mutable properties)
     - runAction: STABLE (function type)
-    - onBookCardEvent: STABLE (function type)
     - onRecordEvent: STABLE (function type)
     - onWaitingEvent: STABLE (function type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.TemporaryChapter(state: nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction, kotlin.Unit>, onBookCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
-  skippable: false
-  restartable: true
-  params:
-    - state: UNSTABLE (has mutable properties or unstable members)
-    - runAction: STABLE (function type)
-    - onBookCardEvent: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.TimeToFinishSection(model: nl.rhaydus.softcover.feature.profile.presentation.state.TimeToFinishUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -740,6 +804,14 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Tr
   restartable: true
   params:
     - tint: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.TwoBarsMark(first: kotlin.Float, second: kotlin.Float): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - first: STABLE (primitive type)
+    - second: STABLE (primitive type)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.VersusCell(model: nl.rhaydus.softcover.feature.profile.presentation.state.VersusCellUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -784,20 +856,7 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Ye
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YearColumnHistorySection(chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, caption: kotlin.String, isLoading: kotlin.Boolean, header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, metricToggle: nl.rhaydus.softcover.core.component.control.SegmentedControlUiModel<nl.rhaydus.softcover.feature.profile.presentation.state.YearMetric>, onMetricSelected: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.state.YearMetric, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - chart: STABLE (marked @Stable or @Immutable)
-    - caption: STABLE (String is immutable)
-    - isLoading: STABLE (primitive type)
-    - header: STABLE (marked @Stable or @Immutable)
-    - metricToggle: STABLE (marked @Stable or @Immutable)
-    - onMetricSelected: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YourRatingsChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourRatingsUiModel, chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, averageTile: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, totalRatings: kotlin.Int, caption: kotlin.String, emptyCaption: kotlin.String, isLoading: kotlin.Boolean, jumper: nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YourRatingsChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourRatingsUiModel, chart: nl.rhaydus.softcover.core.component.chart.ColumnChartUiModel, averageTile: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, totalRatings: kotlin.Int, caption: kotlin.String, emptyCaption: kotlin.String, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -808,18 +867,16 @@ internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Yo
     - caption: STABLE (String is immutable)
     - emptyCaption: STABLE (String is immutable)
     - isLoading: STABLE (primitive type)
-    - jumper: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YourReadingListChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourReadingListUiModel, waiting: nl.rhaydus.softcover.feature.profile.presentation.state.WaitingLongestUiModel, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, jumper: nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.YourReadingListChapter(model: nl.rhaydus.softcover.feature.profile.presentation.state.YourReadingListUiModel, waiting: nl.rhaydus.softcover.feature.profile.presentation.state.WaitingLongestUiModel, onWaitingEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (class with no mutable properties)
     - waiting: STABLE (class with no mutable properties)
     - onWaitingEvent: STABLE (function type)
-    - jumper: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -834,13 +891,6 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.pla
   restartable: true
   params:
     - scope: STABLE (marked @Stable or @Immutable)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.rememberAtlasChapterJumper(scrollState: androidx.compose.foundation.ScrollState): nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasChapterJumper
-  skippable: true
-  restartable: true
-  params:
-    - scrollState: STABLE (marked @Stable or @Immutable)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.scopeTransition(): @[ExtensionFunctionType] kotlin.Function1<androidx.compose.animation.AnimatedContentTransitionScope<S of nl.rhaydus.softcover.feature.profile.presentation.screen.section.scopeTransition>, androidx.compose.animation.ContentTransform>

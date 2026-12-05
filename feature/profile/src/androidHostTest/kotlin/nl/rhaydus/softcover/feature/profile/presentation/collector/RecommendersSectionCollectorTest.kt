@@ -24,6 +24,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasScopeChips
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.statsScopeKey
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -208,6 +209,26 @@ class RecommendersSectionCollectorTest {
             listOf(before, requestedRanges.size, requestedRanges.last() == StatsRange.Unbounded) shouldBe
                 listOf(1, 2, false)
 
+            job.cancel()
+        }
+
+        @Test
+        fun `writes chapter 07's finding to its contents row`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val collector = RecommendersSectionCollector()
+
+            // ----- Act -----
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Assert -----
+            val row = stateFlow.value.contentsRows.single { it.chapter == AtlasChapter.RECOMMENDERS_AND_SPENDING }
+
+            row.finding to row.isLoading shouldBe ("Too few picks read to say" to false)
             job.cancel()
         }
     }

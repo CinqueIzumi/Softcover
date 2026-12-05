@@ -25,6 +25,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.statsScopeKey
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearAtAGlanceHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearGrid
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasStreaks
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
@@ -269,6 +270,30 @@ class YearGridCollectorTest {
                 current = runningNow,
             )
 
+            job.cancel()
+        }
+
+        @Test
+        fun `writes the year chapter's finding to its contents row`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            stateFlow.value = stateFor(StatsScope.CalendarYear(2025))
+
+            every {
+                observeReadingActivityUseCase()
+            } returns flowOf(activity)
+
+            // ----- Act -----
+            val job = launch {
+                YearGridCollector().onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Assert -----
+            val row = stateFlow.value.contentsRows.single { it.chapter == AtlasChapter.YEAR_AT_A_GLANCE }
+
+            row.finding to row.isLoading shouldBe ("3 days in a row, still going" to false)
             job.cancel()
         }
 

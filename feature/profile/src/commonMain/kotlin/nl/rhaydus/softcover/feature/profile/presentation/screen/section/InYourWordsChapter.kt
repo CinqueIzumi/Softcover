@@ -16,7 +16,6 @@ import nl.rhaydus.softcover.core.component.chart.RankedBarsEvent
 import nl.rhaydus.softcover.core.component.quote.QuoteCard
 import nl.rhaydus.softcover.core.component.quote.QuoteCardEvent
 import nl.rhaydus.softcover.core.component.statistic.StatTile
-import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.InYourWordsUiModel
 
 /**
@@ -26,34 +25,24 @@ import nl.rhaydus.softcover.feature.profile.presentation.state.InYourWordsUiMode
 @Composable
 internal fun InYourWordsChapter(
     model: InYourWordsUiModel,
-    jumper: AtlasChapterJumper,
     onMostQuotedTapped: () -> Unit,
     onOwnTagTapped: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.animateScopeContentSize()) {
-        Spacer(modifier = Modifier.height(Spacing.section))
+        ScopedSectionHeader(header = model.header)
 
-        Column(
-            modifier = Modifier.atlasChapter(
-                jumper,
-                AtlasChapter.IN_YOUR_WORDS,
-            ),
-        ) {
-            ScopedSectionHeader(header = model.header)
-
-            ScopeCrossfade(
-                target = model,
-                contentKey = { it.tiles.isEmpty() },
-            ) { shown ->
-                if (shown.tiles.isNotEmpty()) {
-                    Column {
-                        InYourWordsContent(
-                            model = shown,
-                            onMostQuotedTapped = onMostQuotedTapped,
-                            onOwnTagTapped = onOwnTagTapped,
-                        )
-                    }
+        ScopeCrossfade(
+            target = model,
+            contentKey = { it.tiles.isEmpty() },
+        ) { shown ->
+            if (shown.tiles.isNotEmpty()) {
+                Column {
+                    InYourWordsContent(
+                        model = shown,
+                        onMostQuotedTapped = onMostQuotedTapped,
+                        onOwnTagTapped = onOwnTagTapped,
+                    )
                 }
             }
         }

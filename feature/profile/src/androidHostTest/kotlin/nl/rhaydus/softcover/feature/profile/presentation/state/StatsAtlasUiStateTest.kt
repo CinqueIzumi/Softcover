@@ -1,12 +1,10 @@
 package nl.rhaydus.softcover.feature.profile.presentation.state
 
 import io.kotest.matchers.shouldBe
-import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsDistribution
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStats
-import nl.rhaydus.softcover.core.profile.domain.model.RecentlyLovedBook
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.ALL_TIME_SCOPE_KEY
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasScopeChips
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.statsScopeKey
@@ -14,58 +12,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class StatsAtlasUiStateTest {
-    @Nested
-    inner class HasRecentlyLovedProperty {
-        private fun historyLoving(recentlyLoved: List<RecentlyLovedBook>): ReadingHistory =
-            ReadingHistory(recentlyLoved = recentlyLoved)
-
-        @Test
-        fun `is false when readingHistory is null`() {
-            // ----- Arrange -----
-            val state = StatsAtlasUiState(readingHistory = null)
-
-            // ----- Act -----
-            val result = state.hasRecentlyLoved
-
-            // ----- Assert -----
-            result shouldBe false
-        }
-
-        @Test
-        fun `is false when readingHistory has no loved books`() {
-            // ----- Arrange -----
-            val state = StatsAtlasUiState(readingHistory = historyLoving(emptyList()))
-
-            // ----- Act -----
-            val result = state.hasRecentlyLoved
-
-            // ----- Assert -----
-            result shouldBe false
-        }
-
-        @Test
-        fun `is true when readingHistory has a loved book`() {
-            // ----- Arrange -----
-            val loved = RecentlyLovedBook(
-                bookId = 1,
-                ratingStars = 5.0,
-                finishedOn = LocalDate(
-                    year = 2026,
-                    month = 5,
-                    day = 1,
-                ),
-            )
-
-            val state = StatsAtlasUiState(readingHistory = historyLoving(listOf(loved)))
-
-            // ----- Act -----
-            val result = state.hasRecentlyLoved
-
-            // ----- Assert -----
-            result shouldBe true
-        }
-    }
-
     @Nested
     inner class IsReadingLifeLoadingProperty {
         @Test

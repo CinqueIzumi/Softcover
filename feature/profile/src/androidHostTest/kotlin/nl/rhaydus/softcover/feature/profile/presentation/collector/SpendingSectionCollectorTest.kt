@@ -24,6 +24,8 @@ import nl.rhaydus.softcover.core.profile.domain.model.SpendStats
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveSpendStatsUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -203,6 +205,26 @@ class SpendingSectionCollectorTest {
 
             // ----- Assert -----
             listOf(whileUnfilled, stateFlow.value.spendingSection.isLoading) shouldBe listOf(true, false)
+            job.cancel()
+        }
+
+        @Test
+        fun `writes what was spent as chapter 07's mark`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val collector = SpendingSectionCollector()
+
+            // ----- Act -----
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Assert -----
+            stateFlow.value.contentsRows.single { it.chapter == AtlasChapter.RECOMMENDERS_AND_SPENDING }.mark shouldBe
+                AtlasContentsMark.Figure("€98")
+
             job.cancel()
         }
     }

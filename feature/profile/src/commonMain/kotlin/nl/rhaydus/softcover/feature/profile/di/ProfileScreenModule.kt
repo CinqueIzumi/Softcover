@@ -25,7 +25,6 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileLibrar
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingLifeShareCardCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ReadingSummaryCollector
-import nl.rhaydus.softcover.feature.profile.presentation.collector.RecentlyLovedCardsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderContentCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.RecommenderPageCollector
@@ -36,8 +35,6 @@ import nl.rhaydus.softcover.feature.profile.presentation.collector.StatsAtlasCol
 import nl.rhaydus.softcover.feature.profile.presentation.collector.UserInformationCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.WaitingLongestCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YearGridCollector
-import nl.rhaydus.softcover.feature.profile.presentation.collector.YearHistoryCollector
-import nl.rhaydus.softcover.feature.profile.presentation.collector.YearMetricToggleCollector
 import nl.rhaydus.softcover.feature.profile.presentation.collector.YourRatingsCollector
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.PeopleScreenModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileScreenScreenModel
@@ -117,7 +114,6 @@ val profileScreenModule = module {
 
     factory { AtlasProfileDataCollector() } bind StatsAtlasCollector::class
     factory { AtlasScopeChipsCollector() } bind StatsAtlasCollector::class
-    factory { RecentlyLovedCardsCollector() } bind StatsAtlasCollector::class
     factory { WaitingLongestCollector() } bind StatsAtlasCollector::class
     factory { AtlasScopedSectionsCollector() } bind StatsAtlasCollector::class
     factory { SpendingSectionCollector() } bind StatsAtlasCollector::class
@@ -127,8 +123,6 @@ val profileScreenModule = module {
     factory { HideBooksWithoutDetailCollector() } bind StatsAtlasCollector::class
     factory { EditionLanguagesCollector() } bind StatsAtlasCollector::class
     factory { AtlasLibraryUpdateCollector() } bind StatsAtlasCollector::class
-    factory { YearMetricToggleCollector() } bind StatsAtlasCollector::class
-    factory { YearHistoryCollector() } bind StatsAtlasCollector::class
     factory { GenreRankingCollector() } bind StatsAtlasCollector::class
     factory { YearGridCollector() } bind StatsAtlasCollector::class
     factory { DayDetailCollector() } bind StatsAtlasCollector::class

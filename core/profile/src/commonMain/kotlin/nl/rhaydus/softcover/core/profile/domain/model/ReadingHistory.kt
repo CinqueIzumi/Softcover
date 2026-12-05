@@ -14,5 +14,4 @@ data class ReadingHistory(
     val yearsRead: List<Int> = emptyList(),
     val trackedYears: Int = 0,
     val pagesByMonth: List<MonthCount> = emptyList(),
-    val recentlyLoved: List<RecentlyLovedBook> = emptyList(),
 )

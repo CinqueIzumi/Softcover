@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.profile.domain.model.GenreSlice
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.genreHeader
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.genreMark
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.genreRankingShowLess
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.genreRankingShowMore
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.genreRankingUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.withFinding
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -34,12 +37,14 @@ internal class GenreRankingCollector : StatsAtlasCollector {
             }
             .distinctUntilChanged()
             .collectLatest { (slices, shownCount, emptyCaption) ->
+                val header = genreHeader(
+                    slices = slices,
+                    emptyCaption = emptyCaption,
+                )
+
                 scope.setState {
                     it.copy(
-                        genreHeader = genreHeader(
-                            slices = slices,
-                            emptyCaption = emptyCaption,
-                        ),
+                        genreHeader = header,
                         genreRanking = genreRankingUiModel(
                             slices = slices,
                             shownCount = shownCount,
@@ -52,6 +57,13 @@ internal class GenreRankingCollector : StatsAtlasCollector {
                             slices = slices,
                             shownCount = shownCount,
                         ),
+                        contentsRows = slices?.let { landed ->
+                            it.contentsRows.withFinding(
+                                chapter = AtlasChapter.GENRES_AND_HOW_YOU_READ,
+                                finding = header.headlineText.orEmpty(),
+                                mark = genreMark(landed),
+                            )
+                        } ?: it.contentsRows,
                     )
                 }
             }

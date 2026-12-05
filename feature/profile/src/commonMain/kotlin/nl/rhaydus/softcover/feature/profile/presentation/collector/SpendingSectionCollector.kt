@@ -11,8 +11,11 @@ import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.resolve
 import nl.rhaydus.softcover.core.profile.domain.model.SpendStats
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingMark
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.spendingSectionUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.updating
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -42,13 +45,18 @@ internal class SpendingSectionCollector : StatsAtlasCollector {
                 }
             }
             .collect { (stats, usual) ->
+                val section = spendingSectionUiModel(
+                    stats = stats,
+                    currencies = dependencies.getCurrenciesUseCase(),
+                    usual = usual,
+                )
+
                 scope.setState {
                     it.copy(
-                        spendingSection = spendingSectionUiModel(
-                            stats = stats,
-                            currencies = dependencies.getCurrenciesUseCase(),
-                            usual = usual,
-                        ),
+                        spendingSection = section,
+                        contentsRows = it.contentsRows.updating(AtlasChapter.RECOMMENDERS_AND_SPENDING) { row ->
+                            row.copy(mark = spendingMark(section))
+                        },
                     )
                 }
             }

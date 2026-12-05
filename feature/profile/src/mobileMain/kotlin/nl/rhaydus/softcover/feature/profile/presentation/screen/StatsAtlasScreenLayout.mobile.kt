@@ -20,11 +20,11 @@ import nl.rhaydus.softcover.core.component.topbar.TopBar
 import nl.rhaydus.softcover.core.component.topbar.TopBarEvent
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SchemeBrightness
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
+import nl.rhaydus.softcover.feature.profile.presentation.action.OnChapterClosedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction
+import nl.rhaydus.softcover.feature.profile.presentation.screen.section.AtlasPages
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.DayDetailSheet
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.StatsAtlasBody
-import nl.rhaydus.softcover.feature.profile.presentation.screen.section.atlasViewport
-import nl.rhaydus.softcover.feature.profile.presentation.screen.section.rememberAtlasChapterJumper
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,13 +33,12 @@ internal actual fun StatsAtlasScreenLayout(
     state: StatsAtlasUiState,
     runAction: (StatsAtlasAction) -> Unit,
     onNavigateUp: () -> Unit,
-    onBookCardEvent: (BookCardEvent) -> Unit,
     onRecordEvent: (BookCardEvent) -> Unit,
     onWaitingEvent: (BookCardEvent) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
+    val overviewScrollState = rememberScrollState()
 
-    val jumper = rememberAtlasChapterJumper(scrollState)
+    val closeChapter = { runAction(OnChapterClosedAction()) }
 
     Scaffold(
         modifier = Modifier.testTag(ProfileTestTags.STATS_ATLAS_SCREEN),
@@ -48,33 +47,40 @@ internal actual fun StatsAtlasScreenLayout(
                 model = state.topBar,
                 onEvent = { event ->
                     when (event) {
-                        TopBarEvent.BackClicked -> onNavigateUp()
+                        TopBarEvent.BackClicked -> if (state.openChapter != null) closeChapter() else onNavigateUp()
                     }
                 },
             )
         },
     ) { innerPadding ->
-        Column(
+        AtlasPages(
+            openChapter = state.openChapter,
+            onCloseChapter = closeChapter,
             modifier = Modifier
                 .padding(innerPadding)
-                .fillMaxSize()
-                .atlasViewport(jumper)
-                .verticalScroll(scrollState)
-                .cappedContentWidth()
-                .padding(horizontal = Spacing.gutter),
-        ) {
-            Spacer(modifier = Modifier.height(Spacing.xs))
+                .fillMaxSize(),
+        ) { chapter ->
+            val chapterScrollState = rememberScrollState()
 
-            StatsAtlasBody(
-                state = state,
-                jumper = jumper,
-                runAction = runAction,
-                onBookCardEvent = onBookCardEvent,
-                onRecordEvent = onRecordEvent,
-                onWaitingEvent = onWaitingEvent,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(if (chapter == null) overviewScrollState else chapterScrollState)
+                    .cappedContentWidth()
+                    .padding(horizontal = Spacing.gutter),
+            ) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
 
-            Spacer(modifier = Modifier.height(Spacing.xl))
+                StatsAtlasBody(
+                    state = state,
+                    chapter = chapter,
+                    runAction = runAction,
+                    onRecordEvent = onRecordEvent,
+                    onWaitingEvent = onWaitingEvent,
+                )
+
+                Spacer(modifier = Modifier.height(Spacing.xl))
+            }
         }
     }
 
@@ -92,7 +98,6 @@ private fun StatsAtlasScreenLightPreview() {
             state = StatsAtlasPreviewState,
             runAction = {},
             onNavigateUp = {},
-            onBookCardEvent = {},
             onRecordEvent = {},
             onWaitingEvent = {},
         )
@@ -107,7 +112,20 @@ private fun StatsAtlasScreenDarkPreview() {
             state = StatsAtlasPreviewState,
             runAction = {},
             onNavigateUp = {},
-            onBookCardEvent = {},
+            onRecordEvent = {},
+            onWaitingEvent = {},
+        )
+    }
+}
+
+@StandardPreview
+@Composable
+private fun StatsAtlasChapterPageLightPreview() {
+    SoftcoverTheme(brightness = SchemeBrightness.LIGHT) {
+        StatsAtlasScreenLayout(
+            state = StatsAtlasChapterPreviewState,
+            runAction = {},
+            onNavigateUp = {},
             onRecordEvent = {},
             onWaitingEvent = {},
         )

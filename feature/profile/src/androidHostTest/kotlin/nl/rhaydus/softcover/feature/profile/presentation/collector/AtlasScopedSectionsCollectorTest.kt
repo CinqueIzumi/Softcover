@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.feature.profile.presentation.collector
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -21,7 +20,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
-import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatTileVariant
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -47,7 +45,6 @@ import nl.rhaydus.softcover.core.profile.domain.model.LanguageCount
 import nl.rhaydus.softcover.core.profile.domain.model.LanguageSplit
 import nl.rhaydus.softcover.core.profile.domain.model.LongestBook
 import nl.rhaydus.softcover.core.profile.domain.model.MonthlyPages
-import nl.rhaydus.softcover.core.profile.domain.model.OwnTagCount
 import nl.rhaydus.softcover.core.profile.domain.model.PagesRead
 import nl.rhaydus.softcover.core.profile.domain.model.PublicationStats
 import nl.rhaydus.softcover.core.profile.domain.model.QuickestRead
@@ -1001,68 +998,14 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps every chapter listed when nothing was written and no book was put down`() = runTest(UnconfinedTestDispatcher()) {
+        fun `writes the findings of the chapters it owns`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            writtenFor = { emptyWritten() }
-            didNotFinishFor = { DidNotFinishStats() }
+            statsFor = { ReadingStats(booksRead = 6) }
 
-            // ----- Act -----
-            val job = launchCollector()
-
-            // ----- Assert -----
-            val state = stateFlow.value
-            state.contentsRows.map { it.chapter } shouldBe AtlasChapter.entries.toList()
-
-            (state.contentsHeader as SectionHeaderUiModel.Section).headlineText shouldBe
-                "${AtlasChapter.entries.size} chapters"
-
-            job.cancel()
-        }
-
-        @Test
-        fun `keeps the in your words row when the scope has a review`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            writtenFor = { emptyWritten().copy(reviewCount = 1) }
-
-            // ----- Act -----
-            val job = launchCollector()
-
-            // ----- Assert -----
-            val state = stateFlow.value
-            state.contentsRows.map { it.chapter } shouldBe AtlasChapter.entries.toList()
-
-            (state.contentsHeader as SectionHeaderUiModel.Section).headlineText shouldBe
-                "${AtlasChapter.entries.size} chapters"
-
-            job.cancel()
-        }
-
-        @Test
-        fun `keeps the in your words row when the scope has a quote`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            writtenFor = { emptyWritten().copy(quoteCount = 1) }
-
-            // ----- Act -----
-            val job = launchCollector()
-
-            // ----- Assert -----
-            stateFlow.value.contentsRows.map { it.chapter } shouldBe AtlasChapter.entries.toList()
-            job.cancel()
-        }
-
-        @Test
-        fun `keeps the in your words chapter when the scope only has own tags`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            writtenFor = { emptyWritten() }
-
-            statsFor = {
-                ReadingStats(
-                    ownTags = listOf(
-                        OwnTagCount(
-                            name = "cozy",
-                            bookCount = 3,
-                        ),
-                    ),
+            writtenFor = {
+                emptyWritten().copy(
+                    quoteCount = 3,
+                    quotedBookCount = 2,
                 )
             }
 
@@ -1070,9 +1013,32 @@ class AtlasScopedSectionsCollectorTest {
             val job = launchCollector()
 
             // ----- Assert -----
-            val state = stateFlow.value
-            state.contentsRows.map { it.chapter } shouldBe AtlasChapter.entries.toList()
-            state.inYourWords.tiles.shouldNotBeEmpty()
+            val rows = stateFlow.value.contentsRows.associateBy { it.chapter }
+
+            rows.getValue(AtlasChapter.YOUR_RATINGS).finding shouldBe "No ratings yet"
+            rows.getValue(AtlasChapter.YOUR_READING_LIST).finding shouldBe "You read 6 and added 0"
+            rows.getValue(AtlasChapter.IN_YOUR_WORDS).finding shouldBe "3 lines kept from 2 books"
+            rows.getValue(AtlasChapter.IN_YOUR_WORDS).isLoading shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `leaves the chapters other collectors own loading`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val owned = setOf(
+                AtlasChapter.YEAR_AT_A_GLANCE,
+                AtlasChapter.GENRES_AND_HOW_YOU_READ,
+                AtlasChapter.RECOMMENDERS_AND_SPENDING,
+            )
+
+            // ----- Act -----
+            val job = launchCollector()
+
+            // ----- Assert -----
+            stateFlow.value.contentsRows
+                .filter { it.chapter in owned }
+                .map { it.isLoading } shouldBe listOf(true, true, true)
+
             job.cancel()
         }
 

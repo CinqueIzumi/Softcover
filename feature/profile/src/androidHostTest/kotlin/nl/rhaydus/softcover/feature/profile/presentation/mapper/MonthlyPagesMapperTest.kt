@@ -3,12 +3,14 @@ package nl.rhaydus.softcover.feature.profile.presentation.mapper
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.component.chart.ChartTone
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.StatsWindow
 import nl.rhaydus.softcover.core.profile.domain.model.MonthCount
 import nl.rhaydus.softcover.core.profile.domain.model.MonthlyPages
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -747,6 +749,53 @@ class MonthlyPagesMapperTest {
 
             // ----- Assert -----
             result.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class Mark {
+        @Test
+        fun `draws the last seven months up to today against their own peak`() {
+            // ----- Arrange -----
+            val pages = year(
+                year = 2026,
+                counts = mapOf(
+                    3 to 1480,
+                    5 to 800,
+                    10 to 400,
+                ),
+            )
+
+            // ----- Act -----
+            val result = monthlyPagesMark(
+                monthlyPages = pages,
+                scope = StatsScope.CalendarYear(2026),
+                today = october,
+            )
+
+            // ----- Assert -----
+            result.shouldBeInstanceOf<AtlasContentsMark.Columns>()
+                .columns
+                .map { it.fraction } shouldBe listOf(0f, 1f, 0f, 0f, 0f, 0f, 0.5f)
+        }
+
+        @Test
+        fun `draws nothing when no pages were read`() {
+            // ----- Arrange -----
+            val pages = year(
+                year = 2026,
+                counts = emptyMap(),
+            )
+
+            // ----- Act -----
+            val result = monthlyPagesMark(
+                monthlyPages = pages,
+                scope = StatsScope.CalendarYear(2026),
+                today = october,
+            )
+
+            // ----- Assert -----
+            result shouldBe AtlasContentsMark.None
         }
     }
 }

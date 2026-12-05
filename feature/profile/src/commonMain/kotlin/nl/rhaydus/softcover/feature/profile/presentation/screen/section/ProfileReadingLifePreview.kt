@@ -42,7 +42,6 @@ import nl.rhaydus.softcover.core.profile.domain.model.ReadDuration
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingActivity
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStats
-import nl.rhaydus.softcover.core.profile.domain.model.RecentlyLovedBook
 import nl.rhaydus.softcover.core.profile.domain.model.StopQuarter
 import nl.rhaydus.softcover.core.profile.domain.model.TimeToFinish
 import nl.rhaydus.softcover.core.profile.domain.model.WrittenStats
@@ -361,7 +360,6 @@ internal fun profileReadingHistoryPreview(): ReadingHistory = ReadingHistory(
     yearsRead = (2025 downTo 2018).toList(),
     trackedYears = 8,
     pagesByMonth = previewPagesByMonth(),
-    recentlyLoved = previewRecentlyLoved(),
 )
 
 private fun previewBooksByYear(): List<YearCount> = listOf(
@@ -538,34 +536,4 @@ private fun previewRatings(): RatingsDistribution = RatingsDistribution(
     totalRatings = 214,
     halfStarBuckets = listOf(2, 1, 3, 5, 12, 22, 54, 58, 57),
     band = RatingBand.GENEROUS,
-)
-
-private fun previewRecentlyLoved(): List<RecentlyLovedBook> = listOf(
-    RecentlyLovedBook(
-        bookId = 1,
-        ratingStars = 4.5,
-        finishedOn = LocalDate(
-            2026,
-            6,
-            14,
-        ),
-    ),
-    RecentlyLovedBook(
-        bookId = 2,
-        ratingStars = 4.0,
-        finishedOn = LocalDate(
-            2026,
-            5,
-            9,
-        ),
-    ),
-    RecentlyLovedBook(
-        bookId = 3,
-        ratingStars = 4.5,
-        finishedOn = LocalDate(
-            2026,
-            4,
-            21,
-        ),
-    ),
 )
