@@ -223,7 +223,7 @@ class OnExternalLinkClickActionTest {
             val event = eventChannel.tryReceive().getOrNull()
                 .shouldBeInstanceOf<BookDetailEvent.OpenExternalLinkEvent>()
 
-            event.url shouldBe "https://www.kobo.com/search?query=Dune%20Frank%20Herbert"
+            event.url shouldBe "https://www.kobo.com/search?query=Dune%20Frank%20Herbert&fclanguages=all"
         }
 
         @Test
