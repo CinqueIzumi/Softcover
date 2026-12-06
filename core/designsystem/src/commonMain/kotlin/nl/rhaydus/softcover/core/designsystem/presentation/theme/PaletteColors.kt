@@ -15,6 +15,7 @@ internal data class PaletteColors(
     val secondary: AccentFamily,
     val tertiary: AccentFamily,
     val error: ErrorFamily,
+    val positive: PositiveFamily,
     val neutral: NeutralFamily,
     val neutralVariant: NeutralVariantFamily,
 )
