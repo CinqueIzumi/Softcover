@@ -196,6 +196,12 @@ internal class SettingsRepositoryImpl(
         settingsLocalDataSource.setConfirmFinishedBooks(enabled = enabled)
     }
 
+    override val onHoldFolded: Flow<Boolean> = settingsLocalDataSource.onHoldFolded
+
+    override suspend fun setOnHoldFolded(folded: Boolean) {
+        settingsLocalDataSource.setOnHoldFolded(folded = folded)
+    }
+
     override val keepDiagnosticLog: Flow<Boolean> = settingsLocalDataSource.keepDiagnosticLog
 
     override suspend fun setKeepDiagnosticLog(enabled: Boolean) {

@@ -126,6 +126,10 @@ interface SettingsRepository {
 
     suspend fun setConfirmFinishedBooks(enabled: Boolean)
 
+    val onHoldFolded: Flow<Boolean>
+
+    suspend fun setOnHoldFolded(folded: Boolean)
+
     val keepDiagnosticLog: Flow<Boolean>
 
     suspend fun setKeepDiagnosticLog(enabled: Boolean)

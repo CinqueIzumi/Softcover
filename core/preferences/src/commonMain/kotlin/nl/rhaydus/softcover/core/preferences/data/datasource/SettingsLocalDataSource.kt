@@ -122,6 +122,10 @@ interface SettingsLocalDataSource {
 
     suspend fun setConfirmFinishedBooks(enabled: Boolean)
 
+    val onHoldFolded: Flow<Boolean>
+
+    suspend fun setOnHoldFolded(folded: Boolean)
+
     val keepDiagnosticLog: Flow<Boolean>
 
     suspend fun setKeepDiagnosticLog(enabled: Boolean)
@@ -403,6 +407,16 @@ internal class SettingsLocalDataSourceImpl(
     override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
         appSettingsDataStore.store.updateData { entity ->
             entity.copy(confirmFinishedBooks = enabled)
+        }
+    }
+
+    override val onHoldFolded: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.onHoldFolded }
+        .distinctUntilChanged()
+
+    override suspend fun setOnHoldFolded(folded: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(onHoldFolded = folded)
         }
     }
 

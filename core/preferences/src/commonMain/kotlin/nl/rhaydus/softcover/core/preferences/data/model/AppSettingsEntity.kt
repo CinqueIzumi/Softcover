@@ -43,4 +43,5 @@ internal data class AppSettingsEntity(
     val askForMoodAfterProgress: Boolean = false,
     val confirmFinishedBooks: Boolean = false,
     val keepDiagnosticLog: Boolean = true,
+    val onHoldFolded: Boolean = false,
 )
