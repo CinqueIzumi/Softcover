@@ -199,7 +199,7 @@ private fun NarrativeColumn(
     Box(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = bottomChromePadding()),
+            contentPadding = PaddingValues(bottom = Spacing.xl + bottomChromePadding()),
             state = listState,
         ) {
             lensItems(
@@ -231,7 +231,7 @@ private fun SingleColumnContent(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = bottomChromePadding()),
+            contentPadding = PaddingValues(bottom = Spacing.xl + bottomChromePadding()),
             state = listState,
         ) {
             bookDetailItems(
