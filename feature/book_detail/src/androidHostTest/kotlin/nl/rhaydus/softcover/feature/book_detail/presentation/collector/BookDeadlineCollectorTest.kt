@@ -212,6 +212,81 @@ class BookDeadlineCollectorTest {
         }
 
         @Test
+        fun `publishes the expected progress fraction of a running deadline`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val book = stubBook(
+                id = 1,
+                pages = 300,
+                currentPage = 0,
+            )
+
+            stateFlow.value = buildBookDetailUiState().copy(book = book)
+
+            val deadline = buildDeadline(
+                bookId = 1,
+                deadlineDate = LocalDate(
+                    2099,
+                    1,
+                    1,
+                ),
+            )
+
+            val collector = BookDeadlineCollector()
+
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Act -----
+            deadlineFlow.emit(deadline)
+
+            // ----- Assert -----
+            stateFlow.value.expectedProgressFraction shouldBe 0f
+            job.cancel()
+        }
+
+        @Test
+        fun `a paused book publishes no expected progress fraction`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val book = stubBook(
+                id = 1,
+                pages = 300,
+                currentPage = 0,
+                paused = true,
+            )
+
+            stateFlow.value = buildBookDetailUiState().copy(book = book)
+
+            val deadline = buildDeadline(
+                bookId = 1,
+                deadlineDate = LocalDate(
+                    2099,
+                    1,
+                    1,
+                ),
+            )
+
+            val collector = BookDeadlineCollector()
+
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Act -----
+            deadlineFlow.emit(deadline)
+
+            // ----- Assert -----
+            stateFlow.value.expectedProgressFraction.shouldBeNull()
+            job.cancel()
+        }
+
+        @Test
         fun `deadlineRow is null while the deadline is kept when the book has no pages`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val book = stubBook(

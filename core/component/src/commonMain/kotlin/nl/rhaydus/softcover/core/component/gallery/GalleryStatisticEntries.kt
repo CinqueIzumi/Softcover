@@ -118,7 +118,8 @@ internal val statisticEntries: ImmutableList<GalleryEntry> = persistentListOf(
         name = "ProgressBar",
         family = GalleryFamily.PROGRESS,
         blurb = "A determinate wavy bar for reading progress; it animates to each new fraction " +
-            "and masks while loading.",
+            "and masks while loading. With an expected point it colours the stretch the reader is " +
+            "behind or ahead of it.",
         fixtures = persistentListOf(
             GalleryFixture(
                 label = "Partial",
@@ -126,6 +127,26 @@ internal val statisticEntries: ImmutableList<GalleryEntry> = persistentListOf(
                     ProgressBar(
                         fraction = 0.42f,
                         modifier = modifier,
+                    )
+                },
+            ),
+            GalleryFixture(
+                label = "Behind",
+                render = { modifier ->
+                    ProgressBar(
+                        fraction = 0.3f,
+                        modifier = modifier,
+                        expectedFraction = 0.5f,
+                    )
+                },
+            ),
+            GalleryFixture(
+                label = "Ahead",
+                render = { modifier ->
+                    ProgressBar(
+                        fraction = 0.6f,
+                        modifier = modifier,
+                        expectedFraction = 0.4f,
                     )
                 },
             ),

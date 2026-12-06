@@ -6,12 +6,17 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
+import nl.rhaydus.softcover.core.domain.model.BookEdition
+import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
@@ -116,6 +121,62 @@ class FeaturedBookCollectorTest {
 
             // ----- Assert -----
             stateFlow.value.featuredProgress.percent.value shouldBe 75.0
+            job.cancel()
+        }
+
+        @Test
+        fun `publishes the expected point once the featured book gets a deadline`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val edition = mockk<BookEdition>(relaxed = true)
+
+            every {
+                edition.pages
+            } returns 300
+
+            val book = stubBook(progress = 40f)
+
+            every {
+                book.id
+            } returns 1
+
+            every {
+                book.currentEdition
+            } returns edition
+
+            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            val collector = FeaturedBookCollector()
+
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            val withoutDeadline = stateFlow.value.featuredProgress.expectedFraction
+
+            val deadline = BookDeadline(
+                bookId = 1,
+                deadlineDate = LocalDate(
+                    2099,
+                    1,
+                    1,
+                ),
+                setAt = LocalDate(
+                    2026,
+                    1,
+                    1,
+                ),
+                initialPerDay = 10f,
+                unit = DeadlineUnit.PAGES,
+            )
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(deadlines = persistentMapOf(1 to deadline))
+
+            // ----- Assert -----
+            withoutDeadline.shouldBeNull()
+            stateFlow.value.featuredProgress.expectedFraction shouldBe 0f
             job.cancel()
         }
     }

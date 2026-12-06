@@ -78,6 +78,7 @@ internal fun Book.toAlsoReadingCard(
             progress = BookCardProgress.Value(
                 fraction = fraction,
                 label = percentLabel(fraction = fraction),
+                expectedFraction = deadlineProgress?.expectedFraction,
             ),
             shakeOnError = mutationFailed,
         ),

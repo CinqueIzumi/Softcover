@@ -222,6 +222,7 @@ internal fun BookCardProgressBar(
                     fraction = progress.fraction,
                     modifier = Modifier.weight(1f),
                     isLoading = isLoading,
+                    expectedFraction = progress.expectedFraction,
                 )
 
                 if (label != null) {

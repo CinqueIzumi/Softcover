@@ -58,5 +58,6 @@ internal fun FeaturedProgressStat(
     ProgressBar(
         fraction = model.fraction,
         isLoading = model.isLoading,
+        expectedFraction = model.expectedFraction,
     )
 }
