@@ -81,6 +81,7 @@ private fun WhereYouGotItDraft.toChoicesScaffold(bookTitle: String) = SheetScaff
         ),
     ),
     layout = SheetLayout.Pinned,
+    dismissible = changed.not(),
 )
 
 private fun toCurrencyScaffold(bookTitle: String) = SheetScaffoldUiModel(

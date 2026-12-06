@@ -104,4 +104,37 @@ class HowItFeltSheetMapperTest {
             )
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while only the own word field was opened`() {
+            // ----- Arrange -----
+            val draft = HowItFeltDraft().asOpened().copy(ownWordOpen = true)
+
+            // ----- Act -----
+            val result = draft.toHowItFeltSheet(
+                bookTitle = "Dune",
+                ownWords = emptyList(),
+            ).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once an own word is typed`() {
+            // ----- Arrange -----
+            val draft = HowItFeltDraft().asOpened().copy(ownWordText = "Wistful")
+
+            // ----- Act -----
+            val result = draft.toHowItFeltSheet(
+                bookTitle = "Dune",
+                ownWords = emptyList(),
+            ).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

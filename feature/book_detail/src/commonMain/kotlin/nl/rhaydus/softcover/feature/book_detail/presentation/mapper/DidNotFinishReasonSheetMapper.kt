@@ -57,6 +57,7 @@ internal fun DidNotFinishReasonDraft.toDidNotFinishReasonSheet(bookTitle: String
             ),
         ),
         layout = SheetLayout.Scrolling,
+        dismissible = changed.not(),
     ),
     reasons = DidNotFinishReason.entries
         .map { reason ->

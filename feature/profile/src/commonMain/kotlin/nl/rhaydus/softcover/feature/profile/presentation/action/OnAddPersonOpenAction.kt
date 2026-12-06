@@ -21,7 +21,7 @@ internal class OnAddPersonOpenAction : PeopleAction {
             savedName = "",
             name = "",
             relation = "",
-        )
+        ).asOpened()
 
         scope.setState {
             it.copy(

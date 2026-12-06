@@ -463,4 +463,31 @@ class QuoteSheetMapperTest {
             footer.primary.shouldNotBeNull().enabled shouldBe true
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while only the position tab was switched`() {
+            // ----- Arrange -----
+            val draft = draft(text = "").asOpened().copy(tab = QuotePositionTab.PERCENTAGE)
+
+            // ----- Act -----
+            val result = buildQuoteBook().toQuoteSheetUiModel(draft = draft).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once quote text is typed`() {
+            // ----- Arrange -----
+            val draft = draft(text = "").asOpened().copy(text = "A line")
+
+            // ----- Act -----
+            val result = buildQuoteBook().toQuoteSheetUiModel(draft = draft).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

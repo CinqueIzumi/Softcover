@@ -340,4 +340,55 @@ class PersonSheetMapperTest {
             result.scaffold.footer.shouldNotBeNull().primary.shouldNotBeNull().running shouldBe true
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while the person is as it opened`() {
+            // ----- Arrange -----
+            val draft = draft().asOpened()
+
+            // ----- Act -----
+            val result = draft.sheet(recommended = 4).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once the name differs from how it opened`() {
+            // ----- Arrange -----
+            val draft = draft().asOpened().copy(name = "Samuel")
+
+            // ----- Act -----
+            val result = draft.sheet(recommended = 4).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `refuses a stray swipe on the remove question even with nothing typed`() {
+            // ----- Arrange -----
+            val draft = draft().asOpened().copy(confirmingRemove = true)
+
+            // ----- Act -----
+            val result = draft.sheet(recommended = 4).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `refuses a stray swipe once a new person has a relation typed`() {
+            // ----- Arrange -----
+            val draft = draft(name = "").asOpened().copy(relation = "my sister")
+
+            // ----- Act -----
+            val result = draft.toAddPersonSheet(people = emptyList()).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

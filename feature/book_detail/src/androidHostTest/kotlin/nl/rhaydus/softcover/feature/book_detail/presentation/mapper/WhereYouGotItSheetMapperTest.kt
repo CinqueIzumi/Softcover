@@ -246,4 +246,31 @@ class WhereYouGotItSheetMapperTest {
             scaffold.footer.shouldBeNull()
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while the draft is as it opened`() {
+            // ----- Arrange -----
+            val draft = buildWhereYouGotItDraft(amountText = "14.50").asOpened()
+
+            // ----- Act -----
+            val result = draft.sheet().scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once the amount differs from how it opened`() {
+            // ----- Arrange -----
+            val draft = buildWhereYouGotItDraft().asOpened().copy(amountText = "14.50")
+
+            // ----- Act -----
+            val result = draft.sheet().scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

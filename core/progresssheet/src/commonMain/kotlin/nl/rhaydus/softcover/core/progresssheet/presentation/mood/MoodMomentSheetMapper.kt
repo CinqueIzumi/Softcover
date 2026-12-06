@@ -43,6 +43,7 @@ internal fun MoodMomentDraft.toMoodMomentSheet(ownWords: List<String>): MoodMome
                     description = if (editing) MARKS_THIS_POINT else "Progress saved. $MARKS_THIS_POINT",
                 ),
             ),
+            dismissLabel = if (editing) "Cancel" else null,
             footer = SheetFooterUiModel.Inline(
                 primary = SheetFooterButton(
                     label = if (editing) "Save" else "Add mood",
@@ -54,6 +55,7 @@ internal fun MoodMomentDraft.toMoodMomentSheet(ownWords: List<String>): MoodMome
                     dismissesSheet = true,
                 ),
             ),
+            dismissible = changed.not(),
         ),
     )
 }

@@ -91,7 +91,7 @@ class OnPersonSheetOpenActionTest {
                 savedName = "Sam",
                 name = "Sam",
                 relation = "my sister",
-            )
+            ).asOpened()
 
             stateFlow.value.personDraft shouldBe expected
             stateFlow.value.personSheet shouldBe SheetSession.Open(model = expected.sheet(recommended = 3))

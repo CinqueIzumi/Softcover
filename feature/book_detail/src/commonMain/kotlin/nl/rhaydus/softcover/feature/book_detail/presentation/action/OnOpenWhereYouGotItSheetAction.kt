@@ -39,7 +39,7 @@ internal class OnOpenWhereYouGotItSheetAction : BookDetailAction {
                             whereYouGotItDraft = copy.toWhereYouGotItDraft(
                                 usualCurrency = usualCurrency,
                                 currencies = currencies,
-                            ),
+                            ).asOpened(),
                         )
                     }
                 }

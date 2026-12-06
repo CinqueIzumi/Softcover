@@ -86,4 +86,46 @@ class DidNotFinishReasonSheetMapperTest {
             draft shouldBe buildDidNotFinishReasonDraft()
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while the draft is as it opened`() {
+            // ----- Arrange -----
+            val draft = buildDidNotFinishReasonDraft(ownWords = "Kept").asOpened()
+
+            // ----- Act -----
+            val result = draft.toDidNotFinishReasonSheet(bookTitle = "Piranesi").scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once the draft differs from how it opened`() {
+            // ----- Arrange -----
+            val draft = buildDidNotFinishReasonDraft().asOpened().copy(ownWords = "The middle dragged")
+
+            // ----- Act -----
+            val result = draft.toDidNotFinishReasonSheet(bookTitle = "Piranesi").scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `lets a stray swipe close the sheet again when the change is undone`() {
+            // ----- Arrange -----
+            val draft = buildDidNotFinishReasonDraft()
+                .asOpened()
+                .withReasonToggled(reason = DidNotFinishReason.TooSlow)
+                .withReasonToggled(reason = DidNotFinishReason.TooSlow)
+
+            // ----- Act -----
+            val result = draft.toDidNotFinishReasonSheet(bookTitle = "Piranesi").scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+    }
 }

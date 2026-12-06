@@ -18,6 +18,7 @@ internal data class CreateListUiState(
         model = createListSheetScaffold(
             canSubmit = false,
             submitting = false,
+            changed = false,
         ),
     ),
     val nameField: TextFieldUiModel = nameFieldFor(
@@ -31,11 +32,19 @@ internal data class CreateListUiState(
     val canSubmit: Boolean
         get() = name.trim().isNotEmpty() && isSubmitting.not()
 
+    val changed: Boolean
+        get() = name.isNotEmpty() || privacy != PrivacySetting.PUBLIC
+
     fun withName(newName: String): CreateListUiState = copy(
         nameField = nameField.copy(
             text = newName,
             error = null,
         ),
+    ).withSheetFooter()
+
+    fun withPrivacy(newPrivacy: PrivacySetting): CreateListUiState = copy(
+        privacy = newPrivacy,
+        privacyToggle = privacyToggleFor(selected = newPrivacy),
     ).withSheetFooter()
 
     fun withSubmitting(submitting: Boolean): CreateListUiState = copy(
@@ -48,6 +57,7 @@ internal data class CreateListUiState(
             createListSheetScaffold(
                 canSubmit = canSubmit,
                 submitting = isSubmitting,
+                changed = changed,
             )
         },
     )

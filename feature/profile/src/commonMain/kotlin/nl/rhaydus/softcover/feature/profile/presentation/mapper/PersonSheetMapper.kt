@@ -29,7 +29,7 @@ internal fun Recommender.toPersonDraft(): PersonDraft = PersonDraft(
     savedName = name,
     name = name,
     relation = note.orEmpty(),
-)
+).asOpened()
 
 internal fun PersonDraft.withFormEvent(event: PersonFormEvent): PersonDraft = when (event) {
     is PersonFormEvent.NameChanged -> copy(name = event.text)
@@ -93,6 +93,7 @@ internal fun PersonDraft.toAddPersonSheet(people: List<Recommender>): PersonShee
                 ),
             ),
             layout = SheetLayout.Pinned,
+            dismissible = changed.not(),
         ),
         body = PersonSheetBodyUiModel.Add(form = toForm(nameTaken = nameTaken)),
     )
@@ -150,6 +151,7 @@ private fun PersonDraft.toEditSheet(nameTaken: Boolean) = PersonSheetUiModel(
             ),
         ),
         layout = SheetLayout.Pinned,
+        dismissible = changed.not(),
     ),
     body = PersonSheetBodyUiModel.Edit(
         form = toForm(nameTaken = nameTaken),
