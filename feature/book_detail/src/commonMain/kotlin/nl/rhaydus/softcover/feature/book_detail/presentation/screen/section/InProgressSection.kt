@@ -23,6 +23,7 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumber
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction
+import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnOpenDeadlinePickerAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnShowUpdateProgressSheetClickAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState
 
@@ -101,7 +102,10 @@ internal fun InProgressSection(
             Column {
                 Spacer(modifier = Modifier.height(Spacing.md))
 
-                DeadlineRow(model = row)
+                DeadlineRow(
+                    model = row,
+                    onEvent = { runAction(OnOpenDeadlinePickerAction()) },
+                )
             }
         }
     }

@@ -198,6 +198,7 @@
   both. A divider shows only between two groups that are present.
 - Remove is always last and is the only row with the trash icon. Clear deadline uses `EventBusy`.
 - ⋮ is disabled while the book loads and when no group would show (offline, off shelf).
+- A tap on the in-progress `DeadlineRow` also opens the deadline picker, without a haptic.
 
 ### Edition colophon line
 

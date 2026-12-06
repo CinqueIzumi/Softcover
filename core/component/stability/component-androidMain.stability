@@ -855,11 +855,12 @@ public fun nl.rhaydus.softcover.core.component.cover.rememberCoverImageRequest(m
     - model: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun nl.rhaydus.softcover.core.component.deadline.DeadlineRow(model: nl.rhaydus.softcover.core.component.deadline.DeadlineRowUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+public fun nl.rhaydus.softcover.core.component.deadline.DeadlineRow(model: nl.rhaydus.softcover.core.component.deadline.DeadlineRowUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.deadline.DeadlineRowEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
