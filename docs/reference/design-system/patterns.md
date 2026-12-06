@@ -26,6 +26,7 @@ file under `patterns/`.
 - [Lens toggle](patterns/book-detail.md#lens-toggle) — sticky switch between The Book and Yours.
 - [Similar books](patterns/book-detail.md#similar-books) — rail on The Book lens.
 - [Book-detail in-progress stat](patterns/book-detail.md#book-detail-in-progress-stat) — Reading hero stat.
+- [Book-detail actions menu](patterns/book-detail.md#book-detail-actions-menu) — the top bar's grouped ⋮ menu.
 - [Edition colophon line](patterns/book-detail.md#edition-colophon-line) — publisher, format, ISBN.
 - [External-links strip](patterns/book-detail.md#external-links-strip-labeled-pills) — labelled pills to off-app lookups.
 - [Verdict](patterns/book-detail.md#verdict-rating-and-review) — rating and review as one sheet and one block.
