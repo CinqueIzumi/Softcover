@@ -30,9 +30,9 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypogr
 
 /**
  * The book-page "Your verdict" card. Read-only — tapping anywhere on the card (or the "Edit" link, once
- * a verdict exists) reports [VerdictBlockEvent.EditRequested], which the caller wires to open
- * [VerdictSheet]; rating and review are only ever changed inside that sheet, never inline on the book
- * page.
+ * a verdict exists) reports [VerdictBlockEvent.EditRequested]; rating and review are only ever changed
+ * inside [VerdictSheet], never inline on the book page. The review's "Show more" / "Show less" toggle
+ * is the exception to the tap: it expands the review in place and does not report the event.
  *
  * Renders **empty** (outline stars + an invitation) for [VerdictBlockUiModel.Empty], or **filled** —
  * whichever of a gold star row / score line and a rendered review paragraph the model carries,

@@ -223,6 +223,8 @@
 - `Book.toVerdictSheetUiModel` (`:core:uibinding`) takes a `VerdictSheetContext` (`FINISHED` / `EDIT`) that
   swaps the copy and whether Delete is offered, never the anatomy.
 - Tapping `VerdictBlock` (or its "Edit" link) is the only way back into the sheet, always in `EDIT`.
+- A review past eight lines folds behind an in-place "Show more" / "Show less" inside the block, as on
+  community review cards; that button never opens the sheet.
 - An unsaved change guards the sheet against stray exits, per the [sheet host](cross-cutting.md#sheet-host).
 
 ### Verdict prompt (open-on-finish)
