@@ -198,6 +198,7 @@ internal val primitiveEntries: ImmutableList<GalleryEntry> = persistentListOf(
         content = { model, modifier ->
             DeadlineRow(
                 model = model,
+                onEvent = {},
                 modifier = modifier,
             )
         },

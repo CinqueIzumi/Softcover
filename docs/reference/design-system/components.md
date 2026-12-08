@@ -49,7 +49,7 @@ rules all components follow are in [component-contract.md](component-contract.md
 - **RevealedWhenPresent** — `state` — expands a row while its value is non-null.
 - **Divider** — `divider` — hairline rule, bare, centred or vertical.
 - **Badge** — `badge` — short status or release label in six tones.
-- **DeadlineRow** — `deadline` — "Finish by" card with a status `Badge` and goal sentence.
+- **DeadlineRow** — `deadline` — tappable "Finish by" card with a status `Badge` and goal sentence.
 - **DeadlineSummaryLine** — `deadline` — the deadline date beside its pace or status.
 - **SelectionMark / SelectionCheck** — `selection` — circle mark on a cover or card; space-keeping check for rows.
 - **Modifier.reorderLift** — `reorder` — the one drag-to-reorder lift.

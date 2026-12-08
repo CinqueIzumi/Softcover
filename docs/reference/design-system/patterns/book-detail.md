@@ -189,6 +189,17 @@
   reserved while loading", cross-cutting.md).
 - `ReadingPaceForecast` is a `:core:personal` capability shared with Reading's featured-hero card.
 
+### Book-detail actions menu
+
+- The top bar holds two icons, Share and ⋮ ("More actions"). No menu item moves out into the top bar.
+- The menu has three groups split by a `Divider`: Change edition, Mark / Unmark as owned and Choose
+  lists; Set / Edit deadline and Clear deadline; Remove.
+- The first group needs a connection, the deadline group needs the book on a shelf, and Remove needs
+  both. A divider shows only between two groups that are present.
+- Remove is always last and is the only row with the trash icon. Clear deadline uses `EventBusy`.
+- ⋮ is disabled while the book loads and when no group would show (offline, off shelf).
+- A tap on the in-progress `DeadlineRow` also opens the deadline picker, without a haptic.
+
 ### Edition colophon line
 
 - One `bodySmall` / `onSurfaceVariant` line for the selected edition: publisher, format + release year,
