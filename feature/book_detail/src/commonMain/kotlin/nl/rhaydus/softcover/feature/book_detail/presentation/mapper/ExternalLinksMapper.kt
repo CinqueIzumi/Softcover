@@ -25,7 +25,12 @@ internal val BookEdition.koboQuery: String?
         return listOfNotNull(searchTitle, firstAuthor).joinToString(separator = " ")
     }
 
-internal fun koboSearchUrl(query: String): String = "https://www.kobo.com/search?query=${query.percentEncoded()}"
+/**
+ * A Kobo search link. `fclanguages=all` lifts the storefront's default language filter, which hides books in
+ * other languages.
+ */
+internal fun koboSearchUrl(query: String): String =
+    "https://www.kobo.com/search?query=${query.percentEncoded()}&fclanguages=all"
 
 internal fun toExternalLinkPills(
     hasIsbn: Boolean,

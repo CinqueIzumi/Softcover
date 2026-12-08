@@ -190,7 +190,7 @@ class ExternalLinksMapperTest {
             val result = koboSearchUrl(query = query)
 
             // ----- Assert -----
-            result shouldBe "https://www.kobo.com/search?query=Dune%20Frank%20Herbert"
+            result shouldBe "https://www.kobo.com/search?query=Dune%20Frank%20Herbert&fclanguages=all"
         }
 
         @Test
@@ -202,7 +202,7 @@ class ExternalLinksMapperTest {
             val result = koboSearchUrl(query = query)
 
             // ----- Assert -----
-            result shouldBe "https://www.kobo.com/search?query=Salt%20%26%20Pepper%20%231"
+            result shouldBe "https://www.kobo.com/search?query=Salt%20%26%20Pepper%20%231&fclanguages=all"
         }
 
         @Test
@@ -214,7 +214,7 @@ class ExternalLinksMapperTest {
             val result = koboSearchUrl(query = query)
 
             // ----- Assert -----
-            result shouldBe "https://www.kobo.com/search?query=Bront%C3%AB"
+            result shouldBe "https://www.kobo.com/search?query=Bront%C3%AB&fclanguages=all"
         }
 
         @Test
@@ -226,7 +226,7 @@ class ExternalLinksMapperTest {
             val result = koboSearchUrl(query = query)
 
             // ----- Assert -----
-            result shouldBe "https://www.kobo.com/search?query=a-b_c.d~E9"
+            result shouldBe "https://www.kobo.com/search?query=a-b_c.d~E9&fclanguages=all"
         }
     }
 
