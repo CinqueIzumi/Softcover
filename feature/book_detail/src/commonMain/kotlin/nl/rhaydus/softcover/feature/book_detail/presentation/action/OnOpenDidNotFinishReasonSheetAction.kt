@@ -20,7 +20,7 @@ internal class OnOpenDidNotFinishReasonSheetAction : BookDetailAction {
             dependencies.getDidNotFinishReasonsUseCase(bookId = scope.currentState.bookId)
                 .onSuccess { stored ->
                     scope.setState { state ->
-                        state.copy(didNotFinishReasonDraft = stored.toDidNotFinishReasonDraft())
+                        state.copy(didNotFinishReasonDraft = stored.toDidNotFinishReasonDraft().asOpened())
                     }
                 }
                 .onFailure { error ->

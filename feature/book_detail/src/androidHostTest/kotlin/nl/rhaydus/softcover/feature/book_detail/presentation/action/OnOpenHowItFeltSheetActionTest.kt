@@ -76,7 +76,7 @@ class OnOpenHowItFeltSheetActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.howItFeltDraft shouldBe HowItFeltDraft(moods = persistentListOf(*stored.toTypedArray()))
+            stateFlow.value.howItFeltDraft shouldBe HowItFeltDraft(moods = persistentListOf(*stored.toTypedArray())).asOpened()
         }
 
         @Test

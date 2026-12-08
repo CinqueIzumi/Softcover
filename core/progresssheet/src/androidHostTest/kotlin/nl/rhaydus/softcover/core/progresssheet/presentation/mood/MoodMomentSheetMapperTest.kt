@@ -158,4 +158,55 @@ class MoodMomentSheetMapperTest {
             editingText?.startsWith("Progress saved.") shouldBe false
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while only the own word field was opened`() {
+            // ----- Arrange -----
+            val draft = adding.copy(ownWordOpen = true)
+
+            // ----- Act -----
+            val result = draft.toMoodMomentSheet(ownWords = emptyList()).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once a new moment has a word`() {
+            // ----- Arrange -----
+            val draft = adding.copy(word = MoodWord.Preset(Mood.Wrecked))
+
+            // ----- Act -----
+            val result = draft.toMoodMomentSheet(ownWords = emptyList()).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `refuses a stray swipe once an edited moment differs from the saved one`() {
+            // ----- Arrange -----
+            val draft = editing.copy(strength = 20)
+
+            // ----- Act -----
+            val result = draft.toMoodMomentSheet(ownWords = emptyList()).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `offers Cancel only when editing, where the second button deletes`() {
+            // ----- Arrange -----
+            val drafts = listOf(adding, editing)
+
+            // ----- Act -----
+            val result = drafts.map { it.toMoodMomentSheet(ownWords = emptyList()).scaffold.dismissLabel }
+
+            // ----- Assert -----
+            result shouldBe listOf(null, "Cancel")
+        }
+    }
 }

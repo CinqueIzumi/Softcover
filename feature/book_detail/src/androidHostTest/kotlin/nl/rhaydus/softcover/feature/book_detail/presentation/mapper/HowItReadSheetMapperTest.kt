@@ -92,4 +92,31 @@ class HowItReadSheetMapperTest {
             result.balance.value shouldBe null
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while the draft is as it opened`() {
+            // ----- Arrange -----
+            val draft = HowItReadDraft(paceKey = Pace.FAST.toKey()).asOpened()
+
+            // ----- Act -----
+            val result = draft.toHowItReadSheet(bookTitle = "Piranesi").scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once an answer differs from how it opened`() {
+            // ----- Arrange -----
+            val draft = HowItReadDraft(paceKey = Pace.FAST.toKey()).asOpened().copy(paceKey = null)
+
+            // ----- Act -----
+            val result = draft.toHowItReadSheet(bookTitle = "Piranesi").scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

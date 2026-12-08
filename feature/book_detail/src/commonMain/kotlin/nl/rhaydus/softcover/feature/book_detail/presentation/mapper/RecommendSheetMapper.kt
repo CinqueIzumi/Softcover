@@ -66,7 +66,7 @@ internal fun RecommendDraft.toRecommendSheet(
     }
 }
 
-private fun toPickScaffold(bookTitle: String) = SheetScaffoldUiModel(
+private fun RecommendDraft.toPickScaffold(bookTitle: String) = SheetScaffoldUiModel(
     header = SheetHeaderUiModel(
         section = SectionHeaderUiModel.Section(
             eyebrow = bookTitle,
@@ -86,6 +86,7 @@ private fun toPickScaffold(bookTitle: String) = SheetScaffoldUiModel(
         ),
     ),
     layout = SheetLayout.Pinned,
+    dismissible = changed.not(),
 )
 
 private fun RecommendBody.AddPerson.toAddPersonScaffold(nameTaken: Boolean): SheetScaffoldUiModel {

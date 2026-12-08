@@ -57,5 +57,6 @@ internal fun HowItFeltDraft.toHowItFeltSheet(
                 dismissesSheet = true,
             ),
         ),
+        dismissible = changed.not(),
     ),
 )

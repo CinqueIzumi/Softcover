@@ -6,4 +6,14 @@ internal data class WhereYouGotItDraft(
     val currencyCode: String,
     val amountError: String?,
     val body: WhereYouGotItBody,
-)
+    val opened: WhereYouGotItDraft? = null,
+) {
+    val changed: Boolean
+        get() = opened != null && copy(
+            opened = null,
+            amountError = opened.amountError,
+            body = opened.body,
+        ) != opened
+
+    fun asOpened(): WhereYouGotItDraft = copy(opened = this)
+}

@@ -141,7 +141,7 @@ class OnOpenWhereYouGotItSheetActionTest {
             stateFlow.value.whereYouGotItDraft shouldBe buildWhereYouGotItDraft(
                 source = WhereYouGotItSource.Preset(key = AcquisitionKind.GIFT.toKey()),
                 currencyCode = EURO.code,
-            )
+            ).asOpened()
         }
 
         @Test
@@ -164,7 +164,7 @@ class OnOpenWhereYouGotItSheetActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.whereYouGotItDraft shouldBe buildWhereYouGotItDraft(currencyCode = YEN.code)
+            stateFlow.value.whereYouGotItDraft shouldBe buildWhereYouGotItDraft(currencyCode = YEN.code).asOpened()
         }
 
         @Test
@@ -198,7 +198,7 @@ class OnOpenWhereYouGotItSheetActionTest {
             stateFlow.value.whereYouGotItDraft shouldBe buildWhereYouGotItDraft(
                 amountText = "14.50",
                 currencyCode = EURO.code,
-            )
+            ).asOpened()
         }
 
         @Test

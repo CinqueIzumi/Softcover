@@ -232,4 +232,49 @@ class RecommendSheetMapperTest {
             result.scaffold.footer.shouldBeInstanceOf<SheetFooterUiModel.Inline>().primary.enabled shouldBe true
         }
     }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while only the search query was typed`() {
+            // ----- Arrange -----
+            val draft = RecommendDraft(
+                selectedKeys = emptySet(),
+                notes = emptyMap(),
+                addedPeople = emptyList(),
+                body = RecommendBody.Pick(query = ""),
+            ).asOpened().copy(body = RecommendBody.Pick(query = "Sam"))
+
+            // ----- Act -----
+            val result = draft.toRecommendSheet(
+                bookTitle = "Piranesi",
+                recommenders = recommenders,
+                counts = emptyMap(),
+            ).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once the chosen people differ from how it opened`() {
+            // ----- Arrange -----
+            val draft = RecommendDraft(
+                selectedKeys = emptySet(),
+                notes = emptyMap(),
+                addedPeople = emptyList(),
+                body = RecommendBody.Pick(query = ""),
+            ).asOpened().copy(selectedKeys = setOf("1"))
+
+            // ----- Act -----
+            val result = draft.toRecommendSheet(
+                bookTitle = "Piranesi",
+                recommenders = recommenders,
+                counts = emptyMap(),
+            ).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+    }
 }

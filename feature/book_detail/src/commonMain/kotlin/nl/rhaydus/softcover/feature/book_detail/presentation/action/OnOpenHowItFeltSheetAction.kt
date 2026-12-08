@@ -20,6 +20,6 @@ internal class OnOpenHowItFeltSheetAction : BookDetailAction {
             dependencies.observeBookMoodsUseCase(bookId = scope.currentState.bookId).firstOrNull()
         }.getOrNull() ?: return
 
-        scope.setState { it.copy(howItFeltDraft = moods.toHowItFeltDraft()) }
+        scope.setState { it.copy(howItFeltDraft = moods.toHowItFeltDraft().asOpened()) }
     }
 }

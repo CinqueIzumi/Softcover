@@ -58,7 +58,7 @@ internal fun HowItReadDraft.toHowItReadSheet(bookTitle: String): HowItReadSheetU
                 chipRow(WritingFlag.entries.map { it.toKey() to it.toLabel() }),
             ),
         ),
-        scaffold = HowItReadSheetUiModel.scaffoldFor(bookTitle = bookTitle),
+        scaffold = HowItReadSheetUiModel.scaffoldFor(bookTitle = bookTitle).copy(dismissible = changed.not()),
     )
 }
 

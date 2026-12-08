@@ -25,7 +25,7 @@ internal class OnOpenRecommendSheetAction : BookDetailAction {
                 .onSuccess { recommendations ->
                     scope.setState { state ->
                         state.copy(
-                            recommendSheet = state.recommendSheet.copy(draft = recommendations.toRecommendDraft()),
+                            recommendSheet = state.recommendSheet.copy(draft = recommendations.toRecommendDraft().asOpened()),
                         )
                     }
                 }

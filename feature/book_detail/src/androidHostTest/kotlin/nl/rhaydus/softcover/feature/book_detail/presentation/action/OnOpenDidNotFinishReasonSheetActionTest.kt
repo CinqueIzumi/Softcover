@@ -108,7 +108,7 @@ class OnOpenDidNotFinishReasonSheetActionTest {
             stateFlow.value.didNotFinishReasonDraft shouldBe buildDidNotFinishReasonDraft(
                 reasons = setOf(DidNotFinishReason.TooSlow, DidNotFinishReason.LostInterest),
                 ownWords = "The middle dragged",
-            )
+            ).asOpened()
         }
 
         @Test

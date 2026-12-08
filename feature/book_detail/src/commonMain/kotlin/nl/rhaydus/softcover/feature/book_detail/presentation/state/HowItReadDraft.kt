@@ -17,4 +17,10 @@ internal data class HowItReadDraft(
     val characters: PersistentMap<String, HowItReadAnswer> = persistentMapOf(),
     val writingStyleKey: String? = null,
     val flagKeys: PersistentSet<String> = persistentSetOf(),
-)
+    val opened: HowItReadDraft? = null,
+) {
+    val changed: Boolean
+        get() = opened != null && copy(opened = null) != opened
+
+    fun asOpened(): HowItReadDraft = copy(opened = this)
+}

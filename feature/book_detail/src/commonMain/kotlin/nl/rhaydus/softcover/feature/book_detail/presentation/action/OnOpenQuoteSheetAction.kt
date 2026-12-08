@@ -21,7 +21,7 @@ internal class OnOpenQuoteSheetAction : BookDetailAction {
                 quoteDraft = QuoteDraft(
                     tab = book.quotePositionTabs.first(),
                     privacy = privacySettingFor(code = book.userBook?.privacySettingId),
-                ),
+                ).asOpened(),
             )
         }
     }

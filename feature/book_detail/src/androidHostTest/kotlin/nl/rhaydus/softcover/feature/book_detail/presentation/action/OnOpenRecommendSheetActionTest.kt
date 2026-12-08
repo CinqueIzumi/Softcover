@@ -128,7 +128,7 @@ class OnOpenRecommendSheetActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.recommendSheet.draft shouldBe recommendations.toRecommendDraft()
+            stateFlow.value.recommendSheet.draft shouldBe recommendations.toRecommendDraft().asOpened()
         }
 
         @Test

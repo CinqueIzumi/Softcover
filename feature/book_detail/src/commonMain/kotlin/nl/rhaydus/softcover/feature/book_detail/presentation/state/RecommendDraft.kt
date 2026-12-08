@@ -5,4 +5,13 @@ internal data class RecommendDraft(
     val notes: Map<String, String>,
     val addedPeople: List<RecommendAddedPerson>,
     val body: RecommendBody,
-)
+    val opened: RecommendDraft? = null,
+) {
+    val changed: Boolean
+        get() = opened != null && copy(
+            opened = null,
+            body = opened.body,
+        ) != opened
+
+    fun asOpened(): RecommendDraft = copy(opened = this)
+}

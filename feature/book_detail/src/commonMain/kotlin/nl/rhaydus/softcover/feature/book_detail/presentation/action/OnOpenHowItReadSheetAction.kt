@@ -21,7 +21,7 @@ internal class OnOpenHowItReadSheetAction : BookDetailAction {
             dependencies.getBookTraitsUseCase(bookId = scope.currentState.bookId)
                 .onSuccess { traits ->
                     scope.setState { state ->
-                        state.copy(howItReadDraft = traits.toHowItReadDraft())
+                        state.copy(howItReadDraft = traits.toHowItReadDraft().asOpened())
                     }
                 }
                 .onFailure { error ->

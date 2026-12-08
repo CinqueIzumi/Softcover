@@ -18,8 +18,17 @@ data class MoodMomentDraft(
     val strength: Int? = null,
     val ownWordOpen: Boolean = false,
     val ownWordText: String = "",
+    val opened: MoodMomentDraft? = null,
 ) {
     val committedWord: MoodWord? get() = ownWordText.toOwnWord() ?: word
+
+    val changed: Boolean
+        get() = opened != null && copy(
+            opened = null,
+            ownWordOpen = opened.ownWordOpen,
+        ) != opened
+
+    fun asOpened(): MoodMomentDraft = copy(opened = this)
 
     companion object {
         fun adding(pending: PendingMoodMoment): MoodMomentDraft = MoodMomentDraft(
@@ -28,7 +37,7 @@ data class MoodMomentDraft(
             page = pending.page,
             seconds = pending.seconds,
             percent = pending.percent,
-        )
+        ).asOpened()
 
         fun editing(moment: MoodMoment): MoodMomentDraft = MoodMomentDraft(
             bookId = moment.bookId,
@@ -38,7 +47,7 @@ data class MoodMomentDraft(
             percent = moment.percent,
             word = moment.word,
             strength = moment.strength,
-        )
+        ).asOpened()
     }
 }
 

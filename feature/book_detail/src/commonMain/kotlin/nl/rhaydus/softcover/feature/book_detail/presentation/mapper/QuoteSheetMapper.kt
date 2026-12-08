@@ -120,7 +120,7 @@ internal fun Book.toQuoteSheetUiModel(
         scaffold = QuoteSheetUiModel.scaffoldFor(
             bookTitle = title,
             canSave = draft.text.isNotBlank(),
-        ),
+        ).copy(dismissible = draft.changed.not()),
     )
 }
 

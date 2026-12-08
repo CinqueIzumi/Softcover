@@ -21,4 +21,13 @@ internal data class QuoteDraft(
     val readAt: LocalDateTime? = null,
     /** `null` until the reader touches the toggle; the default then depends on the advance and the confirm-finish setting. */
     val progressAdvanceEnabled: Boolean? = null,
-)
+    val opened: QuoteDraft? = null,
+) {
+    val changed: Boolean
+        get() = opened != null && copy(
+            opened = null,
+            tab = opened.tab,
+        ) != opened
+
+    fun asOpened(): QuoteDraft = copy(opened = this)
+}
