@@ -47,9 +47,9 @@ class UserBookTest {
 
     private fun journal(
         event: JournalEventType,
-        updatedAt: String,
+        actionAt: String,
     ): ReadingJournal = ReadingJournal(
-        updatedAt = updatedAt,
+        actionAt = actionAt,
         event = event.eventName,
     )
 
@@ -460,7 +460,7 @@ class UserBookTest {
     inner class FinishDate {
         private val journalFinished = journal(
             event = JournalEventType.StatusFinished,
-            updatedAt = "2026-03-10T12:00:00.000000",
+            actionAt = "2026-03-10T12:00:00.000000",
         )
 
         @Test
@@ -572,7 +572,7 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusFinished,
-                        updatedAt = "2026-07-01T22:30:00.000000",
+                        actionAt = "2026-07-01T22:30:00.000000",
                     ),
                 ),
                 reads = listOf(
@@ -633,15 +633,15 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-05-20T12:00:00.000000",
+                        actionAt = "2026-05-20T12:00:00.000000",
                     ),
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-07-03T12:00:00.000000",
+                        actionAt = "2026-07-03T12:00:00.000000",
                     ),
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-06-01T12:00:00.000000",
+                        actionAt = "2026-06-01T12:00:00.000000",
                     ),
                 ),
             )
@@ -664,11 +664,11 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-05-20T12:00:00.000000",
+                        actionAt = "2026-05-20T12:00:00.000000",
                     ),
                     journal(
                         event = JournalEventType.StatusFinished,
-                        updatedAt = "2026-08-01T12:00:00.000000",
+                        actionAt = "2026-08-01T12:00:00.000000",
                     ),
                 ),
             )
@@ -691,7 +691,7 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusFinished,
-                        updatedAt = "2026-08-01T12:00:00.000000",
+                        actionAt = "2026-08-01T12:00:00.000000",
                     ),
                 ),
             )
@@ -710,7 +710,7 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-07-01T22:30:00.000000",
+                        actionAt = "2026-07-01T22:30:00.000000",
                     ),
                 ),
             )
@@ -736,7 +736,7 @@ class UserBookTest {
                 journals = listOf(
                     journal(
                         event = JournalEventType.StatusDidNotFinish,
-                        updatedAt = "2026-07-01T22:30:00.000000",
+                        actionAt = "2026-07-01T22:30:00.000000",
                     ),
                 ),
             )

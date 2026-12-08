@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 68,
-    "identityHash": "e23e35f02fd0c95f4ad1b0cceb3485e7",
+    "identityHash": "adf6fc11e352e8add9f58d9cc5e78c9b",
     "entities": [
       {
         "tableName": "books",
@@ -308,7 +308,7 @@
       },
       {
         "tableName": "book_editions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `canonicalId` INTEGER, `bookId` INTEGER NOT NULL, `publisher` TEXT, `title` TEXT, `url` TEXT, `localImagePath` TEXT, `localImageUrl` TEXT, `isbn10` TEXT, `isbn13` TEXT, `pages` INTEGER, `audioSeconds` INTEGER, `releaseYear` INTEGER NOT NULL, `releaseDate` TEXT, `format` TEXT NOT NULL, `readingFormatId` INTEGER, `language` TEXT, `languageFetched` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `canonicalId` INTEGER, `bookId` INTEGER NOT NULL, `publisher` TEXT, `title` TEXT, `url` TEXT, `localImagePath` TEXT, `localImageUrl` TEXT, `isbn10` TEXT, `isbn13` TEXT, `pages` INTEGER, `audioSeconds` INTEGER, `releaseYear` INTEGER NOT NULL, `releaseDate` TEXT, `format` TEXT NOT NULL, `readingFormatId` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -393,18 +393,6 @@
             "fieldPath": "readingFormatId",
             "columnName": "readingFormatId",
             "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "language",
-            "columnName": "language",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "languageFetched",
-            "columnName": "languageFetched",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -534,7 +522,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -555,8 +543,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1844,7 +1832,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e23e35f02fd0c95f4ad1b0cceb3485e7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'adf6fc11e352e8add9f58d9cc5e78c9b')"
     ]
   }
 }

@@ -107,7 +107,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 72,
+    version = 73,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1550,6 +1550,12 @@ abstract class SoftcoverDatabase : RoomDatabase() {
 
         private val MIGRATION_58_59 = object : Migration(58, 59) {
             override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE reading_journals RENAME COLUMN updatedAt TO actionAt")
+            }
+        }
+
+        private val MIGRATION_59_60 = object : Migration(59, 60) {
+            override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE trending_books RENAME TO ranked_books")
                 connection.execSQL("ALTER TABLE ranked_books RENAME COLUMN period TO listKey")
                 connection.execSQL("DROP INDEX IF EXISTS index_trending_books_bookId")
@@ -1559,7 +1565,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_59_60 = object : Migration(59, 60) {
+        private val MIGRATION_60_61 = object : Migration(60, 61) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1575,7 +1581,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_60_61 = object : Migration(60, 61) {
+        private val MIGRATION_61_62 = object : Migration(61, 62) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1602,7 +1608,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_61_62 = object : Migration(61, 62) {
+        private val MIGRATION_62_63 = object : Migration(62, 63) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE authors ADD COLUMN isBipoc INTEGER")
                 connection.execSQL("ALTER TABLE authors ADD COLUMN isLgbtq INTEGER")
@@ -1612,7 +1618,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
         }
 
         // Existing links default to primary authors; the start-up Read-shelf refresh stores the real roles.
-        private val MIGRATION_64_65 = object : Migration(64, 65) {
+        private val MIGRATION_65_66 = object : Migration(65, 66) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     "ALTER TABLE book_author_cross_ref ADD COLUMN isPrimaryAuthor INTEGER NOT NULL DEFAULT 1",
@@ -1621,14 +1627,14 @@ abstract class SoftcoverDatabase : RoomDatabase() {
         }
 
         // Existing reads keep null until the start-up refresh refetches every shelf.
-        private val MIGRATION_65_66 = object : Migration(65, 66) {
+        private val MIGRATION_66_67 = object : Migration(66, 67) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN finishedAtPrecision INTEGER")
                 connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN editionPages INTEGER")
             }
         }
 
-        private val MIGRATION_71_72 = object : Migration(71, 72) {
+        private val MIGRATION_72_73 = object : Migration(72, 73) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     "CREATE TABLE IF NOT EXISTS `recommenders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -1653,7 +1659,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_70_71 = object : Migration(70, 71) {
+        private val MIGRATION_71_72 = object : Migration(71, 72) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1685,7 +1691,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_69_70 = object : Migration(69, 70) {
+        private val MIGRATION_70_71 = object : Migration(70, 71) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1705,14 +1711,14 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_68_69 = object : Migration(68, 69) {
+        private val MIGRATION_69_70 = object : Migration(69, 70) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE book_copies ADD COLUMN priceThousandths INTEGER")
                 connection.execSQL("ALTER TABLE book_copies ADD COLUMN priceCurrency TEXT")
             }
         }
 
-        private val MIGRATION_67_68 = object : Migration(67, 68) {
+        private val MIGRATION_68_69 = object : Migration(68, 69) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE book_editions ADD COLUMN language TEXT")
                 connection.execSQL("ALTER TABLE book_editions ADD COLUMN languageFetched INTEGER NOT NULL DEFAULT 0")
@@ -1743,7 +1749,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_66_67 = object : Migration(66, 67) {
+        private val MIGRATION_67_68 = object : Migration(67, 68) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1761,13 +1767,13 @@ abstract class SoftcoverDatabase : RoomDatabase() {
 
         // Existing rows get pagesRead 0 rather than a backfill from consecutive positions: the library
         // sync now refetches every book's journal and replaces its synced rows with computed values.
-        private val MIGRATION_63_64 = object : Migration(63, 64) {
+        private val MIGRATION_64_65 = object : Migration(64, 65) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE progress_history ADD COLUMN pagesRead INTEGER NOT NULL DEFAULT 0")
             }
         }
 
-        private val MIGRATION_62_63 = object : Migration(62, 63) {
+        private val MIGRATION_63_64 = object : Migration(63, 64) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
                     """
@@ -1861,6 +1867,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_69_70,
             MIGRATION_70_71,
             MIGRATION_71_72,
+            MIGRATION_72_73,
         )
     }
 }

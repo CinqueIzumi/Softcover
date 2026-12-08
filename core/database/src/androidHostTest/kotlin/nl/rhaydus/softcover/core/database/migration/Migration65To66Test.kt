@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.core.database.migration
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
@@ -57,20 +58,24 @@ class Migration65To66Test {
     }
 
     @Nested
-    inner class NewReadColumns {
+    inner class IsPrimaryAuthorColumn {
         @Test
-        fun `an existing read reads the precision and edition pages as null`() {
+        fun `existing author links are marked as primary authors`() {
             // ----- Arrange -----
-            val db = connection
+            connection.execSQL("DELETE FROM book_author_cross_ref")
+            connection.execSQL("INSERT INTO book_author_cross_ref (bookId, authorId) VALUES (1, 10), (1, 11)")
 
             // ----- Act -----
-            migration.migrate(db)
+            migration.migrate(connection)
 
             // ----- Assert -----
-            db.snapshot(
-                "user_book_reads",
-                listOf("finishedAtPrecision", "editionPages"),
-            ) shouldBe listOf(listOf(null, null))
+            connection.snapshot(
+                "book_author_cross_ref",
+                listOf("bookId", "authorId", "isPrimaryAuthor"),
+            ) shouldBe listOf(
+                listOf("1", "10", "1"),
+                listOf("1", "11", "1"),
+            )
         }
 
         @Test

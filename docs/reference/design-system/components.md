@@ -35,7 +35,7 @@ rules all components follow are in [component-contract.md](component-contract.md
 
 - **Cover** — `cover` — the only book-cover renderer; falls back to a coverless title jacket, never blank.
 - **CoverOverlay** — `badge` — pins a `Badge` to a cover's corner, optionally greying the cover.
-- **BookCard** — `bookcard` — the one book or series card: cover-only, column, row (optional note and chevron) or tile.
+- **BookCard** — `bookcard` — the one book or series card: cover-only, column, row (optional note and chevron) or tile; a row can show a "Start session" link under its progress bar.
 - **BookCardRail** — `bookcard` — a pageable card rail.
 - **QuoteCard** — `quote` — a quote, saved with a Delete menu or over a tappable book footer.
 - **MoodTile** — `mood` — a mood's title and book count on one of four inks.

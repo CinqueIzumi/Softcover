@@ -44,75 +44,83 @@ internal fun BookCardTextBlock(
     modifier: Modifier = Modifier,
     progress: BookCardProgress? = null,
     note: String? = null,
+    startSession: Boolean = false,
+    onStartSession: () -> Unit = {},
 ) {
     val typography = MaterialTheme.editorialTypography
     val eyebrow = content.eyebrow
     val byline = content.byline
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxxs),
-    ) {
-        if (eyebrow != null) {
-            BookCardEyebrowText(
-                eyebrow = eyebrow,
+    Column(modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxxs)) {
+            if (eyebrow != null) {
+                BookCardEyebrowText(
+                    eyebrow = eyebrow,
+                    isLoading = isLoading,
+                )
+            }
+
+            TitleRow(
+                content = content,
+                titleStyle = titleStyle,
+                minLines = titleMinLines,
+                maxLines = titleMaxLines,
                 isLoading = isLoading,
             )
+
+            if (note != null) {
+                SoftcoverText(
+                    text = note,
+                    isLoading = isLoading,
+                    standIn = note,
+                    style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (byline != null) {
+                SoftcoverText(
+                    text = byline,
+                    isLoading = isLoading,
+                    standIn = byline,
+                    style = typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            content.supportingLines.forEach { line ->
+                SupportingLine(
+                    line = line,
+                    isLoading = isLoading,
+                )
+            }
+
+            if (progress != null) {
+                BookCardProgressBar(
+                    progress = progress,
+                    isLoading = isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.xxs),
+                )
+            }
+
+            content.tagStrip?.takeIf { it.chips.isNotEmpty() }?.let { strip ->
+                BookCardTagStripRow(
+                    strip = strip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.xxs),
+                )
+            }
         }
 
-        TitleRow(
-            content = content,
-            titleStyle = titleStyle,
-            minLines = titleMinLines,
-            maxLines = titleMaxLines,
-            isLoading = isLoading,
-        )
-
-        if (note != null) {
-            SoftcoverText(
-                text = note,
-                isLoading = isLoading,
-                standIn = note,
-                style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else if (byline != null) {
-            SoftcoverText(
-                text = byline,
-                isLoading = isLoading,
-                standIn = byline,
-                style = typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        content.supportingLines.forEach { line ->
-            SupportingLine(
-                line = line,
-                isLoading = isLoading,
-            )
-        }
-
-        if (progress != null) {
-            BookCardProgressBar(
-                progress = progress,
-                isLoading = isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.xxs),
-            )
-        }
-
-        content.tagStrip?.takeIf { it.chips.isNotEmpty() }?.let { strip ->
-            BookCardTagStripRow(
-                strip = strip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.xxs),
+        if (isLoading.not()) {
+            StartSessionLink(
+                visible = startSession,
+                onClick = onStartSession,
             )
         }
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 61,
-    "identityHash": "ff68ef8f79495f62e5da315147dfc625",
+    "identityHash": "0caf29f103896687c08f906dd71a0397",
     "entities": [
       {
         "tableName": "books",
@@ -485,7 +485,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -506,8 +506,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1590,98 +1590,6 @@
             "bookId"
           ]
         }
-      },
-      {
-        "tableName": "book_traits",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `pace` TEXT, `plotCharacterBalance` INTEGER, `likeable` TEXT, `believable` TEXT, `wellDeveloped` TEXT, `multiLayered` TEXT, `definedByFlaws` TEXT, `bipoc` TEXT, `lgbtq` TEXT, `writingStyle` TEXT, `vivid` INTEGER NOT NULL, `poetic` INTEGER NOT NULL, `unconventional` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`bookId`))",
-        "fields": [
-          {
-            "fieldPath": "bookId",
-            "columnName": "bookId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "pace",
-            "columnName": "pace",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "plotCharacterBalance",
-            "columnName": "plotCharacterBalance",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "likeable",
-            "columnName": "likeable",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "believable",
-            "columnName": "believable",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "wellDeveloped",
-            "columnName": "wellDeveloped",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "multiLayered",
-            "columnName": "multiLayered",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "definedByFlaws",
-            "columnName": "definedByFlaws",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "bipoc",
-            "columnName": "bipoc",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "lgbtq",
-            "columnName": "lgbtq",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "writingStyle",
-            "columnName": "writingStyle",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "vivid",
-            "columnName": "vivid",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "poetic",
-            "columnName": "poetic",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "unconventional",
-            "columnName": "unconventional",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "bookId"
-          ]
-        }
       }
     ],
     "views": [
@@ -1692,7 +1600,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ff68ef8f79495f62e5da315147dfc625')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0caf29f103896687c08f906dd71a0397')"
     ]
   }
 }

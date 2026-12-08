@@ -1,10 +1,8 @@
 package nl.rhaydus.softcover.core.database.migration
 
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
@@ -60,69 +58,55 @@ class Migration71To72Test {
     }
 
     @Nested
-    inner class RecommendationTables {
+    inner class MoodTables {
         @Test
-        fun `a recommender and its book link written after the migration read back`() {
+        fun `both tables arrive empty`() {
+            // ----- Arrange -----
+            val db = connection
+
+            // ----- Act -----
+            migration.migrate(db)
+
+            // ----- Assert -----
+            db.countRows("book_moods") shouldBe 0
+            db.countRows("mood_moments") shouldBe 0
+        }
+
+        @Test
+        fun `a book mood written after the migration reads back`() {
             // ----- Arrange -----
             val db = connection
 
             migration.migrate(db)
 
             // ----- Act -----
-            db.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Sam', 'sam', 'loves it')")
-            db.execSQL("INSERT INTO book_recommendations (bookId, recommenderId, note) VALUES (7, 1, NULL)")
+            db.execSQL("INSERT INTO book_moods (bookId, word, isOwn, strength) VALUES (7, 'cozy', 1, NULL)")
 
             // ----- Assert -----
             db.snapshot(
-                "recommenders",
-                listOf("id", "name", "nameKey", "note"),
-            ) shouldBe
-                listOf(listOf("1", "Sam", "sam", "loves it"))
-
-            db.snapshot(
-                "book_recommendations",
-                listOf("bookId", "recommenderId", "note"),
-            ) shouldBe
-                listOf(listOf("7", "1", null))
+                "book_moods",
+                listOf("bookId", "word", "isOwn", "strength"),
+            ) shouldBe listOf(listOf("7", "cozy", "1", null))
         }
 
         @Test
-        fun `deleting a recommender removes their links on a migrated database`() {
+        fun `a mood moment written after the migration reads back with a generated id`() {
             // ----- Arrange -----
             val db = connection
 
             migration.migrate(db)
-            db.execSQL("PRAGMA foreign_keys = ON")
-            db.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Sam', 'sam', NULL)")
-            db.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Alex', 'alex', NULL)")
-            db.execSQL("INSERT INTO book_recommendations (bookId, recommenderId, note) VALUES (7, 1, NULL)")
-            db.execSQL("INSERT INTO book_recommendations (bookId, recommenderId, note) VALUES (7, 2, NULL)")
 
             // ----- Act -----
-            db.execSQL("DELETE FROM recommenders WHERE id = 1")
+            db.execSQL(
+                "INSERT INTO mood_moments (bookId, word, isOwn, strength, percent, page, seconds, recordedAt) " +
+                    "VALUES (7, 'bleak', 0, 3, NULL, 12, NULL, 99)",
+            )
 
             // ----- Assert -----
             db.snapshot(
-                "book_recommendations",
-                listOf("bookId", "recommenderId"),
-            ) shouldBe
-                listOf(listOf("7", "2"))
-        }
-
-        @Test
-        fun `a second recommender with the same nameKey is rejected`() {
-            // ----- Arrange -----
-            val db = connection
-
-            migration.migrate(db)
-            db.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Sam', 'sam', NULL)")
-
-            // ----- Act & Assert -----
-            shouldThrow<SQLiteException> {
-                db.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('SAM', 'sam', NULL)")
-            }
-
-            db.countRows("recommenders") shouldBe 1
+                "mood_moments",
+                listOf("id", "bookId", "word", "isOwn", "strength", "percent", "page", "seconds", "recordedAt"),
+            ) shouldBe listOf(listOf("1", "7", "bleak", "0", "3", null, "12", null, "99"))
         }
     }
 

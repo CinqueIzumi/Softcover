@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 65,
-    "identityHash": "4fcee95bc4e2de2a311e3c5b6336f963",
+    "identityHash": "96d5b41beef4b0dcd4de94127f448da2",
     "entities": [
       {
         "tableName": "books",
@@ -433,7 +433,7 @@
       },
       {
         "tableName": "book_author_cross_ref",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `authorId` INTEGER NOT NULL, `isPrimaryAuthor` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`bookId`, `authorId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `authorId` INTEGER NOT NULL, PRIMARY KEY(`bookId`, `authorId`))",
         "fields": [
           {
             "fieldPath": "bookId",
@@ -446,13 +446,6 @@
             "columnName": "authorId",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "isPrimaryAuthor",
-            "columnName": "isPrimaryAuthor",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "1"
           }
         ],
         "primaryKey": {
@@ -512,7 +505,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -533,8 +526,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1788,7 +1781,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4fcee95bc4e2de2a311e3c5b6336f963')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '96d5b41beef4b0dcd4de94127f448da2')"
     ]
   }
 }

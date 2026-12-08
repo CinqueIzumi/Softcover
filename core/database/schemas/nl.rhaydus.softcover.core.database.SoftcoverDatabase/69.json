@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 69,
-    "identityHash": "c70812fc5800caf31f986a5a2fc7d9ee",
+    "identityHash": "e23e35f02fd0c95f4ad1b0cceb3485e7",
     "entities": [
       {
         "tableName": "books",
@@ -534,7 +534,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -555,8 +555,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1803,7 +1803,7 @@
       },
       {
         "tableName": "book_copies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `source` TEXT, `customSource` TEXT, `updatedAt` INTEGER NOT NULL, `priceThousandths` INTEGER, `priceCurrency` TEXT, PRIMARY KEY(`bookId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `source` TEXT, `customSource` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`bookId`))",
         "fields": [
           {
             "fieldPath": "bookId",
@@ -1826,16 +1826,6 @@
             "columnName": "updatedAt",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "priceThousandths",
-            "columnName": "priceThousandths",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "priceCurrency",
-            "columnName": "priceCurrency",
-            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1854,7 +1844,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c70812fc5800caf31f986a5a2fc7d9ee')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e23e35f02fd0c95f4ad1b0cceb3485e7')"
     ]
   }
 }

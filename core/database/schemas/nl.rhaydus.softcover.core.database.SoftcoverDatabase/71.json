@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 71,
-    "identityHash": "efc090d42ba32151de264ec8d1357f09",
+    "identityHash": "1a1cf47d7318f018aafb0a16f0444430",
     "entities": [
       {
         "tableName": "books",
@@ -534,7 +534,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -555,8 +555,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1903,105 +1903,6 @@
             "bookId"
           ]
         }
-      },
-      {
-        "tableName": "book_moods",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bookId` INTEGER NOT NULL, `word` TEXT NOT NULL, `isOwn` INTEGER NOT NULL, `strength` INTEGER, PRIMARY KEY(`bookId`, `isOwn`, `word`))",
-        "fields": [
-          {
-            "fieldPath": "bookId",
-            "columnName": "bookId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "word",
-            "columnName": "word",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isOwn",
-            "columnName": "isOwn",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "strength",
-            "columnName": "strength",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "bookId",
-            "isOwn",
-            "word"
-          ]
-        }
-      },
-      {
-        "tableName": "mood_moments",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `word` TEXT NOT NULL, `isOwn` INTEGER NOT NULL, `strength` INTEGER, `percent` INTEGER, `page` INTEGER, `seconds` INTEGER, `recordedAt` INTEGER NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "bookId",
-            "columnName": "bookId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "word",
-            "columnName": "word",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isOwn",
-            "columnName": "isOwn",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "strength",
-            "columnName": "strength",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "percent",
-            "columnName": "percent",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "page",
-            "columnName": "page",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "seconds",
-            "columnName": "seconds",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "recordedAt",
-            "columnName": "recordedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
       }
     ],
     "views": [
@@ -2012,7 +1913,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'efc090d42ba32151de264ec8d1357f09')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1a1cf47d7318f018aafb0a16f0444430')"
     ]
   }
 }

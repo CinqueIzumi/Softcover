@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 62,
-    "identityHash": "857c5d6f169c915cb15619b8a6ffe9a3",
+    "identityHash": "ff68ef8f79495f62e5da315147dfc625",
     "entities": [
       {
         "tableName": "books",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, `defaultEditionId` INTEGER, `rating` REAL NOT NULL, `headline` TEXT NOT NULL, `description` TEXT NOT NULL, `releaseYear` INTEGER NOT NULL, `releaseDate` TEXT, `pages` INTEGER, `coverUrl` TEXT NOT NULL, `usersCount` INTEGER NOT NULL, `ratingsCount` INTEGER NOT NULL, `positionsInSeries` TEXT NOT NULL, `isCompilation` INTEGER NOT NULL, `seriesId` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, `defaultEditionId` INTEGER, `rating` REAL NOT NULL, `headline` TEXT NOT NULL, `description` TEXT NOT NULL, `releaseYear` INTEGER NOT NULL, `releaseDate` TEXT, `coverUrl` TEXT NOT NULL, `usersCount` INTEGER NOT NULL, `ratingsCount` INTEGER NOT NULL, `positionsInSeries` TEXT NOT NULL, `isCompilation` INTEGER NOT NULL, `seriesId` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -53,11 +53,6 @@
             "fieldPath": "releaseDate",
             "columnName": "releaseDate",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "pages",
-            "columnName": "pages",
-            "affinity": "INTEGER"
           },
           {
             "fieldPath": "coverUrl",
@@ -394,7 +389,7 @@
       },
       {
         "tableName": "authors",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `isBipoc` INTEGER, `isLgbtq` INTEGER, `genderId` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -407,21 +402,6 @@
             "columnName": "name",
             "affinity": "TEXT",
             "notNull": true
-          },
-          {
-            "fieldPath": "isBipoc",
-            "columnName": "isBipoc",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "isLgbtq",
-            "columnName": "isLgbtq",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "genderId",
-            "columnName": "genderId",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -505,7 +485,7 @@
       },
       {
         "tableName": "reading_journals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `updatedAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userBookId` INTEGER NOT NULL, `event` TEXT NOT NULL, `actionAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -526,8 +506,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
+            "fieldPath": "actionAt",
+            "columnName": "actionAt",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1712,7 +1692,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '857c5d6f169c915cb15619b8a6ffe9a3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ff68ef8f79495f62e5da315147dfc625')"
     ]
   }
 }

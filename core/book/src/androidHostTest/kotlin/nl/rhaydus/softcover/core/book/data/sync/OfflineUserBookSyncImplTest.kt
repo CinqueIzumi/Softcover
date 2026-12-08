@@ -1835,12 +1835,12 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — a DidNotFinish snapshot restores its status_stopped entry the fetched copy lacks`() = runTest {
             // ----- Arrange -----
             val stopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
             val started = ReadingJournal(
-                updatedAt = "2026-06-01T10:00:00Z",
+                actionAt = "2026-06-01T10:00:00Z",
                 event = JournalEventType.UserBookReadStarted.eventName,
             )
 
@@ -1868,12 +1868,12 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — a status_stopped entry the fetched copy already has is not duplicated`() = runTest {
             // ----- Arrange -----
             val localStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
             val serverStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:01Z",
+                actionAt = "2026-06-02T10:00:01Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
@@ -1895,12 +1895,12 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — a status_stopped the snapshot already held does not stand in for the new one`() = runTest {
             // ----- Arrange -----
             val olderStopped = ReadingJournal(
-                updatedAt = "2026-01-02T10:00:00Z",
+                actionAt = "2026-01-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
             val newStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
@@ -1926,12 +1926,12 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — a server status_stopped stamped earlier than the optimistic one is not duplicated`() = runTest {
             // ----- Arrange -----
             val optimisticStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:05:00Z",
+                actionAt = "2026-06-02T10:05:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
             val serverStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
@@ -1953,12 +1953,12 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — an unseen status_stopped is ignored while fetched status is not DidNotFinish`() = runTest {
             // ----- Arrange -----
             val olderFetchedStop = ReadingJournal(
-                updatedAt = "2026-01-02T10:00:00Z",
+                actionAt = "2026-01-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
             val localStopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 
@@ -1980,7 +1980,7 @@ class OfflineUserBookSyncImplTest {
         fun `SET_STATUS — a snapshot that is not DidNotFinish adds no journal entries`() = runTest {
             // ----- Arrange -----
             val stopped = ReadingJournal(
-                updatedAt = "2026-06-02T10:00:00Z",
+                actionAt = "2026-06-02T10:00:00Z",
                 event = JournalEventType.StatusDidNotFinish.eventName,
             )
 

@@ -74,16 +74,7 @@ internal fun BookList(
 
         if (recommendedRail == null) {
             emptyState?.let {
-                EmptyState(
-                    model = it,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = Spacing.gutter,
-                            end = Spacing.gutter,
-                            bottom = rememberBottomBarPadding(),
-                        ),
-                )
+                ScrollableEmptyState(model = it)
             }
         } else {
             Column(
@@ -197,6 +188,7 @@ internal fun BookList(
             is BookCardEvent.PressStarted,
             is BookCardEvent.TrailingClicked,
             is BookCardEvent.MenuClicked,
+            is BookCardEvent.StartSessionClicked,
             is BookCardEvent.ShakeEnded,
             -> Unit
         }
