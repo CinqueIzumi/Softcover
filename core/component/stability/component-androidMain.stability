@@ -2080,14 +2080,13 @@ internal fun nl.rhaydus.softcover.core.component.sheet.SheetInputRow(model: nl.r
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.sheet.SheetRow(model: nl.rhaydus.softcover.core.component.sheet.SheetRowUiModel<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.sheet.SheetRowEvent<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, face: nl.rhaydus.softcover.core.component.sheet.SheetRowFace): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.sheet.SheetRow(model: nl.rhaydus.softcover.core.component.sheet.SheetRowUiModel<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.sheet.SheetRowEvent<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
-    - face: STABLE (class with no mutable properties)
 
 @Composable
 public fun nl.rhaydus.softcover.core.component.sheet.SheetRowGroup(model: nl.rhaydus.softcover.core.component.sheet.SheetRowGroupUiModel<K of nl.rhaydus.softcover.core.component.sheet.SheetRowGroup>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.sheet.SheetRowEvent<K of nl.rhaydus.softcover.core.component.sheet.SheetRowGroup>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit

@@ -46,6 +46,29 @@ private val genres = listOf(
     "Young adult",
 )
 
+private val bodyFaceRows = persistentListOf(
+    SheetRowUiModel(
+        key = "bookshop",
+        label = "Bought in a bookshop",
+        selected = true,
+        gloss = "A physical copy, in person.",
+        face = SheetRowFace.Body,
+    ),
+    SheetRowUiModel(
+        key = "online",
+        label = "Bought online",
+        selected = false,
+        gloss = "A physical or digital copy, from a web shop.",
+        face = SheetRowFace.Body,
+    ),
+    SheetRowUiModel(
+        key = "library",
+        label = "Borrowed from a library",
+        selected = false,
+        face = SheetRowFace.Body,
+    ),
+)
+
 internal fun sheetLiveTopBar(): TopBarUiModel = TopBarUiModel(title = "Sheet")
 
 internal fun sheetDemos(): ImmutableList<SheetActionRowUiModel<SheetDemo>> = persistentListOf(
@@ -154,25 +177,7 @@ internal fun sheetDemoModel(demo: SheetDemo): SheetDemoUiModel = when (demo) {
             layout = SheetLayout.Pinned,
         ),
         rows = SheetRowGroupUiModel(
-            rows = persistentListOf(
-                SheetRowUiModel(
-                    key = "bookshop",
-                    label = "Bought in a bookshop",
-                    selected = true,
-                    gloss = "A physical copy, in person.",
-                ),
-                SheetRowUiModel(
-                    key = "online",
-                    label = "Bought online",
-                    selected = false,
-                    gloss = "A physical or digital copy, from a web shop.",
-                ),
-                SheetRowUiModel(
-                    key = "library",
-                    label = "Borrowed from a library",
-                    selected = false,
-                ),
-            ),
+            rows = bodyFaceRows,
             dismissesSheet = false,
             input = SheetInputRowUiModel(
                 field = TextFieldUiModel(
@@ -183,7 +188,6 @@ internal fun sheetDemoModel(demo: SheetDemo): SheetDemoUiModel = when (demo) {
                 ),
                 selected = false,
             ),
-            face = SheetRowFace.Body,
         ),
     )
 

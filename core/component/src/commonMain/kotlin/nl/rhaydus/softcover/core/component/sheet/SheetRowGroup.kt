@@ -18,7 +18,6 @@ fun <K> SheetRowGroup(
         model.rows.forEach { row ->
             SheetRow(
                 model = row,
-                face = model.face,
                 onEvent = { event ->
                     onEvent(event)
 

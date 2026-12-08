@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.core.uibinding.money
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import nl.rhaydus.softcover.core.component.sheet.SheetRowFace
 import nl.rhaydus.softcover.core.component.sheet.SheetRowUiModel
 import nl.rhaydus.softcover.core.domain.model.Currency
 
@@ -35,6 +36,7 @@ fun List<Currency>.toCurrencyRows(
                 label = currency.name,
                 selected = currency.code == selectedCode,
                 leadingText = currency.code,
+                face = SheetRowFace.Body,
             )
         }.toImmutableList()
 }

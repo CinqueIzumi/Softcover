@@ -35,7 +35,6 @@ internal fun <K> SheetRow(
     model: SheetRowUiModel<K>,
     onEvent: (SheetRowEvent<K>) -> Unit,
     modifier: Modifier = Modifier,
-    face: SheetRowFace = SheetRowFace.Editorial,
 ) {
     Column(modifier = modifier) {
         Divider()
@@ -90,7 +89,7 @@ internal fun <K> SheetRow(
             Column(modifier = Modifier.weight(1f)) {
                 SoftcoverText(
                     text = model.label,
-                    style = face.labelStyle(),
+                    style = model.face.labelStyle(),
                     color = ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

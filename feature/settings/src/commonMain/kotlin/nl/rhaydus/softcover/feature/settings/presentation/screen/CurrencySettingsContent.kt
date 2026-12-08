@@ -49,7 +49,7 @@ internal fun CurrencySettingsContent(
                 placeholder = state.searchPlaceholder,
             )
 
-            Spacer(modifier = Modifier.height(Spacing.md))
+            Spacer(modifier = Modifier.height(Spacing.xl))
         }
 
         sheetRowItems(

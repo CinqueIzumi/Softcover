@@ -20,7 +20,6 @@ data class SheetRowGroupUiModel<K>(
     val rows: ImmutableList<SheetRowUiModel<K>>,
     val dismissesSheet: Boolean = true,
     val input: SheetInputRowUiModel? = null,
-    val face: SheetRowFace = SheetRowFace.Editorial,
 ) {
     companion object : UiModelPreviews<SheetRowGroupUiModel<String>> {
         override val previews: ImmutableMap<String, SheetRowGroupUiModel<String>> = persistentMapOf(
@@ -56,11 +55,13 @@ data class SheetRowGroupUiModel<K>(
                         label = "Bought in a bookshop",
                         selected = true,
                         gloss = "A physical copy, in person.",
+                        face = SheetRowFace.Body,
                     ),
                     SheetRowUiModel(
                         key = "library",
                         label = "Borrowed from a library",
                         selected = false,
+                        face = SheetRowFace.Body,
                     ),
                 ),
                 dismissesSheet = false,
@@ -73,7 +74,6 @@ data class SheetRowGroupUiModel<K>(
                     ),
                     selected = false,
                 ),
-                face = SheetRowFace.Body,
             ),
             "Single choice" to SheetRowGroupUiModel(
                 rows = persistentListOf(
