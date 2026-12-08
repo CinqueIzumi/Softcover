@@ -72,8 +72,11 @@
 
 ### Reading on-hold row
 
-- The paused books sit under a `SectionHeader` ("On hold" eyebrow, "Set aside for now" headline), below the
-  "also reading" rows and above Pick up next. The section is absent when nothing is on hold.
+- The paused books sit under a `SectionHeader` ("On hold · N books" eyebrow, "Set aside for now" headline),
+  below the "also reading" rows and above Pick up next. The section is absent when nothing is on hold.
+- The header is one button that folds the rows away: a chevron trails it and turns 180° when open, and a fan
+  of up to three covers shows only while folded. The rows grow and shrink in one height animation, with one
+  `select` haptic per tap. The group starts open and the choice persists (`onHoldFolded` in app settings).
 - Each row is identical to the secondary row (flat, top hairline, `titleMedium` title, progress with `NN%`),
   with no deadline.
 - Trailing: only the set-progress pill, with no "Start session" link. It opens the Update progress sheet, and

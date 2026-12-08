@@ -97,7 +97,7 @@ internal actual fun ReadingScreenLayout(
                             trendingBooks = state.trendingBooks,
                             pickUpNext = state.pickUpNext,
                             onHold = state.onHold,
-                            onHoldHeader = state.onHoldHeader,
+                            onHoldFold = state.onHoldFold,
                             runAction = runAction,
                             trendingTile = state.trendingTile,
                             pickUpNextHeader = state.pickUpNextHeader,

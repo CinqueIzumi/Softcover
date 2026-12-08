@@ -19,7 +19,9 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCa
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
@@ -45,6 +47,8 @@ internal class ReadingScreenScreenModel(
     dismissPlanTodayUseCase: DismissPlanTodayUseCase,
     getWantToReadUserBooksUseCase: GetWantToReadUserBooksUseCase,
     getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
+    observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase,
+    setOnHoldFoldedUseCase: SetOnHoldFoldedUseCase,
     observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,
     refreshTrendingBooksUseCase: RefreshTrendingBooksUseCase,
     observeReadingActivityUseCase: ObserveReadingActivityUseCase,
@@ -78,6 +82,8 @@ internal class ReadingScreenScreenModel(
         dismissPlanTodayUseCase = dismissPlanTodayUseCase,
         getWantToReadUserBooksUseCase = getWantToReadUserBooksUseCase,
         getPausedUserBooksUseCase = getPausedUserBooksUseCase,
+        observeOnHoldFoldedUseCase = observeOnHoldFoldedUseCase,
+        setOnHoldFoldedUseCase = setOnHoldFoldedUseCase,
         observeTrendingBooksUseCase = observeTrendingBooksUseCase,
         refreshTrendingBooksUseCase = refreshTrendingBooksUseCase,
         observeReadingActivityUseCase = observeReadingActivityUseCase,

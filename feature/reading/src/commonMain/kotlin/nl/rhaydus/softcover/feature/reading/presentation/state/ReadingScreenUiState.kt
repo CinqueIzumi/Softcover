@@ -37,6 +37,7 @@ import nl.rhaydus.softcover.feature.reading.presentation.mapper.PICK_UP_NEXT_STA
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakSheetFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakStripFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedBookUiModel
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.toOnHoldFold
 import nl.rhaydus.toad.UiState
 
 internal data class ReadingScreenUiState(
@@ -69,10 +70,7 @@ internal data class ReadingScreenUiState(
     val wantToReadBooks: ImmutableList<Book>? = null,
     val trendingBooks: ImmutableList<Book> = persistentListOf(),
 
-    val onHoldHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
-        eyebrow = "On hold",
-        headline = "Set aside for now",
-    ),
+    val onHoldFold: OnHoldFoldUiModel = emptyList<Book>().toOnHoldFold(folded = false),
     val pickUpNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Pick up next"),
     val trendingHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Trending now"),
     val emptyCurrentlyReading: EmptyStateUiModel = EmptyStateUiModel(

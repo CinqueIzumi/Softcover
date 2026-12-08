@@ -30,6 +30,7 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.GetShelfSwipeEnabled
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUiScaleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUsualCurrencyAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveQuotesSyncedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetBecauseYouReadGenreUseCase
@@ -38,6 +39,7 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideBooksWithoutD
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLibraryGridLayoutUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLibrarySortUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetReadingStreakEnabledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetShelfSwipeEnabledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetUiScaleUseCase
@@ -90,6 +92,10 @@ val preferencesModule = module {
     factory { SetLibrarySortUseCase(settingsRepository = get()) }
 
     factory { DismissPlanTodayUseCase(settingsRepository = get()) }
+
+    factory { ObserveOnHoldFoldedUseCase(settingsRepository = get()) }
+
+    factory { SetOnHoldFoldedUseCase(settingsRepository = get()) }
 
     factory { GetDesktopWindowStateAsFlowUseCase(settingsRepository = get()) }
 
