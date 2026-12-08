@@ -217,13 +217,28 @@ interface BookDao {
     suspend fun getUserBookIdsByStatuses(statusCodes: List<Int>): List<Int>
 
     @Query("SELECT id FROM books WHERE id IN (:bookIds)")
-    suspend fun getExistingBookIds(bookIds: List<Int>): List<Int>
+    suspend fun getExistingBookIdsChunk(bookIds: List<Int>): List<Int>
+
+    @Transaction
+    suspend fun getExistingBookIds(bookIds: List<Int>): List<Int> = bookIds
+        .chunkedForSqlite()
+        .flatMap { getExistingBookIdsChunk(bookIds = it) }
 
     @Query("SELECT id FROM book_editions WHERE id IN (:editionIds)")
-    suspend fun getExistingEditionIds(editionIds: List<Int>): List<Int>
+    suspend fun getExistingEditionIdsChunk(editionIds: List<Int>): List<Int>
+
+    @Transaction
+    suspend fun getExistingEditionIds(editionIds: List<Int>): List<Int> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getExistingEditionIdsChunk(editionIds = it) }
 
     @Query("SELECT id FROM book_editions WHERE id IN (:editionIds) AND languageFetched = 0")
-    suspend fun getEditionIdsWithoutFetchedLanguage(editionIds: List<Int>): List<Int>
+    suspend fun getEditionIdsWithoutFetchedLanguageChunk(editionIds: List<Int>): List<Int>
+
+    @Transaction
+    suspend fun getEditionIdsWithoutFetchedLanguage(editionIds: List<Int>): List<Int> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getEditionIdsWithoutFetchedLanguageChunk(editionIds = it) }
 
     @Transaction
     suspend fun fillEditionLanguages(languagesById: Map<Int, String?>) {
@@ -242,7 +257,12 @@ interface BookDao {
     )
 
     @Query("SELECT id, localImagePath, localImageUrl FROM book_editions WHERE id IN (:editionIds)")
-    suspend fun getEditionImageRefsByEditionIds(editionIds: List<Int>): List<EditionImageRef>
+    suspend fun getEditionImageRefsByEditionIdsChunk(editionIds: List<Int>): List<EditionImageRef>
+
+    @Transaction
+    suspend fun getEditionImageRefsByEditionIds(editionIds: List<Int>): List<EditionImageRef> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getEditionImageRefsByEditionIdsChunk(editionIds = it) }
 
     @Query("SELECT id, localImagePath, localImageUrl FROM book_editions WHERE bookId = :bookId")
     suspend fun getEditionImageRefsByBookId(bookId: Int): List<EditionImageRef>
@@ -984,6 +1004,22 @@ interface BookDao {
     @Query("DELETE FROM tags")
     suspend fun deleteAllTags()
     // endregion
+    @Query(
+        """
+        UPDATE book_lists
+        SET name = :name, slug = :slug, ranked = :ranked, privacySettingId = :privacySettingId, signature = :signature
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateBookListMetadata(
+        id: Int,
+        name: String,
+        slug: String,
+        ranked: Boolean,
+        privacySettingId: Int,
+        signature: String,
+    )
+
     @Query("UPDATE book_lists SET ranked = :ranked WHERE id = :listId")
     suspend fun setBookListRanked(
         listId: Int,

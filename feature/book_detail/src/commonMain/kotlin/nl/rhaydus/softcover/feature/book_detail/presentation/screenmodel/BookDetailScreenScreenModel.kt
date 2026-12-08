@@ -51,7 +51,7 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.DeleteQuoteUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveBookQuotesUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshBookQuotesUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryTabOrderAsFlowUseCase
@@ -107,7 +107,7 @@ internal class BookDetailScreenScreenModel(
     clearBookDeadlineUseCase: ClearBookDeadlineUseCase,
     getTopBookReviewsUseCase: GetTopBookReviewsUseCase,
     observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
-    refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    syncReadingJournalUseCase: SyncReadingJournalUseCase,
     updateBookReviewUseCase: UpdateBookReviewUseCase,
     observeUserProfileDataUseCase: ObserveUserProfileDataUseCase,
     observeUserTagsForBookUseCase: ObserveUserTagsForBookUseCase,
@@ -186,7 +186,7 @@ internal class BookDetailScreenScreenModel(
         clearBookDeadlineUseCase = clearBookDeadlineUseCase,
         getTopBookReviewsUseCase = getTopBookReviewsUseCase,
         observeReadingJournalHistoryUseCase = observeReadingJournalHistoryUseCase,
-        refreshReadingJournalHistoryUseCase = refreshReadingJournalHistoryUseCase,
+        syncReadingJournalUseCase = syncReadingJournalUseCase,
         updateBookReviewUseCase = updateBookReviewUseCase,
         observeUserProfileDataUseCase = observeUserProfileDataUseCase,
         observeUserTagsForBookUseCase = observeUserTagsForBookUseCase,

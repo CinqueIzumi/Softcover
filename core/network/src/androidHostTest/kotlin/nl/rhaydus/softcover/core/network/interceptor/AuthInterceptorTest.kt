@@ -20,8 +20,12 @@ class AuthInterceptorTest {
     private lateinit var chain: ApolloInterceptorChain
 
     // Real ApolloRequest built from a concrete generated operation — newBuilder() works without mocking.
-    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> =
-        ApolloRequest.Builder(GetUserBookListsQuery()).build()
+    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> = ApolloRequest.Builder(
+        GetUserBookListsQuery(
+            limit = 1,
+            offset = 0,
+        ),
+    ).build()
 
     @BeforeEach
     fun setUp() {

@@ -167,7 +167,7 @@ internal val orchestrationModule = module {
             booksRepository = get(),
             listsRepository = get(),
             settingsRepository = get(),
-            refreshAllReadingJournalHistoryUseCase = get(),
+            syncReadingJournalUseCase = get(),
             applicationScope = get(),
             dispatchers = get(),
         )

@@ -152,10 +152,9 @@ and a change that breaks one is a defect even if it compiles:
   usual instinct toward small focused queries; flag any change that splits one.
 - **Page-size and fan-out constants are budget, not tuning.** The library sync's `pageSize` is a request
   multiplier, but its page count is bounded by the server's row count fetched in the same request
-  (`fetchAllPagesCounted`, below). `fetchAllPages`' `pageSize`/`maxPages` still guard the uncounted
-  callers, as does `ProfileRemoteDataSource.MAX_PAGES` — one runaway loop is 100 requests, twenty full
-  buckets. Every uncapped `async`/`awaitAll` fan-out is the same hazard with no
-  ceiling at all.
+  (`fetchAllPagesCounted`, below); every other paged fetch ends on the first empty page and throws when a
+  page adds no new row, so a server ignoring the offset cannot loop. Every uncapped `async`/`awaitAll`
+  fan-out is the same hazard with no ceiling at all.
 
 `search` accepts exactly one per request and cannot be merged with anything, so `GetIdsForQuery` is
 already optimal and must stay standalone.
@@ -178,25 +177,30 @@ fixed `limit:` is **not** a fix either — it just moves the ceiling: any client
 collection's true size truncates it (a per-book journal `limit: 200` dropped the recent progress of
 books with more than 200 updates).
 
-- **Use the shared `fetchAllPages` helper** in `core/network/.../helper/Pagination.kt` rather than
-  hand-rolling a loop: `fetchAllPages { limit, offset -> apolloClient.safeQuery(SomeQuery(limit = limit, offset = offset)).rows }`.
-  It pages until a short page signals the end (a `pageSize` kept safely below the server cap; offset
-  advances by the page's *actual* row count, so correctness never depends on the cap's exact value; a
-  `maxPages` guard prevents a runaway loop). The `fetchPage` lambda must return the **raw** query
-  rows — do any `map`/`filter`/`mapNotNull`/aggregation on the returned list *after* it completes,
-  since the page-size comparison drives loop termination.
+- **Use the shared `fetchAllPagesOrThrow` helper** in `core/network/.../helper/Pagination.kt` rather than
+  hand-rolling a loop: `fetchAllPagesOrThrow(pageSize, key = { it.id }) { limit, offset -> … .rows }`.
+  Only an empty page ends paging, because the server may return fewer rows than asked; the offset
+  advances by the page's *actual* row count, rows are deduped by `key`, and a page adding no new key
+  throws. The `fetchPage` lambda must return the **raw** query rows (with their `id` selected); do any
+  `map`/`filter`/`mapNotNull`/aggregation on the returned list *after* it completes.
 - The GraphQL query it drives needs an `$limit`/`$offset` and a **stable, unique `order_by`** (e.g. the
   row's own `id`) so offset windows don't overlap or skip rows. If a consumer depends on a meaningful
   order (e.g. chronological), make it a composite key with `id` as the tiebreaker
   (`order_by: [{ updated_at: asc }, { id: asc }]`).
 - **`fetchAllPagesCounted`** bounds the library sync by data, not a constant: the query carries an aliased
   `user_books_aggregate` count under the same `me` root (one billed request), paging runs until that many
-  rows arrive, and a short page below the count throws, so the prune never runs on an incomplete fetch.
-  `BooksRemoteDataSource.initializeBooks` is its only caller.
-- Callers: through the throwing `fetchAllPagesOrThrow` because their result feeds a prune or replace-all,
-  `UserTagsRemoteDataSource.fetchUserVocabulary`,
-  `ReadingJournalHistoryRemoteDataSource.getReadingJournalHistory`,
-  `QuoteRemoteDataSource.getQuotes` / `getAllQuotes`.
+  rows arrive (past short pages), and an empty page below the count throws, so the prune never runs on an
+  incomplete fetch. `BooksRemoteDataSource.initializeBooks` is its only caller.
+- `fetchAllPagesOrThrow` callers: `UserTagVocabularyRemoteDataSource.fetchUserVocabulary`,
+  `ReadingJournalHistoryRemoteDataSource.getAllReadingJournalHistory`, `QuoteRemoteDataSource.getQuotes` /
+  `getAllQuotes`, `ListsRemoteDataSource.fetchListSignatures` / `fetchUserLists`,
+  `SearchRemoteDataSourceImpl.fetchNextBooksInSeries`.
+- **`fetchAllPagesAfter`** pages by keyset instead of offset, for a feed of changes whose rows move while it
+  is read: the query filters on rows after a `(updated_at, id)` cursor, and `cursorOf` must match its
+  `order_by`. Its only caller is `ReadingJournalHistoryRemoteDataSource.getReadingJournalChanges`: the
+  journal sync pulls everything on its first run, when the last full pass is over 7 days old, or on the
+  Library All tab's pull-to-refresh, and otherwise only the rows changed since the newest one seen, minus a
+  1-hour look-back, merged by `remoteId`.
 
 ### Unresolvable API enums
 

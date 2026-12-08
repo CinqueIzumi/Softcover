@@ -19,10 +19,11 @@ import nl.rhaydus.softcover.core.domain.connectivity.PendingListWriteKind
 import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -85,11 +86,13 @@ class ListsRepositoryImplOwnedEditionTest {
         editionId = editionId,
     )
 
-    private fun stubBookList(id: Int = 1): BookList = BookList(
-        id = id,
-        name = "owned",
-        slug = "owned",
-        books = emptyList(),
+    private fun stubListMetadata(): ListMetadata = ListMetadata(
+        id = 1,
+        name = "my list",
+        slug = "my-list",
+        ranked = false,
+        privacy = PrivacySetting.PUBLIC,
+        signature = "signature",
     )
 
     @Nested
@@ -321,7 +324,7 @@ class ListsRepositoryImplOwnedEditionTest {
     @Nested
     inner class RemoveOwnedEdition {
         @Test
-        fun `happy path — removes locally, calls remote, caches updated BookList`() = runTest {
+        fun `happy path — removes locally, calls remote, stores the updated list metadata`() = runTest {
             // ----- Arrange -----
             val editionId = 10
 
@@ -330,7 +333,7 @@ class ListsRepositoryImplOwnedEditionTest {
                 editionId = editionId,
             )
 
-            val updatedBookList = stubBookList()
+            val updatedMetadata = stubListMetadata()
 
             coEvery {
                 listsLocalDataSource.findOwnedListBookByEditionId(editionId = editionId)
@@ -338,7 +341,7 @@ class ListsRepositoryImplOwnedEditionTest {
 
             coEvery {
                 listsRemoteDataSource.removeListBook(book = snapshot)
-            } returns updatedBookList
+            } returns updatedMetadata
 
             // ----- Act -----
             repository.removeOwnedEdition(editionId = editionId)
@@ -353,7 +356,7 @@ class ListsRepositoryImplOwnedEditionTest {
             }
 
             coVerify {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedBookList))
+                listsLocalDataSource.updateListMetadata(metadata = updatedMetadata)
             }
         }
 

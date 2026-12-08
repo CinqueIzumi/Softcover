@@ -137,6 +137,33 @@ class BookUserTagDaoTest {
             dao.getForBook(bookId = 1).shouldBeEmpty()
             dao.getForBook(bookId = 2) shouldContainExactlyInAnyOrder tags(2 to "new")
         }
+
+        @Test
+        fun `clears every listed book among 40,000 ids`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            insertBook(id = 1)
+            insertBook(id = 39_999)
+            insertBook(id = 40_001)
+
+            dao.insertAll(
+                tags(
+                    1 to "old",
+                    39_999 to "old",
+                    40_001 to "keep",
+                ),
+            )
+
+            // ----- Act -----
+            dao.replaceForBooks(
+                bookIds = (1..40_000).toList(),
+                rows = emptyList(),
+            )
+
+            // ----- Assert -----
+            dao.getForBook(bookId = 1).shouldBeEmpty()
+            dao.getForBook(bookId = 39_999).shouldBeEmpty()
+            dao.getForBook(bookId = 40_001) shouldContainExactlyInAnyOrder tags(40_001 to "keep")
+        }
     }
 
     @Nested

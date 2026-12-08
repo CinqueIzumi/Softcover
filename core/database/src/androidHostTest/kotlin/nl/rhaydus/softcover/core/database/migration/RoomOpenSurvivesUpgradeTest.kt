@@ -230,6 +230,30 @@ class RoomOpenSurvivesUpgradeTest {
         }
 
         @Test
+        fun `a progress history row ends the chain without a remote id and the journal sync state is empty`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "progress_history",
+                    listOf("remoteId"),
+                ) shouldBe listOf(listOf(null))
+
+                connection.countRows("journal_sync_state") shouldBe 0
+            }
+        }
+
+        @Test
         fun `both reads of a user book survive`() {
             // ----- Arrange -----
             val file = databaseFile()

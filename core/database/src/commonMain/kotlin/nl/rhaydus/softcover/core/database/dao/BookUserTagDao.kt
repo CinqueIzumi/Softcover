@@ -23,14 +23,14 @@ interface BookUserTagDao {
     suspend fun insertAll(entities: List<BookUserTagEntity>)
 
     @Query("DELETE FROM book_user_tags WHERE bookId IN (:bookIds)")
-    suspend fun clearForBooks(bookIds: Collection<Int>)
+    suspend fun clearForBooksChunk(bookIds: List<Int>)
 
     @Transaction
     suspend fun replaceForBooks(
         bookIds: Collection<Int>,
         rows: List<BookUserTagEntity>,
     ) {
-        clearForBooks(bookIds = bookIds)
+        bookIds.chunkedForSqlite().forEach { clearForBooksChunk(bookIds = it) }
         insertAll(entities = rows)
     }
 

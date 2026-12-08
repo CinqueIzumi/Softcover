@@ -45,6 +45,7 @@ import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesBookEntit
 import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesEntity
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.HiddenRecommendationEntity
+import nl.rhaydus.softcover.core.database.model.JournalSyncStateEntity
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
 import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
 import nl.rhaydus.softcover.core.database.model.PendingListWriteEntity
@@ -93,6 +94,7 @@ import kotlin.coroutines.CoroutineContext
         BookUserTagEntity::class,
         PublishedDocumentEntity::class,
         ProgressHistoryEntity::class,
+        JournalSyncStateEntity::class,
         RankedBookEntity::class,
         RankedListMetaEntity::class,
         HiddenRecommendationEntity::class,
@@ -107,7 +109,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 73,
+    version = 74,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1634,6 +1636,23 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_73_74 = object : Migration(73, 74) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE progress_history ADD COLUMN remoteId INTEGER")
+
+                connection.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_progress_history_remoteId` " +
+                        "ON `progress_history` (`remoteId`)",
+                )
+
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `journal_sync_state` (`id` INTEGER NOT NULL, " +
+                        "`newestUpdatedAtEpochMillis` INTEGER, `lastFullPassAtEpochMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
         private val MIGRATION_72_73 = object : Migration(72, 73) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1868,6 +1887,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_70_71,
             MIGRATION_71_72,
             MIGRATION_72_73,
+            MIGRATION_73_74,
         )
     }
 }

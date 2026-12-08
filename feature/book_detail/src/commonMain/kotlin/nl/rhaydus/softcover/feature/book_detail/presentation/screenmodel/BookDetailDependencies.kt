@@ -51,7 +51,7 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.DeleteQuoteUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveBookQuotesUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshBookQuotesUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryTabOrderAsFlowUseCase
@@ -93,7 +93,7 @@ internal class BookDetailDependencies(
     val clearBookDeadlineUseCase: ClearBookDeadlineUseCase,
     val getTopBookReviewsUseCase: GetTopBookReviewsUseCase,
     val observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
-    val refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    val syncReadingJournalUseCase: SyncReadingJournalUseCase,
     val updateBookReviewUseCase: UpdateBookReviewUseCase,
     val observeUserProfileDataUseCase: ObserveUserProfileDataUseCase,
     val observeUserTagsForBookUseCase: ObserveUserTagsForBookUseCase,

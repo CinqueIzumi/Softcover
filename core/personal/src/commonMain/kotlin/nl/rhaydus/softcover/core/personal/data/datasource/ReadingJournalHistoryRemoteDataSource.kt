@@ -2,45 +2,31 @@ package nl.rhaydus.softcover.core.personal.data.datasource
 
 import com.apollographql.apollo.ApolloClient
 import nl.rhaydus.softcover.GetAllReadingJournalHistoryQuery
-import nl.rhaydus.softcover.GetReadingJournalHistoryQuery
-import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
+import nl.rhaydus.softcover.GetReadingJournalChangesQuery
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.network.helper.fetchAllPagesAfter
 import nl.rhaydus.softcover.core.network.helper.fetchAllPagesOrThrow
 import nl.rhaydus.softcover.core.network.helper.safeQuery
-import nl.rhaydus.softcover.core.personal.data.mapper.toProgressHistoryEntity
+import nl.rhaydus.softcover.core.personal.data.mapper.formatJournalTimestamp
+import nl.rhaydus.softcover.core.personal.data.mapper.toReadingJournalPull
+import nl.rhaydus.softcover.core.personal.data.model.ReadingJournalPull
 
 interface ReadingJournalHistoryRemoteDataSource {
-    suspend fun getReadingJournalHistory(bookId: Int): List<ProgressHistoryEntity>
+    suspend fun getAllReadingJournalHistory(): ReadingJournalPull
 
-    /** Every `progress_updated` journal row for the user across all books, oldest first. */
-    suspend fun getAllReadingJournalHistory(): List<ProgressHistoryEntity>
+    suspend fun getReadingJournalChanges(sinceEpochMillis: Long): ReadingJournalPull
 }
 
 internal class ReadingJournalHistoryRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
     private val getUserIdUseCase: GetUserIdUseCase,
 ) : ReadingJournalHistoryRemoteDataSource {
-    override suspend fun getReadingJournalHistory(bookId: Int): List<ProgressHistoryEntity> {
+    override suspend fun getAllReadingJournalHistory(): ReadingJournalPull {
         val userId = getUserIdUseCase().getOrThrow()
 
-        return fetchAllJournalRows(
-            bookId = bookId,
-            userId = userId,
-        ).mapNotNull {
-            toProgressHistoryEntity(
-                bookId = bookId,
-                actionAt = it.action_at,
-                metadata = it.metadata,
-            )
-        }
-    }
-
-    override suspend fun getAllReadingJournalHistory(): List<ProgressHistoryEntity> {
-        val userId = getUserIdUseCase().getOrThrow()
-
-        return fetchAllPagesOrThrow(
+        val rows = fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,
-            maxPages = ALL_BOOKS_MAX_PAGES,
+            key = { it.id },
         ) { limit, offset ->
             apolloClient.safeQuery(
                 query = GetAllReadingJournalHistoryQuery(
@@ -49,38 +35,32 @@ internal class ReadingJournalHistoryRemoteDataSourceImpl(
                     offset = offset,
                 ),
             ).reading_journals
-        }.mapNotNull { row ->
-            row.book_id?.let { bookId ->
-                toProgressHistoryEntity(
-                    bookId = bookId,
-                    actionAt = row.action_at,
-                    metadata = row.metadata,
-                )
-            }
         }
+
+        return rows.toReadingJournalPull()
     }
 
-    private suspend fun fetchAllJournalRows(
-        bookId: Int,
-        userId: Int,
-    ): List<GetReadingJournalHistoryQuery.Data.Reading_journal> = fetchAllPagesOrThrow(
-        pageSize = PAGE_SIZE,
-        maxPages = MAX_PAGES,
-    ) { limit, offset ->
-        apolloClient.safeQuery(
-            query = GetReadingJournalHistoryQuery(
-                bookId = bookId,
-                userId = userId,
-                limit = limit,
-                offset = offset,
-            ),
-        ).reading_journals
+    override suspend fun getReadingJournalChanges(sinceEpochMillis: Long): ReadingJournalPull {
+        val userId = getUserIdUseCase().getOrThrow()
+
+        val rows = fetchAllPagesAfter(
+            start = formatJournalTimestamp(epochMillis = sinceEpochMillis) to 0L,
+            key = { it.id },
+            cursorOf = { it.updated_at to it.id },
+        ) { (afterUpdatedAt, afterId) ->
+            apolloClient.safeQuery(
+                query = GetReadingJournalChangesQuery(
+                    userId = userId,
+                    limit = PAGE_SIZE,
+                    afterUpdatedAt = afterUpdatedAt,
+                    afterId = afterId,
+                ),
+            ).reading_journals
+        }
+
+        return rows.toReadingJournalPull()
     }
 }
 
-// Hardcover returns at most 100 rows per request, and a short page ends paging, so a larger size truncates silently.
+// Hardcover returns at most 100 rows per request.
 private const val PAGE_SIZE: Int = 100
-
-private const val MAX_PAGES: Int = 100
-
-private const val ALL_BOOKS_MAX_PAGES: Int = 500

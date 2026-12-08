@@ -13,8 +13,6 @@ query GetAllReadingJournalHistory(
         limit: $limit
         offset: $offset
     ) {
-        book_id
-        action_at
-        metadata
+        ...ReadingJournalSyncFragment
     }
 }

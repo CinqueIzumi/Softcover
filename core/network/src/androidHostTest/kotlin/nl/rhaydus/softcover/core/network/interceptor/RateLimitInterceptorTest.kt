@@ -44,8 +44,12 @@ import kotlin.time.Duration.Companion.seconds
 class RateLimitInterceptorTest {
     private lateinit var chain: ApolloInterceptorChain
 
-    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> =
-        ApolloRequest.Builder(GetUserBookListsQuery()).build()
+    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> = ApolloRequest.Builder(
+        GetUserBookListsQuery(
+            limit = 1,
+            offset = 0,
+        ),
+    ).build()
 
     @BeforeEach
     fun setUp() {

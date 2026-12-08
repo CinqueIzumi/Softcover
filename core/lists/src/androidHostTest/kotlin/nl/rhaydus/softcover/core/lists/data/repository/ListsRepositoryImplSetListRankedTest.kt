@@ -4,7 +4,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -13,9 +12,10 @@ import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteDrainer
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteQueue
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -45,20 +45,23 @@ class ListsRepositoryImplSetListRankedTest {
         )
     }
 
-    private fun stubBookList(): BookList = mockk {
-        every {
-            this@mockk.id
-        } returns 1
-    }
+    private fun stubListMetadata(): ListMetadata = ListMetadata(
+        id = 1,
+        name = "my list",
+        slug = "my-list",
+        ranked = false,
+        privacy = PrivacySetting.PUBLIC,
+        signature = "signature",
+    )
 
     @Nested
     inner class SetListRanked {
         @Test
-        fun `sets ranked locally, sends it to Hardcover and caches the refreshed list on success`() = runTest {
+        fun `sets ranked locally, sends it to Hardcover and stores the refreshed list metadata on success`() = runTest {
             // ----- Arrange -----
             val listId = 5
             val ranked = true
-            val refreshed = stubBookList()
+            val refreshed = stubListMetadata()
 
             coJustRun {
                 listsLocalDataSource.setListRanked(
@@ -75,7 +78,7 @@ class ListsRepositoryImplSetListRankedTest {
             } returns refreshed
 
             coJustRun {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(refreshed))
+                listsLocalDataSource.updateListMetadata(metadata = refreshed)
             }
 
             // ----- Act -----
@@ -100,7 +103,7 @@ class ListsRepositoryImplSetListRankedTest {
             }
 
             coVerify(exactly = 1) {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(refreshed))
+                listsLocalDataSource.updateListMetadata(metadata = refreshed)
             }
         }
 
@@ -148,7 +151,7 @@ class ListsRepositoryImplSetListRankedTest {
             }
 
             coVerify(exactly = 0) {
-                listsLocalDataSource.cacheUserBookLists(lists = any())
+                listsLocalDataSource.updateListMetadata(metadata = any())
             }
         }
     }

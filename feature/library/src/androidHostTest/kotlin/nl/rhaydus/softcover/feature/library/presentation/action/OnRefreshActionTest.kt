@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.lists.domain.usecase.RefreshRecommendedFeedUseCase
@@ -104,6 +105,69 @@ class OnRefreshActionTest {
                     scope = RefreshScope.ByStatuses(
                         statuses = setOf(UserBookStatus.CURRENTLY_READING),
                     ),
+                )
+            }
+        }
+
+        @Test
+        fun `asks for a full journal sync only on the all tab`() = runTest {
+            // ----- Arrange -----
+            val dependencies = stubDependencies(this)
+
+            stateFlow.value = LibraryUiState(
+                selectedTabId = LibraryTab.All.id,
+                visibleTabs = persistentListOf(LibraryTab.All),
+            )
+
+            coEvery {
+                refreshLibraryUseCase(
+                    scope = any(),
+                    journalSyncMode = any(),
+                )
+            } returns Result.success(Unit)
+
+            val action = OnRefreshAction()
+
+            // ----- Act -----
+            action.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                refreshLibraryUseCase(
+                    scope = RefreshScope.All,
+                    journalSyncMode = JournalSyncMode.Full,
+                )
+            }
+        }
+
+        @Test
+        fun `keeps the incremental journal sync on a status tab`() = runTest {
+            // ----- Arrange -----
+            val dependencies = stubDependencies(this)
+
+            coEvery {
+                refreshLibraryUseCase(
+                    scope = any(),
+                    journalSyncMode = any(),
+                )
+            } returns Result.success(Unit)
+
+            val action = OnRefreshAction()
+
+            // ----- Act -----
+            action.execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                refreshLibraryUseCase(
+                    scope = any(),
+                    journalSyncMode = JournalSyncMode.Auto,
                 )
             }
         }

@@ -15,7 +15,7 @@ import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadline
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
@@ -52,7 +52,7 @@ internal class ReadingScreenScreenModel(
     progressSheetSlice: ProgressSheetSlice,
     moodMomentSheetSlice: MoodMomentSheetSlice,
     observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
-    refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    syncReadingJournalUseCase: SyncReadingJournalUseCase,
     activeSessionController: ActiveSessionController,
     appDispatchers: AppDispatchers,
     flows: List<ReadingCollector>,
@@ -85,7 +85,7 @@ internal class ReadingScreenScreenModel(
         progressSheetSlice = progressSheetSlice,
         moodMomentSheetSlice = moodMomentSheetSlice,
         observeReadingJournalHistoryUseCase = observeReadingJournalHistoryUseCase,
-        refreshReadingJournalHistoryUseCase = refreshReadingJournalHistoryUseCase,
+        syncReadingJournalUseCase = syncReadingJournalUseCase,
     )
 
     init {

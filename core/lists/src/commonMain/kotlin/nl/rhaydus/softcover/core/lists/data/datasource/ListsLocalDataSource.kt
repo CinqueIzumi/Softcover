@@ -8,6 +8,7 @@ import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.model.ListBookPositionRow
 import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 
 interface ListsLocalDataSource {
     val allUserLists: Flow<List<BookList>>
@@ -70,6 +71,8 @@ interface ListsLocalDataSource {
         listId: Int,
         ranked: Boolean,
     )
+
+    suspend fun updateListMetadata(metadata: ListMetadata)
 }
 
 private const val OPTIMISTIC_LIST_BOOK_ID: Int = 0
@@ -179,6 +182,17 @@ internal class ListsLocalDataSourceImpl(
         dao.setBookListRanked(
             listId = listId,
             ranked = ranked,
+        )
+    }
+
+    override suspend fun updateListMetadata(metadata: ListMetadata) {
+        dao.updateBookListMetadata(
+            id = metadata.id,
+            name = metadata.name,
+            slug = metadata.slug,
+            ranked = metadata.ranked,
+            privacySettingId = metadata.privacy.code,
+            signature = metadata.signature,
         )
     }
 }

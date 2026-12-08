@@ -1,6 +1,6 @@
-query GetUserListSignatures {
+query GetUserListSignatures($limit: Int!, $offset: Int!) {
     me {
-        lists {
+        lists(order_by: { id: asc }, limit: $limit, offset: $offset) {
             id
             updated_at
 

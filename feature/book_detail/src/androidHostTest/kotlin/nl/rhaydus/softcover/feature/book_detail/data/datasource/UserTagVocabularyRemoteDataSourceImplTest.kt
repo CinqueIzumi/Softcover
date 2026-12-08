@@ -54,13 +54,27 @@ class UserTagVocabularyRemoteDataSourceImplTest {
 
     @Nested
     inner class FetchUserVocabulary {
+        @BeforeEach
+        fun stubTrailingEmptyPage() {
+            val emptyPage = mockk<FindUserTagVocabularyQuery.Data>()
+
+            coEvery {
+                apolloClient.safeQuery(query = any<FindUserTagVocabularyQuery>())
+            } returns emptyPage
+
+            every {
+                emptyPage.tags
+            } returns emptyList()
+        }
+
         private fun stubVocabularyTag(
+            id: Long,
             tag: String,
             category: String?,
             aggregateCount: Int?,
         ): FindUserTagVocabularyQuery.Data.Tag = FindUserTagVocabularyQuery.Data.Tag(
             __typename = "tags",
-            id = 1L,
+            id = id,
             tag = tag,
             tag_category = FindUserTagVocabularyQuery.Data.Tag.Tag_category(
                 __typename = "tag_categories",
@@ -78,7 +92,7 @@ class UserTagVocabularyRemoteDataSourceImplTest {
         )
 
         @Test
-        fun `fetches a single short page and maps counts from each tag's aggregate`() = runTest {
+        fun `pages until an empty page and maps counts from each tag's aggregate`() = runTest {
             // ----- Arrange -----
             val userId = 3
             val queryData = mockk<FindUserTagVocabularyQuery.Data>()
@@ -97,11 +111,13 @@ class UserTagVocabularyRemoteDataSourceImplTest {
                 queryData.tags
             } returns listOf(
                 stubVocabularyTag(
+                    id = 1L,
                     tag = "Cozy",
                     category = "Mood",
                     aggregateCount = 9,
                 ),
                 stubVocabularyTag(
+                    id = 2L,
                     tag = "Romance",
                     category = "Genre",
                     aggregateCount = 4,
@@ -112,7 +128,7 @@ class UserTagVocabularyRemoteDataSourceImplTest {
             val result = dataSource.fetchUserVocabulary(userId = userId)
 
             // ----- Assert -----
-            coVerify(exactly = 1) {
+            coVerify(exactly = 2) {
                 apolloClient.safeQuery(query = any<FindUserTagVocabularyQuery>())
             }
 
@@ -140,12 +156,14 @@ class UserTagVocabularyRemoteDataSourceImplTest {
             val page2Data = mockk<FindUserTagVocabularyQuery.Data>()
 
             val page1Tags = buildTagsPage(
+                firstId = 0L,
                 size = 100,
                 namePrefix = "page1",
                 sharedAggregateCount = 2,
             )
 
             val page2Tags = buildTagsPage(
+                firstId = 100L,
                 size = 40,
                 namePrefix = "page2",
                 sharedAggregateCount = 3,
@@ -183,7 +201,7 @@ class UserTagVocabularyRemoteDataSourceImplTest {
             val result = dataSource.fetchUserVocabulary(userId = userId)
 
             // ----- Assert -----
-            coVerify(exactly = 2) {
+            coVerify(exactly = 3) {
                 apolloClient.safeQuery(query = any<FindUserTagVocabularyQuery>())
             }
 
@@ -238,11 +256,13 @@ class UserTagVocabularyRemoteDataSourceImplTest {
         }
 
         private fun buildTagsPage(
+            firstId: Long,
             size: Int,
             namePrefix: String,
             sharedAggregateCount: Int,
         ): List<FindUserTagVocabularyQuery.Data.Tag> {
             val sharedTag = stubVocabularyTag(
+                id = firstId,
                 tag = "Cozy",
                 category = "Mood",
                 aggregateCount = sharedAggregateCount,
@@ -250,6 +270,7 @@ class UserTagVocabularyRemoteDataSourceImplTest {
 
             val distinctTags = (0 until size - 1).map { index ->
                 stubVocabularyTag(
+                    id = firstId + 1 + index,
                     tag = "$namePrefix-$index",
                     category = "Genre",
                     aggregateCount = 1,

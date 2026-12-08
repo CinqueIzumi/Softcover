@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.feature.library.presentation.action
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppLog
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.error.onApiFailure
@@ -27,7 +28,10 @@ internal class OnRefreshAction : LibraryAction {
 
         coroutineScope {
             launch {
-                dependencies.refreshLibraryUseCase(scope = refreshScope).onApiFailure()
+                dependencies.refreshLibraryUseCase(
+                    scope = refreshScope,
+                    journalSyncMode = refreshScope.toJournalSyncMode(),
+                ).onApiFailure()
             }
 
             if (selectedTab.isWantToRead()) {
@@ -48,6 +52,13 @@ internal class OnRefreshAction : LibraryAction {
 
     private fun LibraryTab?.isWantToRead(): Boolean =
         this is LibraryTab.Status && status == UserBookStatus.WANT_TO_READ
+
+    private fun RefreshScope.toJournalSyncMode(): JournalSyncMode = when (this) {
+        RefreshScope.All -> JournalSyncMode.Full
+        is RefreshScope.ByStatuses,
+        is RefreshScope.ByList,
+        -> JournalSyncMode.Auto
+    }
 
     private fun LibraryTab?.toRefreshScope(): RefreshScope = when (this) {
         null,

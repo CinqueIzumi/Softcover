@@ -3,27 +3,32 @@ package nl.rhaydus.softcover.core.lists.data.mapper
 import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import nl.rhaydus.softcover.fragment.ListBookFragment
 import nl.rhaydus.softcover.fragment.ListFragment
-import nl.rhaydus.softcover.fragment.ListFragment.List_book.Companion.listBookFragment
 
-internal fun ListFragment.toBookList(): BookList {
-    val listBooks = list_books.mapNotNull { it.listBookFragment()?.toListBook() }
+internal fun ListFragment.toListMetadata(): ListMetadata = ListMetadata(
+    id = id,
+    name = name,
+    slug = slug.orEmpty(),
+    ranked = ranked == true,
+    privacy = PrivacySetting.entries.firstOrNull { it.code == privacy_setting_id } ?: PrivacySetting.PUBLIC,
+    signature = buildListSignature(
+        updatedAt = updated_at,
+        count = list_books_aggregate.aggregate?.count ?: 0,
+        maxListBookUpdatedAt = list_books_aggregate.aggregate?.max?.updated_at,
+    ),
+)
 
-    return BookList(
-        id = id,
-        name = name,
-        slug = slug.orEmpty(),
-        ranked = ranked == true,
-        privacy = PrivacySetting.entries.firstOrNull { it.code == privacy_setting_id } ?: PrivacySetting.PUBLIC,
-        books = listBooks,
-        signature = buildListSignature(
-            updatedAt = updated_at,
-            count = list_books_aggregate.aggregate?.count ?: 0,
-            maxListBookUpdatedAt = list_books_aggregate.aggregate?.max?.updated_at,
-        ),
-    )
-}
+internal fun ListMetadata.toBookList(books: List<ListBook>): BookList = BookList(
+    id = id,
+    name = name,
+    slug = slug,
+    ranked = ranked,
+    privacy = privacy,
+    books = books,
+    signature = signature,
+)
 
 /**
  * Folds a list's freshness inputs into one comparable string. Includes the list's own `updated_at`

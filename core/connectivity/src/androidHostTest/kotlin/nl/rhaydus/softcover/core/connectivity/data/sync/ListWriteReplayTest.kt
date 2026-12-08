@@ -15,6 +15,7 @@ import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -238,11 +239,13 @@ class ListWriteReplayTest {
                 editionId = 30,
             )
 
-            val updatedList = BookList(
+            val updatedList = ListMetadata(
                 id = 10,
                 name = "My List",
                 slug = "my-list",
-                books = emptyList(),
+                ranked = false,
+                privacy = PrivacySetting.PUBLIC,
+                signature = "signature",
             )
 
             coEvery {
@@ -250,7 +253,7 @@ class ListWriteReplayTest {
             } returns updatedList
 
             coJustRun {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedList))
+                listsLocalDataSource.updateListMetadata(metadata = updatedList)
             }
 
             // ----- Act -----
@@ -260,7 +263,7 @@ class ListWriteReplayTest {
             result shouldBe ReplayOutcome.SYNCED
 
             coVerify(exactly = 1) {
-                listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedList))
+                listsLocalDataSource.updateListMetadata(metadata = updatedList)
             }
         }
     }

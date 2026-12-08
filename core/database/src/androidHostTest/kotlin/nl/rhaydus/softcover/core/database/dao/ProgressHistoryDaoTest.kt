@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
+import nl.rhaydus.softcover.core.database.model.JournalSyncStateEntity
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -37,17 +38,24 @@ class ProgressHistoryDaoTest {
         database.close()
     }
 
+    private val syncState = JournalSyncStateEntity(
+        newestUpdatedAtEpochMillis = 5000,
+        lastFullPassAtEpochMillis = 9000,
+    )
+
     private fun row(
         bookId: Int,
         actionAtEpochMillis: Long,
         pages: Int,
         pending: Boolean = false,
+        remoteId: Long? = null,
     ): ProgressHistoryEntity = ProgressHistoryEntity(
         bookId = bookId,
         actionAtEpochMillis = actionAtEpochMillis,
         pages = pages,
         seconds = null,
         pending = pending,
+        remoteId = remoteId,
     )
 
     private suspend fun pagesFor(bookId: Int): List<Int?> =
@@ -170,136 +178,6 @@ class ProgressHistoryDaoTest {
     }
 
     @Nested
-    inner class ReplaceSyncedForBook {
-        @Test
-        fun `swaps the synced rows of the book for the fetched ones, keeping other books`() = runTest(testDispatcher) {
-            // ----- Arrange -----
-            dao.insert(
-                entity = row(
-                    bookId = 1,
-                    actionAtEpochMillis = 1000,
-                    pages = 1,
-                ),
-            )
-
-            dao.insert(
-                entity = row(
-                    bookId = 2,
-                    actionAtEpochMillis = 1000,
-                    pages = 99,
-                ),
-            )
-
-            // ----- Act -----
-            dao.replaceSyncedForBook(
-                bookId = 1,
-                entities = listOf(
-                    row(
-                        bookId = 1,
-                        actionAtEpochMillis = 3000,
-                        pages = 7,
-                    ),
-                ),
-            )
-
-            // ----- Assert -----
-            pagesFor(bookId = 1) shouldBe listOf(7)
-            pagesFor(bookId = 2) shouldBe listOf(99)
-        }
-
-        @Test
-        fun `keeps the pending rows of the book`() = runTest(testDispatcher) {
-            // ----- Arrange -----
-            dao.insert(
-                entity = row(
-                    bookId = 1,
-                    actionAtEpochMillis = 1000,
-                    pages = 1,
-                ),
-            )
-
-            dao.insert(
-                entity = row(
-                    bookId = 1,
-                    actionAtEpochMillis = 2000,
-                    pages = 2,
-                    pending = true,
-                ),
-            )
-
-            // ----- Act -----
-            dao.replaceSyncedForBook(
-                bookId = 1,
-                entities = listOf(
-                ),
-            )
-
-            // ----- Assert -----
-            pagesFor(bookId = 1) shouldBe listOf(2)
-        }
-
-        @Test
-        fun `running twice with the same fetched rows leaves each row once`() = runTest(testDispatcher) {
-            // ----- Arrange -----
-            dao.insert(
-                entity = row(
-                    bookId = 1,
-                    actionAtEpochMillis = 1000,
-                    pages = 1,
-                ),
-            )
-
-            // ----- Act -----
-            dao.replaceSyncedForBook(
-                bookId = 1,
-                entities = listOf(
-                    row(
-                        bookId = 1,
-                        actionAtEpochMillis = 3000,
-                        pages = 7,
-                    ),
-                ),
-            )
-
-            dao.replaceSyncedForBook(
-                bookId = 1,
-                entities = listOf(
-                    row(
-                        bookId = 1,
-                        actionAtEpochMillis = 3000,
-                        pages = 7,
-                    ),
-                ),
-            )
-
-            // ----- Assert -----
-            pagesFor(bookId = 1) shouldBe listOf(7)
-        }
-
-        @Test
-        fun `an empty fetch clears the synced rows of the book`() = runTest(testDispatcher) {
-            // ----- Arrange -----
-            dao.insert(
-                entity = row(
-                    bookId = 1,
-                    actionAtEpochMillis = 1000,
-                    pages = 1,
-                ),
-            )
-
-            // ----- Act -----
-            dao.replaceSyncedForBook(
-                bookId = 1,
-                entities = listOf(
-                ),
-            )
-
-            // ----- Assert -----
-            pagesFor(bookId = 1).shouldBeEmpty()
-        }
-    }
-
-    @Nested
     inner class ReplaceAllSynced {
         @Test
         fun `swaps every book's synced rows for the fetched ones`() = runTest(testDispatcher) {
@@ -334,6 +212,7 @@ class ProgressHistoryDaoTest {
                         pages = 8,
                     ),
                 ),
+                syncState = syncState,
             )
 
             // ----- Assert -----
@@ -369,6 +248,7 @@ class ProgressHistoryDaoTest {
                         pages = 7,
                     ),
                 ),
+                syncState = syncState,
             )
 
             // ----- Assert -----
@@ -408,6 +288,7 @@ class ProgressHistoryDaoTest {
             dao.replaceAllSynced(
                 entities = listOf(
                 ),
+                syncState = syncState,
             )
 
             // ----- Assert -----
@@ -435,6 +316,7 @@ class ProgressHistoryDaoTest {
                         pages = 7,
                     ),
                 ),
+                syncState = syncState,
             )
 
             dao.replaceAllSynced(
@@ -445,10 +327,162 @@ class ProgressHistoryDaoTest {
                         pages = 7,
                     ),
                 ),
+                syncState = syncState,
             )
 
             // ----- Assert -----
             pagesFor(bookId = 1) shouldBe listOf(7)
+        }
+
+        @Test
+        fun `stores the sync state, replacing the previous one`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            dao.replaceAllSynced(
+                entities = emptyList(),
+                syncState = syncState,
+            )
+
+            val newer = JournalSyncStateEntity(
+                newestUpdatedAtEpochMillis = 7000,
+                lastFullPassAtEpochMillis = 20000,
+            )
+
+            // ----- Act -----
+            dao.replaceAllSynced(
+                entities = emptyList(),
+                syncState = newer,
+            )
+
+            // ----- Assert -----
+            dao.getJournalSyncState() shouldBe newer
+        }
+    }
+
+    @Nested
+    inner class MergeSynced {
+        @Test
+        fun `replaces a row with the same remote id and keeps the others`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            dao.insertAll(
+                entities = listOf(
+                    row(
+                        bookId = 1,
+                        actionAtEpochMillis = 1000,
+                        pages = 10,
+                        remoteId = 100L,
+                    ),
+                    row(
+                        bookId = 1,
+                        actionAtEpochMillis = 2000,
+                        pages = 20,
+                        remoteId = 200L,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            dao.mergeSynced(
+                entities = listOf(
+                    row(
+                        bookId = 1,
+                        actionAtEpochMillis = 2000,
+                        pages = 25,
+                        remoteId = 200L,
+                    ),
+                    row(
+                        bookId = 1,
+                        actionAtEpochMillis = 3000,
+                        pages = 30,
+                        remoteId = 300L,
+                    ),
+                ),
+                syncState = syncState,
+            )
+
+            // ----- Assert -----
+            pagesFor(bookId = 1) shouldBe listOf(10, 25, 30)
+        }
+
+        @Test
+        fun `merging the same rows twice leaves each row once`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val fetched = listOf(
+                row(
+                    bookId = 1,
+                    actionAtEpochMillis = 1000,
+                    pages = 10,
+                    remoteId = 100L,
+                ),
+            )
+
+            // ----- Act -----
+            dao.mergeSynced(
+                entities = fetched,
+                syncState = syncState,
+            )
+
+            dao.mergeSynced(
+                entities = fetched,
+                syncState = syncState,
+            )
+
+            // ----- Assert -----
+            pagesFor(bookId = 1) shouldBe listOf(10)
+        }
+
+        @Test
+        fun `drops synced rows without a remote id and keeps pending ones`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            dao.insert(
+                entity = row(
+                    bookId = 1,
+                    actionAtEpochMillis = 1000,
+                    pages = 10,
+                ),
+            )
+
+            dao.insert(
+                entity = row(
+                    bookId = 1,
+                    actionAtEpochMillis = 2000,
+                    pages = 20,
+                    pending = true,
+                ),
+            )
+
+            // ----- Act -----
+            dao.mergeSynced(
+                entities = listOf(
+                    row(
+                        bookId = 1,
+                        actionAtEpochMillis = 1000,
+                        pages = 10,
+                        remoteId = 100L,
+                    ),
+                ),
+                syncState = syncState,
+            )
+
+            // ----- Assert -----
+            dao.observeByBookId(bookId = 1).first().map { it.pages to it.remoteId } shouldBe listOf(
+                10 to 100L,
+                20 to null,
+            )
+        }
+
+        @Test
+        fun `stores the sync state`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val fetched = emptyList<ProgressHistoryEntity>()
+
+            // ----- Act -----
+            dao.mergeSynced(
+                entities = fetched,
+                syncState = syncState,
+            )
+
+            // ----- Assert -----
+            dao.getJournalSyncState() shouldBe syncState
         }
     }
 

@@ -18,12 +18,14 @@ import nl.rhaydus.softcover.GetBooksByGenreTagQuery
 import nl.rhaydus.softcover.GetBooksByIdsQuery
 import nl.rhaydus.softcover.GetBooksByMoodTagQuery
 import nl.rhaydus.softcover.GetIdsForQuery
+import nl.rhaydus.softcover.GetNextBooksInSeriesQuery
 import nl.rhaydus.softcover.core.book.data.mapper.toBook
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.network.helper.safeQuery
 import nl.rhaydus.softcover.feature.explore.data.mapper.toTypesenseSort
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
 import nl.rhaydus.softcover.fragment.BookDetailFragment
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -758,6 +760,73 @@ class SearchRemoteDataSourceImplTest {
 
             // ----- Assert -----
             result.map { it.id } shouldBe listOf(1)
+        }
+    }
+
+    @Nested
+    inner class FetchNextBooksInSeries {
+        private fun seriesRow(
+            seriesId: Int,
+            bookId: Int,
+        ): GetNextBooksInSeriesQuery.Data.Book_series = GetNextBooksInSeriesQuery.Data.Book_series(
+            __typename = "book_series",
+            series_id = seriesId,
+            position = 2.0,
+            book_id = bookId,
+        )
+
+        @Test
+        fun `finds the next book of a series whose rows sit past the first page`() = runTest {
+            // ----- Arrange -----
+            val serverRows = (0 until 1000).map {
+                seriesRow(
+                    seriesId = 1,
+                    bookId = 1000 + it,
+                )
+            } + seriesRow(
+                seriesId = 2,
+                bookId = 7,
+            )
+
+            coEvery {
+                apolloClient.safeQuery(
+                    query = ofType<GetNextBooksInSeriesQuery>(),
+                    fetchPolicy = any(),
+                )
+            } answers {
+                val query = arg<GetNextBooksInSeriesQuery>(1)
+
+                GetNextBooksInSeriesQuery.Data(
+                    book_series = serverRows
+                        .drop(query.offset)
+                        .take(query.limit),
+                )
+            }
+
+            stubBooksQuery(
+                ids = listOf(1000, 7),
+                books = listOf(
+                    stubBookEntry(book = stubBook(id = 7)),
+                    stubBookEntry(book = stubBook(id = 1000)),
+                ),
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchNextBooksInSeries(
+                seeds = listOf(
+                    SeriesContinuationSeed(
+                        seriesId = 1,
+                        afterPosition = 1.0,
+                    ),
+                    SeriesContinuationSeed(
+                        seriesId = 2,
+                        afterPosition = 1.0,
+                    ),
+                ),
+            )
+
+            // ----- Assert -----
+            result.map { it.id } shouldBe listOf(1000, 7)
         }
     }
 
