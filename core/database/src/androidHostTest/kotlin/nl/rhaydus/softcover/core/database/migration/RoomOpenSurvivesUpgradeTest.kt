@@ -230,6 +230,28 @@ class RoomOpenSurvivesUpgradeTest {
         }
 
         @Test
+        fun `a user book ends the chain marked as not fully fetched`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "user_books",
+                    listOf("fullyFetched"),
+                ) shouldBe listOf(listOf("0"))
+            }
+        }
+
+        @Test
         fun `a progress history row ends the chain without a remote id and the journal sync state is empty`() {
             // ----- Arrange -----
             val file = databaseFile()

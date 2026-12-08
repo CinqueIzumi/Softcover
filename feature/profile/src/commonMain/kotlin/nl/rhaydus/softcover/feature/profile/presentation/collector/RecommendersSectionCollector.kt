@@ -1,7 +1,6 @@
 package nl.rhaydus.softcover.feature.profile.presentation.collector
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -17,7 +16,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Holds the people back until the library is backfilled, so an unfilled one never reads as a reader nobody
+ * Holds the people back until the library is fetched, so an unfilled one never reads as a reader nobody
  * recommended to.
  */
 internal class RecommendersSectionCollector : StatsAtlasCollector {
@@ -55,12 +54,7 @@ internal class RecommendersSectionCollector : StatsAtlasCollector {
     private fun StatsAtlasDependencies.observeRecommenders(scope: StatsScope): Flow<RecommendersInRange?> =
         observeCurrentDateUseCase().flatMapLatest { today ->
             observeRecommendersInRangeUseCase(scope.resolve(today))
-                .untilBackfilled(
-                    combine(
-                        observeReadingStatsBackfilledUseCase(),
-                        observeReadDatesBackfilledUseCase(),
-                    ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled },
-                )
+                .untilLibraryFetched(observeUnfetchedUserBookCountUseCase.isLibraryFetched())
         }
 
     private data class ScopeSnapshot(

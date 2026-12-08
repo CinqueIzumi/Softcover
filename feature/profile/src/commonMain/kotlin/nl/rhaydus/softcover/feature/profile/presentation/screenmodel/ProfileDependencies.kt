@@ -2,9 +2,10 @@ package nl.rhaydus.softcover.feature.profile.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
@@ -20,7 +21,8 @@ internal data class ProfileDependencies(
     val observeReadingHistoryUseCase: ObserveReadingHistoryUseCase,
     val observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     val observeCurrentDateUseCase: ObserveCurrentDateUseCase,
-    val observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase,
+    val observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
+    val fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     val refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
     val resetUserDataUseCase: ResetUserDataUseCase,
     override val coroutineScope: CoroutineScope,

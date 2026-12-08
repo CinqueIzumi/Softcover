@@ -19,6 +19,7 @@ data class UserBook(
     val updatedAt: String?,
     val journals: List<ReadingJournal>,
     val reads: List<UserBookRead>,
+    val isFullyFetched: Boolean = false,
 ) {
     /** Newest first. Placeholders sort ahead of server reads because they are always created after them. */
     val readHistory: List<UserBookRead>

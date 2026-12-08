@@ -14,10 +14,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.StatsWindow
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
@@ -32,9 +32,9 @@ import org.junit.jupiter.api.Test
 
 class AtlasScopeChipsCollectorTest {
     private lateinit var observeReadingHistoryUseCase: ObserveReadingHistoryUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
     private lateinit var historyFlow: MutableStateFlow<ReadingHistory>
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
 
@@ -43,9 +43,9 @@ class AtlasScopeChipsCollectorTest {
     @BeforeEach
     fun setUp() {
         historyFlow = MutableStateFlow(ReadingHistory())
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         observeReadingHistoryUseCase = mockk()
-        observeReadingStatsBackfilledUseCase = mockk()
+        observeUnfetchedUserBookCountUseCase = mockk()
         stateFlow = MutableStateFlow(StatsAtlasUiState())
         scope = buildScope(StatsAtlasLocalVariables())
 
@@ -54,8 +54,8 @@ class AtlasScopeChipsCollectorTest {
         } returns historyFlow
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
     }
 
     private fun buildScope(
@@ -85,8 +85,8 @@ class AtlasScopeChipsCollectorTest {
             } returns observeReadingHistoryUseCase
 
             every {
-                mock.observeReadingStatsBackfilledUseCase
-            } returns observeReadingStatsBackfilledUseCase
+                mock.observeUnfetchedUserBookCountUseCase
+            } returns observeUnfetchedUserBookCountUseCase
 
             every {
                 mock.observeCurrentDateUseCase
@@ -184,9 +184,9 @@ class AtlasScopeChipsCollectorTest {
         }
 
         @Test
-        fun `publishes no history and keeps all time while the library is not backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `publishes no history and keeps all time while the library is not fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             historyFlow.value = historyOf(thisYear)
 
             // ----- Act -----
@@ -199,14 +199,14 @@ class AtlasScopeChipsCollectorTest {
         }
 
         @Test
-        fun `applies the default once the backfill flag turns true`() = runTest(UnconfinedTestDispatcher()) {
+        fun `applies the default once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             historyFlow.value = historyOf(thisYear)
             val job = launchCollector()
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.selectedScope shouldBe StatsScope.CalendarYear(thisYear)

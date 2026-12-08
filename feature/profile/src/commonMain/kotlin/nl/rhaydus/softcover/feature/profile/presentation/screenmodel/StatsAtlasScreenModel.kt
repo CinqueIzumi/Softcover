@@ -2,15 +2,15 @@ package nl.rhaydus.softcover.feature.profile.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveBooksByIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideBooksWithoutDetailAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUsualCurrencyAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveQuotesSyncedUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideBooksWithoutDetailUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.FillReaderEditionLanguagesUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveDidNotFinishStatsUseCase
@@ -55,8 +55,8 @@ internal class StatsAtlasScreenModel(
     observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     observeReadingDayUseCase: ObserveReadingDayUseCase,
     observeReadingHistoryUseCase: ObserveReadingHistoryUseCase,
-    observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase,
-    observeReadDatesBackfilledUseCase: ObserveReadDatesBackfilledUseCase,
+    observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
+    fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     refreshLibraryUseCase: RefreshLibraryUseCase,
     observeTimeToFinishUseCase: ObserveTimeToFinishUseCase,
     observeReadingListStatsUseCase: ObserveReadingListStatsUseCase,
@@ -98,8 +98,8 @@ internal class StatsAtlasScreenModel(
         observeReadingActivityUseCase = observeReadingActivityUseCase,
         observeReadingDayUseCase = observeReadingDayUseCase,
         observeReadingHistoryUseCase = observeReadingHistoryUseCase,
-        observeReadingStatsBackfilledUseCase = observeReadingStatsBackfilledUseCase,
-        observeReadDatesBackfilledUseCase = observeReadDatesBackfilledUseCase,
+        observeUnfetchedUserBookCountUseCase = observeUnfetchedUserBookCountUseCase,
+        fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
         refreshLibraryUseCase = refreshLibraryUseCase,
         observeTimeToFinishUseCase = observeTimeToFinishUseCase,
         observeReadingListStatsUseCase = observeReadingListStatsUseCase,

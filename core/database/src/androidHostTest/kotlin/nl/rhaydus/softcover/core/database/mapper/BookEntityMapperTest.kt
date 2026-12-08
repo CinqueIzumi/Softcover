@@ -282,6 +282,10 @@ class BookEntityMapperTest {
         every {
             this@mockk.journals
         } returns journals
+
+        every {
+            this@mockk.isFullyFetched
+        } returns false
     }
 
     private fun stubReadingJournal(

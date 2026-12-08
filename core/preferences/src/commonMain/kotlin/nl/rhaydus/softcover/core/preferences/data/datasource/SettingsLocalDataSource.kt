@@ -66,22 +66,6 @@ interface SettingsLocalDataSource {
 
     val listDefaultsSeeded: Flow<Boolean>
 
-    val readThroughsBackfilled: Flow<Boolean>
-
-    suspend fun markReadThroughsBackfilled()
-
-    val authorDemographicsBackfilled: Flow<Boolean>
-
-    suspend fun markAuthorDemographicsBackfilled()
-
-    val authorRolesBackfilled: Flow<Boolean>
-
-    suspend fun markAuthorRolesBackfilled()
-
-    val readDatesBackfilled: Flow<Boolean>
-
-    suspend fun markReadDatesBackfilled()
-
     val quotesSynced: Flow<Boolean>
 
     suspend fun markQuotesSynced()
@@ -270,46 +254,6 @@ internal class SettingsLocalDataSourceImpl(
     override val listDefaultsSeeded: Flow<Boolean> = appSettingsDataStore.store.data
         .map { it.listDefaultsSeeded }
         .distinctUntilChanged()
-
-    override val readThroughsBackfilled: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.readThroughsBackfilled }
-        .distinctUntilChanged()
-
-    override suspend fun markReadThroughsBackfilled() {
-        appSettingsDataStore.store.updateData { entity ->
-            entity.copy(readThroughsBackfilled = true)
-        }
-    }
-
-    override val authorDemographicsBackfilled: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.authorDemographicsBackfilled }
-        .distinctUntilChanged()
-
-    override suspend fun markAuthorDemographicsBackfilled() {
-        appSettingsDataStore.store.updateData { entity ->
-            entity.copy(authorDemographicsBackfilled = true)
-        }
-    }
-
-    override val authorRolesBackfilled: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.authorRolesBackfilled }
-        .distinctUntilChanged()
-
-    override suspend fun markAuthorRolesBackfilled() {
-        appSettingsDataStore.store.updateData { entity ->
-            entity.copy(authorRolesBackfilled = true)
-        }
-    }
-
-    override val readDatesBackfilled: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.readDatesBackfilled }
-        .distinctUntilChanged()
-
-    override suspend fun markReadDatesBackfilled() {
-        appSettingsDataStore.store.updateData { entity ->
-            entity.copy(readDatesBackfilled = true)
-        }
-    }
 
     override val quotesSynced: Flow<Boolean> = appSettingsDataStore.store.data
         .map { it.quotesSynced }

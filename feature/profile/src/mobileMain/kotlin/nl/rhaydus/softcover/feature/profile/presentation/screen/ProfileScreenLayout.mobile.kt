@@ -25,6 +25,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.action.OnLogOutSheetOpe
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnShareSheetOpenAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.ProfileAction
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.AccountFootSection
+import nl.rhaydus.softcover.feature.profile.presentation.screen.section.LibraryUpdateCallout
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.ProfileIdentity
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.ProfileShareButton
 import nl.rhaydus.softcover.feature.profile.presentation.screen.section.ProfileSheets
@@ -74,6 +75,11 @@ internal actual fun ProfileScreenLayout(
             )
 
             Spacer(modifier = Modifier.height(Spacing.section))
+
+            LibraryUpdateCallout(
+                model = state.libraryUpdate,
+                spacingBelow = Spacing.md,
+            )
 
             ReadingSummaryCard(
                 summary = state.readingSummary,

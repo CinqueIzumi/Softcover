@@ -10,11 +10,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.BookKind
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsAgainstTraits
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
@@ -34,8 +33,7 @@ import org.junit.jupiter.api.Test
 
 class YourRatingsCollectorTest {
     private lateinit var dependencies: StatsAtlasDependencies
-    private lateinit var statsBackfilledFlow: MutableStateFlow<Boolean>
-    private lateinit var readDatesBackfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
     private val requestedRanges: MutableList<StatsRange> = mutableListOf()
@@ -65,8 +63,7 @@ class YourRatingsCollectorTest {
     @BeforeEach
     fun setUp() {
         requestedRanges.clear()
-        statsBackfilledFlow = MutableStateFlow(true)
-        readDatesBackfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         stateFlow = MutableStateFlow(StatsAtlasUiState(readingHistory = ReadingHistory()))
 
         val observeRatingsAgainstTraitsUseCase = mockk<ObserveRatingsAgainstTraitsUseCase>()
@@ -78,17 +75,11 @@ class YourRatingsCollectorTest {
             flowOf(traits)
         }
 
-        val observeReadingStatsBackfilledUseCase = mockk<ObserveReadingStatsBackfilledUseCase>()
+        val observeUnfetchedUserBookCountUseCase = mockk<ObserveUnfetchedUserBookCountUseCase>()
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns statsBackfilledFlow
-
-        val observeReadDatesBackfilledUseCase = mockk<ObserveReadDatesBackfilledUseCase>()
-
-        every {
-            observeReadDatesBackfilledUseCase()
-        } returns readDatesBackfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
 
         val observeCurrentDateUseCase = mockk<ObserveCurrentDateUseCase>()
 
@@ -109,12 +100,8 @@ class YourRatingsCollectorTest {
         } returns observeRatingsAgainstTraitsUseCase
 
         every {
-            dependencies.observeReadingStatsBackfilledUseCase
-        } returns observeReadingStatsBackfilledUseCase
-
-        every {
-            dependencies.observeReadDatesBackfilledUseCase
-        } returns observeReadDatesBackfilledUseCase
+            dependencies.observeUnfetchedUserBookCountUseCase
+        } returns observeUnfetchedUserBookCountUseCase
 
         every {
             dependencies.observeCurrentDateUseCase
@@ -172,9 +159,9 @@ class YourRatingsCollectorTest {
         }
 
         @Test
-        fun `keeps the masked block until both backfills are done`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the masked block until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesBackfilledFlow.value = false
+            unfetchedCountFlow.value = 3
 
             val job = launch {
                 YourRatingsCollector().onLaunch(
@@ -186,7 +173,7 @@ class YourRatingsCollectorTest {
             val whileUnfilled = stateFlow.value.yourRatings.isLoading
 
             // ----- Act -----
-            readDatesBackfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             listOf(whileUnfilled, stateFlow.value.yourRatings.isLoading) shouldBe listOf(true, false)

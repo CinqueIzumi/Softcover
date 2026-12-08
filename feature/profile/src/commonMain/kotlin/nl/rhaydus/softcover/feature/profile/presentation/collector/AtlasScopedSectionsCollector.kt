@@ -101,23 +101,17 @@ internal class AtlasScopedSectionsCollector : StatsAtlasCollector {
         return observeCurrentDateUseCase().flatMapLatest { today ->
             val range = scope.resolve(today)
 
-            val statsBackfilled = observeReadingStatsBackfilledUseCase()
+            val libraryFetched = observeUnfetchedUserBookCountUseCase.isLibraryFetched()
 
-            val backfilledAndSynced = combine(
-                statsBackfilled,
+            val fetchedAndSynced = combine(
+                libraryFetched,
                 observeQuotesSyncedUseCase(),
-            ) { statsBackfilled, quotesSynced -> statsBackfilled && quotesSynced }
-
-            val statsAndReadDatesBackfilled = combine(
-                statsBackfilled,
-                observeReadDatesBackfilledUseCase(),
-            ) { statsBackfilled, readDatesBackfilled -> statsBackfilled && readDatesBackfilled }
+            ) { fetched, quotesSynced -> fetched && quotesSynced }
 
             val readingList = combine(
-                observePagesReadUseCase(range).untilBackfilled(statsBackfilled),
-                observeDidNotFinishStatsUseCase(range).untilBackfilled(statsBackfilled),
-                observeReadingListStatsUseCase(range)
-                    .untilBackfilled(observeReadDatesBackfilledUseCase()),
+                observePagesReadUseCase(range).untilLibraryFetched(libraryFetched),
+                observeDidNotFinishStatsUseCase(range).untilLibraryFetched(libraryFetched),
+                observeReadingListStatsUseCase(range).untilLibraryFetched(libraryFetched),
             ) { pagesRead, didNotFinish, readingListStats ->
                 Triple(
                     pagesRead,
@@ -129,12 +123,12 @@ internal class AtlasScopedSectionsCollector : StatsAtlasCollector {
             combine(
                 combine(
                     observeReadingStatsUseCase(range)
-                        .untilBackfilled(statsBackfilled),
+                        .untilLibraryFetched(libraryFetched),
                     observeMonthlyPagesReadUseCase(range),
                     observeHourlyPagesReadUseCase(range),
                     getHideBooksWithoutDetailAsFlowUseCase(),
                     observeTimeToFinishUseCase(range)
-                        .untilBackfilled(observeReadDatesBackfilledUseCase()),
+                        .untilLibraryFetched(libraryFetched),
                 ) { stats, monthlyPages, hourlyPages, hideBooksWithoutDetail, timeToFinish ->
                     ScopedSections(
                         scope = scope,
@@ -152,9 +146,9 @@ internal class AtlasScopedSectionsCollector : StatsAtlasCollector {
                         editionLanguagesPending = true,
                     )
                 },
-                observeWrittenStatsUseCase(range).untilBackfilled(backfilledAndSynced),
+                observeWrittenStatsUseCase(range).untilLibraryFetched(fetchedAndSynced),
                 observeDiversityStatsUseCase(range)
-                    .untilBackfilled(statsAndReadDatesBackfilled),
+                    .untilLibraryFetched(libraryFetched),
                 readingList,
                 editionLanguagesPending,
             ) { sections, written, diversity, (pagesRead, didNotFinish, readingListStats), languagesPending ->

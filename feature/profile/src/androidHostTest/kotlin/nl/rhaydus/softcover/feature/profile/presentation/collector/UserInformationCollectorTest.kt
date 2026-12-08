@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.UserProfileData
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileStatsUseCase
@@ -28,8 +28,8 @@ import org.junit.jupiter.api.Test
 class UserInformationCollectorTest {
     private lateinit var observeUserProfileDataUseCase: ObserveUserProfileDataUseCase
     private lateinit var refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var stateFlow: MutableStateFlow<ProfileUiState>
     private lateinit var eventChannel: Channel<ProfileEvent>
     private lateinit var scope: ActionScope<ProfileUiState, ProfileEvent, LocalProfileVariables>
@@ -38,8 +38,8 @@ class UserInformationCollectorTest {
     @BeforeEach
     fun setUp() {
         profileDataFlow = MutableSharedFlow()
-        backfilledFlow = MutableStateFlow(true)
-        observeReadingStatsBackfilledUseCase = mockk()
+        unfetchedCountFlow = MutableStateFlow(0)
+        observeUnfetchedUserBookCountUseCase = mockk()
         observeUserProfileDataUseCase = mockk()
         refreshUserProfileStatsUseCase = mockk()
         stateFlow = MutableStateFlow(ProfileUiState())
@@ -56,8 +56,8 @@ class UserInformationCollectorTest {
         } returns profileDataFlow
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
     }
 
     private fun stubDependencies(testScope: TestScope): ProfileDependencies {
@@ -73,8 +73,8 @@ class UserInformationCollectorTest {
             } returns refreshUserProfileStatsUseCase
 
             every {
-                mock.observeReadingStatsBackfilledUseCase
-            } returns observeReadingStatsBackfilledUseCase
+                mock.observeUnfetchedUserBookCountUseCase
+            } returns observeUnfetchedUserBookCountUseCase
 
             every {
                 mock.coroutineScope
@@ -152,13 +152,13 @@ class UserInformationCollectorTest {
         }
 
         @Test
-        fun `keeps loading while the library is not yet backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps loading while the library is not yet fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             coEvery {
                 refreshUserProfileStatsUseCase()
             } returns Result.success(Unit)
 
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val dependencies = stubDependencies(this)
             val initializer = UserInformationCollector()
 
@@ -178,13 +178,13 @@ class UserInformationCollectorTest {
         }
 
         @Test
-        fun `stops loading once the backfill flag turns true`() = runTest(UnconfinedTestDispatcher()) {
+        fun `stops loading once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             coEvery {
                 refreshUserProfileStatsUseCase()
             } returns Result.success(Unit)
 
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val dependencies = stubDependencies(this)
             val initializer = UserInformationCollector()
 
@@ -198,7 +198,7 @@ class UserInformationCollectorTest {
             profileDataFlow.emit(buildProfileData())
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.isLoading shouldBe false

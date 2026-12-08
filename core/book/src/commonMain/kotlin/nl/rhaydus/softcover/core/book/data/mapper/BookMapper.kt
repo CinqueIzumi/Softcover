@@ -138,6 +138,7 @@ private fun UserBookFragment.toUserBook(): UserBook {
         createdAt = created_at,
         journals = journals,
         reads = user_book_reads.mapNotNull { it.userBookReadFragment()?.toUserBookRead() },
+        isFullyFetched = true,
     )
 }
 

@@ -12,7 +12,7 @@ import nl.rhaydus.toad.ActionScope
 
 /**
  * Maps the two books that have waited longest, on Want to Read and on the shelf, to book rows off the
- * composition, held on the loading stand-in until the read dates are backfilled. Owned rows without an `addedAt`
+ * composition, held on the loading stand-in until the library is fetched. Owned rows without an `addedAt`
  * trigger one refresh of the Owned list, once per screen model; the stand-in holds while it runs and the
  * mapped model follows whether it succeeds or fails. The pair ignores the selected scope, so it is observed once.
  */
@@ -25,10 +25,10 @@ internal class WaitingLongestCollector : StatsAtlasCollector {
 
         combine(
             dependencies.observeLongestWaitingUseCase(),
-            dependencies.observeReadDatesBackfilledUseCase(),
-        ) { waiting, readDates -> waiting to readDates }
-            .transform { (waiting, readDates) ->
-                if (readDates.not()) {
+            dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched(),
+        ) { waiting, isLibraryFetched -> waiting to isLibraryFetched }
+            .transform { (waiting, isLibraryFetched) ->
+                if (isLibraryFetched.not()) {
                     emit(waitingLongestUiModel(null))
 
                     return@transform

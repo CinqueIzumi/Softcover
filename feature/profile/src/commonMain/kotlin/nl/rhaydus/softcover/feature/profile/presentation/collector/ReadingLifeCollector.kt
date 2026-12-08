@@ -15,7 +15,7 @@ internal class ReadingLifeCollector : ProfileCollector {
             observeReadingStatsUseCase = dependencies.observeReadingStatsUseCase,
             observePagesReadUseCase = dependencies.observePagesReadUseCase,
             observeReadingHistoryUseCase = dependencies.observeReadingHistoryUseCase,
-            observeReadingStatsBackfilledUseCase = dependencies.observeReadingStatsBackfilledUseCase,
+            observeUnfetchedUserBookCountUseCase = dependencies.observeUnfetchedUserBookCountUseCase,
         ).collect { loaded ->
             scope.setState {
                 it.copy(

@@ -90,6 +90,7 @@ internal fun UserBook.toEntity(bookId: Int): UserBookEntity = UserBookEntity(
     reviewedAt = reviewedAt,
     updatedAt = updatedAt,
     bookId = bookId,
+    fullyFetched = isFullyFetched,
 )
 
 internal fun ReadingJournal.toEntity(userBookId: Int): ReadingJournalEntity = ReadingJournalEntity(
@@ -215,6 +216,7 @@ fun UserBookEntity.toModel(
     updatedAt = updatedAt,
     journals = journals,
     reads = reads,
+    isFullyFetched = fullyFetched,
 )
 
 fun ReadingJournalEntity.toModel(): ReadingJournal = ReadingJournal(

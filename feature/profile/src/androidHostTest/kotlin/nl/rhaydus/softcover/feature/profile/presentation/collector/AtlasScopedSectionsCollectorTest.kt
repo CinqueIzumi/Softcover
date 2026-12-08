@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatTileVariant
@@ -31,8 +32,6 @@ import nl.rhaydus.softcover.core.domain.model.StatsWindow
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideBooksWithoutDetailAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveQuotesSyncedUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadDatesBackfilledUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.AuthorDemographics
 import nl.rhaydus.softcover.core.profile.domain.model.AuthorRanking
 import nl.rhaydus.softcover.core.profile.domain.model.CharacterBreakdown
@@ -84,10 +83,9 @@ class AtlasScopedSectionsCollectorTest {
     private lateinit var observeDiversityStatsUseCase: ObserveDiversityStatsUseCase
     private lateinit var observeMonthlyPagesReadUseCase: ObserveMonthlyPagesReadUseCase
     private lateinit var observeHourlyPagesReadUseCase: ObserveHourlyPagesReadUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
     private lateinit var getHideBooksWithoutDetailAsFlowUseCase: GetHideBooksWithoutDetailAsFlowUseCase
     private lateinit var observeTimeToFinishUseCase: ObserveTimeToFinishUseCase
-    private lateinit var observeReadDatesBackfilledUseCase: ObserveReadDatesBackfilledUseCase
     private lateinit var observeWrittenStatsUseCase: ObserveWrittenStatsUseCase
     private lateinit var observeQuotesSyncedUseCase: ObserveQuotesSyncedUseCase
     private lateinit var observePagesReadUseCase: ObservePagesReadUseCase
@@ -97,8 +95,7 @@ class AtlasScopedSectionsCollectorTest {
     private var pagesReadFor: (StatsRange) -> PagesRead = { emptyPagesRead() }
     private var didNotFinishFor: (StatsRange) -> DidNotFinishStats = { someDidNotFinish() }
     private var writtenFor: (StatsRange) -> WrittenStats = { emptyWritten() }
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
-    private lateinit var readDatesBackfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
     private lateinit var hideFlow: MutableStateFlow<Boolean>
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
@@ -109,7 +106,7 @@ class AtlasScopedSectionsCollectorTest {
 
     @BeforeEach
     fun setUp() {
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         quotesSyncedFlow = MutableStateFlow(true)
         writtenFor = { emptyWritten() }
         pagesReadFor = { emptyPagesRead() }
@@ -119,19 +116,17 @@ class AtlasScopedSectionsCollectorTest {
         observeReadingListStatsUseCase = mockk()
         observeWrittenStatsUseCase = mockk()
         observeQuotesSyncedUseCase = mockk()
-        readDatesBackfilledFlow = MutableStateFlow(true)
         hideFlow = MutableStateFlow(false)
         observedRanges.clear()
         statsFor = { ReadingStats() }
         diversityFor = { DiversityStats() }
         timeToFinishFor = { emptyTimeToFinish() }
         observeTimeToFinishUseCase = mockk()
-        observeReadDatesBackfilledUseCase = mockk()
         observeReadingStatsUseCase = mockk()
         observeDiversityStatsUseCase = mockk()
         observeMonthlyPagesReadUseCase = mockk()
         observeHourlyPagesReadUseCase = mockk()
-        observeReadingStatsBackfilledUseCase = mockk()
+        observeUnfetchedUserBookCountUseCase = mockk()
         getHideBooksWithoutDetailAsFlowUseCase = mockk()
         stateFlow = MutableStateFlow(stateFor(StatsScope.AllTime))
 
@@ -164,8 +159,8 @@ class AtlasScopedSectionsCollectorTest {
         } returns flowOf(HourlyPages(List(24) { 0 }))
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
 
         every {
             getHideBooksWithoutDetailAsFlowUseCase()
@@ -174,10 +169,6 @@ class AtlasScopedSectionsCollectorTest {
         every {
             observeTimeToFinishUseCase(any())
         } answers { flowOf(timeToFinishFor(firstArg())) }
-
-        every {
-            observeReadDatesBackfilledUseCase()
-        } returns readDatesBackfilledFlow
 
         every {
             observeWrittenStatsUseCase(any())
@@ -281,8 +272,8 @@ class AtlasScopedSectionsCollectorTest {
         } returns observeHourlyPagesReadUseCase
 
         every {
-            dependencies.observeReadingStatsBackfilledUseCase
-        } returns observeReadingStatsBackfilledUseCase
+            dependencies.observeUnfetchedUserBookCountUseCase
+        } returns observeUnfetchedUserBookCountUseCase
 
         every {
             dependencies.getHideBooksWithoutDetailAsFlowUseCase
@@ -291,10 +282,6 @@ class AtlasScopedSectionsCollectorTest {
         every {
             dependencies.observeTimeToFinishUseCase
         } returns observeTimeToFinishUseCase
-
-        every {
-            dependencies.observeReadDatesBackfilledUseCase
-        } returns observeReadDatesBackfilledUseCase
 
         every {
             dependencies.observeWrittenStatsUseCase
@@ -485,9 +472,9 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps the sections loading while the library is not backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the sections loading while the library is not fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
 
             // ----- Act -----
             val job = launchCollector()
@@ -499,14 +486,14 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `fills the sections once the backfill flag turns true`() = runTest(UnconfinedTestDispatcher()) {
+        fun `fills the sections once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             statsFor = { ReadingStats(booksRead = 6) }
             val job = launchCollector()
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.opening.books.stat.shouldNotBeNull().value shouldBe 6.0
@@ -769,9 +756,9 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps the time to finish loading until the read dates are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the time to finish loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesBackfilledFlow.value = false
+            unfetchedCountFlow.value = 3
 
             timeToFinishFor = {
                 TimeToFinish(
@@ -786,7 +773,7 @@ class AtlasScopedSectionsCollectorTest {
             val whileLoading = stateFlow.value.timeToFinish.isLoading
 
             // ----- Act -----
-            readDatesBackfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             whileLoading shouldBe true
@@ -796,9 +783,9 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps the diversity chapter loading until the read dates are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the diversity chapter loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesBackfilledFlow.value = false
+            unfetchedCountFlow.value = 3
 
             diversityFor = {
                 DiversityStats(
@@ -816,7 +803,7 @@ class AtlasScopedSectionsCollectorTest {
             val whileLoading = stateFlow.value.diversityChapter.authorBipoc.chart.isLoading
 
             // ----- Act -----
-            readDatesBackfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             whileLoading shouldBe true
@@ -997,15 +984,15 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps in your words loading until the reading stats are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps in your words loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             writtenFor = { emptyWritten().copy(quoteCount = 2) }
             val job = launchCollector()
             val whileLoading = stateFlow.value.inYourWords.isLoading
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             whileLoading shouldBe true
@@ -1090,15 +1077,15 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps the pages read and reading list loading until the stats are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the pages read and reading list loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val job = launchCollector()
             val heroWhileLoading = stateFlow.value.opening.hero.stat.shouldNotBeNull().isLoading
             val listWhileLoading = stateFlow.value.yourReadingList.header.isLoading
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             heroWhileLoading shouldBe true
@@ -1151,14 +1138,14 @@ class AtlasScopedSectionsCollectorTest {
         }
 
         @Test
-        fun `keeps the still to come loading until the read dates are backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps the still to come loading until the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            readDatesBackfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val job = launchCollector()
             val whileLoading = stateFlow.value.yourReadingList.header.isLoading
 
             // ----- Act -----
-            readDatesBackfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             whileLoading shouldBe true

@@ -62,22 +62,6 @@ interface SettingsRepository {
 
     val listDefaultsSeeded: Flow<Boolean>
 
-    val readThroughsBackfilled: Flow<Boolean>
-
-    suspend fun markReadThroughsBackfilled()
-
-    val authorDemographicsBackfilled: Flow<Boolean>
-
-    suspend fun markAuthorDemographicsBackfilled()
-
-    val authorRolesBackfilled: Flow<Boolean>
-
-    suspend fun markAuthorRolesBackfilled()
-
-    val readDatesBackfilled: Flow<Boolean>
-
-    suspend fun markReadDatesBackfilled()
-
     val quotesSynced: Flow<Boolean>
 
     suspend fun markQuotesSynced()

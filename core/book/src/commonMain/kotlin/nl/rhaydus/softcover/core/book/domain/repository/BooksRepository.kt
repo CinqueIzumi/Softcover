@@ -79,6 +79,10 @@ interface BooksRepository {
      */
     suspend fun deleteOrphanBooks()
 
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
+    suspend fun fetchUnfetchedUserBooks(userId: Int)
+
     suspend fun cacheBook(book: Book)
 
     suspend fun removeBook(book: Book)

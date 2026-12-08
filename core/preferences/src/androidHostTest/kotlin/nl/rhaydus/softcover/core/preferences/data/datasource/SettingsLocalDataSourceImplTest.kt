@@ -7,9 +7,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import nl.rhaydus.softcover.core.domain.model.BottomBarStyle
 import nl.rhaydus.softcover.core.domain.model.ColorPalette
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
@@ -298,77 +296,6 @@ class SettingsLocalDataSourceImplTest {
     }
 
     @Nested
-    inner class ReadThroughsBackfilled {
-        @Test
-        fun `emits false for a fresh store`() = runTest {
-            // ----- Arrange -----
-            persisted.value = AppSettingsEntity()
-
-            // ----- Act -----
-            val flag = dataSource.readThroughsBackfilled.first()
-
-            // ----- Assert -----
-            flag shouldBe false
-        }
-
-        @Test
-        fun `emits true after markReadThroughsBackfilled`() = runTest {
-            // ----- Arrange -----
-            dataSource.readThroughsBackfilled.test {
-                awaitItem() shouldBe false
-
-                // ----- Act -----
-                dataSource.markReadThroughsBackfilled()
-
-                // ----- Assert -----
-                awaitItem() shouldBe true
-            }
-        }
-
-        @Test
-        fun `decodes to false when the stored settings lack the key`() {
-            // ----- Arrange -----
-            val stored = """{"userId":5}"""
-
-            // ----- Act -----
-            val decoded = Json.decodeFromString<AppSettingsEntity>(stored)
-
-            // ----- Assert -----
-            decoded.userId shouldBe 5
-            decoded.readThroughsBackfilled shouldBe false
-        }
-    }
-
-    @Nested
-    inner class ReadDatesBackfilled {
-        @Test
-        fun `emits false for a fresh store`() = runTest {
-            // ----- Arrange -----
-            persisted.value = AppSettingsEntity()
-
-            // ----- Act -----
-            val flag = dataSource.readDatesBackfilled.first()
-
-            // ----- Assert -----
-            flag shouldBe false
-        }
-
-        @Test
-        fun `emits true after markReadDatesBackfilled`() = runTest {
-            // ----- Arrange -----
-            dataSource.readDatesBackfilled.test {
-                awaitItem() shouldBe false
-
-                // ----- Act -----
-                dataSource.markReadDatesBackfilled()
-
-                // ----- Assert -----
-                awaitItem() shouldBe true
-            }
-        }
-    }
-
-    @Nested
     inner class QuotesSynced {
         @Test
         fun `emits true after markQuotesSynced`() = runTest {
@@ -397,20 +324,6 @@ class SettingsLocalDataSourceImplTest {
 
             // ----- Assert -----
             dataSource.quotesSynced.test {
-                awaitItem() shouldBe false
-            }
-        }
-
-        @Test
-        fun `returns the backfilled flag to false`() = runTest {
-            // ----- Arrange -----
-            persisted.value = AppSettingsEntity(readThroughsBackfilled = true)
-
-            // ----- Act -----
-            dataSource.resetAllSettings()
-
-            // ----- Assert -----
-            dataSource.readThroughsBackfilled.test {
                 awaitItem() shouldBe false
             }
         }

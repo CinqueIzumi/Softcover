@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveReadingStatsBackfilledUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.profile.domain.model.UserProfileData
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
@@ -24,18 +24,18 @@ import org.junit.jupiter.api.Test
 
 class AtlasProfileDataCollectorTest {
     private lateinit var observeUserProfileDataUseCase: ObserveUserProfileDataUseCase
-    private lateinit var observeReadingStatsBackfilledUseCase: ObserveReadingStatsBackfilledUseCase
+    private lateinit var observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase
     private lateinit var stateFlow: MutableStateFlow<StatsAtlasUiState>
     private lateinit var scope: ActionScope<StatsAtlasUiState, StatsAtlasEvent, StatsAtlasLocalVariables>
     private lateinit var profileDataFlow: MutableSharedFlow<UserProfileData?>
-    private lateinit var backfilledFlow: MutableStateFlow<Boolean>
+    private lateinit var unfetchedCountFlow: MutableStateFlow<Int>
 
     @BeforeEach
     fun setUp() {
         profileDataFlow = MutableSharedFlow()
-        backfilledFlow = MutableStateFlow(true)
+        unfetchedCountFlow = MutableStateFlow(0)
         observeUserProfileDataUseCase = mockk()
-        observeReadingStatsBackfilledUseCase = mockk()
+        observeUnfetchedUserBookCountUseCase = mockk()
         stateFlow = MutableStateFlow(StatsAtlasUiState())
 
         scope = ActionScope(
@@ -49,8 +49,8 @@ class AtlasProfileDataCollectorTest {
         } returns profileDataFlow
 
         every {
-            observeReadingStatsBackfilledUseCase()
-        } returns backfilledFlow
+            observeUnfetchedUserBookCountUseCase()
+        } returns unfetchedCountFlow
     }
 
     private fun stubDependencies(testScope: TestScope): StatsAtlasDependencies {
@@ -62,8 +62,8 @@ class AtlasProfileDataCollectorTest {
             } returns observeUserProfileDataUseCase
 
             every {
-                mock.observeReadingStatsBackfilledUseCase
-            } returns observeReadingStatsBackfilledUseCase
+                mock.observeUnfetchedUserBookCountUseCase
+            } returns observeUnfetchedUserBookCountUseCase
 
             every {
                 mock.coroutineScope
@@ -85,7 +85,7 @@ class AtlasProfileDataCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `sets userProfileData and stops loading when the library is backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `sets userProfileData and stops loading when the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val profileData = buildProfileData()
             val dependencies = stubDependencies(this)
@@ -108,9 +108,9 @@ class AtlasProfileDataCollectorTest {
         }
 
         @Test
-        fun `keeps loading while the library is not yet backfilled`() = runTest(UnconfinedTestDispatcher()) {
+        fun `keeps loading while the library is not yet fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val dependencies = stubDependencies(this)
             val collector = AtlasProfileDataCollector()
 
@@ -130,9 +130,9 @@ class AtlasProfileDataCollectorTest {
         }
 
         @Test
-        fun `stops loading once the backfill flag turns true`() = runTest(UnconfinedTestDispatcher()) {
+        fun `stops loading once the library is fully fetched`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            backfilledFlow.value = false
+            unfetchedCountFlow.value = 3
             val dependencies = stubDependencies(this)
             val collector = AtlasProfileDataCollector()
 
@@ -146,7 +146,7 @@ class AtlasProfileDataCollectorTest {
             profileDataFlow.emit(buildProfileData())
 
             // ----- Act -----
-            backfilledFlow.value = true
+            unfetchedCountFlow.value = 0
 
             // ----- Assert -----
             stateFlow.value.isLoading shouldBe false
