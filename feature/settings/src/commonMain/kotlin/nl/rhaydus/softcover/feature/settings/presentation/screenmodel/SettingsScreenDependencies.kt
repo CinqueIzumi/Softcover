@@ -2,10 +2,13 @@ package nl.rhaydus.softcover.feature.settings.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import nl.rhaydus.softcover.core.diagnostics.domain.usecase.GetDiagnosticLogReportUseCase
+import nl.rhaydus.softcover.core.diagnostics.domain.usecase.SetKeepDiagnosticLogUseCase
 import nl.rhaydus.softcover.core.domain.appupdate.ObserveAppUpdateStateUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetAskForMoodAfterProgressAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetKeepDiagnosticLogAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetShelfSwipeEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
@@ -42,6 +45,9 @@ internal data class SettingsScreenDependencies(
     val setAskForMoodAfterProgressUseCase: SetAskForMoodAfterProgressUseCase,
     val getConfirmFinishedBooksAsFlowUseCase: GetConfirmFinishedBooksAsFlowUseCase,
     val setConfirmFinishedBooksUseCase: SetConfirmFinishedBooksUseCase,
+    val getKeepDiagnosticLogAsFlowUseCase: GetKeepDiagnosticLogAsFlowUseCase,
+    val setKeepDiagnosticLogUseCase: SetKeepDiagnosticLogUseCase,
+    val getDiagnosticLogReportUseCase: GetDiagnosticLogReportUseCase,
     val observeAppUpdateStateUseCase: ObserveAppUpdateStateUseCase,
     override val coroutineScope: CoroutineScope,
     override val mainDispatcher: CoroutineDispatcher,

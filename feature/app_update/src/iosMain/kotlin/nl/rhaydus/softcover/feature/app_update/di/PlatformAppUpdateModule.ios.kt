@@ -7,9 +7,8 @@ import nl.rhaydus.softcover.feature.app_update.data.simulator.NoOpAppUpdateSimul
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-// iOS has no in-app update flow, so the data source and simulator are both no-ops. There is no
-// AppUpdateFlowLauncher binding — nothing on iOS starts an update flow. The simulator is bound (not
-// omitted) so the settings debug section's koinInject<AppUpdateSimulator>() always resolves.
+// iOS has no in-app update flow, so the data source and simulator are both no-ops. The simulator is
+// bound (not omitted) so the settings debug section's koinInject<AppUpdateSimulator>() always resolves.
 actual val platformAppUpdateModule: Module = module {
     single<AppUpdateDataSource> { IosAppUpdateDataSource() }
 

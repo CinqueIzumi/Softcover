@@ -29,6 +29,7 @@ kotlin {
             implementation(project(":core:network"))
             implementation(project(":core:database"))
             implementation(project(":core:preferences"))
+            implementation(project(":core:diagnostics"))
             implementation(project(":core:identity"))
             implementation(project(":core:book"))
             implementation(project(":core:lists"))

@@ -13,7 +13,10 @@ internal fun initKoinDesktop(): Koin {
         modules(desktopAppModule)
     }.koin
 
-    startAppServices(koin)
+    startAppServices(
+        koin = koin,
+        consoleLogging = true,
+    )
 
     return koin
 }

@@ -29,7 +29,7 @@ val appUpdateModule = module {
     }
 
     factory {
-        StartAppUpdateFlowUseCase()
+        StartAppUpdateFlowUseCase(appUpdateRepository = get())
     }
 
     factory {

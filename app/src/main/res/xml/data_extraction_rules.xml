@@ -5,7 +5,13 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="diagnostic.log" />
+        <exclude domain="file" path="diagnostic.log.trim" />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="diagnostic.log" />
+        <exclude domain="file" path="diagnostic.log.trim" />
+    </device-transfer>
     <!--
     <device-transfer>
         <include .../>

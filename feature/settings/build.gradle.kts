@@ -56,6 +56,7 @@ kotlin {
             implementation(project(":core:book"))
             implementation(project(":core:component"))
             implementation(project(":core:database"))
+            implementation(project(":core:diagnostics"))
             implementation(project(":core:lists"))
             implementation(project(":core:network"))
             api(project(":core:preferences"))

@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDesktopWindowStat
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledListIdsAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledStatusCodesAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideBooksWithoutDetailAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetKeepDiagnosticLogAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryGridLayoutAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibrarySortSettingsAsFlowUseCase
@@ -116,6 +117,8 @@ val preferencesModule = module {
     factory { GetAskForMoodAfterProgressAsFlowUseCase(settingsRepository = get()) }
 
     factory { GetConfirmFinishedBooksAsFlowUseCase(settingsRepository = get()) }
+
+    factory { GetKeepDiagnosticLogAsFlowUseCase(settingsRepository = get()) }
 
     factory { SetReadingStreakEnabledUseCase(settingsRepository = get()) }
 

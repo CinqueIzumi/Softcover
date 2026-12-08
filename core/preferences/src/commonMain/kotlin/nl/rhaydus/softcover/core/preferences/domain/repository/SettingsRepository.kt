@@ -141,4 +141,8 @@ interface SettingsRepository {
     val confirmFinishedBooks: Flow<Boolean>
 
     suspend fun setConfirmFinishedBooks(enabled: Boolean)
+
+    val keepDiagnosticLog: Flow<Boolean>
+
+    suspend fun setKeepDiagnosticLog(enabled: Boolean)
 }

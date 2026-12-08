@@ -139,6 +139,10 @@ interface SettingsLocalDataSource {
     val confirmFinishedBooks: Flow<Boolean>
 
     suspend fun setConfirmFinishedBooks(enabled: Boolean)
+
+    val keepDiagnosticLog: Flow<Boolean>
+
+    suspend fun setKeepDiagnosticLog(enabled: Boolean)
 }
 
 internal class SettingsLocalDataSourceImpl(
@@ -462,6 +466,16 @@ internal class SettingsLocalDataSourceImpl(
     override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
         appSettingsDataStore.store.updateData { entity ->
             entity.copy(confirmFinishedBooks = enabled)
+        }
+    }
+
+    override val keepDiagnosticLog: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.keepDiagnosticLog }
+        .distinctUntilChanged()
+
+    override suspend fun setKeepDiagnosticLog(enabled: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(keepDiagnosticLog = enabled)
         }
     }
 }
