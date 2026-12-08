@@ -49,7 +49,7 @@ fun RichText(
     modifier: Modifier = Modifier,
     onEvent: (RichTextEvent) -> Unit = {},
 ) {
-    if (model.variant == RichTextVariant.CommunityReview) {
+    if (model.variant.isCollapsible()) {
         CollapsibleRichText(
             model = model,
             onEvent = onEvent,
@@ -204,6 +204,17 @@ private fun RichTextVariant.isOverMedia(): Boolean = when (this) {
     RichTextVariant.Body,
     RichTextVariant.Verdict,
     RichTextVariant.CommunityReview,
+    -> false
+}
+
+private fun RichTextVariant.isCollapsible(): Boolean = when (this) {
+    RichTextVariant.Verdict,
+    RichTextVariant.CommunityReview,
+    -> true
+
+    RichTextVariant.Body,
+    RichTextVariant.ShareCard,
+    RichTextVariant.ShareCardFullText,
     -> false
 }
 
