@@ -150,7 +150,7 @@ class SignedInJourneyTest {
 
     private fun visitEveryTab() {
         for (tab in TABS) {
-            clickLabel("^$tab$")
+            clickTab(tab)
 
             assertAppAlive("opening the $tab tab")
 
@@ -471,6 +471,26 @@ class SignedInJourneyTest {
         ).click()
 
         device.waitForIdle()
+    }
+
+    private fun clickTab(tab: String) {
+        waitFor(
+            finder = { bottomBarTab(tab) },
+            what = "the $tab tab in the bottom bar",
+        ).click()
+
+        device.waitForIdle()
+    }
+
+    private fun bottomBarTab(tab: String): UiObject2? {
+        val pattern = Pattern.compile(
+            "^$tab$",
+            Pattern.CASE_INSENSITIVE,
+        )
+
+        val matches = device.findObjects(By.text(pattern)) + device.findObjects(By.desc(pattern))
+
+        return matches.maxByOrNull { node -> node.visibleBounds.bottom }
     }
 
     private fun scrollToAndClick(label: String) {
