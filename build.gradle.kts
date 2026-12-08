@@ -143,6 +143,7 @@ moduleGraph {
         ":core:profile",
         ":core:identity",
         ":core:preferences",
+        ":core:auth",
         ":core:component",
         ":core:presentation",
         ":core:uibinding",
@@ -230,7 +231,6 @@ dependencyAnalysis {
                     "androidx.test:runner",
                     "androidx.test:core",
                     "androidx.test.ext:junit",
-                    "androidx.test.uiautomator:uiautomator",
                     "junit:junit",
                     // Provided uniformly by the Compose / Room convention plugins.
                     "androidx.compose.material3:material3",

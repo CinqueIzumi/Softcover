@@ -7,7 +7,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import nl.rhaydus.designsystem.theme.StandardPreview
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
 import nl.rhaydus.softcover.core.component.layout.DesktopScrollPage
@@ -39,9 +38,7 @@ internal actual fun StatsAtlasScreenLayout(
     val closeChapter = { runAction(OnChapterClosedAction()) }
 
     Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(ProfileTestTags.STATS_ATLAS_SCREEN),
+        modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {

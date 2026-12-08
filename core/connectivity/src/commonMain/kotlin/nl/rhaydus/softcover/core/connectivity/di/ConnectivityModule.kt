@@ -12,11 +12,13 @@ import nl.rhaydus.softcover.core.connectivity.data.sync.QuoteWriteDrainerImpl
 import nl.rhaydus.softcover.core.connectivity.data.sync.QuoteWriteReplay
 import nl.rhaydus.softcover.core.connectivity.data.sync.UserBookWriteDrainerImpl
 import nl.rhaydus.softcover.core.connectivity.data.sync.UserBookWriteReplay
+import nl.rhaydus.softcover.core.connectivity.domain.usecase.GetUnsyncedWriteCountUseCaseImpl
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.dao.PendingListWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingQuoteWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingUserBookWriteDao
 import nl.rhaydus.softcover.core.database.di.databaseModule
+import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteDrainer
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteQueue
 import nl.rhaydus.softcover.core.domain.connectivity.QuoteWriteDrainer
@@ -85,6 +87,14 @@ val connectivityModule = module {
     single<UserBookWriteQueue> { get<PendingUserBookWriteStore>() }
 
     single<ListWriteQueue> { get<PendingListWriteStore>() }
+
+    factory<GetUnsyncedWriteCountUseCase> {
+        GetUnsyncedWriteCountUseCaseImpl(
+            userBookWriteStore = get(),
+            listWriteStore = get(),
+            quoteWriteStore = get(),
+        )
+    }
 
     single {
         UserBookWriteReplay(

@@ -5,6 +5,7 @@ import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
@@ -30,6 +31,7 @@ internal class ProfileScreenScreenModel(
     fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
     resetUserDataUseCase: ResetUserDataUseCase,
+    getUnsyncedWriteCountUseCase: GetUnsyncedWriteCountUseCase,
     dispatchers: AppDispatchers,
     initializers: List<ProfileCollector>,
 ) : ToadScreenModel<ProfileUiState, ProfileEvent, ProfileDependencies, ProfileCollector, LocalProfileVariables>(
@@ -48,6 +50,7 @@ internal class ProfileScreenScreenModel(
         fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
         refreshUserProfileStatsUseCase = refreshUserProfileStatsUseCase,
         resetUserDataUseCase = resetUserDataUseCase,
+        getUnsyncedWriteCountUseCase = getUnsyncedWriteCountUseCase,
         mainDispatcher = dispatchers.main,
         coroutineScope = screenModelScope,
     )

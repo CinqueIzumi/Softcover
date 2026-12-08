@@ -1,12 +1,19 @@
 package nl.rhaydus.softcover.core.domain.auth
 
-import kotlinx.coroutines.flow.Flow
+import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 
-/**
- * Read-only access to the current auth credential, exposed as a contract in domain so the network
- * layer can attach the bearer token without depending on the preferences module (where the secure
- * storage impl lives). Inverts what would otherwise be a network ↔ preferences dependency cycle.
- */
 interface AuthTokenProvider {
-    val apiKey: Flow<String?>
+    /** A token fit to send now, refreshed first when it is about to expire; null when signed out. */
+    suspend fun accessToken(): String?
+
+    /**
+     * A token newer than [rejectedToken], which the API refused, refreshing first when none exists yet.
+     * Null when there is nothing newer to offer: a legacy key, signed out, or Hardcover rejected the refresh.
+     *
+     * @throws RetryableSyncException when the refresh could not reach Hardcover, so the session may still be valid.
+     */
+    suspend fun refreshedAccessToken(rejectedToken: String): String?
+
+    /** The kind of the stored credential; null when signed out. */
+    suspend fun credentialKind(): CredentialKind?
 }

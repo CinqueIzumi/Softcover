@@ -5,6 +5,15 @@
 //   ./gradlew :onboarding:stabilityDump
 
 @Composable
+private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.ConnectPoint(icon: nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon, title: kotlin.String, body: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - icon: STABLE (class with no mutable properties)
+    - title: STABLE (String is immutable)
+    - body: STABLE (String is immutable)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.FirstIntroScreen(onBeginClick: kotlin.Function0<kotlin.Unit>, onSkipClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -32,14 +41,13 @@ public fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.Onboardin
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.OnboardingScreenLayout(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, getCopiedText: kotlin.Function0<kotlin.String>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.OnboardingScreenLayout(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - state: STABLE (class with no mutable properties)
     - runAction: STABLE (function type)
     - openUrl: STABLE (function type)
-    - getCopiedText: STABLE (function type)
 
 @Composable
 private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.OnboardingTopBar(header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel.Section, activePage: kotlin.Int, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -59,14 +67,12 @@ private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.SecondIn
     - onBackClick: STABLE (function type)
 
 @Composable
-private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.ThirdIntroScreen(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, getCopiedText: kotlin.Function0<kotlin.String>, onBackClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.ThirdIntroScreen(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, onBackClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - state: STABLE (class with no mutable properties)
     - runAction: STABLE (function type)
-    - openUrl: STABLE (function type)
-    - getCopiedText: STABLE (function type)
     - onBackClick: STABLE (function type)
 
 @Composable
@@ -83,65 +89,7 @@ private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.WavySine
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntryContent(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, getCopiedText: kotlin.Function0<kotlin.String>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - state: STABLE (class with no mutable properties)
-    - runAction: STABLE (function type)
-    - openUrl: STABLE (function type)
-    - getCopiedText: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntryFooter(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, modifier: androidx.compose.ui.Modifier, footerTrailingLabel: kotlin.String?, onFooterTrailingLabelClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - state: STABLE (class with no mutable properties)
-    - runAction: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-    - footerTrailingLabel: STABLE (class with no mutable properties)
-    - onFooterTrailingLabelClick: STABLE (function type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntrySection(state: nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState, runAction: kotlin.Function1<@[ParameterName(name = \, openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>, getCopiedText: kotlin.Function0<kotlin.String>, modifier: androidx.compose.ui.Modifier, footerTrailingLabel: kotlin.String?, onFooterTrailingLabelClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - state: STABLE (class with no mutable properties)
-    - runAction: STABLE (function type)
-    - openUrl: STABLE (function type)
-    - getCopiedText: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-    - footerTrailingLabel: STABLE (class with no mutable properties)
-    - onFooterTrailingLabelClick: STABLE (function type)
-
-@Composable
-private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ExplainerStepRow(number: kotlin.String, label: kotlin.String, sub: kotlin.String): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - number: STABLE (String is immutable)
-    - label: STABLE (String is immutable)
-    - sub: STABLE (String is immutable)
-
-@Composable
-private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.HelperLine(openUrl: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - openUrl: STABLE (function type)
-
-@Composable
-private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.PasteFromClipboardRow(onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - onClick: STABLE (function type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.PrimaryActionFooterRow(buttonLabel: kotlin.String, onButtonClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, buttonEnabled: kotlin.Boolean, showTrailingArrow: kotlin.Boolean, trailingLabel: kotlin.String?, onTrailingClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.PrimaryActionFooterRow(buttonLabel: kotlin.String, onButtonClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, buttonEnabled: kotlin.Boolean, busy: kotlin.Boolean, showTrailingArrow: kotlin.Boolean, trailingLabel: kotlin.String?, onTrailingClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -149,13 +97,8 @@ internal fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section
     - onButtonClick: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - buttonEnabled: STABLE (primitive type)
+    - busy: STABLE (primitive type)
     - showTrailingArrow: STABLE (primitive type)
     - trailingLabel: STABLE (class with no mutable properties)
     - onTrailingClick: STABLE (function type)
-
-@Composable
-private fun nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.WhereToFindItExplainer(): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
 

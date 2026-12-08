@@ -70,7 +70,7 @@ by [`toad-architecture.md`](../../foundation/docs/toad-architecture.md). Softcov
 - **Error-slot convention.** A screen that can fail a load/submit follows the foundation TOAD error-slot
   convention ([`../../foundation/docs/toad-architecture.md`](../../foundation/docs/toad-architecture.md) §Conventions):
   a nullable `String?` error slot on its `UiState` (e.g. `ExploreScreenUiState.searchError`,
-  `OnboardingUiState.submissionError`), set by the action, cleared on any invalidating edit and on retry,
+  `OnboardingUiState.signInNotice`), set by the action, cleared on any invalidating edit and on retry,
   and rendered with `InlineErrorState` whose retry re-dispatches the screen's own action. Do **not**
   re-handle `CancellationException` in the fold: `runCatchingLogged` guarantees it at the use-case boundary,
   so the slot only holds a real failure. The Softcover-specific bindings: the copy is authored in
@@ -108,9 +108,12 @@ by [`toad-architecture.md`](../../foundation/docs/toad-architecture.md). Softcov
   on every target, so the app carries no second HTTP stack) and raises the *same* sealed
   `ApiException` kinds as the GraphQL seam, sharing its `isTransientHttpStatus` /
   `retryableTransportFailureOrNull` classifiers so the two cannot drift. The engine is bound by
-  `httpModule`, separate from the `ApolloClient`'s own. There is no 401/403 re-auth path: the seam
+  `httpModule`, separate from the `ApolloClient`'s own. There is no 401 re-auth path: the seam
   sends no credentials.
-- Network interceptors handle authentication headers.
+- `AuthInterceptor` sends `AuthTokenProvider.accessToken()` as the bearer header. On a 401 it asks the
+  provider for a refreshed token once and replays the request; a refresh that cannot reach Hardcover
+  surfaces as a transport failure, not as a rejected token. Only a 401 raises `InvalidTokenException`:
+  a 403 is a missing scope, a refused operation or an oversized document, never a bad token.
 - **Session caching is the repository's job, not a use case's.** Editorial reads that turn over at most
   daily (trending, featured upcoming release, mood tags, books-by-genre) are served from a
   process-lifetime `SessionValueCache` held as a **private field of the `*RepositoryImpl`** — the
@@ -135,8 +138,9 @@ The API bills **per top-level query field, not per HTTP request**: `me { usernam
 bucket returns **429 immediately with no server-side queue** — over-budget requests fail rather than
 arriving late — and a document carrying more than 5 top-level queries (or 5 mutations, or more than
 1 `search`) is a flat 403. Free plan: 10 burst / 5,000 daily, refilling at 1/sec; Supporter: 15 /
-50,000. An outdated JWT caps the burst at **5** regardless of plan, which is where every install
-currently sits.
+50,000. A legacy API key (the outdated JWT format) caps the burst at **5** regardless of plan; an OAuth
+token gets the plan's burst. Until the first response reports a limit, `RateLimitInterceptor` takes its
+ceiling from the `ApiRateLimitTier` of the stored credential kind (legacy key 5, OAuth 10).
 
 Request count is therefore a **correctness** concern here, not a performance one. Four rules follow,
 and a change that breaks one is a defect even if it compiles:
@@ -240,7 +244,10 @@ Three non-visual seams are **not** app-local — they come from `nl.rhaydus:core
   `AutoCloseable` so desktop shutdown stops the reachability poll loop. There is no app-local connectivity data
   source or repository.
 - **Secure storage** — `nl.rhaydus.platform.SecureStorage`, a **keyed** `read`/`write`/`delete` store. Softcover
-  keeps exactly one secret in it, under `"api_key"`. On desktop the app constructs the namespaced `KSafe` and
+  keeps one credential in it, bound by `:core:auth`: a pasted API key under `"api_key"` or an OAuth token pair
+  under `"oauth_credential"`, never both. A sign-in in progress keeps its PKCE verifier and `state` under
+  `"pending_authorization"`, so it survives process death while the browser is open. On Android the browser
+  returns through `softcover://oauth/callback`, which `MainActivity` hands to `OAuthRedirectReceiver`. On desktop the app constructs the namespaced `KSafe` and
   injects it: the OS secret store is user-scoped, so cross-app isolation is the caller's responsibility there
   (unlike Android's per-UID Keystore and iOS's per-bundle Keychain access group).
 - **Offline write queue** — `nl.rhaydus.offlinesync.DefaultOfflineWriteDrainer` owns the drain loop, the

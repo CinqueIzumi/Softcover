@@ -72,8 +72,6 @@ jobs:
 
   smoke:
     uses: ./.github/workflows/r8-smoke.yml
-    secrets:
-      HARDCOVER_SMOKE_TOKEN: ${{ secrets.HARDCOVER_SMOKE_TOKEN }}
 
   desktop:
     name: Desktop (${{ matrix.label }})

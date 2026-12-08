@@ -27,8 +27,6 @@ class MinifiedContractTest {
             0,
         )
 
-        // Deliberately not `createPackageContext(.., CONTEXT_INCLUDE_CODE)`: that registers this process as
-        // depending on the app, so a later `pm clear` of the app (the journey does this) kills the test run.
         val apkPaths = listOf(appInfo.sourceDir) + appInfo.splitSourceDirs.orEmpty()
 
         appClassLoader = PathClassLoader(

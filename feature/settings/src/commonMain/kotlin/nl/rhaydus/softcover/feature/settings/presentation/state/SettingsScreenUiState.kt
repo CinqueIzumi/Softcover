@@ -71,7 +71,7 @@ internal data class SettingsScreenUiState(
     ),
     val settingsMenuPrivateDataHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "Your private data",
-        headline = "Kept on this phone",
+        headline = "Kept on this device",
     ),
     val currencyGloss: String = "",
     val settingsMenuAboutHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(

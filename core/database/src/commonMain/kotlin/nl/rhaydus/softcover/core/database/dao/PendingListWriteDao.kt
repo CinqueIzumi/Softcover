@@ -14,6 +14,9 @@ interface PendingListWriteDao {
     @Query("SELECT * FROM pending_list_writes ORDER BY enqueuedAt ASC, localId ASC")
     suspend fun getPending(): List<PendingListWriteEntity>
 
+    @Query("SELECT COUNT(*) FROM pending_list_writes")
+    suspend fun count(): Int
+
     @Query("DELETE FROM pending_list_writes WHERE localId = :localId")
     suspend fun delete(localId: Long)
 

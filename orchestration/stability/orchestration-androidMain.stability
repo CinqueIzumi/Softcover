@@ -130,6 +130,31 @@ private fun nl.rhaydus.softcover.orchestration.presentation.SidebarItem(item: nl
     - onClick: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.orchestration.presentation.SignInNotice(text: kotlin.String?, modifier: androidx.compose.ui.Modifier, color: androidx.compose.ui.graphics.Color): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (class with no mutable properties)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - color: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.orchestration.presentation.SwitchPoint(model: nl.rhaydus.softcover.orchestration.presentation.SwitchPointUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.orchestration.presentation.SwitchSheet(model: nl.rhaydus.softcover.orchestration.presentation.SwitchSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.orchestration.presentation.SwitchSheetEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun nl.rhaydus.softcover.orchestration.presentation.TabRootHost(): kotlin.Unit
   skippable: true
   restartable: true

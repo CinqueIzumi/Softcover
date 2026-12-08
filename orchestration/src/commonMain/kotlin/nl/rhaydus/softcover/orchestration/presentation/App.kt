@@ -71,6 +71,7 @@ internal fun App() {
     val themeConfig by viewModel.themeState.collectAsStateWithLifecycle()
     val spinePalette by viewModel.spinePalette.collectAsStateWithLifecycle()
     val reAuthSheet by viewModel.reAuthSheet.collectAsStateWithLifecycle()
+    val switchSheet by viewModel.switchSheet.collectAsStateWithLifecycle()
 
     val confirmAppUpdate = rememberConfirmAppUpdate()
     val coroutineScope = rememberCoroutineScope()
@@ -217,21 +218,33 @@ internal fun App() {
 
                             SoftcoverSnackbarHost(modifier = snackbarModifier)
 
-                            // Show the re-auth overlay only during an authenticated session — if the user
-                            // is already on onboarding they can enter a token through the normal flow.
                             reAuthSheet?.takeIf { state.authenticated }?.let { sheet ->
                                 ReAuthSheet(
                                     model = sheet,
                                     onEvent = { event ->
                                         when (event) {
-                                            is ReAuthSheetEvent.ApiKeyChanged ->
-                                                viewModel.onReAuthApiKeyChanged(event.value)
-
                                             ReAuthSheetEvent.Submitted -> viewModel.reAuthenticate()
 
                                             ReAuthSheetEvent.LoggedOut -> viewModel.logOutFromReAuth()
 
+                                            ReAuthSheetEvent.SignInCancelled -> viewModel.cancelSignIn()
+
                                             ReAuthSheetEvent.Dismissed -> viewModel.onReAuthDismissed()
+                                        }
+                                    },
+                                )
+                            }
+
+                            switchSheet?.takeIf { state.authenticated }?.let { sheet ->
+                                SwitchSheet(
+                                    model = sheet,
+                                    onEvent = { event ->
+                                        when (event) {
+                                            SwitchSheetEvent.SignInClicked -> viewModel.onSwitchSignInClicked()
+
+                                            SwitchSheetEvent.SignInCancelled -> viewModel.cancelSignIn()
+
+                                            SwitchSheetEvent.Dismissed -> viewModel.onSwitchDismissed()
                                         }
                                     },
                                 )

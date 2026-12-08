@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
@@ -25,6 +26,7 @@ internal data class ProfileDependencies(
     val fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     val refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
     val resetUserDataUseCase: ResetUserDataUseCase,
+    val getUnsyncedWriteCountUseCase: GetUnsyncedWriteCountUseCase,
     override val coroutineScope: CoroutineScope,
     override val mainDispatcher: CoroutineDispatcher,
 ) : ActionDependencies()

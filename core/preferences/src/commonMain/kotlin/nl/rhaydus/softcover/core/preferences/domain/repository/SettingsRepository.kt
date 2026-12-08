@@ -38,8 +38,6 @@ interface SettingsRepository {
 
     suspend fun setLibraryGridLayout(layout: LibraryGridLayout)
 
-    suspend fun updateApiKey(key: String)
-
     fun getUserId(): Flow<Int>
 
     fun getThemeConfig(): Flow<ThemeConfiguration>
@@ -55,6 +53,8 @@ interface SettingsRepository {
     suspend fun setDynamicColorEnabled(enabled: Boolean)
 
     suspend fun getUserIdFromBackend(): Int
+
+    suspend fun getUserIdForAccessToken(accessToken: String): Int
 
     val enabledStatusCodes: Flow<Set<Int>>
 
@@ -73,7 +73,7 @@ interface SettingsRepository {
     /**
      * Resets **all** app settings to their defaults (theme, layout, sort, library visibility, userId,
      * etc.) — the preference half of the full local-data wipe used by logout / account-switch. The
-     * API key lives in secure storage and is cleared separately via [updateApiKey].
+     * sign-in credential is not a setting and is left untouched.
      */
     suspend fun resetAllSettings()
 

@@ -8,7 +8,6 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.util.ObserveAsEvents
-import nl.rhaydus.designsystem.util.rememberClipboardReader
 import nl.rhaydus.softcover.core.component.haptics.FeedbackEvent
 import nl.rhaydus.softcover.core.component.haptics.play
 import nl.rhaydus.softcover.core.component.sheet.LoadingSheet
@@ -33,8 +32,6 @@ object OnboardingScreen : Screen {
 
         val uriHandler = LocalUriHandler.current
 
-        val clipboardReader = rememberClipboardReader()
-
         val haptics = LocalHaptics.current
 
         ObserveAsEvents(flow = screenModel.events) {
@@ -54,7 +51,6 @@ object OnboardingScreen : Screen {
             state = state,
             runAction = screenModel::runAction,
             openUrl = uriHandler::openUri,
-            getCopiedText = clipboardReader::read,
         )
 
         state.loadingSheet.modelOrNull?.let { loadingSheet ->
@@ -77,5 +73,4 @@ internal expect fun OnboardingScreenLayout(
     state: OnboardingUiState,
     runAction: (action: OnboardingAction) -> Unit,
     openUrl: (String) -> Unit,
-    getCopiedText: () -> String,
 )

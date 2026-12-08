@@ -2,13 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Package visibility (Android 11+): lets the journey resolve and launch the app under test. -->
+    <!-- Package visibility (Android 11+): lets the test read the app under test's APK paths. -->
     <queries>
         <package android:name="nl.rhaydus.softcover" />
     </queries>
 
-    <!-- Targets the test APK itself: the default target is the app under test, and `pm clear` on a target
-         package kills the instrumentation, which the journey does to start from a signed-out app. -->
+    <!-- Targets the test APK itself rather than the app under test, which the test only reads and never
+         instruments. -->
     <instrumentation
         android:name="androidx.test.runner.AndroidJUnitRunner"
         android:targetPackage="nl.rhaydus.softcover.smoketest"

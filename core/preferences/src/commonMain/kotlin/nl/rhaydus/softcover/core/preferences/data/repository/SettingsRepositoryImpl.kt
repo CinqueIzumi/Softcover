@@ -61,10 +61,6 @@ internal class SettingsRepositoryImpl(
         )
     }
 
-    override suspend fun updateApiKey(key: String) {
-        settingsLocalDataSource.updateApiKey(key = key)
-    }
-
     override fun getUserId(): Flow<Int> {
         return settingsLocalDataSource.getUserId()
     }
@@ -95,6 +91,10 @@ internal class SettingsRepositoryImpl(
 
     override suspend fun getUserIdFromBackend(): Int {
         return settingsRemoteDataSource.getUserIdFromBackend()
+    }
+
+    override suspend fun getUserIdForAccessToken(accessToken: String): Int {
+        return settingsRemoteDataSource.getUserIdForAccessToken(accessToken = accessToken)
     }
 
     override val enabledStatusCodes: Flow<Set<Int>> = settingsLocalDataSource.enabledStatusCodes

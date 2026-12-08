@@ -132,10 +132,12 @@
 
 ### Log-out confirm sheet
 
-- Gates the account foot's Log out: an italic "Leaving so soon?" over a prose line, a primary "Log out"
-  and a "Stay" text affordance.
-- A `SheetSession` on Profile's UiState: "Log out" records the log-out as the pending intent and closes;
-  the log-out runs once the sheet has hidden.
+- Gates the account foot's Log out: "Log out?" over a line saying the books on this phone are deleted, an
+  "Only on this phone" callout, a primary "Log out and delete" and an outlined "Stay".
+- An error-coloured line counts the queued writes that have not reached Hardcover; it is absent at zero.
+  The count is read before the sheet opens; when it cannot be read the line says so instead.
+- A `SheetSession` on Profile's UiState: "Log out and delete" records the log-out as the pending intent
+  and closes; the log-out runs once the sheet has hidden.
 
 ### Title-page sheet (Create list)
 

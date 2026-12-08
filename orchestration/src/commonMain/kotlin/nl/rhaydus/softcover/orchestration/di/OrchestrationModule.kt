@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.orchestration.di
 
+import nl.rhaydus.softcover.core.auth.di.authModule
 import nl.rhaydus.softcover.core.book.di.bookModule
 import nl.rhaydus.softcover.core.connectivity.di.connectivityModule
 import nl.rhaydus.softcover.core.corpus.di.corpusModule
@@ -59,6 +60,7 @@ internal val orchestrationModule = module {
         apolloModule,
         notificationModule,
         preferencesModule,
+        authModule,
         diagnosticsModule,
         identityModule,
         bookModule,
@@ -122,6 +124,10 @@ internal val orchestrationModule = module {
             drainPendingListWritesUseCase = get(),
             reAuthenticateUseCase = get(),
             resetUserDataUseCase = get(),
+            isSignedInWithLegacyKeyUseCase = get(),
+            observePendingAuthorizationUrlUseCase = get(),
+            observeInterruptedSignInUseCase = get(),
+            networkAvailabilityProvider = get(),
             externalNavigationRequests = get(),
             libraryFilterRequests = get(),
         )
@@ -139,16 +145,20 @@ internal val orchestrationModule = module {
     factory<ResetUserDataUseCase> {
         ResetUserDataUseCaseImpl(
             settingsRepository = get(),
+            credentialRepository = get(),
             booksRepository = get(),
             profileRepository = get(),
             networkCacheCleaner = get(),
+            networkAvailabilityProvider = get(),
         )
     }
 
-    factory<ReAuthenticateUseCase> {
+    single<ReAuthenticateUseCase> {
         ReAuthenticateUseCaseImpl(
             settingsRepository = get(),
-            resetUserDataUseCase = get(),
+            credentialRepository = get(),
+            profileRepository = get(),
+            authorizeWithHardcoverUseCase = get(),
             refreshLibraryUseCase = get(),
             refreshUserProfileStatsUseCase = get(),
         )

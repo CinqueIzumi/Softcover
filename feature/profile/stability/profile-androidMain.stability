@@ -449,6 +449,14 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Lin
     - icon: STABLE (class with no mutable properties)
 
 @Composable
+internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.LogOutSheet(model: nl.rhaydus.softcover.feature.profile.presentation.state.LogOutSheetUiModel, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.profile.presentation.action.ProfileAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - runAction: STABLE (function type)
+
+@Composable
 private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.MoodsBlock(block: nl.rhaydus.softcover.feature.profile.presentation.state.MoodsBlockUiModel, isLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
@@ -812,6 +820,13 @@ private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.Two
   params:
     - first: STABLE (primitive type)
     - second: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.UnsyncedLine(text: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (String is immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.profile.presentation.screen.section.VersusCell(model: nl.rhaydus.softcover.feature.profile.presentation.state.VersusCellUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit

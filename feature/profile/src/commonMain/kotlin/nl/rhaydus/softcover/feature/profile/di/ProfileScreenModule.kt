@@ -58,6 +58,7 @@ val profileScreenModule = module {
             dispatchers = get(),
             initializers = getAll(),
             resetUserDataUseCase = get(),
+            getUnsyncedWriteCountUseCase = get(),
             observeUserProfileDataUseCase = get(),
             observeReadingStatsUseCase = get(),
             observePagesReadUseCase = get(),

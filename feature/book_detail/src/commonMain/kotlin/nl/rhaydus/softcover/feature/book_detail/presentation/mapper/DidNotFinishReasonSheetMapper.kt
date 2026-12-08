@@ -42,7 +42,7 @@ internal fun DidNotFinishReasonDraft.toDidNotFinishReasonSheet(bookTitle: String
             section = SectionHeaderUiModel.Section(
                 eyebrow = bookTitle,
                 headline = "Why you set it aside",
-                description = "Pick any that fit. It stays between you and this phone.",
+                description = "Pick any that fit. It stays between you and this device.",
             ),
         ),
         footer = SheetFooterUiModel.Inline(

@@ -40,6 +40,8 @@ internal class PendingQuoteWriteStore(
         )
     }
 
+    suspend fun count(): Int = dao.count()
+
     override suspend fun delete(localId: Long) {
         dao.delete(localId = localId)
     }

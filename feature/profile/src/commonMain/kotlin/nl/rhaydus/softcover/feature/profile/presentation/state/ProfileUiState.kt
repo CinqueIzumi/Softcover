@@ -4,7 +4,6 @@ import nl.rhaydus.softcover.core.component.callout.CalloutUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.share.ShareCaptureState
 import nl.rhaydus.softcover.core.component.share.ShareCardSheetUiModel
-import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.topbar.TopBarUiModel
 import nl.rhaydus.softcover.core.profile.domain.model.PagesRead
@@ -38,7 +37,7 @@ internal data class ProfileUiState(
     val currentStreakDays: Int = 0,
 
     val theReaderHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Reader"),
-    val logOutSheet: SheetSession<SheetScaffoldUiModel, LogOut> = SheetSession.Closed,
+    val logOutSheet: SheetSession<LogOutSheetUiModel, LogOut> = SheetSession.Closed,
 
     /** Both bars carry no title — the page's own masthead names it. */
     val topBar: TopBarUiModel = TopBarUiModel(),

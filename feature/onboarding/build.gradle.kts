@@ -10,8 +10,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":core:auth"))
             implementation(project(":core:domain"))
-            implementation(project(":core:identity"))
             api(project(":core:component"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:presentation"))
