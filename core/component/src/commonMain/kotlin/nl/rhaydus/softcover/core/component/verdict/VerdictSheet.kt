@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.ImmutableMap
 import nl.rhaydus.designsystem.component.StarRatingInput
 import nl.rhaydus.designsystem.theme.Corners
@@ -57,7 +56,6 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconReso
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.RatingGold
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.spoilerEditorHighlight
-import nl.rhaydus.softcover.core.designsystem.presentation.theme.tabularFigures
 import kotlin.math.roundToInt
 
 private val VERDICT_CAPTIONS = listOf(
@@ -156,7 +154,7 @@ internal fun VerdictSheetBody(
 
         Spacer(modifier = Modifier.height(Spacing.md))
 
-        VerdictScoreAndCaption(rating = model.rating)
+        VerdictCaption(rating = model.rating)
 
         Spacer(modifier = Modifier.height(Spacing.xxl))
 
@@ -234,13 +232,8 @@ internal fun VerdictSheetBody(
     }
 }
 
-/**
- * The score line ("YOUR {score} / 10" — or the pre-rating prompt) and the editorial verdict caption
- * beneath it, crossfading with a slight rise on every rating change. [rating] is the draft rating, so
- * this animates as the reader changes the stars.
- */
 @Composable
-private fun VerdictScoreAndCaption(
+private fun VerdictCaption(
     rating: Double?,
     modifier: Modifier = Modifier,
 ) {
@@ -260,20 +253,14 @@ private fun VerdictScoreAndCaption(
                         slideInVertically(animationSpec = spatialSpec) { height -> height / 4 }
                 ).togetherWith(fadeOut(animationSpec = effectsSpec))
             },
-            label = "VerdictScoreCaption",
+            label = "VerdictCaption",
         ) { animatedScore ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                VerdictScoreLine(score = animatedScore)
-
-                Spacer(modifier = Modifier.height(Spacing.xs))
-
-                SoftcoverText(
-                    text = verdictCaptionFor(score = animatedScore),
-                    style = MaterialTheme.editorialTypography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            SoftcoverText(
+                text = verdictCaptionFor(score = animatedScore),
+                style = MaterialTheme.editorialTypography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -284,23 +271,6 @@ fun verdictScoreOf(rating: Double?): Int? = rating?.let { (it * 2).roundToInt() 
 /** One of the ten hand-written margin-note captions for [score], or the pre-rating prompt. */
 internal fun verdictCaptionFor(score: Int?): String =
     score?.let { VERDICT_CAPTIONS.getOrNull(it - 1) } ?: "How was it?"
-
-/** "YOUR {score} / 10", or the pre-rating "TAP THE STARS" prompt, in the verdict's accent label style. */
-@Composable
-internal fun VerdictScoreLine(
-    score: Int?,
-    modifier: Modifier = Modifier,
-) {
-    SoftcoverText(
-        text = (score?.let { "Your $it / 10" } ?: "Tap the stars").uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.6.sp,
-        ).tabularFigures(),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier,
-    )
-}
 
 private fun buildEditorAnnotatedString(
     text: String,

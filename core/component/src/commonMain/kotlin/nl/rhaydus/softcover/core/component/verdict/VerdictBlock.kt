@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypogr
  * is the exception to the tap: it expands the review in place and does not report the event.
  *
  * Renders **empty** (outline stars + an invitation) for [VerdictBlockUiModel.Empty], or **filled** —
- * whichever of a gold star row / score line and a rendered review paragraph the model carries,
+ * whichever of a gold star row and a rendered review paragraph the model carries,
  * separated by a hairline when both are present — followed by a "Tap to edit" hint.
  */
 @Composable
@@ -107,24 +106,19 @@ private fun FilledVerdict(
 
     Column(modifier = Modifier.padding(Spacing.md)) {
         if (rating != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StarRatingInput(
-                    rating = rating,
-                    onRatingChange = {},
-                    enabled = false,
-                    starIcon = drawableIconResource(
-                        icon = SoftcoverIcon.StarFilled,
-                        contentDescription = "",
-                    ),
-                    filledColor = RatingGold,
-                    emptyColor = MaterialTheme.colorScheme.outlineVariant,
-                    starSize = 22.dp,
-                )
-
-                Spacer(modifier = Modifier.width(Spacing.sm))
-
-                VerdictScoreLine(score = verdictScoreOf(rating = rating))
-            }
+            StarRatingInput(
+                rating = rating,
+                onRatingChange = {},
+                starIcon = drawableIconResource(
+                    icon = SoftcoverIcon.StarFilled,
+                    contentDescription = "",
+                ),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                filledColor = RatingGold,
+                emptyColor = MaterialTheme.colorScheme.outlineVariant,
+                starSize = 22.dp,
+                enabled = false,
+            )
 
             if (review != null) {
                 Spacer(modifier = Modifier.height(Spacing.md))
@@ -192,7 +186,7 @@ private fun EmptyVerdict() {
         Spacer(modifier = Modifier.height(Spacing.xxs))
 
         SoftcoverText(
-            text = "Rate it out of 10. Spoilers can stay hidden.",
+            text = "Half stars count. Spoilers can stay hidden.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
