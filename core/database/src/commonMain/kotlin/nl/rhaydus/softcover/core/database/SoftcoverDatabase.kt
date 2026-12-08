@@ -37,6 +37,7 @@ import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.BookMoodEntity
 import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.BookTraitsEntity
 import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
@@ -89,6 +90,7 @@ import kotlin.coroutines.CoroutineContext
         ReadingSessionEntity::class,
         TagEntity::class,
         BookTagCrossRef::class,
+        BookSeriesMembershipEntity::class,
         ShelfManualOrderEntity::class,
         UserTagVocabularyEntity::class,
         BookUserTagEntity::class,
@@ -109,7 +111,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 75,
+    version = 76,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1636,6 +1638,30 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_75_76 = object : Migration(75, 76) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_series_membership` (`bookId` INTEGER NOT NULL, " +
+                        "`seriesId` INTEGER NOT NULL, `positions` TEXT NOT NULL, PRIMARY KEY(`bookId`, `seriesId`))",
+                )
+
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_book_series_membership_seriesId` " +
+                        "ON `book_series_membership` (`seriesId`)",
+                )
+
+                connection.execSQL(
+                    "INSERT OR IGNORE INTO book_series_membership (bookId, seriesId, positions) " +
+                        "SELECT id, seriesId, positionsInSeries FROM books WHERE seriesId IS NOT NULL",
+                )
+
+                connection.execSQL(
+                    "UPDATE user_books SET fullyFetched = 0 " +
+                        "WHERE bookId IN (SELECT id FROM books WHERE seriesId IS NOT NULL)",
+                )
+            }
+        }
+
         private val MIGRATION_74_75 = object : Migration(74, 75) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE user_books ADD COLUMN fullyFetched INTEGER NOT NULL DEFAULT 0")
@@ -1895,6 +1921,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_72_73,
             MIGRATION_73_74,
             MIGRATION_74_75,
+            MIGRATION_75_76,
         )
     }
 }

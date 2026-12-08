@@ -25,6 +25,7 @@ import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.collector.discoverEyebrow
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.BECAUSE_YOU_READ_HEADER_STAND_IN
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.BECAUSE_YOU_READ_STAND_IN_CARDS
@@ -81,7 +82,7 @@ internal data class ExploreScreenUiState(
     // Built off the recommended fields above by `BookCardModelsCollector`; false collapses the section.
     val recommendedVisible: Boolean = true,
     val recommendedHeader: SectionHeaderUiModel = SystemVibe.Recommendations.toRecommendedHeader(isLoading = true),
-    val continueSeriesBooks: ImmutableList<Book> = persistentListOf(),
+    val continueSeriesBooks: ImmutableList<SeriesSuggestion> = persistentListOf(),
     val loadingContinueSeriesBooks: Boolean = true,
     val upNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "Pick up where you left off",

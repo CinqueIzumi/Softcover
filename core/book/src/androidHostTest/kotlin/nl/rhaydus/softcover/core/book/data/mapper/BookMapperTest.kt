@@ -1796,6 +1796,114 @@ class BookMapperTest {
     }
 
     @Nested
+    inner class SeriesMembershipsMapping {
+        private fun seriesRow(
+            seriesId: Int?,
+            name: String = "Series $seriesId",
+            details: String?,
+            position: Double?,
+        ): BookDetailFragment.Book_series {
+            val series = seriesId?.let { id ->
+                mockk<BookDetailFragment.Book_series.Series> {
+                    every {
+                        this@mockk.id
+                    } returns id
+
+                    every {
+                        this@mockk.name
+                    } returns name
+
+                    every {
+                        primary_books_count
+                    } returns 24
+                }
+            }
+
+            return mockk {
+                every {
+                    this@mockk.details
+                } returns details
+
+                every {
+                    this@mockk.position
+                } returns position
+
+                every {
+                    this@mockk.series
+                } returns series
+
+                every {
+                    __typename
+                } returns "book_series"
+            }
+        }
+
+        @Test
+        fun `a book in two series keeps both, each with its own positions`() {
+            // ----- Arrange -----
+            val fragment = stubBookDetailFragment(
+                bookSeries = listOf(
+                    seriesRow(
+                        seriesId = 1,
+                        name = "Hörspiele",
+                        details = "10",
+                        position = 10.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        name = "Tintin",
+                        details = null,
+                        position = 24.0,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.seriesMemberships.map { it.series.name to it.positions } shouldBe listOf(
+                "Hörspiele" to listOf(10.0),
+                "Tintin" to listOf(24.0),
+            )
+
+            result.bookSeries?.name shouldBe "Hörspiele"
+        }
+
+        @Test
+        fun `a row without a series is left out and a repeated series is kept once`() {
+            // ----- Arrange -----
+            val fragment = stubBookDetailFragment(
+                bookSeries = listOf(
+                    seriesRow(
+                        seriesId = null,
+                        details = "1",
+                        position = 1.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        details = "3-4",
+                        position = 3.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        details = "5",
+                        position = 5.0,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.seriesMemberships.map { it.series.id to it.positions } shouldBe listOf(
+                2 to listOf(3.0, 4.0),
+            )
+        }
+    }
+
+    @Nested
     inner class UserBookReadMapping {
         private fun stubRead(
             id: Int,

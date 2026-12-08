@@ -21,6 +21,9 @@ import nl.rhaydus.softcover.GetIdsForQuery
 import nl.rhaydus.softcover.GetNextBooksInSeriesQuery
 import nl.rhaydus.softcover.core.book.data.mapper.toBook
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
+import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.core.network.helper.safeQuery
 import nl.rhaydus.softcover.feature.explore.data.mapper.toTypesenseSort
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
@@ -775,6 +778,48 @@ class SearchRemoteDataSourceImplTest {
             book_id = bookId,
         )
 
+        private fun series(id: Int): BookSeries = BookSeries(
+            id = id,
+            name = "Series $id",
+            amountOfBooks = 30,
+        )
+
+        private fun membership(seriesId: Int): SeriesMembership = SeriesMembership(
+            series = series(id = seriesId),
+            positions = listOf(2.0),
+        )
+
+        private fun bookInSeries(
+            id: Int,
+            vararg seriesIds: Int,
+        ): Book = PreviewData.baseBook.copy(
+            id = id,
+            bookSeries = series(id = seriesIds.first()),
+            seriesMemberships = seriesIds.map { membership(seriesId = it) },
+        )
+
+        private fun stubSeriesRows(rows: List<GetNextBooksInSeriesQuery.Data.Book_series>) {
+            coEvery {
+                apolloClient.safeQuery(
+                    query = ofType<GetNextBooksInSeriesQuery>(),
+                    fetchPolicy = any(),
+                )
+            } answers {
+                val query = arg<GetNextBooksInSeriesQuery>(1)
+
+                GetNextBooksInSeriesQuery.Data(
+                    book_series = rows
+                        .drop(query.offset)
+                        .take(query.limit),
+                )
+            }
+        }
+
+        private fun seed(seriesId: Int): SeriesContinuationSeed = SeriesContinuationSeed(
+            seriesId = seriesId,
+            afterPosition = 1.0,
+        )
+
         @Test
         fun `finds the next book of a series whose rows sit past the first page`() = runTest {
             // ----- Arrange -----
@@ -788,45 +833,140 @@ class SearchRemoteDataSourceImplTest {
                 bookId = 7,
             )
 
-            coEvery {
-                apolloClient.safeQuery(
-                    query = ofType<GetNextBooksInSeriesQuery>(),
-                    fetchPolicy = any(),
-                )
-            } answers {
-                val query = arg<GetNextBooksInSeriesQuery>(1)
-
-                GetNextBooksInSeriesQuery.Data(
-                    book_series = serverRows
-                        .drop(query.offset)
-                        .take(query.limit),
-                )
-            }
+            stubSeriesRows(rows = serverRows)
 
             stubBooksQuery(
                 ids = listOf(1000, 7),
                 books = listOf(
-                    stubBookEntry(book = stubBook(id = 7)),
-                    stubBookEntry(book = stubBook(id = 1000)),
+                    stubBookEntry(
+                        book = bookInSeries(
+                            7,
+                            2,
+                        ),
+                    ),
+                    stubBookEntry(
+                        book = bookInSeries(
+                            1000,
+                            1,
+                        ),
+                    ),
                 ),
             )
 
             // ----- Act -----
             val result = dataSource.fetchNextBooksInSeries(
                 seeds = listOf(
-                    SeriesContinuationSeed(
-                        seriesId = 1,
-                        afterPosition = 1.0,
-                    ),
-                    SeriesContinuationSeed(
-                        seriesId = 2,
-                        afterPosition = 1.0,
-                    ),
+                    seed(seriesId = 1),
+                    seed(seriesId = 2),
                 ),
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1000, 7)
+            result.map { it.book.id } shouldBe listOf(1000, 7)
+        }
+
+        @Test
+        fun `a book is suggested under the series that found it, not the one it is shown under`() = runTest {
+            // ----- Arrange -----
+            stubSeriesRows(
+                rows = listOf(
+                    seriesRow(
+                        seriesId = 2,
+                        bookId = 7,
+                    ),
+                ),
+            )
+
+            stubBooksQuery(
+                ids = listOf(7),
+                books = listOf(
+                    stubBookEntry(
+                        book = bookInSeries(
+                            7,
+                            1,
+                            2,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchNextBooksInSeries(seeds = listOf(seed(seriesId = 2)))
+
+            // ----- Assert -----
+            result.map { it.membership } shouldBe listOf(membership(seriesId = 2))
+        }
+
+        @Test
+        fun `a book next in two series is suggested once, under the first seed`() = runTest {
+            // ----- Arrange -----
+            stubSeriesRows(
+                rows = listOf(
+                    seriesRow(
+                        seriesId = 1,
+                        bookId = 7,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        bookId = 7,
+                    ),
+                ),
+            )
+
+            stubBooksQuery(
+                ids = listOf(7),
+                books = listOf(
+                    stubBookEntry(
+                        book = bookInSeries(
+                            7,
+                            1,
+                            2,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchNextBooksInSeries(
+                seeds = listOf(
+                    seed(seriesId = 2),
+                    seed(seriesId = 1),
+                ),
+            )
+
+            // ----- Assert -----
+            result.map { it.membership.series.id } shouldBe listOf(2)
+        }
+
+        @Test
+        fun `a fetched book that no longer lists the series is left out`() = runTest {
+            // ----- Arrange -----
+            stubSeriesRows(
+                rows = listOf(
+                    seriesRow(
+                        seriesId = 2,
+                        bookId = 7,
+                    ),
+                ),
+            )
+
+            stubBooksQuery(
+                ids = listOf(7),
+                books = listOf(
+                    stubBookEntry(
+                        book = bookInSeries(
+                            7,
+                            1,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchNextBooksInSeries(seeds = listOf(seed(seriesId = 2)))
+
+            // ----- Assert -----
+            result shouldBe emptyList()
         }
     }
 

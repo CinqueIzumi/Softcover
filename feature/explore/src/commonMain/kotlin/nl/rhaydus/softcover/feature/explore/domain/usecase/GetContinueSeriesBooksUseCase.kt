@@ -9,8 +9,10 @@ import nl.rhaydus.common.runCatchingLogged
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.repository.ExploreRepository
 
 // Seeds are deliberately uncapped: every seed resolves in one batched request, so a failure empties
@@ -21,15 +23,18 @@ class GetContinueSeriesBooksUseCase(
     private val exploreRepository: ExploreRepository,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(): Flow<List<Book>> {
+    operator fun invoke(): Flow<List<SeriesSuggestion>> {
         val dismissedBooks = exploreRepository.dismissedContinueSeriesBooks
         val dismissedSeriesIds = exploreRepository.dismissedContinueSeriesIds
 
-        val nextBooks = combine(
+        val suggestions = combine(
             booksRepository.books,
             dismissedBooks,
             dismissedSeriesIds,
-        ) { books, dismissed, dismissedSeries ->
+            booksRepository.observeUnfetchedUserBookCount(),
+        ) { books, dismissed, dismissedSeries, unfetchedCount ->
+            if (unfetchedCount > 0) return@combine emptyList()
+
             deriveSeeds(
                 books = books,
                 dismissedBooks = dismissed,
@@ -40,15 +45,23 @@ class GetContinueSeriesBooksUseCase(
             .mapLatest { seeds -> fetchNextBooks(seeds = seeds) }
 
         return combine(
-            nextBooks,
+            suggestions,
+            booksRepository.books,
             dismissedBooks,
             dismissedSeriesIds,
-        ) { books, dismissed, dismissedSeries ->
+        ) { next, books, dismissed, dismissedSeries ->
             val dismissedBookIds = dismissed.map { it.bookId }.toSet()
             val dismissedSeriesIdSet = dismissedSeries.toSet()
 
-            books.filter { book ->
-                book.id !in dismissedBookIds && book.bookSeries?.id !in dismissedSeriesIdSet
+            val settledBookIds = books
+                .filter { it.status in SETTLED_STATUSES }
+                .map { it.id }
+                .toSet()
+
+            next.filter { suggestion ->
+                suggestion.book.id !in dismissedBookIds &&
+                    suggestion.book.id !in settledBookIds &&
+                    suggestion.membership.series.id !in dismissedSeriesIdSet
             }
         }
     }
@@ -62,51 +75,59 @@ class GetContinueSeriesBooksUseCase(
 
         val seriesIdsWithDnf = books
             .asSequence()
-            .filter { it.userBook?.status == BookStatus.DidNotFinish }
-            .mapNotNull { it.bookSeries?.id }
+            .filter { it.status == BookStatus.DidNotFinish }
+            .flatMap { book -> book.seriesMemberships.map { it.series.id } }
             .toSet()
 
         return books
             .asSequence()
-            .filter { it.positionsInSeries.isNotEmpty() }
-            .filter {
-                it.userBook?.status == BookStatus.Reading ||
-                    it.userBook?.status == BookStatus.Paused ||
-                    it.userBook?.status == BookStatus.Read
-            }
-            .mapNotNull { book -> book.bookSeries?.let { series -> book to series } }
-            .filter { (_, series) -> series.id !in seriesIdsWithDnf }
-            .filter { (_, series) -> series.id !in dismissedSeriesIds }
-            .groupBy { (_, series) -> series.id }
+            .filter { it.status in PROGRESSED_STATUSES }
+            .flatMap { book -> book.seriesMemberships.map { membership -> book to membership } }
+            .filter { (_, membership) -> membership.positions.isNotEmpty() }
+            .filter { (_, membership) -> membership.series.id !in seriesIdsWithDnf }
+            .filter { (_, membership) -> membership.series.id !in dismissedSeriesIds }
+            .groupBy { (_, membership) -> membership.series.id }
             .mapNotNull { (seriesId, group) ->
-                val maxRead = group.maxOf { (book, _) -> book.positionsInSeries.last() }
-                val (_, series) = group.first()
-
-                // The cursor is the furthest point in the series the user has settled: read through,
-                // or explicitly hidden. Hiding a suggestion has to move it, otherwise the next-in-
-                // series query (`position > cursor`, `limit 1`) keeps returning the hidden book and
-                // the series suggests nothing ever again.
-                val cursor = maxOf(
-                    maxRead,
-                    dismissedFloors[seriesId] ?: maxRead,
-                )
-
-                if (cursor >= series.amountOfBooks) return@mapNotNull null
-
-                // A series with no read book yet (Reading-only, never finished) sorts last via the
-                // empty fallback.
-                val mostRecentReadDate = group
-                    .mapNotNull { (book, _) -> book.userBook?.lastReadDate }
-                    .maxOrNull()
-                    .orEmpty()
-
-                mostRecentReadDate to SeriesContinuationSeed(
-                    seriesId = seriesId,
-                    afterPosition = cursor,
+                seedFor(
+                    seriesId,
+                    group,
+                    dismissedFloors,
                 )
             }
             .sortedByDescending { (mostRecentReadDate, _) -> mostRecentReadDate }
             .map { (_, seed) -> seed }
+    }
+
+    private fun seedFor(
+        seriesId: Int,
+        group: List<Pair<Book, SeriesMembership>>,
+        dismissedFloors: Map<Int, Double>,
+    ): Pair<String, SeriesContinuationSeed>? {
+        val maxRead = group.maxOf { (_, membership) -> membership.positions.last() }
+        val (_, membership) = group.first()
+
+        // The cursor is the furthest point in the series the user has settled: read through,
+        // or explicitly hidden. Hiding a suggestion has to move it, otherwise the next-in-
+        // series query (`position > cursor`, `limit 1`) keeps returning the hidden book and
+        // the series suggests nothing ever again.
+        val cursor = maxOf(
+            maxRead,
+            dismissedFloors[seriesId] ?: maxRead,
+        )
+
+        if (cursor >= membership.series.amountOfBooks) return null
+
+        // A series with no read book yet (Reading-only, never finished) sorts last via the
+        // empty fallback.
+        val mostRecentReadDate = group
+            .mapNotNull { (book, _) -> book.userBook?.lastReadDate }
+            .maxOrNull()
+            .orEmpty()
+
+        return mostRecentReadDate to SeriesContinuationSeed(
+            seriesId = seriesId,
+            afterPosition = cursor,
+        )
     }
 
     /**
@@ -128,7 +149,17 @@ class GetContinueSeriesBooksUseCase(
         )
         .mapValues { (_, positions) -> positions.max() }
 
-    private suspend fun fetchNextBooks(seeds: List<SeriesContinuationSeed>): List<Book> = runCatchingLogged {
+    private suspend fun fetchNextBooks(seeds: List<SeriesContinuationSeed>): List<SeriesSuggestion> = runCatchingLogged {
         exploreRepository.fetchNextBooksInSeries(seeds = seeds)
     }.getOrNull().orEmpty()
+
+    private companion object {
+        val PROGRESSED_STATUSES = setOf(
+            BookStatus.Reading,
+            BookStatus.Paused,
+            BookStatus.Read,
+        )
+
+        val SETTLED_STATUSES = PROGRESSED_STATUSES + BookStatus.DidNotFinish
+    }
 }

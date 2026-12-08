@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeries
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
@@ -74,16 +75,26 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         id: Int,
         seriesId: Int,
         seriesName: String = "Test Series",
-    ): Book = PreviewData.baseBook.copy(
-        id = id,
-        title = "Book $id",
-        coverUrl = "https://example.com/$id.jpg",
-        bookSeries = BookSeries(
+    ): Book {
+        val series = BookSeries(
             id = seriesId,
             name = seriesName,
             amountOfBooks = 10,
-        ),
-    )
+        )
+
+        return PreviewData.baseBook.copy(
+            id = id,
+            title = "Book $id",
+            coverUrl = "https://example.com/$id.jpg",
+            bookSeries = series,
+            seriesMemberships = listOf(
+                SeriesMembership(
+                    series = series,
+                    positions = listOf(1.0),
+                ),
+            ),
+        )
+    }
 
     @Nested
     inner class Idempotency {
@@ -258,6 +269,17 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                     name = "Dune Saga",
                     amountOfBooks = 6,
                 ),
+                positionsInSeries = listOf(1.0),
+                seriesMemberships = listOf(
+                    SeriesMembership(
+                        series = BookSeries(
+                            id = 5,
+                            name = "Dune Saga",
+                            amountOfBooks = 6,
+                        ),
+                        positions = listOf(1.0),
+                    ),
+                ),
             )
 
             coEvery {
@@ -277,7 +299,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                         authorText = fetched.authorString,
                         seriesName = "Dune Saga",
                         seriesId = 5,
-                        seriesPosition = fetched.positionsInSeries.lastOrNull(),
+                        seriesPosition = 1.0,
                     ),
                 )
             }
@@ -309,6 +331,16 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                     amountOfBooks = 3,
                 ),
                 positionsInSeries = listOf(1.0, 2.0),
+                seriesMemberships = listOf(
+                    SeriesMembership(
+                        series = BookSeries(
+                            id = 9,
+                            name = "Omnibus Series",
+                            amountOfBooks = 3,
+                        ),
+                        positions = listOf(1.0, 2.0),
+                    ),
+                ),
             )
 
             coEvery {
@@ -330,6 +362,109 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                         seriesId = 9,
                         seriesPosition = 2.0,
                     ),
+                )
+            }
+        }
+    }
+
+    @Nested
+    inner class NonDisplaySeries {
+        private val tintin = BookSeries(
+            id = 10,
+            name = "Tintin",
+            amountOfBooks = 24,
+        )
+
+        private val radioPlays = BookSeries(
+            id = 20,
+            name = "Hörspiele",
+            amountOfBooks = 40,
+        )
+
+        private val bookInBothSeries = PreviewData.baseBook.copy(
+            id = 5,
+            title = "The Calculus Affair",
+            coverUrl = "https://example.com/5.jpg",
+            bookSeries = tintin,
+            positionsInSeries = listOf(18.0),
+            seriesMemberships = listOf(
+                SeriesMembership(
+                    series = tintin,
+                    positions = listOf(18.0),
+                ),
+                SeriesMembership(
+                    series = radioPlays,
+                    positions = listOf(7.0),
+                ),
+            ),
+        )
+
+        @Test
+        fun `a book row keeps the series it was dismissed from`() = runTest {
+            // ----- Arrange -----
+            every {
+                exploreRepository.dismissedContinueSeriesBooks
+            } returns flowOf(
+                listOf(
+                    dismissedBook(
+                        bookId = 5,
+                        title = "The Calculus Affair",
+                        seriesId = 20,
+                    ),
+                ),
+            )
+
+            coEvery {
+                booksRepository.fetchBookById(id = 5)
+            } returns bookInBothSeries
+
+            // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerify {
+                exploreRepository.dismissContinueSeriesBook(
+                    book = DismissedSeriesBook(
+                        bookId = 5,
+                        title = "The Calculus Affair",
+                        coverUrl = "https://example.com/5.jpg",
+                        authorText = bookInBothSeries.authorString,
+                        seriesName = "Hörspiele",
+                        seriesId = 20,
+                        seriesPosition = 7.0,
+                    ),
+                )
+            }
+        }
+
+        @Test
+        fun `a series row takes its name and count from the matching membership`() = runTest {
+            // ----- Arrange -----
+            every {
+                exploreRepository.dismissedContinueSeries
+            } returns flowOf(
+                listOf(
+                    dismissedSeries(
+                        seriesId = 20,
+                    ),
+                ),
+            )
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(bookInBothSeries))
+
+            // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerify {
+                exploreRepository.dismissContinueSeries(
+                    seriesId = 20,
+                    seriesName = "Hörspiele",
+                    coverUrl = "https://example.com/5.jpg",
+                    authorText = bookInBothSeries.authorString,
+                    bookCount = 40,
                 )
             }
         }

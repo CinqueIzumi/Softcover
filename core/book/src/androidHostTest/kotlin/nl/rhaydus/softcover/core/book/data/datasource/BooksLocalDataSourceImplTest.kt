@@ -115,6 +115,7 @@ class BooksLocalDataSourceImplTest {
         book = stubBookEntity(id = id),
         bookAuthors = emptyList(),
         series = null,
+        seriesMemberships = emptyList(),
         editions = listOf(stubEditionWithAuthors(bookId = id)),
         userBookWithJournals = null,
         tags = emptyList(),

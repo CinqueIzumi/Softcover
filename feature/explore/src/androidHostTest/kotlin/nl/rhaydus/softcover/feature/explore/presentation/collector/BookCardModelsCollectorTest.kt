@@ -7,8 +7,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.mockk
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -33,6 +35,8 @@ import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.railStandInCount
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_BECAUSE_YOU_READ
@@ -72,6 +76,9 @@ class BookCardModelsCollectorTest {
 
         dependencies = mockk<ExploreDependencies>(relaxed = true)
     }
+
+    private fun suggestionsOf(vararg books: Book): ImmutableList<SeriesSuggestion> =
+        books.map { seriesSuggestion(book = it) }.toImmutableList()
 
     private fun book(
         id: Int,
@@ -126,7 +133,7 @@ class BookCardModelsCollectorTest {
                         ),
                     ),
                 ),
-                continueSeriesBooks = persistentListOf(
+                continueSeriesBooks = suggestionsOf(
                     book(
                         id = 3,
                         bookSeries = BookSeries(
@@ -170,7 +177,7 @@ class BookCardModelsCollectorTest {
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(trendingBook),
-                continueSeriesBooks = persistentListOf(upNextBook),
+                continueSeriesBooks = suggestionsOf(upNextBook),
                 queriedBooks = persistentListOf(searched),
             )
 
@@ -198,7 +205,7 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----
@@ -242,7 +249,7 @@ class BookCardModelsCollectorTest {
                     book(id = 1),
                     book(id = 2),
                 ),
-                continueSeriesBooks = persistentListOf(book(id = 1)),
+                continueSeriesBooks = suggestionsOf(book(id = 1)),
                 unreleasedCoverOverlays = persistentMapOf(1 to overlay),
             )
 
@@ -537,7 +544,7 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----
@@ -585,7 +592,7 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----

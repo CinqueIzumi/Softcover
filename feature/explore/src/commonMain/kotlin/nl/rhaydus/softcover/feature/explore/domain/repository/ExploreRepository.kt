@@ -7,6 +7,7 @@ import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 
 interface ExploreRepository {
     val previousSearchQueries: Flow<List<String>>
@@ -24,11 +25,10 @@ interface ExploreRepository {
     ): Book?
 
     /**
-     * Batched sibling of [fetchNextInSeries] used by `GetContinueSeriesBooksUseCase`: resolves
-     * every seed's next-unread-book cursor in a single request. Returns an empty list without
-     * issuing a request when [seeds] is empty.
+     * Resolves the next book past each of [seeds]' cursors in a single request. Returns an empty
+     * list without issuing a request when [seeds] is empty.
      */
-    suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<Book>
+    suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<SeriesSuggestion>
 
     /** [page] is 1-based; page 1 replaces [queriedBooks], a later page appends to it. */
     suspend fun searchForName(

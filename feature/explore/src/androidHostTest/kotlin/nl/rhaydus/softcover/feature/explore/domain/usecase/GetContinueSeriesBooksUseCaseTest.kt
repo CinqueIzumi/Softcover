@@ -16,10 +16,12 @@ import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.repository.ExploreRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -46,6 +48,10 @@ class GetContinueSeriesBooksUseCaseTest {
         coEvery {
             exploreRepository.fetchNextBooksInSeries(seeds = any())
         } returns emptyList()
+
+        every {
+            booksRepository.observeUnfetchedUserBookCount()
+        } returns flowOf(0)
 
         useCase = GetContinueSeriesBooksUseCase(
             booksRepository = booksRepository,
@@ -74,19 +80,51 @@ class GetContinueSeriesBooksUseCaseTest {
         positionsInSeries: List<Double> = emptyList(),
         status: BookStatus,
         lastReadDate: String? = null,
-    ): Book = PreviewData.baseBook.copy(
-        id = id,
-        bookSeries = BookSeries(
+    ): Book {
+        val series = BookSeries(
             id = seriesId,
             name = seriesName,
             amountOfBooks = amountOfBooks,
-        ),
-        positionsInSeries = positionsInSeries,
-        userBook = stubUserBook(
-            status,
-            lastReadDate,
-        ),
-    )
+        )
+
+        return PreviewData.baseBook.copy(
+            id = id,
+            bookSeries = series,
+            positionsInSeries = positionsInSeries,
+            seriesMemberships = listOf(
+                SeriesMembership(
+                    series = series,
+                    positions = positionsInSeries,
+                ),
+            ),
+            userBook = stubUserBook(
+                status,
+                lastReadDate,
+            ),
+        )
+    }
+
+    private fun suggestion(
+        bookId: Int,
+        seriesId: Int,
+    ): SeriesSuggestion {
+        val series = BookSeries(
+            id = seriesId,
+            name = "Test Series",
+            amountOfBooks = 10,
+        )
+
+        return SeriesSuggestion(
+            book = PreviewData.baseBook.copy(
+                id = bookId,
+                bookSeries = series,
+            ),
+            membership = SeriesMembership(
+                series = series,
+                positions = listOf(2.0),
+            ),
+        )
+    }
 
     private fun dismissedBook(
         bookId: Int,
@@ -167,7 +205,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk(relaxed = true)
+            val nextBook = suggestion(
+                bookId = 201,
+                seriesId = 200,
+            )
 
             every {
                 booksRepository.books
@@ -204,7 +245,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Paused,
             )
 
-            val nextBook: Book = mockk(relaxed = true)
+            val nextBook = suggestion(
+                bookId = 251,
+                seriesId = 250,
+            )
 
             every {
                 booksRepository.books
@@ -283,7 +327,7 @@ class GetContinueSeriesBooksUseCaseTest {
         }
 
         @Test
-        fun `books missing bookSeries are ignored`() = runTest {
+        fun `books in no series are ignored`() = runTest {
             // ----- Arrange -----
             val noSeriesBook = PreviewData.baseBook.copy(
                 id = 1,
@@ -308,16 +352,24 @@ class GetContinueSeriesBooksUseCaseTest {
         }
 
         @Test
-        fun `books missing positionsInSeries are ignored`() = runTest {
+        fun `series memberships without a position are ignored`() = runTest {
             // ----- Arrange -----
+            val series = BookSeries(
+                id = 600,
+                name = "Series",
+                amountOfBooks = 5,
+            )
+
             val noPositionBook = PreviewData.baseBook.copy(
                 id = 1,
-                bookSeries = BookSeries(
-                    id = 600,
-                    name = "Series",
-                    amountOfBooks = 5,
-                ),
+                bookSeries = series,
                 positionsInSeries = emptyList(),
+                seriesMemberships = listOf(
+                    SeriesMembership(
+                        series = series,
+                        positions = emptyList(),
+                    ),
+                ),
                 userBook = stubUserBook(BookStatus.Read),
             )
 
@@ -355,8 +407,15 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Reading,
             )
 
-            val nextA: Book = mockk(relaxed = true)
-            val nextB: Book = mockk(relaxed = true)
+            val nextA = suggestion(
+                bookId = 9011,
+                seriesId = 901,
+            )
+
+            val nextB = suggestion(
+                bookId = 9021,
+                seriesId = 902,
+            )
 
             every {
                 booksRepository.books
@@ -476,7 +535,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk(relaxed = true)
+            val nextBook = suggestion(
+                bookId = 1201,
+                seriesId = 1200,
+            )
 
             every {
                 booksRepository.books
@@ -521,7 +583,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk(relaxed = true)
+            val nextBook = suggestion(
+                bookId = 1401,
+                seriesId = 1400,
+            )
 
             every {
                 booksRepository.books
@@ -588,11 +653,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk {
-                every {
-                    id
-                } returns 999
-            }
+            val nextBook = suggestion(
+                bookId = 999,
+                seriesId = 1700,
+            )
 
             every {
                 booksRepository.books
@@ -633,19 +697,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk {
-                every {
-                    id
-                } returns 1801
-
-                every {
-                    bookSeries
-                } returns BookSeries(
-                    id = 1800,
-                    name = "Test Series",
-                    amountOfBooks = 5,
-                )
-            }
+            val nextBook = suggestion(
+                bookId = 1801,
+                seriesId = 1800,
+            )
 
             val dismissedSeriesIds = MutableStateFlow(emptyList<Int>())
 
@@ -687,7 +742,273 @@ class GetContinueSeriesBooksUseCaseTest {
         }
     }
 
+    // ----- SeriesMemberships -----
+
+    @Nested
+    inner class SeriesMemberships {
+        private val tintin = BookSeries(
+            id = 4000,
+            name = "Tintin",
+            amountOfBooks = 24,
+        )
+
+        private val hoerspiele = BookSeries(
+            id = 4100,
+            name = "Tintin Hörspiele",
+            amountOfBooks = 40,
+        )
+
+        private fun bookInBoth(
+            id: Int,
+            tintinPosition: Double,
+            hoerspielePosition: Double,
+            status: BookStatus,
+        ): Book = PreviewData.baseBook.copy(
+            id = id,
+            bookSeries = hoerspiele,
+            positionsInSeries = listOf(hoerspielePosition),
+            seriesMemberships = listOf(
+                SeriesMembership(
+                    series = hoerspiele,
+                    positions = listOf(hoerspielePosition),
+                ),
+                SeriesMembership(
+                    series = tintin,
+                    positions = listOf(tintinPosition),
+                ),
+            ),
+            userBook = stubUserBook(status),
+        )
+
+        @Test
+        fun `a read book seeds every series it belongs to, not only the one it is shown under`() = runTest {
+            // ----- Arrange -----
+            val readBook = bookInBoth(
+                id = 1,
+                tintinPosition = 23.0,
+                hoerspielePosition = 30.0,
+                status = BookStatus.Read,
+            )
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook))
+
+            val seedsSlot = slot<List<SeriesContinuationSeed>>()
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = capture(seedsSlot))
+            } returns emptyList()
+
+            // ----- Act -----
+            useCase().first()
+
+            // ----- Assert -----
+            seedsSlot.captured.toSet() shouldBe setOf(
+                SeriesContinuationSeed(
+                    seriesId = 4100,
+                    afterPosition = 30.0,
+                ),
+                SeriesContinuationSeed(
+                    seriesId = 4000,
+                    afterPosition = 23.0,
+                ),
+            )
+        }
+
+        @Test
+        fun `each series advances from its own furthest position`() = runTest {
+            // ----- Arrange -----
+            val earlier = bookInBoth(
+                id = 1,
+                tintinPosition = 22.0,
+                hoerspielePosition = 35.0,
+                status = BookStatus.Read,
+            )
+
+            val later = bookInBoth(
+                id = 2,
+                tintinPosition = 23.0,
+                hoerspielePosition = 31.0,
+                status = BookStatus.Read,
+            )
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(earlier, later))
+
+            val seedsSlot = slot<List<SeriesContinuationSeed>>()
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = capture(seedsSlot))
+            } returns emptyList()
+
+            // ----- Act -----
+            useCase().first()
+
+            // ----- Assert -----
+            seedsSlot.captured.toSet() shouldBe setOf(
+                SeriesContinuationSeed(
+                    seriesId = 4100,
+                    afterPosition = 35.0,
+                ),
+                SeriesContinuationSeed(
+                    seriesId = 4000,
+                    afterPosition = 23.0,
+                ),
+            )
+        }
+
+        @Test
+        fun `a book not finished blocks every series it belongs to`() = runTest {
+            // ----- Arrange -----
+            val dnfBook = bookInBoth(
+                id = 1,
+                tintinPosition = 5.0,
+                hoerspielePosition = 6.0,
+                status = BookStatus.DidNotFinish,
+            )
+
+            val readBook = bookInBoth(
+                id = 2,
+                tintinPosition = 4.0,
+                hoerspielePosition = 5.0,
+                status = BookStatus.Read,
+            )
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(dnfBook, readBook))
+
+            // ----- Act -----
+            useCase().first()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                exploreRepository.fetchNextBooksInSeries(seeds = emptyList())
+            }
+        }
+
+        @Test
+        fun `a suggestion the user has already read is dropped`() = runTest {
+            // ----- Arrange -----
+            val readBook = bookInSeries(
+                id = 1,
+                seriesId = 4000,
+                amountOfBooks = 24,
+                positionsInSeries = listOf(20.0),
+                status = BookStatus.Read,
+            )
+
+            val alreadyRead = bookInSeries(
+                id = 2,
+                seriesId = 4200,
+                amountOfBooks = 24,
+                positionsInSeries = listOf(1.0),
+                status = BookStatus.Read,
+            )
+
+            val alphArt = suggestion(
+                bookId = 3,
+                seriesId = 4000,
+            )
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook, alreadyRead))
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = any())
+            } returns listOf(
+                suggestion(
+                    bookId = 2,
+                    seriesId = 4000,
+                ),
+                alphArt,
+            )
+
+            // ----- Act -----
+            val result = useCase().first()
+
+            // ----- Assert -----
+            result shouldBe listOf(alphArt)
+        }
+    }
+
     // ----- DismissalCursorAdvance -----
+
+    @Nested
+    inner class UnfetchedLibrary {
+        private val readBook = bookInSeries(
+            id = 1,
+            seriesId = 100,
+            positionsInSeries = listOf(1.0),
+            status = BookStatus.Read,
+        )
+
+        @Test
+        fun `suggests nothing while the library still holds unfetched books`() = runTest {
+            // ----- Arrange -----
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook))
+
+            every {
+                booksRepository.observeUnfetchedUserBookCount()
+            } returns flowOf(3)
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            } returns listOf(
+                suggestion(
+                    bookId = 2,
+                    seriesId = 100,
+                ),
+            )
+
+            // ----- Act -----
+            val result = useCase().first()
+
+            // ----- Assert -----
+            result shouldBe emptyList()
+
+            coVerify(exactly = 0) {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            }
+        }
+
+        @Test
+        fun `suggests once the last unfetched book is filled`() = runTest {
+            // ----- Arrange -----
+            val unfetchedCount = MutableStateFlow(1)
+
+            every {
+                booksRepository.books
+            } returns flowOf(listOf(readBook))
+
+            every {
+                booksRepository.observeUnfetchedUserBookCount()
+            } returns unfetchedCount
+
+            val next = suggestion(
+                bookId = 2,
+                seriesId = 100,
+            )
+
+            coEvery {
+                exploreRepository.fetchNextBooksInSeries(seeds = match { it.isNotEmpty() })
+            } returns listOf(next)
+
+            // ----- Act & Assert -----
+            useCase().test {
+                awaitItem() shouldBe emptyList()
+
+                unfetchedCount.value = 0
+
+                awaitItem() shouldBe listOf(next)
+            }
+        }
+    }
 
     @Nested
     inner class DismissalCursorAdvance {
@@ -702,15 +1023,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk {
-                every {
-                    id
-                } returns 2004
-
-                every {
-                    bookSeries
-                } returns null
-            }
+            val nextBook = suggestion(
+                bookId = 2004,
+                seriesId = 2000,
+            )
 
             every {
                 booksRepository.books
@@ -759,7 +1075,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk(relaxed = true)
+            val nextBook = suggestion(
+                bookId = 2102,
+                seriesId = 2100,
+            )
 
             every {
                 booksRepository.books
@@ -808,11 +1127,10 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook: Book = mockk {
-                every {
-                    id
-                } returns 2299
-            }
+            val nextBook = suggestion(
+                bookId = 2299,
+                seriesId = 2200,
+            )
 
             every {
                 booksRepository.books
@@ -893,18 +1211,6 @@ class GetContinueSeriesBooksUseCaseTest {
 
     @Nested
     inner class ImmediateDismissal {
-        private fun fetchedBook(
-            id: Int,
-            seriesId: Int,
-        ): Book = PreviewData.baseBook.copy(
-            id = id,
-            bookSeries = BookSeries(
-                id = seriesId,
-                name = "Test Series",
-                amountOfBooks = 10,
-            ),
-        )
-
         @Test
         fun `dismissing a series drops its book while the refetch is still suspended`() = runTest {
             // ----- Arrange -----
@@ -915,13 +1221,13 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook = fetchedBook(
-                id = 3002,
+            val nextBook = suggestion(
+                bookId = 3002,
                 seriesId = 3000,
             )
 
             val dismissedSeriesIds = MutableStateFlow(emptyList<Int>())
-            val pendingRefetch = CompletableDeferred<List<Book>>()
+            val pendingRefetch = CompletableDeferred<List<SeriesSuggestion>>()
 
             every {
                 booksRepository.books
@@ -968,13 +1274,13 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook = fetchedBook(
-                id = 3102,
+            val nextBook = suggestion(
+                bookId = 3102,
                 seriesId = 3100,
             )
 
             val dismissedBooks = MutableStateFlow(emptyList<DismissedSeriesBook>())
-            val pendingRefetch = CompletableDeferred<List<Book>>()
+            val pendingRefetch = CompletableDeferred<List<SeriesSuggestion>>()
 
             every {
                 booksRepository.books
@@ -1034,8 +1340,8 @@ class GetContinueSeriesBooksUseCaseTest {
                 status = BookStatus.Read,
             )
 
-            val nextBook = fetchedBook(
-                id = 3202,
+            val nextBook = suggestion(
+                bookId = 3202,
                 seriesId = 3200,
             )
 

@@ -11,6 +11,7 @@ import nl.rhaydus.softcover.core.component.sheet.dismissed
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.continueSeriesMenuSheetFor
 import nl.rhaydus.softcover.feature.explore.presentation.model.ContinueSeriesDismissalKind
@@ -28,7 +29,7 @@ class OnContinueSeriesDismissalChosenActionTest {
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
 
-    private val menu = continueSeriesMenuSheetFor(book = PreviewData.baseBook.copy(id = 7))
+    private val menu = continueSeriesMenuSheetFor(suggestion = seriesSuggestion(book = PreviewData.baseBook.copy(id = 7)))
 
     @BeforeEach
     fun setUp() {

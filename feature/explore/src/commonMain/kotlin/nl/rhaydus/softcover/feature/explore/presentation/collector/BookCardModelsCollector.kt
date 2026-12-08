@@ -14,6 +14,7 @@ import nl.rhaydus.softcover.core.component.cover.CoverVariant
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.uibinding.book.toBylineColumnCard
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.BECAUSE_YOU_READ_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.RECOMMENDED_STAND_IN_CARDS
@@ -110,13 +111,9 @@ internal class BookCardModelsCollector : ExploreCollector {
                                 (snapshot.loadingBecauseYouReadBooks || snapshot.becauseYouReadBooks.isNotEmpty()),
                             isLoading = snapshot.loadingBecauseYouReadBooks && snapshot.becauseYouReadBooks.isEmpty(),
                         ),
-                        upNext = snapshot.continueSeriesBooks.toRailModel(
-                            rail = ExploreRail.UP_NEXT,
+                        upNext = snapshot.continueSeriesBooks.toUpNextRail(
                             loading = snapshot.loadingContinueSeriesBooks,
-                            coverSurface = SURFACE_UP_NEXT,
                             overlays = snapshot.unreleasedCoverOverlays,
-                            standIns = UP_NEXT_STAND_IN_CARDS,
-                            map = Book::toUpNextCard,
                         ),
                         searchResults = snapshot.queriedBooks.toCardSet(
                             loading = snapshot.isLoading,
@@ -134,6 +131,29 @@ internal class BookCardModelsCollector : ExploreCollector {
                 }
             }
     }
+}
+
+private fun List<SeriesSuggestion>.toUpNextRail(
+    loading: Boolean,
+    overlays: Map<Int, CoverOverlayUiModel>,
+): BookCardRailUiModel<Book> {
+    val membershipByBookId = associate { it.book.id to it.membership }
+
+    return map { it.book }.toRailModel(
+        rail = ExploreRail.UP_NEXT,
+        loading = loading,
+        coverSurface = SURFACE_UP_NEXT,
+        overlays = overlays,
+        standIns = UP_NEXT_STAND_IN_CARDS,
+        map = { book, cover, overlay, surface ->
+            book.toUpNextCard(
+                membership = membershipByBookId.getValue(book.id),
+                cover = cover,
+                coverBadge = overlay,
+                transitionSurface = surface,
+            )
+        },
+    )
 }
 
 private inline fun List<Book>.toRailModel(

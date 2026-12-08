@@ -862,6 +862,7 @@ internal class BooksRemoteDataSourceImpl(
         ratingsCount = canonical.ratingsCount,
         bookSeries = canonical.bookSeries,
         positionsInSeries = canonical.positionsInSeries,
+        seriesMemberships = canonical.seriesMemberships,
         isCompilation = canonical.isCompilation,
     )
 

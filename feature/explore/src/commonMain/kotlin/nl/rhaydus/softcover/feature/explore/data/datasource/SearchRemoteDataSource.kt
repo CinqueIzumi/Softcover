@@ -5,6 +5,7 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesContinuationSeed
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 
 interface SearchRemoteDataSource {
     val queriedBooks: Flow<List<Book>>
@@ -34,14 +35,11 @@ interface SearchRemoteDataSource {
     ): Book?
 
     /**
-     * Batched sibling of [fetchNextInSeries]: resolves the next-unread-book cursor for every
-     * [seeds] entry in a single request instead of one request per seed, at the cost of failing
-     * (or succeeding) as a whole rather than per series - see the call site in
-     * `GetContinueSeriesBooksUseCase.fetchNextBooks` for why that trade is worth it. Returns at
-     * most one [Book] per seed, in the same order as [seeds]; a seed whose series has no book past
-     * its cursor is simply absent from the result.
+     * Resolves the next book past each of [seeds]' cursors in a single request, so the result
+     * succeeds or fails as a whole rather than per series. Returns at most one [SeriesSuggestion]
+     * per seed, in the order of [seeds]; a seed whose series has no book past its cursor is absent.
      */
-    suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<Book>
+    suspend fun fetchNextBooksInSeries(seeds: List<SeriesContinuationSeed>): List<SeriesSuggestion>
 
     suspend fun fetchFeaturedUpcomingRelease(): Book?
 

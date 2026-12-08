@@ -21,6 +21,13 @@ data class BookFullEntity(
     val series: BookSeriesEntity?,
 
     @Relation(
+        entity = BookSeriesMembershipEntity::class,
+        parentColumn = "id",
+        entityColumn = "bookId",
+    )
+    val seriesMemberships: List<BookSeriesMembershipFull>,
+
+    @Relation(
         entity = BookEditionView::class,
         parentColumn = "id",
         entityColumn = "bookId",

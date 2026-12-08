@@ -41,7 +41,7 @@ internal class UnreleasedCoverOverlaysCollector : ExploreCollector {
                     trendingBooks = it.trendingBooks,
                     recommendedBooks = it.recommendedBooks,
                     becauseYouReadBooks = it.becauseYouReadBooks,
-                    continueSeriesBooks = it.continueSeriesBooks,
+                    continueSeriesBooks = it.continueSeriesBooks.map { suggestion -> suggestion.book },
                     queriedBooks = it.queriedBooks,
                 )
             }

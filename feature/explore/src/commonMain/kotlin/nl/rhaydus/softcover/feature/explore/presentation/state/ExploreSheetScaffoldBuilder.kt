@@ -6,6 +6,7 @@ import nl.rhaydus.softcover.core.component.sheet.SheetFooterUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetHeaderUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 
 internal fun becauseYouReadGenreSheetScaffold(): SheetScaffoldUiModel = SheetScaffoldUiModel(
     header = SheetHeaderUiModel(
@@ -35,11 +36,11 @@ internal fun recommendedMenuSheetScaffoldFor(
     ),
 )
 
-internal fun continueSeriesMenuSheetScaffoldFor(book: Book): SheetScaffoldUiModel = SheetScaffoldUiModel(
+internal fun continueSeriesMenuSheetScaffoldFor(suggestion: SeriesSuggestion): SheetScaffoldUiModel = SheetScaffoldUiModel(
     header = SheetHeaderUiModel(
         section = SectionHeaderUiModel.Section(
-            eyebrow = book.bookSeries?.name ?: "Up next",
-            headline = book.title,
+            eyebrow = suggestion.membership.series.name,
+            headline = suggestion.book.title,
         ),
     ),
     footer = SheetFooterUiModel.Stacked(
