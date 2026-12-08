@@ -2,6 +2,33 @@
 
 What changed in each release of Softcover, newest first.
 
+## 3.3.0: The reading record
+
+*2026-12-08*
+
+Everything you might want to record about a book, and a Reading Atlas that turns it into the story of your reading.
+
+- Stats is now a Reading Atlas: an overview of findings that opens into eight chapters, from your seasons, genres and ratings to the books you didn't finish, what you spent and who recommends well
+- Read the Atlas for the last 30 days, 6 months or 12 months, a single year or all time, and tap any day in the year grid to see what you read
+- Record how a book read and how it felt, with moods along the way and a quick prompt after a progress update
+- Note where you got your copy, what you paid, who recommended it and, for a book you set aside, why you stopped
+- Mark a book Did not finish straight from its page
+- Keep the people who recommend books to you on a People page in Settings, each with their own track record
+- Explore opens on Recommended for you, Hardcover's personal picks, with Not for me to wave one away and a way back under Hidden suggestions
+- A nearly empty Want to read shelf offers the same picks
+- Filter the Library by tag, your own or Hardcover's, to show the books that carry it or to leave them out
+- Every book page has a Similar books rail and a Kobo link under Find it
+- Sign in with Hardcover in your browser instead of pasting an API key. Readers who signed in with a key are asked to switch once
+- Up next in your series no longer suggests books you have already read
+- Paused books fold away under their header on the Reading screen
+- A book with a deadline shows on its progress bar whether you are ahead or behind
+- An update that reaches the last page asks before it marks the book read, with a switch under Reading in Settings
+- A sheet you are halfway through no longer closes on a stray swipe, outside tap or back
+- Book detail's actions sit in one ⋮ menu, and a long review of your own opens in place with Show more
+- Widgets and the progress sheet show the title of the edition you are reading
+- Settings can share a diagnostic log when something goes wrong. It is kept on your device and only leaves it when you send it
+- Syncing a large library is lighter and faster, and a first sync fills in every book before Up next reads it
+
 ## 3.2.5: Every book on the list
 
 *2026-11-20*
