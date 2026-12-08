@@ -8,9 +8,13 @@ import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasYear
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.currentStreakTile
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.longestStreakTile
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.withFinding
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearAtAGlanceHeader
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearFinding
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearGrid
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearMark
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasStreaks
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
@@ -68,6 +72,19 @@ internal class YearGridCollector : StatsAtlasCollector {
                             activity = activity,
                             longestInAtlasYear = longest,
                             current = current,
+                        ),
+                        contentsRows = it.contentsRows.withFinding(
+                            chapter = AtlasChapter.YEAR_AT_A_GLANCE,
+                            finding = yearFinding(
+                                current = current,
+                                longest = longest,
+                            ),
+                            mark = yearMark(
+                                activity = activity,
+                                current = current,
+                                longest = longest,
+                                today = today,
+                            ),
                         ),
                     )
                 }

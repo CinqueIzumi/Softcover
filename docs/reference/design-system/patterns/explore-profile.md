@@ -10,17 +10,19 @@
 
 ### Stats Atlas
 
-- Pushed from Profile's summary card; one long scroll, never tabs. Top to bottom: a `PageMasthead`
-  ("Your reading record" / "Stats"); the scope row and its line; the opening tiles (hero "Pages read", the
-  page's one `primary`-filled surface, over a full-width "Books" tile); "In this atlas" contents; the
-  chapters. Each chapter's copy, layout and thresholds follow the design artifact; the mappers hold them.
+- Pushed from Profile's summary card; an overview page and one page per chapter, never tabs. The overview,
+  top to bottom: a `PageMasthead` ("Your reading record" / "Stats"); the scope row and its line; the opening
+  tiles (hero "Pages read", the page's one `primary`-filled surface, over a full-width "Books" tile); the
+  "In this atlas" contents. A chapter page: the scope row without its line, the chapter, then Previous /
+  Next links between two `outlineVariant` rules (01 has no Previous, 08 no Next). Each chapter's copy,
+  layout and thresholds follow the design artifact; the mappers hold them.
 - Scope row: single-select `Tonal` chips with the `Eyebrow` face, "Last 30 days", "Last 6 months", "Last 12
   months", one per calendar year the reader finished a book in (newest first), "All time". Compact and
   medium scroll sideways; expanded wraps. A tap gives selection haptics. The reader lands on this year when
   they have finished a book in it, else on All time; the pick is not remembered, and a selected year that
   leaves the row falls back to All time. Beneath it, a quiet italic line names the dates: "Showing 2026",
   "Showing 24 September to today" (the year only when the window starts in an earlier one), "Showing every year".
-- Every section follows the scope except "Waiting the longest", "Recently loved", the year chart and the day
+- Every section follows the scope except "Waiting the longest", the year chart and the day
   grid. Values animate between scopes; labels cross-fade, and reduced motion swaps them in place. A scoped
   framing sentence names the scope ("in the last 6 months", none for All time).
 - Every chapter is always shown, so the contents count never changes. A chapter with no data in the scope
@@ -33,9 +35,15 @@
   reading day has pages in the on-device history. "Added" is Hardcover's date added, the day a book
   entered the library. Chapter 03's How you read and chapter 08 also date a book by a read's start and by
   logged progress, and count the book base given under chapter 08 (below).
-- Contents rows (two-digit number, title, caption, chevron) scroll to their chapter's top. A chapter opens
-  with an eyebrow "02 · Title". Numbers follow the design's chapter list (01 to 08, and 99), not
-  position, so row and header always agree.
+- Contents rows: two-digit number, the title as an eyebrow over the chapter's one finding in the scope
+  ("Averaging 4.3 stars"), a small mark (the last six days, seven month columns, a figure, the rating, two
+  bars or a quote glyph), chevron. A row is masked until its finding arrives, then keeps it across scope
+  switches and cross-fades to the next. A tap opens the chapter page, without a haptic. A chapter opens
+  with an eyebrow "02 · Title". Numbers follow the design's chapter list (01 to 08), not position, so row,
+  header and links always agree.
+- Pages slide sideways: opening a chapter and Next come in from the right, Previous and Back go the other
+  way, on the theme's motion scheme. The top bar stays "Stats"; back on a chapter page returns to the
+  overview at its old scroll position, and each chapter page opens at its top.
 - A tapped book opens book detail, prefetched on press; a tapped tag closes the Atlas and opens Library on
   the Read shelf (All when Read is hidden) filtered to that tag; a tapped person opens their person page.
 - Tone: a reading list is something to look forward to and putting a book down is part of reading. No

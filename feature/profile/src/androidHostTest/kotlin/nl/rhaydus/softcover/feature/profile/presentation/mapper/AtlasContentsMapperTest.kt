@@ -1,95 +1,96 @@
 package nl.rhaydus.softcover.feature.profile.presentation.mapper
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapterLinkUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapterLinksUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class AtlasContentsMapperTest {
     @Nested
-    inner class AtlasContentsHeaderMapping {
-        @Test
-        fun `counts the chapters it is given`() {
-            // ----- Arrange -----
-            val chapters = listOf(
-                AtlasChapter.YEAR_AT_A_GLANCE,
-                AtlasChapter.SEASONS_AND_RECORDS,
-                AtlasChapter.GENRES_AND_HOW_YOU_READ,
-            )
-
-            // ----- Act -----
-            val result = atlasContentsHeader(chapters)
-
-            // ----- Assert -----
-            (result as SectionHeaderUiModel.Section).headlineText shouldBe "3 chapters"
-        }
-
-        @Test
-        fun `is singular for one chapter`() {
-            // ----- Arrange -----
-            val chapters = listOf(AtlasChapter.YEAR_AT_A_GLANCE)
-
-            // ----- Act -----
-            val result = atlasContentsHeader(chapters)
-
-            // ----- Assert -----
-            (result as SectionHeaderUiModel.Section).headlineText shouldBe "One chapter"
-        }
-    }
-
-    @Nested
     inner class AtlasContentsRowsMapping {
         @Test
-        fun `yields one row per given chapter in the given order`() {
-            // ----- Arrange -----
-            val chapters = listOf(AtlasChapter.GENRES_AND_HOW_YOU_READ, AtlasChapter.YEAR_AT_A_GLANCE)
-
-            // ----- Act -----
-            val result = atlasContentsRows(chapters)
-
-            // ----- Assert -----
-            result.map { it.chapter } shouldBe chapters
-        }
-
-        @Test
-        fun `keeps a chapter's number when a neighbour is left out`() {
-            // ----- Arrange -----
-            val all = atlasContentsRows().associate { it.chapter to it.number }
-            val chapters = AtlasChapter.entries - AtlasChapter.IN_YOUR_WORDS
-
-            // ----- Act -----
-            val result = atlasContentsRows(chapters)
-
-            // ----- Assert -----
-            result.associate { it.chapter to it.number } shouldBe all - AtlasChapter.IN_YOUR_WORDS
-        }
-
-        @Test
-        fun `lists recommenders and spending as chapter 07`() {
+        fun `lists every chapter in reading order, loading`() {
             // ----- Arrange -----
             val chapters = AtlasChapter.entries
 
             // ----- Act -----
-            val result = atlasContentsRows(chapters).single { it.chapter == AtlasChapter.RECOMMENDERS_AND_SPENDING }
+            val result = atlasContentsRows()
 
             // ----- Assert -----
-            result.number to result.title shouldBe ("07" to "Recommenders and spending")
+            result.map { it.chapter to it.isLoading } shouldBe chapters.map { it to true }
         }
     }
 
     @Nested
-    inner class AtlasChapterHeaderMapping {
+    inner class WithFindingMapping {
         @Test
-        fun `opens the eyebrow with the number its contents row carries`() {
+        fun `ends loading on the given chapter only`() {
             // ----- Arrange -----
             val rows = atlasContentsRows()
 
             // ----- Act -----
-            val headers = rows.map { atlasChapterHeader(it.chapter) }
+            val result = rows.withFinding(
+                chapter = AtlasChapter.IN_YOUR_WORDS,
+                finding = "1 review written",
+                mark = AtlasContentsMark.Quote,
+            )
 
             // ----- Assert -----
-            headers.map { it.eyebrow } shouldBe rows.map { "${it.number} · ${it.title}" }
+            result.filter { it.isLoading.not() }.map {
+                Triple(
+                    it.chapter,
+                    it.finding,
+                    it.mark,
+                )
+            } shouldBe listOf(
+                Triple(
+                    AtlasChapter.IN_YOUR_WORDS,
+                    "1 review written",
+                    AtlasContentsMark.Quote,
+                ),
+            )
+        }
+    }
+
+    @Nested
+    inner class AtlasChapterLinksMapping {
+        @Test
+        fun `links each chapter to its neighbours`() {
+            // ----- Arrange -----
+            val links = atlasChapterLinks()
+
+            // ----- Act -----
+            val result = links.getValue(AtlasChapter.YOUR_READING_LIST)
+
+            // ----- Assert -----
+            result shouldBe AtlasChapterLinksUiModel(
+                previous = AtlasChapterLinkUiModel(
+                    chapter = AtlasChapter.YOUR_RATINGS,
+                    eyebrow = "Previous · 04",
+                    title = AtlasChapter.YOUR_RATINGS.title,
+                ),
+                next = AtlasChapterLinkUiModel(
+                    chapter = AtlasChapter.IN_YOUR_WORDS,
+                    eyebrow = "Next · 06",
+                    title = AtlasChapter.IN_YOUR_WORDS.title,
+                ),
+            )
+        }
+
+        @Test
+        fun `leaves the first chapter without a previous and the last without a next`() {
+            // ----- Arrange -----
+            val links = atlasChapterLinks()
+
+            // ----- Act -----
+            val outerEnds = links.getValue(AtlasChapter.entries.first()).previous to
+                links.getValue(AtlasChapter.entries.last()).next
+
+            // ----- Assert -----
+            outerEnds shouldBe (null to null)
         }
     }
 }

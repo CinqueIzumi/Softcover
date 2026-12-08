@@ -78,7 +78,7 @@ file under `patterns/`.
 ## Explore & Profile
 
 - [Profile screen](patterns/explore-profile.md#profile-screen) — section order.
-- [Stats Atlas](patterns/explore-profile.md#stats-atlas) — one page of numbered chapters.
+- [Stats Atlas](patterns/explore-profile.md#stats-atlas) — an overview of findings and a page per numbered chapter.
 - [Atlas recommenders and spending](patterns/explore-profile.md#atlas-recommenders-and-spending) — chapter 07.
 - [Statistics charts](patterns/explore-profile.md#statistics-charts) — which chart each stat uses.
 - [Person and People pages](patterns/explore-profile.md#person-and-people-pages) — recommenders.

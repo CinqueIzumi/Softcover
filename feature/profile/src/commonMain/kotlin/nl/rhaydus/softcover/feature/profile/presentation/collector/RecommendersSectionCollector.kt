@@ -9,8 +9,11 @@ import nl.rhaydus.softcover.core.domain.model.StatsScope
 import nl.rhaydus.softcover.core.domain.model.resolve
 import nl.rhaydus.softcover.core.profile.domain.model.RecommendersInRange
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.recommendersFinding
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.recommendersSectionUiModel
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.updating
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -46,6 +49,14 @@ internal class RecommendersSectionCollector : StatsAtlasCollector {
                             recommenders = recommenders,
                             scope = statsScope,
                         ),
+                        contentsRows = recommenders?.let { landed ->
+                            it.contentsRows.updating(AtlasChapter.RECOMMENDERS_AND_SPENDING) { row ->
+                                row.copy(
+                                    finding = recommendersFinding(landed),
+                                    isLoading = false,
+                                )
+                            }
+                        } ?: it.contentsRows,
                     )
                 }
             }

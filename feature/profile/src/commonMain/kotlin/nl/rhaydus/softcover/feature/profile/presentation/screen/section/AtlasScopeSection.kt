@@ -34,8 +34,8 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypogr
 import nl.rhaydus.softcover.core.domain.model.StatsScope
 
 /**
- * The scope every scoped section below answers for: a single-select chip row and the quiet line that
- * says which dates it covers. The row waits for the reading history, so year chips never pop in and the
+ * The scope the scoped sections answer for: a single-select chip row and the quiet line that says which
+ * dates it covers, which a null [scopeLine] omits. The row waits for the reading history, so year chips never pop in and the
  * selection never visibly hops. Compact and medium scroll the row sideways; expanded wraps it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -43,7 +43,7 @@ import nl.rhaydus.softcover.core.domain.model.StatsScope
 internal fun AtlasScopeSection(
     scopeChips: ChipSet<StatsScope>,
     isHistoryLoaded: Boolean,
-    scopeLine: String,
+    scopeLine: String?,
     onScopeSelected: (StatsScope) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,10 +101,12 @@ internal fun AtlasScopeSection(
             }
         }
 
-        FadeThroughText(
-            text = scopeLine,
-            style = MaterialTheme.editorialTypography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (scopeLine != null) {
+            FadeThroughText(
+                text = scopeLine,
+                style = MaterialTheme.editorialTypography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

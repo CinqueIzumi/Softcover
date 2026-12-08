@@ -17,7 +17,6 @@ import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.statistic.StatTileUiModel
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
-import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.RatingsBarsBlockUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.RatingsKindBlockUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.YourRatingsUiModel
@@ -31,42 +30,32 @@ internal fun YourRatingsChapter(
     caption: String,
     emptyCaption: String,
     isLoading: Boolean,
-    jumper: AtlasChapterJumper,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Spacer(modifier = Modifier.height(Spacing.section))
+        SectionHeader(model = model.header)
 
-        Column(
-            modifier = Modifier.atlasChapter(
-                jumper,
-                AtlasChapter.YOUR_RATINGS,
-            ),
-        ) {
-            SectionHeader(model = model.header)
+        Spacer(modifier = Modifier.height(Spacing.md))
 
-            Spacer(modifier = Modifier.height(Spacing.md))
+        RatingsHistogramSection(
+            chart = chart,
+            averageTile = averageTile,
+            totalRatings = totalRatings,
+            isLoading = isLoading,
+            caption = caption,
+            emptyCaption = emptyCaption,
+        )
 
-            RatingsHistogramSection(
-                chart = chart,
-                averageTile = averageTile,
-                totalRatings = totalRatings,
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        ScopeCrossfade(
+            target = model,
+            contentKey = { it.layoutKey() },
+        ) { shown ->
+            RatingsTraitsContent(
+                model = shown,
                 isLoading = isLoading,
-                caption = caption,
-                emptyCaption = emptyCaption,
             )
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
-
-            ScopeCrossfade(
-                target = model,
-                contentKey = { it.layoutKey() },
-            ) { shown ->
-                RatingsTraitsContent(
-                    model = shown,
-                    isLoading = isLoading,
-                )
-            }
         }
     }
 }

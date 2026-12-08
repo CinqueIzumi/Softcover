@@ -21,7 +21,6 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumber
 import nl.rhaydus.softcover.core.component.statistic.StatTile
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
-import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.DidNotFinishUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.VersusCellUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.WaitingLongestUiModel
@@ -37,62 +36,52 @@ internal fun YourReadingListChapter(
     model: YourReadingListUiModel,
     waiting: WaitingLongestUiModel,
     onWaitingEvent: (BookCardEvent) -> Unit,
-    jumper: AtlasChapterJumper,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.animateScopeContentSize()) {
-        Spacer(modifier = Modifier.height(Spacing.section))
+        ScopedSectionHeader(header = model.header)
 
-        Column(
-            modifier = Modifier.atlasChapter(
-                jumper,
-                AtlasChapter.YOUR_READING_LIST,
-            ),
-        ) {
-            ScopedSectionHeader(header = model.header)
+        Spacer(modifier = Modifier.height(Spacing.md))
 
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                VersusCell(
-                    model = model.added,
-                    modifier = Modifier.weight(1f),
-                )
-
-                VersusCell(
-                    model = model.read,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            StatTile(model = model.timeOnList)
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
-
-            WaitingLongestBlock(
-                model = waiting,
-                onEvent = onWaitingEvent,
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            VersusCell(
+                model = model.added,
+                modifier = Modifier.weight(1f),
             )
 
-            Spacer(modifier = Modifier.height(Spacing.section))
+            VersusCell(
+                model = model.read,
+                modifier = Modifier.weight(1f),
+            )
+        }
 
-            ScopedSectionHeader(header = model.setAside)
+        Spacer(modifier = Modifier.height(Spacing.md))
 
-            ScopeCrossfade(
-                target = model.didNotFinish,
-                contentKey = { it == null },
-            ) { didNotFinish ->
-                if (didNotFinish != null) {
-                    Column {
-                        Spacer(modifier = Modifier.height(Spacing.xl))
+        StatTile(model = model.timeOnList)
 
-                        DidNotFinishSection(
-                            model = didNotFinish,
-                            isLoading = model.setAside.isLoading,
-                        )
-                    }
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        WaitingLongestBlock(
+            model = waiting,
+            onEvent = onWaitingEvent,
+        )
+
+        Spacer(modifier = Modifier.height(Spacing.section))
+
+        ScopedSectionHeader(header = model.setAside)
+
+        ScopeCrossfade(
+            target = model.didNotFinish,
+            contentKey = { it == null },
+        ) { didNotFinish ->
+            if (didNotFinish != null) {
+                Column {
+                    Spacer(modifier = Modifier.height(Spacing.xl))
+
+                    DidNotFinishSection(
+                        model = didNotFinish,
+                        isLoading = model.setAside.isLoading,
+                    )
                 }
             }
         }

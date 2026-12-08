@@ -19,8 +19,8 @@ internal fun profileLongestWaitingPreview(): LongestWaiting = LongestWaiting(
         ),
         since = LocalDate(
             year = 2023,
-            monthNumber = 3,
-            dayOfMonth = 14,
+            month = 3,
+            day = 14,
         ),
     ),
     onShelf = WaitingBook(
@@ -30,8 +30,8 @@ internal fun profileLongestWaitingPreview(): LongestWaiting = LongestWaiting(
         ),
         since = LocalDate(
             year = 2021,
-            monthNumber = 11,
-            dayOfMonth = 2,
+            month = 11,
+            day = 2,
         ),
     ),
 )

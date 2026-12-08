@@ -14,6 +14,8 @@ import nl.rhaydus.softcover.core.profile.domain.model.GenreSlice
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStats
 import nl.rhaydus.softcover.feature.profile.presentation.event.StatsAtlasEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.StatsAtlasDependencies
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
+import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasContentsMark
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasLocalVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 import nl.rhaydus.toad.ActionScope
@@ -144,6 +146,44 @@ class GenreRankingCollectorTest {
             stateFlow.value.genreHeader.headlineText shouldBe "The genres you read most"
             stateFlow.value.genreHeader.description.shouldNotBeNull().single().text shouldBe "No finished books in 2025."
             stateFlow.value.genreRanking.rows.size shouldBe 0
+            job.cancel()
+        }
+
+        @Test
+        fun `writes the genre chapter's finding to its contents row`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            stateFlow.value = StatsAtlasUiState(readingStats = statsWithGenres(3))
+
+            // ----- Act -----
+            val job = launch {
+                GenreRankingCollector().onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Assert -----
+            val row = stateFlow.value.contentsRows.single { it.chapter == AtlasChapter.GENRES_AND_HOW_YOU_READ }
+
+            row.finding to row.mark shouldBe ("Mostly genre 0" to AtlasContentsMark.Figure("90%"))
+            job.cancel()
+        }
+
+        @Test
+        fun `leaves the genre row loading until the stats land`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            stateFlow.value = StatsAtlasUiState(readingStats = null)
+
+            // ----- Act -----
+            val job = launch {
+                GenreRankingCollector().onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Assert -----
+            stateFlow.value.contentsRows.single { it.chapter == AtlasChapter.GENRES_AND_HOW_YOU_READ }.isLoading shouldBe true
             job.cancel()
         }
     }

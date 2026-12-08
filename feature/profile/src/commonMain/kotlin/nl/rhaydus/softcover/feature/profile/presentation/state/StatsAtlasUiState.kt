@@ -1,8 +1,8 @@
 package nl.rhaydus.softcover.feature.profile.presentation.state
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
 import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.button.PillButtonUiModel
 import nl.rhaydus.softcover.core.component.callout.CalloutUiModel
@@ -11,7 +11,6 @@ import nl.rhaydus.softcover.core.component.chart.ProportionChartUiModel
 import nl.rhaydus.softcover.core.component.chart.RankedBarsUiModel
 import nl.rhaydus.softcover.core.component.chart.YearGridUiModel
 import nl.rhaydus.softcover.core.component.chip.ChipSet
-import nl.rhaydus.softcover.core.component.control.SegmentedControlUiModel
 import nl.rhaydus.softcover.core.component.control.ToggleRowUiModel
 import nl.rhaydus.softcover.core.component.header.PageMastheadSubtitle
 import nl.rhaydus.softcover.core.component.header.PageMastheadUiModel
@@ -30,11 +29,10 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.COLLAPSED_GENRE_
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.FORMAT_SPLIT_TITLE
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.LOADING_TODAY
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.LOADING_YEAR
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.RECENTLY_LOVED_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.TIME_OF_DAY_FOOTNOTE
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.TIME_OF_DAY_TITLE
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.TOP_AUTHORS_TITLE
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasChapterHeader
+import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasChapterLinks
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasContentsHeader
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasContentsRows
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.atlasOpeningUiModel
@@ -71,8 +69,6 @@ import nl.rhaydus.softcover.feature.profile.presentation.mapper.toRatingsHistogr
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorRows
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.topAuthorsCaption
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.waitingLongestUiModel
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearHistoryCaption
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.yearHistoryChartUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourRatingsUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.mapper.yourReadingListUiModel
 import nl.rhaydus.toad.UiState
@@ -91,26 +87,10 @@ internal data class StatsAtlasUiState(
     val selectedScopeKey: String = ALL_TIME_SCOPE_KEY,
 
     val scopeLine: String = ALL_TIME_SCOPE_LINE,
-    val recentlyLoved: BookCardSet<RecentlyLovedEntry> = BookCardSet.standIns(RECENTLY_LOVED_STAND_IN_CARDS),
     val hideBooksWithoutDetail: Boolean = false,
     val editionLanguagesPending: Boolean = true,
 
     val hideBooksWithoutDetailToggle: ToggleRowUiModel<String> = hideBooksWithoutDetailToggleFor(hide = false),
-    val selectedYearMetric: YearMetric = YearMetric.BOOKS,
-
-    val yearMetricToggle: SegmentedControlUiModel<YearMetric> = yearMetricToggleFor(
-        selected = YearMetric.BOOKS,
-        enabled = false,
-    ),
-
-    val yearHistoryChart: ColumnChartUiModel = yearHistoryChartUiModel(
-        series = null,
-        metric = YearMetric.BOOKS,
-    ),
-    val yearHistoryCaption: String = yearHistoryCaption(
-        series = null,
-        metric = YearMetric.BOOKS,
-    ),
 
     val genreHeader: SectionHeaderUiModel.Section = loadingGenreHeader(),
     val genreRanking: RankedBarsUiModel = genreRankingUiModel(
@@ -225,20 +205,13 @@ internal data class StatsAtlasUiState(
     val opening: AtlasOpeningUiModel = atlasOpeningUiModel(null),
     val contentsHeader: SectionHeaderUiModel = atlasContentsHeader(),
     val contentsRows: ImmutableList<AtlasContentsRowUiModel> = atlasContentsRows(),
-    val temporaryChapterHeader: SectionHeaderUiModel = atlasChapterHeader(AtlasChapter.TEMPORARY),
-    val recentlyLovedHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
-        eyebrow = "Recently loved",
-        headline = "Recent favourites",
-    ),
-    val yearColumnHistoryHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
-        eyebrow = "Over the years",
-        headline = "Reading, year by year",
-    ),
+    val openChapter: AtlasChapter? = null,
+    val chapterLinks: ImmutableMap<AtlasChapter, AtlasChapterLinksUiModel> = atlasChapterLinks(),
     val ratingsHistogramCaption: String = RatingBand.NEW_READER.toRatingsHistogramCaption(),
     val masthead: PageMastheadUiModel = PageMastheadUiModel(
         title = "Stats",
         eyebrow = "Your reading record",
-        subtitle = PageMastheadSubtitle.Text("A long read of your reading."),
+        subtitle = PageMastheadSubtitle.Text("A long read of your reading. Every number follows the window you pick."),
     ),
     val topBar: TopBarUiModel = TopBarUiModel(),
 ) : UiState {
@@ -251,11 +224,4 @@ internal data class StatsAtlasUiState(
 
     val ratingsTotal: Int
         get() = readingStats?.ratings?.totalRatings ?: 0
-
-    /**
-     * Whether the reader has any loved reads to show. Read from [readingHistory] rather than the mapped
-     * [recentlyLoved], which land a frame later and would flash the empty copy.
-     */
-    val hasRecentlyLoved: Boolean
-        get() = readingHistory?.recentlyLoved.orEmpty().isNotEmpty()
 }

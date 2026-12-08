@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
 import nl.rhaydus.softcover.core.component.header.PageMasthead
+import nl.rhaydus.softcover.feature.profile.presentation.action.OnChapterOpenedAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnGenreRankingShowLessAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnGenreRankingShowMoreAction
 import nl.rhaydus.softcover.feature.profile.presentation.action.OnHideBooksWithoutDetailToggledAction
@@ -22,15 +23,35 @@ import nl.rhaydus.softcover.feature.profile.presentation.action.StatsAtlasAction
 import nl.rhaydus.softcover.feature.profile.presentation.state.AtlasChapter
 import nl.rhaydus.softcover.feature.profile.presentation.state.StatsAtlasUiState
 
-/** The Atlas page from masthead to last chapter, shared by the mobile and desktop layouts. */
+/** The overview page when [chapter] is null, else that chapter's page; shared by the mobile and desktop layouts. */
 @Composable
 internal fun ColumnScope.StatsAtlasBody(
     state: StatsAtlasUiState,
-    jumper: AtlasChapterJumper,
+    chapter: AtlasChapter?,
     runAction: (StatsAtlasAction) -> Unit,
-    onBookCardEvent: (BookCardEvent) -> Unit,
     onRecordEvent: (BookCardEvent) -> Unit,
     onWaitingEvent: (BookCardEvent) -> Unit,
+) {
+    if (chapter == null) {
+        AtlasOverview(
+            state = state,
+            runAction = runAction,
+        )
+    } else {
+        AtlasChapterPage(
+            state = state,
+            chapter = chapter,
+            runAction = runAction,
+            onRecordEvent = onRecordEvent,
+            onWaitingEvent = onWaitingEvent,
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.AtlasOverview(
+    state: StatsAtlasUiState,
+    runAction: (StatsAtlasAction) -> Unit,
 ) {
     PageMasthead(model = state.masthead)
 
@@ -61,19 +82,31 @@ internal fun ColumnScope.StatsAtlasBody(
     AtlasContentsSection(
         header = state.contentsHeader,
         rows = state.contentsRows,
-        onRowClick = jumper::jumpTo,
+        onRowClick = { runAction(OnChapterOpenedAction(chapter = it)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ColumnScope.AtlasChapterPage(
+    state: StatsAtlasUiState,
+    chapter: AtlasChapter,
+    runAction: (StatsAtlasAction) -> Unit,
+    onRecordEvent: (BookCardEvent) -> Unit,
+    onWaitingEvent: (BookCardEvent) -> Unit,
+) {
+    AtlasScopeSection(
+        scopeChips = state.scopeChips,
+        isHistoryLoaded = state.readingHistory != null,
+        scopeLine = null,
+        onScopeSelected = { runAction(OnScopeSelectedAction(statsScope = it)) },
         modifier = Modifier.fillMaxWidth(),
     )
 
-    Spacer(modifier = Modifier.height(Spacing.section))
+    Spacer(modifier = Modifier.height(Spacing.xl))
 
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.YEAR_AT_A_GLANCE,
-        ),
-    ) {
-        YearAtAGlanceChapter(
+    when (chapter) {
+        AtlasChapter.YEAR_AT_A_GLANCE -> YearAtAGlanceChapter(
             header = state.yearAtAGlanceHeader,
             title = state.timeOfDayTitle,
             caption = state.timeOfDayCaption,
@@ -87,17 +120,8 @@ internal fun ColumnScope.StatsAtlasBody(
             footnote = state.timeOfDayFootnote,
             hasTimeOfDayPages = state.hasTimeOfDayPages,
         )
-    }
 
-    Spacer(modifier = Modifier.height(Spacing.section))
-
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.SEASONS_AND_RECORDS,
-        ),
-    ) {
-        SeasonsAndRecordsChapter(
+        AtlasChapter.SEASONS_AND_RECORDS -> SeasonsAndRecordsChapter(
             header = state.monthlyPagesHeader,
             chart = state.monthlyPagesChart,
             monthSetKey = state.monthlyPagesMonthSetKey,
@@ -114,92 +138,64 @@ internal fun ColumnScope.StatsAtlasBody(
             onRecordEvent = onRecordEvent,
             timeToFinish = state.timeToFinish,
         )
-    }
 
-    Spacer(modifier = Modifier.height(Spacing.section))
+        AtlasChapter.GENRES_AND_HOW_YOU_READ -> Column {
+            GenresChapter(
+                header = state.genreHeader,
+                ranking = state.genreRanking,
+                showMore = state.genreRankingShowMore,
+                showLess = state.genreRankingShowLess,
+                onShowMore = {
+                    runAction(OnGenreRankingShowMoreAction())
+                },
+                onShowLess = {
+                    runAction(OnGenreRankingShowLessAction())
+                },
+            )
 
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.GENRES_AND_HOW_YOU_READ,
-        ),
-    ) {
-        GenresChapter(
-            header = state.genreHeader,
-            ranking = state.genreRanking,
-            showMore = state.genreRankingShowMore,
-            showLess = state.genreRankingShowLess,
-            onShowMore = {
-                runAction(OnGenreRankingShowMoreAction())
+            Spacer(modifier = Modifier.height(Spacing.xl))
+
+            HowYouReadSection(
+                model = state.howYouRead,
+                isLoading = state.isReadingLifeLoading || state.howYouRead.isLoading,
+            )
+        }
+
+        AtlasChapter.YOUR_RATINGS -> YourRatingsChapter(
+            model = state.yourRatings,
+            chart = state.ratingsChart,
+            averageTile = state.ratingsAverageTile,
+            totalRatings = state.ratingsTotal,
+            caption = state.ratingsHistogramCaption,
+            emptyCaption = state.ratingsEmptyCaption,
+            isLoading = state.isReadingLifeLoading || state.yourRatings.isLoading,
+        )
+
+        AtlasChapter.YOUR_READING_LIST -> YourReadingListChapter(
+            model = state.yourReadingList,
+            waiting = state.waitingLongest,
+            onWaitingEvent = onWaitingEvent,
+        )
+
+        AtlasChapter.IN_YOUR_WORDS -> InYourWordsChapter(
+            model = state.inYourWords,
+            onMostQuotedTapped = {
+                runAction(OnMostQuotedBookTappedAction())
             },
-            onShowLess = {
-                runAction(OnGenreRankingShowLessAction())
+            onOwnTagTapped = {
+                runAction(OnOwnTagTappedAction(tagName = it))
             },
         )
 
-        Spacer(modifier = Modifier.height(Spacing.xl))
-
-        HowYouReadSection(
-            model = state.howYouRead,
-            isLoading = state.isReadingLifeLoading || state.howYouRead.isLoading,
-        )
-    }
-
-    YourRatingsChapter(
-        model = state.yourRatings,
-        chart = state.ratingsChart,
-        averageTile = state.ratingsAverageTile,
-        totalRatings = state.ratingsTotal,
-        caption = state.ratingsHistogramCaption,
-        emptyCaption = state.ratingsEmptyCaption,
-        isLoading = state.isReadingLifeLoading || state.yourRatings.isLoading,
-        jumper = jumper,
-    )
-
-    YourReadingListChapter(
-        model = state.yourReadingList,
-        waiting = state.waitingLongest,
-        onWaitingEvent = onWaitingEvent,
-        jumper = jumper,
-    )
-
-    InYourWordsChapter(
-        model = state.inYourWords,
-        jumper = jumper,
-        onMostQuotedTapped = {
-            runAction(OnMostQuotedBookTappedAction())
-        },
-        onOwnTagTapped = {
-            runAction(OnOwnTagTappedAction(tagName = it))
-        },
-    )
-
-    Spacer(modifier = Modifier.height(Spacing.section))
-
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.RECOMMENDERS_AND_SPENDING,
-        ),
-    ) {
-        RecommendersAndSpendingChapter(
+        AtlasChapter.RECOMMENDERS_AND_SPENDING -> RecommendersAndSpendingChapter(
             recommenders = state.recommendersSection,
             spending = state.spendingSection,
             onRecommenderTapped = {
                 runAction(OnRecommenderTappedAction(recommenderId = it))
             },
         )
-    }
 
-    Spacer(modifier = Modifier.height(Spacing.section))
-
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.DIVERSITY_AND_PUBLICATION,
-        ),
-    ) {
-        DiversityChapter(
+        AtlasChapter.DIVERSITY_AND_PUBLICATION -> DiversityChapter(
             model = state.diversityChapter,
             hideBooksWithoutDetailToggle = state.hideBooksWithoutDetailToggle,
             isLoading = state.isReadingLifeLoading || state.diversityChapter.isLoading,
@@ -211,16 +207,8 @@ internal fun ColumnScope.StatsAtlasBody(
 
     Spacer(modifier = Modifier.height(Spacing.section))
 
-    Column(
-        modifier = Modifier.atlasChapter(
-            jumper,
-            AtlasChapter.TEMPORARY,
-        ),
-    ) {
-        TemporaryChapter(
-            state = state,
-            runAction = runAction,
-            onBookCardEvent = onBookCardEvent,
-        )
-    }
+    AtlasChapterLinks(
+        links = state.chapterLinks.getValue(chapter),
+        onOpen = { runAction(OnChapterOpenedAction(chapter = it)) },
+    )
 }
