@@ -57,7 +57,10 @@ internal fun InProgressSection(
 
         Spacer(modifier = Modifier.height(Spacing.sm))
 
-        ProgressBar(fraction = inProgress.fraction)
+        ProgressBar(
+            fraction = inProgress.fraction,
+            expectedFraction = state.expectedProgressFraction,
+        )
 
         inProgress.ribbon?.let { ribbon ->
             MoodRibbon(model = ribbon)

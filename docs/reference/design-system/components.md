@@ -66,7 +66,7 @@ rules all components follow are in [component-contract.md](component-contract.md
 - **UpdateProgressBottomSheet** — `progress` — pages, percentage or time reading-progress editor; the host holds the typed number, and the sheet can turn to a finish question.
 - **finishQuestionScaffold** — `progress` — the "Finished <title>?" question's scaffold, shared by the progress sheet and Focus Mode.
 - **QuoteSheet** — `quote` — the add-a-quote editor: passage, position, privacy and backdate.
-- **ProgressBar** — `progress` — determinate wavy bar.
+- **ProgressBar** — `progress` — determinate wavy bar. Given a deadline's expected point, it tints the stretch between that point and the reader: the error colour when behind, the positive colour when ahead, nothing within half a percent.
 - **ChooseListsBottomSheet** — `lists` — adds or removes one or many books to the user's lists.
 
 ## Statistics

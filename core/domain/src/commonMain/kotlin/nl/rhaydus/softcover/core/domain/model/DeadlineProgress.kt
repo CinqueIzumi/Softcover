@@ -16,6 +16,7 @@ data class DeadlineProgress(
     val isExpired: Boolean,
     val isOnTrack: Boolean,
     val unitsBehindSchedule: Int,
+    val expectedFraction: Float?,
     val unit: DeadlineUnit,
 ) {
     val status: DeadlineStatus
@@ -59,6 +60,15 @@ data class DeadlineProgress(
                 (unitsRemaining.toFloat() - expectedRemaining).toInt(),
             )
 
+            val expectedFraction = if (isExpired || total <= 0) {
+                null
+            } else {
+                ((total.toFloat() - expectedRemaining) / total.toFloat()).coerceIn(
+                    minimumValue = 0f,
+                    maximumValue = 1f,
+                )
+            }
+
             return DeadlineProgress(
                 deadline = deadline.deadlineDate,
                 daysRemaining = daysRemaining,
@@ -68,6 +78,7 @@ data class DeadlineProgress(
                 isExpired = isExpired,
                 isOnTrack = isOnTrack,
                 unitsBehindSchedule = unitsBehindSchedule,
+                expectedFraction = expectedFraction,
                 unit = deadline.unit,
             )
         }

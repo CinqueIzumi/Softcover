@@ -420,6 +420,46 @@ class ReadingBookCardMapperTest {
         }
 
         @Test
+        fun `carries the deadline's expected point onto the progress bar`() {
+            // ----- Arrange -----
+            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+            val deadlineProgress = DeadlineProgress.compute(
+                deadline = BookDeadline(
+                    bookId = 1,
+                    deadlineDate = today.plus(DatePeriod(days = 10)),
+                    setAt = today,
+                    initialPerDay = 10f,
+                    unit = DeadlineUnit.PAGES,
+                ),
+                current = 0,
+                total = 300,
+            )
+
+            // ----- Act -----
+            val card = alsoReading(
+                book = book(),
+                deadlineProgress = deadlineProgress,
+            )
+
+            // ----- Assert -----
+            val expected = progressValue(card).expectedFraction.shouldNotBeNull()
+            expected shouldBe deadlineProgress.expectedFraction
+        }
+
+        @Test
+        fun `has no expected point without a deadline`() {
+            // ----- Arrange -----
+            val book = book()
+
+            // ----- Act -----
+            val card = alsoReading(book = book)
+
+            // ----- Assert -----
+            progressValue(card).expectedFraction.shouldBeNull()
+        }
+
+        @Test
         fun `offers starting a session when one can start and the edition is not an audiobook`() {
             // ----- Arrange -----
             val book = book(readingFormat = ReadingFormat.Physical)

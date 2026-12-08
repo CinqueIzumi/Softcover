@@ -13,5 +13,6 @@ sealed interface BookCardProgress {
     data class Value(
         val fraction: Float,
         val label: String?,
+        val expectedFraction: Float? = null,
     ) : BookCardProgress
 }

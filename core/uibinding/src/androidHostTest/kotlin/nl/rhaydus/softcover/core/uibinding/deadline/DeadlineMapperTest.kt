@@ -38,6 +38,7 @@ class DeadlineMapperTest {
         isExpired = isExpired,
         isOnTrack = isOnTrack,
         unitsBehindSchedule = unitsBehindSchedule,
+        expectedFraction = null,
         unit = unit,
     )
 

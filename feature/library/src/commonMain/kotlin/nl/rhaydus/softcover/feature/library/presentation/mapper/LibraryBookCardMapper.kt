@@ -71,6 +71,7 @@ internal fun Book.toBookCard(
             decorations = gridDecorations(
                 selection = selection,
                 press = press,
+                expectedFraction = badgedDeadline?.expectedFraction,
             )
         }
 
@@ -97,6 +98,7 @@ internal fun Book.toBookCard(
             decorations = gridDecorations(
                 selection = selection,
                 press = press,
+                expectedFraction = badgedDeadline?.expectedFraction,
             )
         }
 
@@ -150,7 +152,7 @@ internal fun Book.toBookCard(
             )
 
             decorations = BookCardDecorations(
-                progress = labelledProgress(),
+                progress = labelledProgress(expectedFraction = badgedDeadline?.expectedFraction),
                 selection = selection,
                 pressBehaviour = press,
             )
@@ -235,6 +237,7 @@ internal fun libraryLargeRow(
 private fun Book.gridDecorations(
     selection: BookCardSelection?,
     press: BookCardDecorations.Press,
+    expectedFraction: Float?,
 ): BookCardDecorations {
     val progress = currentRead?.progress
 
@@ -243,6 +246,7 @@ private fun Book.gridDecorations(
             BookCardProgress.Value(
                 fraction = progress / 100f,
                 label = null,
+                expectedFraction = expectedFraction,
             )
         } else {
             BookCardProgress.Reserved
@@ -252,7 +256,7 @@ private fun Book.gridDecorations(
     )
 }
 
-private fun Book.labelledProgress(): BookCardProgress.Value? {
+private fun Book.labelledProgress(expectedFraction: Float?): BookCardProgress.Value? {
     val progress = currentRead?.progress
 
     if ((status != BookStatus.Reading && status != BookStatus.Paused) || progress == null) return null
@@ -262,5 +266,6 @@ private fun Book.labelledProgress(): BookCardProgress.Value? {
     return BookCardProgress.Value(
         fraction = fraction,
         label = percentLabel(fraction = fraction),
+        expectedFraction = expectedFraction,
     )
 }

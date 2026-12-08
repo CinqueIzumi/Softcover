@@ -39,6 +39,10 @@ internal val softcoverPalette = PaletteColors(
         tone70 = Color(0xFFFE85A6),
         tone86 = Color(0xFFFFC9D5),
     ),
+    positive = PositiveFamily(
+        tone40 = Color(0xFF456730),
+        tone80 = Color(0xFFAAD291),
+    ),
     neutral = NeutralFamily(
         tone4 = Color(0xFF140C0A),
         tone6 = Color(0xFF1A110F),
@@ -99,6 +103,10 @@ internal val vellumPalette = PaletteColors(
         tone70 = Color(0xFFFF8A7E),
         tone86 = Color(0xFFFFCBC4),
     ),
+    positive = PositiveFamily(
+        tone40 = Color(0xFF2E6B2B),
+        tone80 = Color(0xFF96D78C),
+    ),
     neutral = NeutralFamily(
         tone4 = Color(0xFF140D01),
         tone6 = Color(0xFF1A1202),
@@ -158,6 +166,10 @@ internal val inkPalette = PaletteColors(
         tone40 = Color(0xFFB82002),
         tone70 = Color(0xFFFF8A74),
         tone86 = Color(0xFFFECCC1),
+    ),
+    positive = PositiveFamily(
+        tone40 = Color(0xFF2A6A47),
+        tone80 = Color(0xFF92D5AB),
     ),
     neutral = NeutralFamily(
         tone4 = Color(0xFF090E19),
@@ -220,6 +232,10 @@ internal val foxedPalette = PaletteColors(
         tone70 = Color(0xFFFF8983),
         tone86 = Color(0xFFFECBC7),
     ),
+    positive = PositiveFamily(
+        tone40 = Color(0xFF4A6628),
+        tone80 = Color(0xFFB0D188),
+    ),
     neutral = NeutralFamily(
         tone4 = Color(0xFF180B02),
         tone6 = Color(0xFF1E1003),
@@ -279,6 +295,10 @@ internal val seaPalette = PaletteColors(
         tone40 = Color(0xFFC0001E),
         tone70 = Color(0xFFFF8981),
         tone86 = Color(0xFFFECBC6),
+    ),
+    positive = PositiveFamily(
+        tone40 = Color(0xFF3F6B1E),
+        tone80 = Color(0xFFA6D67B),
     ),
     neutral = NeutralFamily(
         tone4 = Color(0xFF031115),
@@ -376,6 +396,7 @@ internal val dimError = Color(0xFFF28F93)
 internal val dimOnError = Color(0xFF512124)
 internal val dimErrorContainer = Color(0xFF6B383A)
 internal val dimOnErrorContainer = Color(0xFFFFB3B5)
+internal val dimPositive = Color(0xFFB5CF8E)
 internal val dimBackground = Color(0xFF322518)
 internal val dimOnBackground = Color(0xFFD1C4B8)
 internal val dimSurface = Color(0xFF322518)

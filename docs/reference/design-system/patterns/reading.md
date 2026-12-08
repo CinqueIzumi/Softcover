@@ -57,7 +57,8 @@
   `supportsBlur()` is false).
 - Content: the cover (`CoverVariant.Spotlight`) in a deadline `CoverOverlay`, beside series eyebrow (or
   the retry line), italic title, byline and an optional "Your pace" line; then the page count and `NN%`,
-  a `ProgressBar`, an optional `DeadlineSummaryLine`, a tonal "Update progress" pill, the session button
+  a `ProgressBar` (with the ahead or behind stretch while a deadline runs), an optional
+  `DeadlineSummaryLine`, a tonal "Update progress" pill, the session button
   (outlined "Start reading session", tonal "Focus mode" while this book's session runs) and a caption.
 - Mark-as-read lives only in the Update progress sheet. Reserved for Reading's single featured book.
 
@@ -65,7 +66,8 @@
 
 - The "also reading" rows under a `SectionHeader` ("N more in motion" eyebrow + headline): each a
   `BookCard` row, flat with a top hairline on every row, a `titleMedium` roman title, progress with
-  `NN%`, and a full-width `DeadlineSummaryLine` beneath when a deadline is tracked.
+  `NN%`, and a full-width `DeadlineSummaryLine` beneath when a deadline is tracked. The bar then shows
+  the ahead or behind stretch; an on-hold row keeps a plain bar.
 - A trailing set-progress pill (no chevron, `DesktopTooltip`) opens the Update progress sheet. While no session
   runs, a quiet "Start session" link with a play icon sits under the progress bar, never for audiobooks; it
   expands and collapses in height.

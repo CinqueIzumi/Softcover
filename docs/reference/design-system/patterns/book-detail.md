@@ -177,7 +177,8 @@
 - The Reading-shelf hero stat, shown for a Paused book too (its `Update` pill records progress, which
   resumes the book), though the pace forecast stays Reading-only. An "In progress" `SectionHeader` with a
   trailing `Update` pill (opens the Update progress sheet, whose "Mark as read" runs the shelve control's
-  Read path), the percentage in `statHero`, a `ProgressBar`, a `p. {x} of {y}` / `{n} pages to go` row, an
+  Read path), the percentage in `statHero`, a `ProgressBar` (with the ahead or behind stretch while a
+  deadline runs and the book is not Paused), a `p. {x} of {y}` / `{n} pages to go` row, an
   optional pace forecast ("Finish in {x} reading days"), and the `DeadlineRow` when a deadline is set.
 - A Paused book never reads as in progress. The section header reads "On hold", the counts row reads
   `{n} pages left` (`{t} left` for an audiobook), and the progress sheet it opens carries an "On hold"

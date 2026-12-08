@@ -88,7 +88,8 @@
 - Grid cells carry a countdown `CoverOverlay` on the cover while a deadline is tracked and a `ProgressBar`
   beneath while in progress (Reading or Paused), both height-reserved. The large row is de-carded (top hairline), with
   progress and a `NN%`, and a full-width `DeadlineSummaryLine` beneath the row when a deadline is
-  tracked; the compact row carries a deadline `Badge` instead.
+  tracked; the compact row carries a deadline `Badge` instead. Every bar shows the ahead or behind stretch
+  while a deadline runs, and stays plain for a Paused book.
 - A Paused book's card with a deadline shows "On hold" in place of the date and pace line, with no deadline
   badge.
 - List rows end the text column with one line of the reader's own tags as inert compact chips (Genre, Mood,

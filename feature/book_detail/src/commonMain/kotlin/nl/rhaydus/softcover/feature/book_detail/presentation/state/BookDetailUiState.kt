@@ -195,6 +195,8 @@ internal data class BookDetailUiState(
 
     /** The deadline card, mapped by `BookDeadlineCollector`; null while the book has no computable deadline. */
     val deadlineRow: DeadlineRowUiModel? = null,
+    /** Where the deadline expects the reader to be; null while paused or without a running deadline. */
+    val expectedProgressFraction: Float? = null,
     val readingPaceForecast: ReadingPaceForecast? = null,
 
     /** [book]'s reading progress, mapped by `InProgressCollector`; null while the book has no read. */

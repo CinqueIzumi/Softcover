@@ -1,7 +1,7 @@
 package nl.rhaydus.softcover.feature.book_detail.presentation.collector
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -16,7 +16,6 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLoc
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState
 import nl.rhaydus.toad.ActionScope
 
-/** Writes [BookDetailUiState.deadline] and the [BookDetailUiState.deadlineRow] mapped from it in one `setState`. */
 internal class BookDeadlineCollector : BookDetailCollector {
     @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun onLaunch(
@@ -77,17 +76,20 @@ internal class BookDeadlineCollector : BookDetailCollector {
                 null
             }
 
-            deadline to computed?.toDeadlineRowUiModel(
+            val row = computed?.toDeadlineRowUiModel(
                 dateStyle = dateStyle,
                 isPaused = snapshot.isPaused,
             )
-        }.collectLatest { (deadline, row) ->
+
+            val expectedFraction = computed?.expectedFraction.takeUnless { snapshot.isPaused }
+
             scope.setState { state ->
                 state.copy(
                     deadline = deadline,
                     deadlineRow = row,
+                    expectedProgressFraction = expectedFraction,
                 )
             }
-        }
+        }.collect()
     }
 }

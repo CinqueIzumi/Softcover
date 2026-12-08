@@ -1474,13 +1474,14 @@ public fun nl.rhaydus.softcover.core.component.person.PersonRow(model: nl.rhaydu
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun nl.rhaydus.softcover.core.component.progress.ProgressBar(fraction: kotlin.Float, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean): kotlin.Unit
+public fun nl.rhaydus.softcover.core.component.progress.ProgressBar(fraction: kotlin.Float, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean, expectedFraction: kotlin.Float?): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - fraction: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
+    - expectedFraction: STABLE (class with no mutable properties)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetContent(model: nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit

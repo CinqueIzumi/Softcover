@@ -192,6 +192,73 @@ class LibraryBookCardMapperTest {
     }
 
     @Nested
+    inner class ExpectedProgress {
+        private fun pagedBook(paused: Boolean): Book = stubBook(
+            status = if (paused) BookStatus.Paused else BookStatus.Reading,
+            progress = 40f,
+            paused = paused,
+        ).also { book ->
+            val edition = stubEdition(authorString = "")
+
+            every {
+                edition.pages
+            } returns 300
+
+            every {
+                book.currentEdition
+            } returns edition
+        }
+
+        private fun Book.expectedFraction(layout: LibraryGridLayout): Float? = cardWithDeadline(layout)
+            .decorations
+            .progress
+            .shouldBeInstanceOf<BookCardProgress.Value>()
+            .expectedFraction
+
+        @Test
+        fun `a reading book with a deadline carries the expected point on the grids and the large row`() {
+            // ----- Arrange -----
+            val book = pagedBook(paused = false)
+
+            // ----- Act -----
+            val column = book.expectedFraction(LibraryGridLayout.GRID_TWO_COLUMNS)
+            val coverOnly = book.expectedFraction(LibraryGridLayout.GRID_TWO_COLUMNS_COVER_ONLY)
+            val largeRow = book.expectedFraction(LibraryGridLayout.LIST_LARGE)
+
+            // ----- Assert -----
+            column.shouldNotBeNull()
+            coverOnly shouldBe column
+            largeRow shouldBe column
+        }
+
+        @Test
+        fun `a paused book with a deadline carries no expected point`() {
+            // ----- Arrange -----
+            val book = pagedBook(paused = true)
+
+            // ----- Act -----
+            val column = book.expectedFraction(LibraryGridLayout.GRID_TWO_COLUMNS)
+            val largeRow = book.expectedFraction(LibraryGridLayout.LIST_LARGE)
+
+            // ----- Assert -----
+            column.shouldBeNull()
+            largeRow.shouldBeNull()
+        }
+
+        @Test
+        fun `a reading book without a deadline carries no expected point`() {
+            // ----- Arrange -----
+            val book = pagedBook(paused = false)
+
+            // ----- Act -----
+            val progress = book.card(LibraryGridLayout.LIST_LARGE).decorations.progress
+
+            // ----- Assert -----
+            progress.shouldBeInstanceOf<BookCardProgress.Value>().expectedFraction.shouldBeNull()
+        }
+    }
+
+    @Nested
     inner class PausedDeadline {
         @Test
         fun `a reading book with a deadline shows the cover badge on the grids`() {
