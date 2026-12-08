@@ -36,8 +36,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -51,7 +54,10 @@ import nl.rhaydus.softcover.core.component.DISABLED_ALPHA
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
+import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.spoilerEditorHighlight
+
+private const val COUNT_ALPHA = 0.7f
 
 /**
  * The pill-shaped chip family: one label on a fully-rounded
@@ -116,9 +122,17 @@ private fun ChipScaffold(
             interaction = model.interaction,
             selectable = selectable,
             selected = model.selected,
+            tentative = model.tone == ChipTone.TonalDashed,
         ) {
             onEvent(ChipEvent.Clicked(key = model.key))
         }
+        .then(
+            if (model.contentDescription != null) {
+                Modifier.semantics { contentDescription = model.contentDescription }
+            } else {
+                Modifier
+            },
+        )
         .then(
             if (model.tone == ChipTone.Spoiler) {
                 Modifier.clearAndSetSemantics {
@@ -177,7 +191,12 @@ private fun Modifier.thenChipBorder(
         color = scheme.outlineVariant,
         shape = Corners.pill,
     )
-    ChipTone.Dashed -> this.drawBehind {
+    ChipTone.Excluded -> this.border(
+        width = 1.dp,
+        color = scheme.outline,
+        shape = Corners.pill,
+    )
+    ChipTone.Dashed, ChipTone.TonalDashed -> this.drawBehind {
         drawRoundRect(
             color = scheme.primary,
             style = Stroke(
@@ -195,9 +214,16 @@ private fun Modifier.chipInteraction(
     interaction: ChipInteraction,
     selectable: Boolean,
     selected: Boolean,
+    tentative: Boolean,
     onClick: () -> Unit,
 ): Modifier = when (interaction) {
-    ChipInteraction.Inert -> if (selectable) semantics { this.selected = selected } else this
+    ChipInteraction.Inert -> when {
+        selectable -> semantics { this.selected = selected }
+
+        tentative -> semantics { toggleableState = ToggleableState.Indeterminate }
+
+        else -> this
+    }
     ChipInteraction.Clickable, ChipInteraction.Disabled -> {
         val enabled = interaction == ChipInteraction.Clickable
 
@@ -212,6 +238,15 @@ private fun Modifier.chipInteraction(
                         enabled = enabled,
                         hoverShape = Corners.pill,
                     )
+                } else if (tentative) {
+                    base
+                        .pressScaleClickable(
+                            onClick = onClick,
+                            role = Role.Checkbox,
+                            enabled = enabled,
+                            hoverShape = Corners.pill,
+                        )
+                        .semantics { toggleableState = ToggleableState.Indeterminate }
                 } else {
                     base.pressScaleClickable(
                         onClick = onClick,
@@ -275,15 +310,22 @@ private fun ChipLabel(
     style: ChipStyle,
     padding: PaddingValues,
 ) {
-    val textStyle = MaterialTheme.typography.labelMedium.copy(
-        fontWeight = if (model.face == ChipFace.Bold) FontWeight.Bold else style.weight,
-        fontStyle = if (model.face == ChipFace.Italic) FontStyle.Italic else FontStyle.Normal,
-    )
+    val eyebrow = model.face == ChipFace.Eyebrow
+
+    val textStyle = if (eyebrow) {
+        MaterialTheme.editorialTypography.eyebrowSmall
+    } else {
+        MaterialTheme.typography.labelMedium.copy(
+            fontWeight = if (model.face == ChipFace.Bold) FontWeight.Bold else style.weight,
+            fontStyle = if (model.face == ChipFace.Italic) FontStyle.Italic else FontStyle.Normal,
+            textDecoration = if (model.tone == ChipTone.Excluded) TextDecoration.LineThrough else null,
+        )
+    }
 
     val spoilerWash = (model.leading as? ChipLeading.SpoilerToggle)?.marked == true
 
     SoftcoverText(
-        text = model.label,
+        text = if (eyebrow) model.label.uppercase() else model.label,
         style = textStyle,
         color = style.ink,
         maxLines = 1,
@@ -351,6 +393,16 @@ private fun ChipTrailingSlot(
                 insets = insets,
                 onClick = null,
                 rotation = rotation,
+            )
+        }
+
+        is ChipTrailing.Count -> {
+            SoftcoverText(
+                text = trailing.text,
+                style = MaterialTheme.typography.labelMedium,
+                color = style.ink.copy(alpha = COUNT_ALPHA),
+                maxLines = 1,
+                modifier = Modifier.padding(insets),
             )
         }
 

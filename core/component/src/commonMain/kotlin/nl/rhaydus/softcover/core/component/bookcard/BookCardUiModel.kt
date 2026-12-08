@@ -9,6 +9,9 @@ import nl.rhaydus.softcover.core.component.badge.BadgeTone
 import nl.rhaydus.softcover.core.component.badge.BadgeUiModel
 import nl.rhaydus.softcover.core.component.badge.CoverOverlayCorner
 import nl.rhaydus.softcover.core.component.badge.CoverOverlayUiModel
+import nl.rhaydus.softcover.core.component.chip.ChipInteraction
+import nl.rhaydus.softcover.core.component.chip.ChipSize
+import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 import nl.rhaydus.softcover.core.component.cover.CoverSource
 import nl.rhaydus.softcover.core.component.cover.CoverUiModel
 import nl.rhaydus.softcover.core.component.cover.CoverVariant
@@ -88,6 +91,19 @@ data class BookCardUiModel(
             isLoading = true,
         )
 
+        private val LOADING_TILE = BookCardUiModel(
+            key = BookCardKey.Book(bookId = 35),
+            variant = BookCardVariant.Tile(
+                cover = BookCardCover(model = loadingCover()),
+                text = BookCardContent(
+                    title = "Loading title",
+                    eyebrow = BookCardEyebrow(text = "LONGEST BOOK"),
+                    supportingLines = persistentListOf(persistentListOf(BookCardLinePart.Text(text = "000 pages"))),
+                ),
+            ),
+            isLoading = true,
+        )
+
         override val previews: ImmutableMap<String, BookCardUiModel> = persistentMapOf(
             "Cover only, progress" to BookCardUiModel(
                 key = BookCardKey.Book(bookId = 1),
@@ -144,6 +160,20 @@ data class BookCardUiModel(
                         byline = "By Patrick Rothfuss",
                     ),
                     hasMenu = true,
+                ),
+            ),
+            "Column, bookmark" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 9),
+                variant = BookCardVariant.Column(
+                    cover = bookCover(title = "Piranesi"),
+                    text = BookCardContent(
+                        title = "Piranesi",
+                        byline = "By Susanna Clarke",
+                    ),
+                    bookmark = BookCardTrailing.Bookmark.labelled(
+                        saved = false,
+                        contentDescription = "Add to Want to read",
+                    ),
                 ),
             ),
             "Column, progress" to BookCardUiModel(
@@ -218,6 +248,48 @@ data class BookCardUiModel(
                     shakeOnError = true,
                 ),
             ),
+            "Row Standard, tag strip" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 17),
+                variant = BookCardVariant.Row(
+                    size = BookCardVariant.Row.Size.Standard,
+                    lead = BookCardLead.Cover(cover = bookCover(title = "The Goblin Emperor")),
+                    text = BookCardContent(
+                        title = "The Goblin Emperor",
+                        byline = "By Katherine Addison",
+                        tagStrip = BookCardTagStrip(
+                            chips = persistentListOf(
+                                tagStripChip(
+                                    key = "cozy",
+                                    label = "Cozy",
+                                ),
+                                tagStripChip(
+                                    key = "court-intrigue",
+                                    label = "Court intrigue",
+                                ),
+                                tagStripChip(
+                                    key = "found-family",
+                                    label = "Found family",
+                                ),
+                            ),
+                            overflowChips = persistentListOf(
+                                tagStripChip(
+                                    key = "more-1",
+                                    label = "+1",
+                                ),
+                                tagStripChip(
+                                    key = "more-2",
+                                    label = "+2",
+                                ),
+                                tagStripChip(
+                                    key = "more-3",
+                                    label = "+3",
+                                ),
+                            ),
+                            contentDescription = "Your tags: Cozy, Court intrigue, Found family",
+                        ),
+                    ),
+                ),
+            ),
             "Row Standard, long title, deadline, SetProgress with start" to BookCardUiModel(
                 key = BookCardKey.Book(bookId = 70),
                 variant = BookCardVariant.Row(
@@ -272,6 +344,24 @@ data class BookCardUiModel(
                 ),
                 decorations = BookCardDecorations(pressBehaviour = BookCardDecorations.Press.TapAndLongPress),
             ),
+            "Row Compact, Rating" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 11),
+                variant = BookCardVariant.Row(
+                    size = BookCardVariant.Row.Size.Compact,
+                    lead = BookCardLead.Cover(cover = bookCover(title = "Piranesi")),
+                    text = BookCardContent(
+                        title = "Susanna Clarke",
+                        supportingLines = persistentListOf(
+                            persistentListOf(BookCardLinePart.Text(text = "4 books")),
+                        ),
+                    ),
+                    trailing = BookCardTrailing.Rating(
+                        label = "4.6",
+                        contentDescription = "Your average rating, 4.6",
+                    ),
+                ),
+                decorations = BookCardDecorations(pressBehaviour = BookCardDecorations.Press.None),
+            ),
             "Row Standard, series stack, Restore" to BookCardUiModel(
                 key = BookCardKey.Series(seriesId = 9),
                 variant = BookCardVariant.Row(
@@ -282,6 +372,19 @@ data class BookCardUiModel(
                         byline = "By Brandon Sanderson",
                     ),
                     trailing = BookCardTrailing.Restore,
+                ),
+            ),
+            "Row Standard, note and chevron" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 12),
+                variant = BookCardVariant.Row(
+                    size = BookCardVariant.Row.Size.Standard,
+                    lead = BookCardLead.Cover(cover = bookCover(title = "Piranesi")),
+                    text = BookCardContent(
+                        title = "Piranesi",
+                        byline = "By Susanna Clarke",
+                    ),
+                    note = "The last 100 pages are worth it.",
+                    trailing = BookCardTrailing.Chevron,
                 ),
             ),
             "Row Compact, selected, coverless" to BookCardUiModel(
@@ -323,8 +426,20 @@ data class BookCardUiModel(
                 ),
                 decorations = BookCardDecorations(selection = BookCardSelection.Single(selected = false)),
             ),
+            "Tile" to BookCardUiModel(
+                key = BookCardKey.Book(bookId = 36),
+                variant = BookCardVariant.Tile(
+                    cover = bookCover(title = "The Wise Man's Fear"),
+                    text = BookCardContent(
+                        title = "The Wise Man's Fear",
+                        eyebrow = BookCardEyebrow(text = "LONGEST BOOK"),
+                        supportingLines = persistentListOf(persistentListOf(BookCardLinePart.Text(text = "994 pages"))),
+                    ),
+                ),
+            ),
             "Cover only, loading, progress" to LOADING_COVER_ONLY,
             "Column, loading" to LOADING_COLUMN,
+            "Tile, loading" to LOADING_TILE,
             "Row Standard, loading" to LOADING_ROW,
             "Row Standard, loading, series stack" to LOADING_SERIES_ROW,
         )
@@ -335,6 +450,16 @@ data class BookCardUiModel(
         ) = BookCardCover(
             model = cover(title = title),
             badge = badge,
+        )
+
+        private fun tagStripChip(
+            key: String,
+            label: String,
+        ) = ChipUiModel(
+            key = key,
+            label = label,
+            size = ChipSize.Compact,
+            interaction = ChipInteraction.Inert,
         )
 
         private fun loadingCover() = CoverUiModel(

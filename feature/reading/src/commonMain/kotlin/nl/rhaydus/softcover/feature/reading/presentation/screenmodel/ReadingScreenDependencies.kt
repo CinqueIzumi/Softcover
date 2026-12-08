@@ -15,16 +15,17 @@ import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadline
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
-import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecentReadingActivityUseCase
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshReadingActivityUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
+import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetSlice
 import nl.rhaydus.toad.ActionDependencies
 
 internal data class ReadingScreenDependencies(
@@ -41,15 +42,16 @@ internal data class ReadingScreenDependencies(
     val dismissPlanTodayUseCase: DismissPlanTodayUseCase,
     val getWantToReadUserBooksUseCase: GetWantToReadUserBooksUseCase,
     val getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
+    val observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase,
+    val setOnHoldFoldedUseCase: SetOnHoldFoldedUseCase,
     val observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,
     val refreshTrendingBooksUseCase: RefreshTrendingBooksUseCase,
-    val observeRecentReadingActivityUseCase: ObserveRecentReadingActivityUseCase,
-    val refreshReadingActivityUseCase: RefreshReadingActivityUseCase,
+    val observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     val getReadingStreakEnabledAsFlowUseCase: GetReadingStreakEnabledAsFlowUseCase,
-    val getLastUsedProgressUnitAsFlowUseCase: GetLastUsedProgressUnitAsFlowUseCase,
-    val setLastUsedProgressUnitUseCase: SetLastUsedProgressUnitUseCase,
+    val progressSheetSlice: ProgressSheetSlice,
+    val moodMomentSheetSlice: MoodMomentSheetSlice,
     val observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
-    val refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    val syncReadingJournalUseCase: SyncReadingJournalUseCase,
     val activeSessionController: ActiveSessionController,
     override val coroutineScope: CoroutineScope,
     override val mainDispatcher: CoroutineDispatcher,

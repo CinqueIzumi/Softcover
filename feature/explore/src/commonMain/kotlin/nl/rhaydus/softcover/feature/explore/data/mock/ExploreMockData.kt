@@ -4,6 +4,8 @@ import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 
 internal object ExploreMockData {
     private fun mockEdition(
@@ -24,10 +26,12 @@ internal object ExploreMockData {
         url = "",
         localImagePath = null,
         releaseYear = releaseYear,
-        authors = listOf(Author(
-            id = id,
-            name = author,
-        ),),
+        authors = listOf(
+            Author(
+                id = id,
+                name = author,
+            ),
+        ),
         format = "Hardcover",
         bookId = bookId,
         owned = false,
@@ -63,14 +67,24 @@ internal object ExploreMockData {
             description = "",
             releaseYear = releaseYear,
             coverUrl = "",
-            authors = listOf(Author(
-                id = id,
-                name = author,
-            ),),
+            authors = listOf(
+                Author(
+                    id = id,
+                    name = author,
+                ),
+            ),
             usersCount = usersCount,
             ratingsCount = ratingsCount,
             bookSeries = series,
             positionsInSeries = positionsInSeries,
+            seriesMemberships = listOfNotNull(
+                series?.let {
+                    SeriesMembership(
+                        series = it,
+                        positions = positionsInSeries,
+                    )
+                },
+            ),
             isCompilation = false,
             userBook = null,
         )
@@ -133,7 +147,46 @@ internal object ExploreMockData {
         ),
     )
 
-    val continueSeries: List<Book> = listOf(
+    val recommended: List<Book> = listOf(
+        mockBook(
+            id = 9201,
+            title = "Piranesi",
+            author = "Susanna Clarke",
+            releaseYear = 2020,
+            rating = 4.3,
+            usersCount = 54210,
+            ratingsCount = 21044,
+        ),
+        mockBook(
+            id = 9202,
+            title = "The Night Circus",
+            author = "Erin Morgenstern",
+            releaseYear = 2011,
+            rating = 4.1,
+            usersCount = 88120,
+            ratingsCount = 35120,
+        ),
+        mockBook(
+            id = 9203,
+            title = "Tomorrow, and Tomorrow, and Tomorrow",
+            author = "Gabrielle Zevin",
+            releaseYear = 2022,
+            rating = 4.2,
+            usersCount = 61330,
+            ratingsCount = 24410,
+        ),
+        mockBook(
+            id = 9204,
+            title = "The House in the Cerulean Sea",
+            author = "TJ Klune",
+            releaseYear = 2020,
+            rating = 4.4,
+            usersCount = 70240,
+            ratingsCount = 29980,
+        ),
+    )
+
+    val continueSeries: List<SeriesSuggestion> = listOf(
         mockBook(
             id = 9101,
             title = "A Court of Wings and Ruin",
@@ -194,5 +247,10 @@ internal object ExploreMockData {
             ),
             positionsInSeries = listOf(4.0),
         ),
-    )
+    ).map { book ->
+        SeriesSuggestion(
+            book = book,
+            membership = book.seriesMemberships.single(),
+        )
+    }
 }

@@ -27,5 +27,12 @@ fun <K> SheetRowGroup(
                 },
             )
         }
+
+        if (model.input != null) {
+            SheetInputRow(
+                model = model.input,
+                onEvent = { event -> onEvent(SheetRowEvent.InputChanged(event = event)) },
+            )
+        }
     }
 }

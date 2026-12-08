@@ -108,7 +108,7 @@ internal fun ReadingBooksColumn(
         if (state.onHold.isEmpty.not()) {
             item(key = "on-hold") {
                 OnHoldSection(
-                    header = state.onHoldHeader,
+                    fold = state.onHoldFold,
                     onHold = state.onHold,
                     runAction = runAction,
                     onBookClick = onBookClick,

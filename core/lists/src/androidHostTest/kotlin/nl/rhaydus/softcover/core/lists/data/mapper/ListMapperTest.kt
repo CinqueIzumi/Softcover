@@ -48,7 +48,6 @@ class ListMapperTest {
         slug: String? = "my-list",
         ranked: Boolean = false,
         privacySettingId: Int = PrivacySetting.PUBLIC.code,
-        listBooks: List<ListFragment.List_book> = emptyList(),
         updatedAt: String? = null,
         listBooksAggregate: ListFragment.List_books_aggregate = stubAggregate(),
     ): ListFragment = mockk {
@@ -71,10 +70,6 @@ class ListMapperTest {
         every {
             privacy_setting_id
         } returns privacySettingId
-
-        every {
-            list_books
-        } returns listBooks
 
         every {
             updated_at
@@ -225,7 +220,7 @@ class ListMapperTest {
     }
 
     @Nested
-    inner class ListFragmentToBookList {
+    inner class ListFragmentToListMetadata {
         @Test
         fun `populates signature from updatedAt count and maxListBookUpdatedAt`() {
             // ----- Arrange -----
@@ -238,7 +233,7 @@ class ListMapperTest {
             )
 
             // ----- Act -----
-            val result = fragment.toBookList()
+            val result = fragment.toListMetadata()
 
             // ----- Assert -----
             result.signature shouldBe "2024-05-01|4|2024-04-30"
@@ -259,7 +254,7 @@ class ListMapperTest {
             )
 
             // ----- Act -----
-            val result = fragment.toBookList()
+            val result = fragment.toListMetadata()
 
             // ----- Assert -----
             result.signature shouldBe "2024-06-01|0|"
@@ -271,7 +266,7 @@ class ListMapperTest {
             val fragment = stubListFragment(privacySettingId = PrivacySetting.PRIVATE.code)
 
             // ----- Act -----
-            val result = fragment.toBookList()
+            val result = fragment.toListMetadata()
 
             // ----- Assert -----
             result.privacy shouldBe PrivacySetting.PRIVATE
@@ -285,7 +280,7 @@ class ListMapperTest {
             val fragment = stubListFragment(privacySettingId = -1)
 
             // ----- Act -----
-            val result = fragment.toBookList()
+            val result = fragment.toListMetadata()
 
             // ----- Assert -----
             result.privacy shouldBe PrivacySetting.PUBLIC

@@ -53,6 +53,8 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - Mark editions as owned.
 - Optionally **swipe between shelves** on mobile, with the neighbouring shelves peeking in from either side.
 - See a book's deadline date and the pace it asks of you right on the shelf.
+- **Filter the Library by tag**, your own or Hardcover's, to show only the books that carry a tag or to leave them out.
+- Find a few recommended books on the Want to Read shelf while it is still nearly empty.
 
 ### Reading
 - See currently reading books and audiobooks at a glance.
@@ -60,7 +62,11 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - Track progress by page number or percentage for book editions.
 - Track listening progress in `HH:MM:SS` or percentage for audiobook editions.
 - Keep an eye on any deadline you've set — the date and the required pace sit alongside the book.
+- See whether you are **ahead of or behind schedule** on a deadline, marked on the progress bar itself.
 - Mark books as read in one tap, or **backdate** a progress update or a finish to a chosen past date and time.
+- Get asked before a progress update that reaches the last page marks the book as read.
+- Note **how the book is feeling** after a progress update, and build a record of its moods along the way.
+- Fold the books you have put **on hold** away under their header to keep the screen to what you are reading now.
 - On finishing a book, a **Verdict** sheet prompts for a rating and review while it's fresh, and holds on to an unsaved draft instead of closing on a stray swipe or tap.
 - Start a distraction-free **focus mode** reading session that times your reading, with pause/resume/stop controls and inline page-progress editing.
 - Start a session for any book on the **Also reading** shelf straight from its row.
@@ -68,9 +74,10 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 
 ### Explore
 - Browse trending books on Hardcover.
+- Open Explore on a **Recommended for you** rail built from your Hardcover recommendations, and wave a pick away with *Not for me*.
 - Pick up where you left off with an **Up next in your series** shelf for series you're partway through.
 - Hide a suggestion you're not interested in — a single book or a whole series — and the series moves on to the next entry.
-- Review everything you've hidden on the **Hidden suggestions** screen and unblock it to bring it back.
+- Review everything you've hidden on the **Hidden suggestions** screen, recommended picks included, and unblock it to bring it back.
 - Search the Hardcover catalogue by title and add or remove books directly from results.
 - Scan a book's barcode to look it up by ISBN and add it to your library, with manual ISBN entry and a fallback flow for unknown ISBNs.
 - Review and manage your search history.
@@ -82,19 +89,28 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - Update reading or listening progress.
 - Set a reading deadline with a required pages-per-day or minutes-per-day pace, and see a **reading-pace forecast** of when you'll finish, scoped to your current read-through.
 - Look back on every read-through of a book in a **Your reads** section.
+- Record **how it read** (plot or character, pace, writing) and **how it felt**, with the moods you reach for.
+- Note **why you did not finish** a book when you set it aside.
+- Keep the story of **your copy**: where you got it, what you paid and who recommended it.
+- Read a long review of your own in place with *Show more*, and open the editor only when you want to change it.
 - Save the **quotes** that stayed with you on the Yours tab, synced with Hardcover, and delete the ones you no longer want.
 - Tag your books with a **tag editor** — category-clustered suggestions from your own tag vocabulary, a *see more* that unfurls a few more rows at a time rather than the whole list at once, and a spoiler toggle for revealing tags.
 - Browse a book's community tags and its other tags, revealing a couple more lines with each *Show more*.
 - Share a book as a card set over its blurred cover, choosing which tags and how much length to show.
+- Page through a **Similar books** rail under the tags.
+- Look the edition up on Kobo by title and author from **Find it**.
 - Switch between book and audiobook editions.
+- Reach every action on a book from one grouped **⋮** menu.
 
 ### Lists
 - Create custom lists to organize your books, choosing whether each list is public or private, with duplicate-name detection.
 
 ### Profile
-- View your profile and a **reading-life recap** — reading statistics including a genre breakdown and author demographics.
+- View your profile and a **Your reading** summary: books, pages and reading days this year over a grid of the last 12 weeks.
+- Open your **Reading Atlas**, an overview of findings with a page per chapter: genres, seasons and records, the year day by day, your ratings, how you read, your reviews and quotes, the books you did not finish, your reading list, recommenders and spending, and languages, publication decades and where your books came from.
+- Scope the Atlas to the last 30 days, 6 months or 12 months, a single year or all time.
 - Share your reading stats as a genre-led share card.
-- Log out.
+- Log out, behind a confirmation that says the books on this device are deleted.
 
 ### Settings
 - Toggle between a floating and docked bottom navigation bar.
@@ -103,6 +119,10 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - Show or hide the reading streak, and turn swiping between Library shelves on or off.
 - Choose which statuses and lists appear as Library tabs, and drag them into the order you want.
 - Choose your preferred date format.
+- Set your **usual currency** for what you paid for a book.
+- Decide on the **Reading** page whether finishing a book asks first, and whether the mood prompt follows a progress update.
+- Keep the people who recommend books to you on a **People** page, each with their own record of what they passed along.
+- Share a **diagnostic log** kept on your device when something goes wrong.
 - Adjust the display scale on desktop to size text and UI to your screen.
 - Stay current with in-app updates — Google Play prompts on Android, and a self-updater backed by GitHub releases on desktop.
 - Read **What's new** for every release, see the public **Roadmap**, and find the app's details on the **About** page.
@@ -115,7 +135,7 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - **Quote of the day** — one of your saved quotes, autosized to fit the widget, over the cover and title of the edition it came from.
 
 ### Onboarding
-- Connect your Hardcover account on first launch by entering your API token, after a short introductory walkthrough.
+- Connect your Hardcover account on first launch by **signing in with Hardcover** in your browser, after a short introductory walkthrough. No API token to copy and paste.
 
 ### Offline
 - Keep browsing your library from the local cache when the connection drops, with a banner telling you you're offline and actions that can't work offline held back.
@@ -140,7 +160,7 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 | [Compose Stability Analyzer](https://github.com/skydoves/compose-stability-analyzer) | 0.9.0 | Per-module Compose stability baselines, gated by `stabilityCheck` |
 | [Kover](https://github.com/Kotlin/kotlinx-kover) | 0.9.8 | Code-coverage reports, aggregated at the root for Codecov |
 
-#### Foundation (`nl.rhaydus`, v0.4.0 — first-party shared libraries, built from the `foundation/` git submodule)
+#### Foundation (`nl.rhaydus`, v0.5.0 — first-party shared libraries, built from the `foundation/` git submodule)
 | Library | Purpose |
 |---|---|
 | `nl.rhaydus:toad` | TOAD presentation runtime — `ToadScreenModel`, `UiState` / `UiAction` / `UiEvent`, `Collector`, `ActionDependencies` |
@@ -198,6 +218,8 @@ Softcover keeps only its brand layer (tokens, the `SoftcoverIcon` catalog, brand
 | [Kotest](https://kotest.io/) | 5.9.1 | Fluent assertions (`shouldBe`, etc.) |
 | [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines/tree/master/kotlinx-coroutines-test) | 1.10.2 | Coroutine test utilities (`runTest`) |
 | [Turbine](https://github.com/cashapp/turbine) | 1.2.0 | Testing library for Kotlin `Flow` |
+| [Robolectric](https://robolectric.org/) | 4.17 | JVM Android runtime for the `:showcase` render runner |
+| [Roborazzi](https://github.com/takahirom/roborazzi) | 1.76.0 | Renders every component gallery fixture to PNG in `:showcase` |
 
 #### Platforms
 - **Android:** min SDK 26 (Android 8.0), target SDK 37, Java 11
@@ -248,7 +270,7 @@ git submodule update --init      # existing clone
 ./gradlew test                   # Run :app / :desktopApp / :konsist unit tests only
 ./gradlew testAndroidHostTest --continue   # Run the KMP module unit tests
 ./gradlew :app:test              # Run unit tests for the app module
-./gradlew :smoketest:pixelApi36MinifiedAndroidTest   # Device suite on the R8-minified app (managed emulator; needs HARDCOVER_SMOKE_TOKEN or hardcover.apiToken in local.properties)
+./gradlew :smoketest:pixelApi36MinifiedAndroidTest   # Device suite on the R8-minified app (managed emulator)
 ./gradlew lint                   # Run Android Lint
 ```
 

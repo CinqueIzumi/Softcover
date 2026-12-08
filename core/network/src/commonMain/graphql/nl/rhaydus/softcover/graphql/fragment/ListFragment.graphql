@@ -15,8 +15,4 @@ fragment ListFragment on lists {
             }
         }
     }
-
-    list_books(order_by: {id: asc}) {
-        ...ListBookFragment
-    }
 }

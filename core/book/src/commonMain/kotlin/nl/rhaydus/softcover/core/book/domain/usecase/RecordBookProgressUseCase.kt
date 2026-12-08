@@ -1,16 +1,14 @@
 package nl.rhaydus.softcover.core.book.domain.usecase
 
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.progressReachesEnd
 
 /**
  * Advances a book's reading progress, auto-completing it when the new position reaches the end of
- * the current edition. Wraps [UpdateBookProgressUseCase] and [MarkBookAsReadUseCase] so every
- * "where am I now" entry point — the reading screen, Focus Mode, and the lock-screen quick update —
- * shares one canonical finished-vs-progress decision.
+ * the current edition.
  *
- * The success value reports which branch ran: the [ShelfMutationOutcome] from the finish when the
- * position reached the end (so a caller can fire finish effects — e.g. the verdict prompt — only on
- * a genuine [ShelfMutationOutcome.Applied] transition), or `null` when it merely advanced progress.
+ * The success value is the [ShelfMutationOutcome] from the finish when the position reached the
+ * end, or `null` when it merely advanced progress.
  */
 class RecordBookProgressUseCase(
     private val markBookAsReadUseCase: MarkBookAsReadUseCase,
@@ -23,14 +21,10 @@ class RecordBookProgressUseCase(
         newSeconds: Int? = null,
         actionAt: String? = null,
     ): Result<ShelfMutationOutcome?> {
-        val edition = book.currentEdition
-
-        val finished = when {
-            edition == null -> false
-            newSeconds != null -> edition.audioSeconds?.let { newSeconds >= it } == true
-            newPage != null -> newPage == edition.pages
-            else -> false
-        }
+        val finished: Boolean = book.progressReachesEnd(
+            newPage = newPage,
+            newSeconds = newSeconds,
+        )
 
         return if (finished) {
             markBookAsReadUseCase(

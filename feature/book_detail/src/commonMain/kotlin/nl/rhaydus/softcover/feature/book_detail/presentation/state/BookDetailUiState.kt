@@ -7,8 +7,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import nl.rhaydus.softcover.core.component.badge.BadgeUiModel
+import nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel
+import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
 import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.button.PillButtonContent
 import nl.rhaydus.softcover.core.component.button.PillButtonTone
@@ -23,11 +24,11 @@ import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 import nl.rhaydus.softcover.core.component.control.SegmentedControlUiModel
 import nl.rhaydus.softcover.core.component.cover.CoverUiModel
 import nl.rhaydus.softcover.core.component.deadline.DeadlineRowUiModel
+import nl.rhaydus.softcover.core.component.feeling.HowItFeltBlockUiModel
+import nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetUiModel
 import nl.rhaydus.softcover.core.component.field.TextFieldUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.lists.ChooseListsUiModel
-import nl.rhaydus.softcover.core.component.progress.ProgressSheetTab
-import nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel
 import nl.rhaydus.softcover.core.component.quote.QuoteSheetUiModel
 import nl.rhaydus.softcover.core.component.share.ShareCaptureState
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
@@ -35,9 +36,12 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.state.EmptyStateUiModel
 import nl.rhaydus.softcover.core.component.topbar.TopBarSurface
 import nl.rhaydus.softcover.core.component.topbar.TopBarUiModel
+import nl.rhaydus.softcover.core.component.traits.HowItReadBlockUiModel
+import nl.rhaydus.softcover.core.component.traits.HowItReadSheetUiModel
 import nl.rhaydus.softcover.core.component.transition.BookTransitionKey
 import nl.rhaydus.softcover.core.component.verdict.VerdictBlockUiModel
 import nl.rhaydus.softcover.core.component.verdict.VerdictSheetUiModel
+import nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelUiModel
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
@@ -49,11 +53,15 @@ import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingPaceForecast
 import nl.rhaydus.softcover.core.presentation.model.BookInitialCover
-import nl.rhaydus.softcover.core.uibinding.progress.ProgressTimeDraft
-import nl.rhaydus.softcover.core.uibinding.session.ConfirmedPause
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
+import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetState
+import nl.rhaydus.softcover.core.uibinding.session.SessionEndingStatus
 import nl.rhaydus.softcover.core.uibinding.verdict.VerdictSheetContext
+import nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.BOOK_REVIEW_STAND_INS
+import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.SIMILAR_BOOKS_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.editionCountHeaderFor
+import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.similarBooksCardWidth
 import nl.rhaydus.softcover.feature.book_detail.presentation.model.BookReviewUiModel
 import nl.rhaydus.toad.UiState
 
@@ -103,21 +111,7 @@ internal data class BookDetailUiState(
     val scannedEditionId: Int? = null,
     val scannedEditionBannerDismissed: Boolean = false,
     val isUpdatingScannedEdition: Boolean = false,
-    val selectedProgressSheetTab: ProgressSheetTab = ProgressSheetTab.PAGE,
-
-    /** The reader's uncommitted time entry; `null` seeds the sheet's fields from the book. */
-    val progressTimeDraft: ProgressTimeDraft? = null,
-
-    /** The reader's backdate for the next logged action; `null` is "just now". */
-    val readAt: LocalDateTime? = null,
-
-    /**
-     * What the progress sheet renders, derived from [book] and [selectedProgressSheetTab]. The tab's
-     * stored home is [selectedProgressSheetTab], so the two cannot disagree.
-     */
-    val progressSheet: SheetSession<ProgressSheetUiModel, Nothing> = SheetSession.Closed,
-
-    val progressSheetRequested: Boolean = false,
+    val progressSheet: ProgressSheetState = ProgressSheetState(),
 
     /** The Yours lens "Your quotes" section, mapped by `QuotesSectionCollector`; null unless the book is shelved. */
     val quotesSection: QuotesSectionUiModel? = null,
@@ -127,6 +121,39 @@ internal data class BookDetailUiState(
 
     /** What the quote sheet renders, derived from [book] and [quoteDraft] by `QuoteSheetCollector`. */
     val quoteSheet: SheetSession<QuoteSheetUiModel, Nothing> = SheetSession.Closed,
+
+    /** The Yours lens "How it read" panel, mapped by `HowItReadSectionCollector`; null hides the section. */
+    val howItRead: HowItReadBlockUiModel? = null,
+    val howItReadExpanded: Boolean = false,
+
+    /** Non-null exactly while the how-it-read sheet is requested; its edits are the only writer of the draft. */
+    val howItReadDraft: HowItReadDraft? = null,
+
+    /** What the how-it-read sheet renders, derived from [book] and [howItReadDraft] by `HowItReadSheetCollector`. */
+    val howItReadSheet: SheetSession<HowItReadSheetUiModel, Nothing> = SheetSession.Closed,
+
+    /** Null hides the Yours lens "How it felt" section. */
+    val howItFelt: HowItFeltBlockUiModel? = null,
+
+    /** Non-null exactly while the how-it-felt sheet is requested. */
+    val howItFeltDraft: HowItFeltDraft? = null,
+
+    val howItFeltSheet: SheetSession<HowItFeltSheetUiModel, Nothing> = SheetSession.Closed,
+
+    val moodMomentSheet: MoodMomentSheetState = MoodMomentSheetState(),
+
+    /** Null hides the Yours lens "Your copy" section. */
+    val yourCopy: YourCopyPanelUiModel<String>? = null,
+
+    /** Non-null exactly while the where-you-got-it sheet is requested. */
+    val whereYouGotItDraft: WhereYouGotItDraft? = null,
+    val whereYouGotItSheet: SheetSession<WhereYouGotItSheetUiModel, Nothing> = SheetSession.Closed,
+
+    val recommendSheet: RecommendSheetState = RecommendSheetState(),
+
+    /** Non-null exactly while the did-not-finish reason sheet is requested. */
+    val didNotFinishReasonDraft: DidNotFinishReasonDraft? = null,
+    val didNotFinishReasonSheet: SheetSession<DidNotFinishReasonSheetUiModel, Nothing> = SheetSession.Closed,
 
     /** The local id of the quote awaiting its delete confirm; `null` when none is. */
     val quoteDeleteRequestId: Long? = null,
@@ -142,9 +169,15 @@ internal data class BookDetailUiState(
         eyebrow = "Reviews",
         headline = "What readers think",
     ),
+    val similarBooksSectionHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
+        eyebrow = "Similar books",
+        headline = "If you liked this",
+    ),
     val findItLabel: SectionHeaderUiModel = SectionHeaderUiModel.Label(eyebrow = "Find it"),
     val tagsLabel: SectionHeaderUiModel = SectionHeaderUiModel.Label(eyebrow = "Tags"),
     val yourTagsLabel: SectionHeaderUiModel = SectionHeaderUiModel.Label(eyebrow = "Your tags"),
+    val howItReadLabel: SectionHeaderUiModel = SectionHeaderUiModel.Label(eyebrow = "How it read"),
+    val yourCopyLabel: SectionHeaderUiModel = SectionHeaderUiModel.Label(eyebrow = "Your copy"),
 
     /** The "Shelve this book" opener; the retry label when the last shelve write for this book failed. */
     val shelveControlHeader: SectionHeaderUiModel = SectionHeaderUiModel.Inline(eyebrow = "Shelve this book"),
@@ -162,6 +195,8 @@ internal data class BookDetailUiState(
 
     /** The deadline card, mapped by `BookDeadlineCollector`; null while the book has no computable deadline. */
     val deadlineRow: DeadlineRowUiModel? = null,
+    /** Where the deadline expects the reader to be; null while paused or without a running deadline. */
+    val expectedProgressFraction: Float? = null,
     val readingPaceForecast: ReadingPaceForecast? = null,
 
     /** [book]'s reading progress, mapped by `InProgressCollector`; null while the book has no read. */
@@ -177,7 +212,10 @@ internal data class BookDetailUiState(
 
     val releaseCaption: String? = null,
 
-    /** The "Find it" pills, mapped by `ExternalLinksCollector` off [displayedEdition]; null without an ISBN. */
+    /**
+     * The "Find it" pills, mapped by `ExternalLinksCollector` off [displayedEdition]; null without an ISBN or a
+     * title.
+     */
     val externalLinks: ImmutableList<PillButtonUiModel>? = null,
 
     val updateProgressPill: PillButtonUiModel = PillButtonUiModel(
@@ -212,6 +250,25 @@ internal data class BookDetailUiState(
 
     val reviews: ImmutableList<BookReviewUiModel> = BOOK_REVIEW_STAND_INS,
 
+    /**
+     * The Similar books rail, mapped by `SimilarBooksRailCollector`; loading stand-ins until the first page
+     * lands, and no cards once it came back empty or failed, which collapses the section.
+     */
+    val similarBooks: BookCardRailUiModel<BookDetailAction> = BookCardRailUiModel(
+        set = BookCardSet.standIns(SIMILAR_BOOKS_STAND_IN_CARDS),
+        cardWidth = similarBooksCardWidth(),
+        staggerKey = "similar:$bookId",
+    ),
+
+    /** The ids of the similar books loaded so far, in rank order; `null` until the first page has settled. */
+    val similarBookIds: ImmutableList<Int>? = null,
+
+    /** A similar-books page request is running. */
+    val isLoadingSimilarBooks: Boolean = false,
+
+    /** The ranking has pages left to request. */
+    val similarBooksHasMore: Boolean = true,
+
     /** The reviews footer's "avg across N ratings" line; `null` without ratings. */
     val reviewsSummary: String? = null,
 
@@ -236,9 +293,9 @@ internal data class BookDetailUiState(
 
     val activeSessionBookId: Int? = null,
 
-    val endSessionPauseRequested: Boolean = false,
+    val endSessionRequest: SessionEndingStatus? = null,
 
-    val endSessionPauseSheet: SheetSession<SheetScaffoldUiModel, ConfirmedPause> = SheetSession.Closed,
+    val endSessionSheet: SheetSession<SheetScaffoldUiModel, SessionEndingStatus> = SheetSession.Closed,
 
     val chosenShareVariant: ShareCardVariant? = null,
 
@@ -293,7 +350,8 @@ internal data class BookDetailUiState(
 
     val chooseListsSheet: ChooseListsUiModel? = null,
 
-    val userTags: UserTagsLoad = UserTagsLoad.Loading,
+    val userTags: ImmutableList<UserTag> = persistentListOf(),
+    val userTagsLoad: UserTagsLoad = UserTagsLoad.Loading,
     val showTagEditorSheet: Boolean = false,
     val tagEditorCategory: TagCategory = TagCategory.TAG,
     val tagEditorInput: String = "",

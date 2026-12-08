@@ -1,9 +1,9 @@
 package nl.rhaydus.softcover.feature.profile.presentation.collector
 
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import nl.rhaydus.softcover.core.presentation.error.onApiFailure
 import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
-import nl.rhaydus.softcover.feature.profile.presentation.mapper.readingAtlasUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.ProfileUiState
@@ -15,20 +15,24 @@ internal class UserInformationCollector : ProfileCollector {
         dependencies: ProfileDependencies,
     ) {
         dependencies.launch {
-            dependencies.refreshUserProfileDataUseCase()
+            dependencies.refreshUserProfileStatsUseCase()
                 .onApiFailure()
         }
 
-        dependencies.observeUserProfileDataUseCase()
-            .filterNotNull()
-            .collect { profileData ->
-                scope.setState {
-                    it.copy(
-                        userProfileData = profileData,
-                        isLoading = false,
-                        readingAtlas = readingAtlasUiModel(profileData),
-                    )
-                }
+        // The page keeps loading until the library is fetched, so an unfilled library never reads as
+        // an empty one.
+        combine(
+            dependencies.observeUserProfileDataUseCase().filterNotNull(),
+            dependencies.observeUnfetchedUserBookCountUseCase.isLibraryFetched(),
+        ) { profileData, isLibraryFetched ->
+            profileData to isLibraryFetched
+        }.collect { (profileData, isLibraryFetched) ->
+            scope.setState {
+                it.copy(
+                    userProfileData = profileData,
+                    isLoading = isLibraryFetched.not(),
+                )
             }
+        }
     }
 }

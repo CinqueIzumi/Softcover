@@ -14,15 +14,15 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.LogOut
+import nl.rhaydus.softcover.feature.profile.presentation.state.LogOutSheetUiModel
 import nl.rhaydus.softcover.feature.profile.presentation.state.ProfileUiState
-import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheetScaffold
+import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheet
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -56,8 +56,8 @@ class OnLogOutSheetDismissedActionTest {
         Dispatchers.resetMain()
     }
 
-    private fun closingWithLogOut(): SheetSession<SheetScaffoldUiModel, LogOut> = SheetSession.Open(
-        model = logOutSheetScaffold().requestingClose(),
+    private fun closingWithLogOut(): SheetSession<LogOutSheetUiModel, LogOut> = SheetSession.Open(
+        model = logOutSheet(unsyncedWriteCount = 0).requestingClose(),
         pending = LogOut,
     )
 
@@ -137,7 +137,7 @@ class OnLogOutSheetDismissedActionTest {
         fun `closes the sheet without resetting user data or sending an event when no log-out was recorded`() = runTest {
             // ----- Arrange -----
             dependencies = stubDependencies(this)
-            stateFlow.value = ProfileUiState(logOutSheet = SheetSession.Open(model = logOutSheetScaffold()))
+            stateFlow.value = ProfileUiState(logOutSheet = SheetSession.Open(model = logOutSheet(unsyncedWriteCount = 0)))
 
             val action = OnLogOutSheetDismissedAction()
 

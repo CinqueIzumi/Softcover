@@ -61,10 +61,6 @@ internal class SettingsRepositoryImpl(
         )
     }
 
-    override suspend fun updateApiKey(key: String) {
-        settingsLocalDataSource.updateApiKey(key = key)
-    }
-
     override fun getUserId(): Flow<Int> {
         return settingsLocalDataSource.getUserId()
     }
@@ -97,16 +93,20 @@ internal class SettingsRepositoryImpl(
         return settingsRemoteDataSource.getUserIdFromBackend()
     }
 
+    override suspend fun getUserIdForAccessToken(accessToken: String): Int {
+        return settingsRemoteDataSource.getUserIdForAccessToken(accessToken = accessToken)
+    }
+
     override val enabledStatusCodes: Flow<Set<Int>> = settingsLocalDataSource.enabledStatusCodes
 
     override val enabledListIds: Flow<Set<Int>> = settingsLocalDataSource.enabledListIds
 
     override val listDefaultsSeeded: Flow<Boolean> = settingsLocalDataSource.listDefaultsSeeded
 
-    override val readThroughsBackfilled: Flow<Boolean> = settingsLocalDataSource.readThroughsBackfilled
+    override val quotesSynced: Flow<Boolean> = settingsLocalDataSource.quotesSynced
 
-    override suspend fun markReadThroughsBackfilled() {
-        settingsLocalDataSource.markReadThroughsBackfilled()
+    override suspend fun markQuotesSynced() {
+        settingsLocalDataSource.markQuotesSynced()
     }
 
     override suspend fun seedEnabledListIds(ids: Set<Int>) {
@@ -154,10 +154,10 @@ internal class SettingsRepositoryImpl(
         settingsLocalDataSource.setShelfSwipeEnabled(enabled = enabled)
     }
 
-    override val hideUntaggedAuthors: Flow<Boolean> = settingsLocalDataSource.hideUntaggedAuthors
+    override val hideBooksWithoutDetail: Flow<Boolean> = settingsLocalDataSource.hideBooksWithoutDetail
 
-    override suspend fun setHideUntaggedAuthors(enabled: Boolean) {
-        settingsLocalDataSource.setHideUntaggedAuthors(enabled = enabled)
+    override suspend fun setHideBooksWithoutDetail(enabled: Boolean) {
+        settingsLocalDataSource.setHideBooksWithoutDetail(enabled = enabled)
     }
 
     override val uiScale: Flow<UiScale> = settingsLocalDataSource.uiScale
@@ -176,5 +176,35 @@ internal class SettingsRepositoryImpl(
 
     override suspend fun setBecauseYouReadGenre(genre: String?) {
         settingsLocalDataSource.setBecauseYouReadGenre(genre = genre)
+    }
+
+    override val usualCurrencyCode: Flow<String?> = settingsLocalDataSource.usualCurrencyCode
+
+    override suspend fun setUsualCurrencyCode(code: String?) {
+        settingsLocalDataSource.setUsualCurrencyCode(code = code)
+    }
+
+    override val askForMoodAfterProgress: Flow<Boolean> = settingsLocalDataSource.askForMoodAfterProgress
+
+    override suspend fun setAskForMoodAfterProgress(enabled: Boolean) {
+        settingsLocalDataSource.setAskForMoodAfterProgress(enabled = enabled)
+    }
+
+    override val confirmFinishedBooks: Flow<Boolean> = settingsLocalDataSource.confirmFinishedBooks
+
+    override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
+        settingsLocalDataSource.setConfirmFinishedBooks(enabled = enabled)
+    }
+
+    override val onHoldFolded: Flow<Boolean> = settingsLocalDataSource.onHoldFolded
+
+    override suspend fun setOnHoldFolded(folded: Boolean) {
+        settingsLocalDataSource.setOnHoldFolded(folded = folded)
+    }
+
+    override val keepDiagnosticLog: Flow<Boolean> = settingsLocalDataSource.keepDiagnosticLog
+
+    override suspend fun setKeepDiagnosticLog(enabled: Boolean) {
+        settingsLocalDataSource.setKeepDiagnosticLog(enabled = enabled)
     }
 }

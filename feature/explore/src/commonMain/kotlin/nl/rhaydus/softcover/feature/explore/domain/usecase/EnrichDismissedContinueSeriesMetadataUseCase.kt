@@ -81,17 +81,20 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
         runCatchingLogged {
             val fetched = booksRepository.fetchBookById(id = book.bookId)
 
+            val membership = fetched.seriesMemberships.firstOrNull { it.series.id == book.seriesId }
+                ?: fetched.seriesMemberships.firstOrNull()
+
             exploreRepository.dismissContinueSeriesBook(
                 book = DismissedSeriesBook(
                     bookId = book.bookId,
                     title = fetched.title,
                     coverUrl = fetched.coverUrl,
                     authorText = fetched.authorString,
-                    seriesName = fetched.bookSeries?.name,
-                    seriesId = fetched.bookSeries?.id,
+                    seriesName = membership?.series?.name,
+                    seriesId = membership?.series?.id,
                     // The cursor must clear the book's *last* position: an omnibus spanning 1-3 that
                     // only advanced to 1 would match the same book again on the next fetch.
-                    seriesPosition = fetched.positionsInSeries.lastOrNull(),
+                    seriesPosition = membership?.positions?.lastOrNull(),
                 ),
             )
         }
@@ -102,7 +105,7 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
         localBooks: List<Book>,
     ) {
         runCatchingLogged {
-            val seed = localBooks.firstOrNull { it.bookSeries?.id == series.seriesId }
+            val seed = localBooks.firstOrNull { book -> book.seriesMemberships.any { it.series.id == series.seriesId } }
                 ?: exploreRepository.fetchNextInSeries(
                     seriesId = series.seriesId,
                     afterPosition = 0.0,
@@ -112,14 +115,17 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
             // A hidden series is identified by its series name, never a single book title. If the
             // seed somehow lacks series info, leave the row on its fallback for the next pass rather
             // than mislabel it with a book title.
-            val seriesName = seed.bookSeries?.name ?: return@runCatchingLogged
+            val seedSeries = seed.seriesMemberships
+                .firstOrNull { it.series.id == series.seriesId }
+                ?.series
+                ?: return@runCatchingLogged
 
             exploreRepository.dismissContinueSeries(
                 seriesId = series.seriesId,
-                seriesName = seriesName,
+                seriesName = seedSeries.name,
                 coverUrl = seed.coverUrl,
                 authorText = seed.authorString.takeIf { it.isNotBlank() },
-                bookCount = seed.bookSeries?.amountOfBooks,
+                bookCount = seedSeries.amountOfBooks,
             )
         }
     }

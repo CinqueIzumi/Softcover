@@ -10,7 +10,7 @@ import nl.rhaydus.softcover.core.uibinding.progress.resolvedTotalPages
 import nl.rhaydus.softcover.feature.reading.presentation.state.FeaturedProgressUiModel
 import kotlin.math.roundToInt
 
-internal fun Book.toFeaturedProgress(): FeaturedProgressUiModel {
+internal fun Book.toFeaturedProgress(expectedFraction: Float? = null): FeaturedProgressUiModel {
     val progress = currentRead?.progress ?: 0f
     val edition = currentEdition
 
@@ -49,5 +49,6 @@ internal fun Book.toFeaturedProgress(): FeaturedProgressUiModel {
         pageLead = pageLead,
         pageTail = pageTail,
         fraction = progress / 100f,
+        expectedFraction = expectedFraction,
     )
 }

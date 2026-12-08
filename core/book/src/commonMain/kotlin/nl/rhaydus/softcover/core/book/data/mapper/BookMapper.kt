@@ -7,8 +7,11 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DatePrecision
+import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -76,6 +79,8 @@ internal fun EditionFragment.toBookEdition(
     readingFormat = ReadingFormat.fromId(reading_format_id),
     bookId = book_id,
     owned = false,
+    language = language?.language,
+    isLanguageFetched = true,
 )
 
 internal fun EditionDetailFragment.toBookEdition(): BookEdition {
@@ -85,6 +90,9 @@ internal fun EditionDetailFragment.toBookEdition(): BookEdition {
         Author(
             name = author.name.toDisplayName(),
             id = author.id,
+            isBipoc = author.is_bipoc,
+            isLgbtq = author.is_lgbtq,
+            gender = Gender.fromId(author.gender_id),
         )
     }
 
@@ -131,6 +139,7 @@ private fun UserBookFragment.toUserBook(): UserBook {
         createdAt = created_at,
         journals = journals,
         reads = user_book_reads.mapNotNull { it.userBookReadFragment()?.toUserBookRead() },
+        isFullyFetched = true,
     )
 }
 
@@ -141,14 +150,45 @@ private fun UserBookReadFragment.toUserBookRead(): UserBookRead = UserBookRead(
     id = id,
     startedAt = started_at,
     finishedAt = finished_at,
+    finishedAtPrecision = DatePrecision.fromCode(code = finished_at_precision),
+    editionPages = edition?.pages,
 )
 
-private fun BookListFragment.authors(): List<Author> = contributions.mapNotNull { contribution ->
-    val author = contribution.author ?: return@mapNotNull null
+private const val PRIMARY_AUTHOR_ROLE_ID = 1
 
-    Author(
-        name = author.name.toDisplayName(),
-        id = author.id,
+private data class BookContributors(
+    val authors: List<Author>,
+    val nonPrimaryAuthorIds: Set<Int>,
+)
+
+private fun BookListFragment.contributors(): BookContributors {
+    val authorsById = LinkedHashMap<Int, Author>()
+    val primaryIds = mutableSetOf<Int>()
+
+    contributions.forEach { contribution ->
+        val author = contribution.author ?: return@forEach
+
+        authorsById.getOrPut(author.id) {
+            Author(
+                name = author.name.toDisplayName(),
+                id = author.id,
+                isBipoc = author.is_bipoc,
+                isLgbtq = author.is_lgbtq,
+                gender = Gender.fromId(author.gender_id),
+            )
+        }
+
+        val roleId = contribution.contributor_role_id
+
+        val isAuthorRole = roleId == PRIMARY_AUTHOR_ROLE_ID ||
+            (roleId == null && contribution.contribution == null)
+
+        if (isAuthorRole) primaryIds += author.id
+    }
+
+    return BookContributors(
+        authors = authorsById.values.toList(),
+        nonPrimaryAuthorIds = authorsById.keys - primaryIds,
     )
 }
 
@@ -163,6 +203,22 @@ private fun BookListFragment.positionsInSeries(): List<Double> {
         fallback = first.position,
     )
 }
+
+private fun BookListFragment.seriesMemberships(): List<SeriesMembership> = book_series
+    .mapNotNull { row ->
+        val fragment = row.bookSeriesFragment() ?: return@mapNotNull null
+
+        val series = fragment.toBookSeries() ?: return@mapNotNull null
+
+        SeriesMembership(
+            series = series,
+            positions = parsePositionDetails(
+                details = fragment.details,
+                fallback = fragment.position,
+            ),
+        )
+    }
+    .distinctBy { it.series.id }
 
 private fun parsePositionDetails(
     details: String?,
@@ -217,7 +273,8 @@ private fun BookListFragment.tags(): List<Tag> = taggable_counts.mapNotNull { ta
 internal fun UserBookFragment.toBook(): Book? {
     val listFragment = book.bookListFragment() ?: return null
 
-    val bookAuthors = listFragment.authors()
+    val contributors = listFragment.contributors()
+    val bookAuthors = contributors.authors
 
     val selectedEdition = edition?.editionFragment()
         ?.toBookEdition(authors = bookAuthors)
@@ -236,12 +293,15 @@ internal fun UserBookFragment.toBook(): Book? {
         description = listFragment.description.orEmpty(),
         releaseYear = listFragment.release_year ?: -1,
         releaseDate = listFragment.release_date.toLocalDateOrNull(),
+        pages = listFragment.pages,
         coverUrl = listFragment.image?.url.orEmpty(),
         authors = bookAuthors,
+        nonPrimaryAuthorIds = contributors.nonPrimaryAuthorIds,
         usersCount = listFragment.users_count,
         ratingsCount = listFragment.ratings_count,
         bookSeries = listFragment.bookSeries(),
         positionsInSeries = listFragment.positionsInSeries(),
+        seriesMemberships = listFragment.seriesMemberships(),
         isCompilation = listFragment.compilation,
         tags = listFragment.tags(),
         userBook = toUserBook(),
@@ -250,7 +310,8 @@ internal fun UserBookFragment.toBook(): Book? {
 
 fun BookDetailFragment.toBook(): Book? {
     val listFragment: BookListFragment = this
-    val bookAuthors = listFragment.authors()
+    val contributors = listFragment.contributors()
+    val bookAuthors = contributors.authors
 
     val defaultEdition = default_cover_edition?.editionFragment()
         ?.toBookEdition(authors = bookAuthors)
@@ -269,12 +330,15 @@ fun BookDetailFragment.toBook(): Book? {
         description = description.orEmpty(),
         releaseYear = listFragment.release_year ?: -1,
         releaseDate = listFragment.release_date.toLocalDateOrNull(),
+        pages = listFragment.pages,
         coverUrl = listFragment.image?.url.orEmpty(),
         authors = bookAuthors,
+        nonPrimaryAuthorIds = contributors.nonPrimaryAuthorIds,
         usersCount = users_count,
         ratingsCount = listFragment.ratings_count,
         bookSeries = listFragment.bookSeries(),
         positionsInSeries = listFragment.positionsInSeries(),
+        seriesMemberships = listFragment.seriesMemberships(),
         isCompilation = listFragment.compilation,
         tags = listFragment.tags(),
         userBook = null,

@@ -2,13 +2,11 @@ package nl.rhaydus.softcover.core.book.domain.usecase
 
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
-import nl.rhaydus.softcover.core.domain.activity.MarkReadingActivityUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookStatus
@@ -18,28 +16,21 @@ import org.junit.jupiter.api.Test
 
 class MarkBookAsReadUseCaseTest {
     private lateinit var repository: BooksRepository
-    private lateinit var markReadingActivityUseCase: MarkReadingActivityUseCase
     private lateinit var useCase: MarkBookAsReadUseCase
 
     @BeforeEach
     fun setUp() {
         repository = mockk()
-        markReadingActivityUseCase = mockk()
-
-        coEvery {
-            markReadingActivityUseCase(any())
-        } returns Unit
 
         useCase = MarkBookAsReadUseCase(
             repository = repository,
-            markReadingActivityUseCase = markReadingActivityUseCase,
         )
     }
 
     @Nested
     inner class Invoke {
         @Test
-        fun `marks book as read then caches the updated book`() = runTest {
+        fun `marks book as read and returns Applied`() = runTest {
             // ----- Arrange -----
             val inputBook = mockk<Book>()
             val updatedBook = mockk<Book>()
@@ -63,10 +54,6 @@ class MarkBookAsReadUseCaseTest {
                 )
             } returns updatedBook
 
-            coJustRun {
-                repository.cacheBook(book = updatedBook)
-            }
-
             // ----- Act -----
             val result = useCase(inputBook)
 
@@ -80,9 +67,6 @@ class MarkBookAsReadUseCaseTest {
                     editionId = null,
                 )
             }
-
-            coVerify(exactly = 1) { repository.cacheBook(book = updatedBook) }
-            coVerify(exactly = 1) { markReadingActivityUseCase(any()) }
         }
 
         @Test
@@ -107,10 +91,6 @@ class MarkBookAsReadUseCaseTest {
                 )
             } returns updatedBook
 
-            coJustRun {
-                repository.cacheBook(book = updatedBook)
-            }
-
             // ----- Act -----
             useCase(
                 book = inputBook,
@@ -124,8 +104,6 @@ class MarkBookAsReadUseCaseTest {
                     editionId = editionId,
                 )
             }
-
-            coVerify(exactly = 1) { markReadingActivityUseCase(any()) }
         }
 
         @Test
@@ -155,10 +133,6 @@ class MarkBookAsReadUseCaseTest {
                 )
             } returns updatedBook
 
-            coJustRun {
-                repository.cacheBook(book = updatedBook)
-            }
-
             // ----- Act -----
             useCase(
                 book = inputBook,
@@ -173,48 +147,6 @@ class MarkBookAsReadUseCaseTest {
                     actionAt = actionAt,
                 )
             }
-
-            coVerify(exactly = 1) { markReadingActivityUseCase(actionAt) }
-        }
-
-        @Test
-        fun `forwards a null actionAt to the reading activity mark`() = runTest {
-            // ----- Arrange -----
-            val inputBook = mockk<Book>()
-            val updatedBook = mockk<Book>()
-
-            every {
-                inputBook.status
-            } returns BookStatus.Reading
-
-            every {
-                inputBook.userBook
-            } returns null
-
-            every {
-                inputBook.currentEdition
-            } returns null
-
-            coEvery {
-                repository.markBookAsRead(
-                    book = inputBook,
-                    editionId = null,
-                    actionAt = null,
-                )
-            } returns updatedBook
-
-            coJustRun {
-                repository.cacheBook(book = updatedBook)
-            }
-
-            // ----- Act -----
-            useCase(
-                book = inputBook,
-                actionAt = null,
-            )
-
-            // ----- Assert -----
-            coVerify(exactly = 1) { markReadingActivityUseCase(null) }
         }
 
         @Test
@@ -248,47 +180,6 @@ class MarkBookAsReadUseCaseTest {
             // ----- Assert -----
             result.isFailure shouldBe true
             result.exceptionOrNull() shouldBe expectedError
-            coVerify(exactly = 0) { repository.cacheBook(book = any()) }
-            coVerify(exactly = 0) { markReadingActivityUseCase(any()) }
-        }
-
-        @Test
-        fun `returns failure when cacheBook throws`() = runTest {
-            // ----- Arrange -----
-            val inputBook = mockk<Book>()
-            val updatedBook = mockk<Book>()
-            val expectedError = RuntimeException("cache error")
-
-            every {
-                inputBook.status
-            } returns BookStatus.Reading
-
-            every {
-                inputBook.userBook
-            } returns null
-
-            every {
-                inputBook.currentEdition
-            } returns null
-
-            coEvery {
-                repository.markBookAsRead(
-                    book = inputBook,
-                    editionId = null,
-                )
-            } returns updatedBook
-
-            coEvery {
-                repository.cacheBook(book = updatedBook)
-            } throws expectedError
-
-            // ----- Act -----
-            val result = useCase(inputBook)
-
-            // ----- Assert -----
-            result.isFailure shouldBe true
-            result.exceptionOrNull() shouldBe expectedError
-            coVerify(exactly = 0) { markReadingActivityUseCase(any()) }
         }
 
         @Test
@@ -320,10 +211,6 @@ class MarkBookAsReadUseCaseTest {
                     editionId = 7,
                 )
             } returns updatedBook
-
-            coJustRun {
-                repository.cacheBook(book = updatedBook)
-            }
 
             // ----- Act -----
             useCase(inputBook)
@@ -358,9 +245,6 @@ class MarkBookAsReadUseCaseTest {
                     any(),
                 )
             }
-
-            coVerify(exactly = 0) { repository.cacheBook(any()) }
-            coVerify(exactly = 0) { markReadingActivityUseCase(any()) }
         }
     }
 }

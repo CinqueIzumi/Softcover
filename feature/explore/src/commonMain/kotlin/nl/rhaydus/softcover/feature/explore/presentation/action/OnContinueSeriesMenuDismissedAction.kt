@@ -26,7 +26,10 @@ internal class OnContinueSeriesMenuDismissedAction : ExploreAction {
 
         if (pending == null) return
 
-        val book = scope.currentState.continueSeriesBooks.find { it.id == pending.bookId } ?: return
+        val suggestion = scope.currentState.continueSeriesBooks.find { it.book.id == pending.bookId } ?: return
+
+        val book = suggestion.book
+        val series = suggestion.membership.series
 
         val authorText = book.authorString.takeIf { it.isNotBlank() }
 
@@ -37,25 +40,21 @@ internal class OnContinueSeriesMenuDismissedAction : ExploreAction {
                     title = book.title,
                     coverUrl = book.coverUrl,
                     authorText = authorText,
-                    seriesName = book.bookSeries?.name,
-                    seriesId = book.bookSeries?.id,
+                    seriesName = series.name,
+                    seriesId = series.id,
                     // The series cursor moves past this book's *last* position, so an omnibus
                     // spanning several positions can't re-match on the next fetch.
-                    seriesPosition = book.positionsInSeries.lastOrNull(),
+                    seriesPosition = suggestion.membership.positions.lastOrNull(),
                 ),
             )
 
-            ContinueSeriesDismissalKind.WHOLE_SERIES -> {
-                val series = book.bookSeries ?: return
-
-                OnDismissContinueSeriesAction(
-                    seriesId = series.id,
-                    seriesName = series.name,
-                    coverUrl = book.coverUrl,
-                    authorText = authorText,
-                    bookCount = series.amountOfBooks,
-                )
-            }
+            ContinueSeriesDismissalKind.WHOLE_SERIES -> OnDismissContinueSeriesAction(
+                seriesId = series.id,
+                seriesName = series.name,
+                coverUrl = book.coverUrl,
+                authorText = authorText,
+                bookCount = series.amountOfBooks,
+            )
         }
 
         dismissal.execute(

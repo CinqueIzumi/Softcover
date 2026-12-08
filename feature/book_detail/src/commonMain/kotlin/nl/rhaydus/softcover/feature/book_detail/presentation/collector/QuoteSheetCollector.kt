@@ -26,6 +26,7 @@ internal class QuoteSheetCollector : BookDetailCollector {
                 QuoteSheetSnapshot(
                     book = it.book,
                     draft = it.quoteDraft,
+                    confirmFinish = it.progressSheet.confirmFinish,
                 )
             }
             .distinctUntilChanged()
@@ -39,7 +40,10 @@ internal class QuoteSheetCollector : BookDetailCollector {
                             it.quoteSheet.requestClose()
                         } else {
                             it.quoteSheet.openOrUpdate(
-                                model = book.toQuoteSheetUiModel(draft = draft),
+                                model = book.toQuoteSheetUiModel(
+                                    draft = draft,
+                                    confirmFinish = snapshot.confirmFinish,
+                                ),
                             )
                         },
                     )

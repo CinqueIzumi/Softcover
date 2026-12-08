@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -161,57 +162,6 @@ class ExploreBookCardMapperTest {
     }
 
     @Nested
-    inner class ToBecauseYouReadCard {
-        @Test
-        fun `prefixes the author string with By as the byline`() {
-            // ----- Arrange -----
-            val input = book(
-                authors = listOf(
-                    Author(
-                        id = 1,
-                        name = "Susanna Clarke",
-                    ),
-                    Author(
-                        id = 2,
-                        name = "Neil Gaiman",
-                    ),
-                ),
-            )
-
-            // ----- Act -----
-            val card = input.toBecauseYouReadCard(
-                cover = cover,
-                coverBadge = overlay,
-            )
-
-            // ----- Assert -----
-            card.stacked().text.byline shouldBe "By Susanna Clarke, Neil Gaiman"
-
-            card.stacked().cover shouldBe BookCardCover(
-                model = cover,
-                badge = overlay,
-            )
-
-            card.key shouldBe BookCardKey.Book(bookId = 7)
-        }
-
-        @Test
-        fun `omits the byline when there is no author`() {
-            // ----- Arrange -----
-            val input = book(authors = emptyList())
-
-            // ----- Act -----
-            val card = input.toBecauseYouReadCard(
-                cover = null,
-                coverBadge = null,
-            )
-
-            // ----- Assert -----
-            card.stacked().text.byline.shouldBeNull()
-        }
-    }
-
-    @Nested
     inner class ToUpNextCard {
         private val series = BookSeries(
             id = 3,
@@ -220,15 +170,23 @@ class ExploreBookCardMapperTest {
         )
 
         @Test
-        fun `uses the series name as eyebrow and a Book number line`() {
+        fun `labels the card with the series that suggested it, not the one the book is shown under`() {
             // ----- Arrange -----
             val input = book(
-                bookSeries = series,
-                positionsInSeries = listOf(2.0),
+                bookSeries = BookSeries(
+                    id = 99,
+                    name = "Earthsea Audio",
+                    amountOfBooks = 12,
+                ),
+                positionsInSeries = listOf(7.0),
             )
 
             // ----- Act -----
             val card = input.toUpNextCard(
+                membership = SeriesMembership(
+                    series = series,
+                    positions = listOf(2.0),
+                ),
                 cover = cover,
                 coverBadge = null,
             )
@@ -244,13 +202,14 @@ class ExploreBookCardMapperTest {
         @Test
         fun `omits the Book number line when there is no position`() {
             // ----- Arrange -----
-            val input = book(
-                bookSeries = series,
-                positionsInSeries = emptyList(),
-            )
+            val input = book(bookSeries = series)
 
             // ----- Act -----
             val card = input.toUpNextCard(
+                membership = SeriesMembership(
+                    series = series,
+                    positions = emptyList(),
+                ),
                 cover = cover,
                 coverBadge = null,
             )
@@ -258,21 +217,6 @@ class ExploreBookCardMapperTest {
             // ----- Assert -----
             card.stacked().text.eyebrow.shouldNotBeNull().text shouldBe "EARTHSEA"
             card.stacked().text.supportingLines shouldBe persistentListOf()
-        }
-
-        @Test
-        fun `omits the eyebrow when the book has no series`() {
-            // ----- Arrange -----
-            val input = book(bookSeries = null)
-
-            // ----- Act -----
-            val card = input.toUpNextCard(
-                cover = cover,
-                coverBadge = null,
-            )
-
-            // ----- Assert -----
-            card.stacked().text.eyebrow.shouldBeNull()
         }
     }
 
@@ -507,31 +451,20 @@ class ExploreBookCardMapperTest {
         }
 
         @Test
-        fun `because you read threads the surface to the title key`() {
-            // ----- Arrange -----
-            val input = book(id = 9)
-
-            // ----- Act -----
-            val text = input.toBecauseYouReadCard(
-                cover = cover,
-                coverBadge = null,
-                transitionSurface = "becauseYouRead",
-            ).stacked().text
-
-            // ----- Assert -----
-            text.titleTransitionKey shouldBe titleKey(
-                bookId = 9,
-                surface = "becauseYouRead",
-            )
-        }
-
-        @Test
         fun `up next threads the surface to the title key`() {
             // ----- Arrange -----
             val input = book(id = 9)
 
             // ----- Act -----
             val text = input.toUpNextCard(
+                membership = SeriesMembership(
+                    series = BookSeries(
+                        id = 4,
+                        name = "Earthsea",
+                        amountOfBooks = 6,
+                    ),
+                    positions = listOf(2.0),
+                ),
                 cover = cover,
                 coverBadge = null,
                 transitionSurface = "upNext",

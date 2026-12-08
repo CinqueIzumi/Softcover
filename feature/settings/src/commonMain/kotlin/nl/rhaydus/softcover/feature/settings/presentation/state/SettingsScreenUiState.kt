@@ -16,16 +16,22 @@ import nl.rhaydus.softcover.core.domain.model.ColorPalette
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.ThemeMode
 import nl.rhaydus.softcover.core.domain.model.UiScale
+import nl.rhaydus.softcover.feature.settings.presentation.mapper.confirmFinishToggleRowFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dateStyleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.displayToggleRowsFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.dynamicColorSlotFor
+import nl.rhaydus.softcover.feature.settings.presentation.mapper.keepDiagnosticLogToggleRowFor
+import nl.rhaydus.softcover.feature.settings.presentation.mapper.moodPromptToggleRowFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.paletteChoicesFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.settingsSidebarFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.spineColourSectionFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.themeChoicesFor
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.uiScaleRowsFor
+import nl.rhaydus.softcover.feature.settings.presentation.model.ConfirmFinishToggle
+import nl.rhaydus.softcover.feature.settings.presentation.model.DiagnosticLogToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DisplayToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.DynamicColorSlotUiModel
+import nl.rhaydus.softcover.feature.settings.presentation.model.MoodPromptToggle
 import nl.rhaydus.softcover.feature.settings.presentation.model.SettingsChoiceRowUiModel
 import nl.rhaydus.softcover.feature.settings.presentation.model.SettingsSidebarKey
 import nl.rhaydus.softcover.feature.settings.presentation.model.SpineColourSectionUiModel
@@ -35,6 +41,7 @@ import nl.rhaydus.toad.UiState
 
 private const val ABOUT_TITLE = "About"
 private const val APPEARANCE_TITLE = "Appearance"
+private const val READING_TITLE = "Reading"
 
 internal data class SettingsScreenUiState(
     /** Mobile only; desktop uses [settingsSidebarMasthead] instead. */
@@ -62,9 +69,22 @@ internal data class SettingsScreenUiState(
         eyebrow = "Personalisation",
         headline = "Look and feel",
     ),
+    val settingsMenuPrivateDataHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
+        eyebrow = "Your private data",
+        headline = "Kept on this device",
+    ),
+    val currencyGloss: String = "",
     val settingsMenuAboutHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "About",
         headline = "The fine print",
+    ),
+
+    val diagnosticLogHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
+        eyebrow = "Diagnostics",
+        headline = "When something goes wrong",
+    ),
+    val keepDiagnosticLogToggleRow: ToggleRowUiModel<DiagnosticLogToggle> = keepDiagnosticLogToggleRowFor(
+        keepLogChecked = false,
     ),
 
     val appUpdateCallout: CalloutUiModel? = null,
@@ -100,6 +120,13 @@ internal data class SettingsScreenUiState(
         title = "Appearance",
         subtitle = PageMastheadSubtitle.Text("Change how Softcover looks."),
     ),
+    val readingPaneMasthead: PageMastheadUiModel = PageMastheadUiModel(
+        eyebrow = "Personalisation",
+        title = READING_TITLE,
+        subtitle = PageMastheadSubtitle.Text("Progress, moods and finishing a book."),
+    ),
+    val confirmFinishToggleRow: ToggleRowUiModel<ConfirmFinishToggle> = confirmFinishToggleRowFor(confirmFinishChecked = false),
+    val moodPromptToggleRow: ToggleRowUiModel<MoodPromptToggle> = moodPromptToggleRowFor(askForMoodChecked = false),
     val themeSectionHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "Theme",
         headline = "Light, dark or dim",
@@ -164,5 +191,8 @@ internal data class SettingsScreenUiState(
     ),
     val appearanceTopBar: TopBarUiModel = TopBarUiModel(
         title = APPEARANCE_TITLE,
+    ),
+    val readingTopBar: TopBarUiModel = TopBarUiModel(
+        title = READING_TITLE,
     ),
 ) : UiState

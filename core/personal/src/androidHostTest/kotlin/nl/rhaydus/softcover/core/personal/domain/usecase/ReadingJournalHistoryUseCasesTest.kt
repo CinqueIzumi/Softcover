@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
 import nl.rhaydus.softcover.core.personal.domain.repository.ReadingJournalHistoryRepository
 import org.junit.jupiter.api.BeforeEach
@@ -55,40 +56,40 @@ class ReadingJournalHistoryUseCasesTest {
     }
 
     @Nested
-    inner class RefreshUseCase {
+    inner class SyncUseCase {
         @Test
-        fun `returns success after refreshing the book`() = runTest {
+        fun `returns success after syncing in the given mode`() = runTest {
             // ----- Arrange -----
             coEvery {
-                repository.refreshReadingJournalHistory(bookId = 3)
+                repository.syncReadingJournal(mode = JournalSyncMode.Full)
             } returns Unit
 
-            val useCase = RefreshReadingJournalHistoryUseCase(repository = repository)
+            val useCase = SyncReadingJournalUseCase(repository = repository)
 
             // ----- Act -----
-            val result = useCase(bookId = 3)
+            val result = useCase(mode = JournalSyncMode.Full)
 
             // ----- Assert -----
             result.isSuccess shouldBe true
 
             coVerify(exactly = 1) {
-                repository.refreshReadingJournalHistory(bookId = 3)
+                repository.syncReadingJournal(mode = JournalSyncMode.Full)
             }
         }
 
         @Test
-        fun `surfaces a refresh failure as Result failure`() = runTest {
+        fun `surfaces a sync failure as Result failure`() = runTest {
             // ----- Arrange -----
             val error = RuntimeException("offline")
 
             coEvery {
-                repository.refreshReadingJournalHistory(bookId = 3)
+                repository.syncReadingJournal(mode = JournalSyncMode.Full)
             } throws error
 
-            val useCase = RefreshReadingJournalHistoryUseCase(repository = repository)
+            val useCase = SyncReadingJournalUseCase(repository = repository)
 
             // ----- Act -----
-            val result = useCase(bookId = 3)
+            val result = useCase(mode = JournalSyncMode.Full)
 
             // ----- Assert -----
             result.exceptionOrNull() shouldBe error

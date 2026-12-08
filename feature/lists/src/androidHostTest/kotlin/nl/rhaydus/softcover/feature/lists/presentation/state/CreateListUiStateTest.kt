@@ -8,6 +8,7 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.component.sheet.requestClose
+import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -144,6 +145,45 @@ class CreateListUiStateTest {
 
             // ----- Assert -----
             result.sheet shouldBe SheetSession.Closed
+        }
+    }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while nothing is filled in`() {
+            // ----- Arrange -----
+            val state = CreateListUiState().withName(newName = "My List").withName(newName = "")
+
+            // ----- Act -----
+            val result = state.sheet.modelOrNull.shouldNotBeNull().dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once a name is typed`() {
+            // ----- Arrange -----
+            val state = CreateListUiState().withName(newName = "My List")
+
+            // ----- Act -----
+            val result = state.sheet.modelOrNull.shouldNotBeNull().dismissible
+
+            // ----- Assert -----
+            result shouldBe false
+        }
+
+        @Test
+        fun `refuses a stray swipe once the privacy is no longer the default`() {
+            // ----- Arrange -----
+            val state = CreateListUiState().withPrivacy(newPrivacy = PrivacySetting.PRIVATE)
+
+            // ----- Act -----
+            val result = state.sheet.modelOrNull.shouldNotBeNull().dismissible
+
+            // ----- Assert -----
+            result shouldBe false
         }
     }
 }

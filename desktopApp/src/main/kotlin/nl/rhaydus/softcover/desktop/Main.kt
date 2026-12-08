@@ -4,7 +4,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.orchestration.presentation.DesktopApp
 import nl.rhaydus.softcover.orchestration.presentation.bootstrapDesktop
 import nl.rhaydus.softcover.orchestration.presentation.rememberPersistedWindowState
@@ -19,12 +18,6 @@ private val MINIMUM_WINDOW_SIZE = Dimension(
     640,
 )
 
-/**
- * Desktop entry point. Installs the logging facade, the Coil image loader, and starts Koin (mirroring
- * Android's `SoftCoverApp` / the iOS `initKoinIos` + `MainViewController`), then opens a single window
- * hosting the shared [DesktopApp] composable. The window's size, position, and placement are restored
- * from and persisted to preferences via [rememberPersistedWindowState].
- */
 fun main() {
     // Name the app for the windowing system BEFORE any AWT/Swing toolkit init. On Linux the taskbar
     // WM_CLASS (and on macOS the menu-bar name) otherwise falls back to the main thread's class name,
@@ -37,11 +30,6 @@ fun main() {
     System.setProperty(
         "awt.application.name",
         "Softcover",
-    )
-
-    AppLog.install(
-        tag = "Softcover",
-        debug = true,
     )
 
     val bootstrap = bootstrapDesktop()

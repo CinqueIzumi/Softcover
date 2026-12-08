@@ -1,47 +1,64 @@
 package nl.rhaydus.softcover.feature.onboarding.presentation.screen
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.rhaydus.designsystem.component.DesktopVerticalScrollbar
+import nl.rhaydus.designsystem.component.RhaydusButton
+import nl.rhaydus.designsystem.model.ButtonSize
+import nl.rhaydus.designsystem.model.ButtonStyle
+import nl.rhaydus.designsystem.modifier.pointerHandCursor
+import nl.rhaydus.designsystem.theme.Corners
 import nl.rhaydus.designsystem.theme.Spacing
-import nl.rhaydus.softcover.core.component.divider.Divider
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
+import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
+import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
+import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnSignInCancelClickAction
+import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnSignInClickAction
+import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnSignInLinkCopiedAction
 import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnboardingAction
-import nl.rhaydus.softcover.feature.onboarding.presentation.model.IntroScreen
-import nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntrySection
 import nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 
-/**
- * Desktop onboarding: the mobile three-page swipe flow collapses into one centered, scrolling panel,
- * the first page's hero above the shared [ApiKeyEntrySection], with no pager, folio or Back/Skip footer.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal actual fun OnboardingScreenLayout(
     state: OnboardingUiState,
     runAction: (action: OnboardingAction) -> Unit,
     openUrl: (String) -> Unit,
-    getCopiedText: () -> String,
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -62,53 +79,54 @@ internal actual fun OnboardingScreenLayout(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = 520.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(max = 440.dp),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xl),
                 ) {
-                    SoftcoverText(
-                        text = state.pageHeaders.getValue(IntroScreen.FIRST).eyebrow.uppercase(),
-                        style = MaterialTheme.editorialTypography.eyebrow,
-                        color = MaterialTheme.colorScheme.primary,
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        SoftcoverText(
+                            text = "Book smart.",
+                            style = MaterialTheme.editorialTypography.display.copy(
+                                fontSize = 54.sp,
+                                lineHeight = 54.sp,
+                                letterSpacing = (-1.2).sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+
+                        SoftcoverText(
+                            text = "Keep a record of every book you read, and find the next one worth reading.",
+                            style = MaterialTheme.editorialTypography.bodyLarge.copy(
+                                fontSize = 18.sp,
+                                lineHeight = 28.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+                    AnimatedContent(
+                        targetState = state.signInInFlight,
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.md))
-
-                    SoftcoverText(
-                        text = "Book smart.",
-                        style = MaterialTheme.editorialTypography.display,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.md))
-
-                    SoftcoverText(
-                        text = "Keep a record of every book you read, and find the next one worth reading.",
-                        style = MaterialTheme.editorialTypography.bodyLarge.copy(
-                            fontSize = 18.sp,
-                            lineHeight = 28.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.xxxl))
-
-                    Divider()
-
-                    Spacer(modifier = Modifier.height(Spacing.xxxl))
-
-                    ApiKeyEntrySection(
-                        state = state,
-                        runAction = runAction,
-                        openUrl = openUrl,
-                        getCopiedText = getCopiedText,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        transitionSpec = {
+                            fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+                        },
+                        label = "DesktopSignIn",
+                    ) { waiting ->
+                        if (waiting) {
+                            WaitingForBrowser(
+                                pendingAuthorizationUrl = state.pendingAuthorizationUrl,
+                                linkCopied = state.signInLinkCopied,
+                                runAction = runAction,
+                                openUrl = openUrl,
+                            )
+                        } else {
+                            ReadyToSignIn(
+                                notice = state.signInNotice,
+                                runAction = runAction,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -118,6 +136,189 @@ internal actual fun OnboardingScreenLayout(
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .padding(vertical = Spacing.xxs),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReadyToSignIn(
+    notice: String?,
+    runAction: (action: OnboardingAction) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            ConnectPoint(
+                title = "Your Hardcover account holds your library",
+                body = "Your books, shelves, progress and reviews are stored there. " +
+                    "Softcover reads and updates them.",
+            )
+
+            ConnectPoint(
+                title = "Not an official Hardcover app",
+                body = "Softcover is independent. Hardcover doesn't make or support it.",
+            )
+
+            ConnectPoint(
+                title = "Emails come from Hardcover",
+                body = "Any email about your account is sent by Hardcover. Softcover never emails you.",
+            )
+        }
+
+        SoftcoverText(
+            text = "You sign in on Hardcover's own page in your browser, and Softcover never sees your " +
+                "password. No account yet? You can create one there.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        RhaydusButton(
+            style = ButtonStyle.FILLED,
+            onClick = { runAction(OnSignInClickAction) },
+            size = ButtonSize.M,
+            modifier = Modifier.pointerHandCursor(),
+        ) {
+            SoftcoverText(text = "Sign in with Hardcover")
+
+            Spacer(modifier = Modifier.width(Spacing.xs))
+
+            val openIcon = drawableIconResource(
+                icon = SoftcoverIcon.OpenInNew,
+                contentDescription = "",
+            )
+
+            Icon(
+                painter = openIcon.getIconPainter(),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        if (notice != null) {
+            SoftcoverText(
+                text = notice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConnectPoint(
+    title: String,
+    body: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxxs)) {
+        SoftcoverText(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        SoftcoverText(
+            text = body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WaitingForBrowser(
+    pendingAuthorizationUrl: String?,
+    linkCopied: Boolean,
+    runAction: (action: OnboardingAction) -> Unit,
+    openUrl: (String) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = Corners.lg,
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularWavyProgressIndicator(modifier = Modifier.size(20.dp))
+
+                SoftcoverText(
+                    text = "Finish in your browser",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            SoftcoverText(
+                text = "Hardcover is open in your browser. Approve Softcover there, and sign-in finishes " +
+                    "here on its own.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (pendingAuthorizationUrl != null) {
+                val linkStyles = TextLinkStyles(
+                    style = SpanStyle(
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                    ),
+                )
+
+                val browserHelp = buildAnnotatedString {
+                    append("Browser didn't open? ")
+
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "open",
+                            styles = linkStyles,
+                            linkInteractionListener = { openUrl(pendingAuthorizationUrl) },
+                        ),
+                    ) {
+                        append("Open the page again")
+                    }
+
+                    append(" or ")
+
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "copy",
+                            styles = linkStyles,
+                            linkInteractionListener = {
+                                Toolkit.getDefaultToolkit().systemClipboard.setContents(
+                                    StringSelection(pendingAuthorizationUrl),
+                                    null,
+                                )
+
+                                runAction(OnSignInLinkCopiedAction)
+                            },
+                        ),
+                    ) {
+                        append(if (linkCopied) "link copied" else "copy the link")
+                    }
+
+                    append(".")
+                }
+
+                SoftcoverText(
+                    text = browserHelp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            RhaydusButton(
+                label = "Cancel",
+                style = ButtonStyle.OUTLINED,
+                onClick = { runAction(OnSignInCancelClickAction) },
+                size = ButtonSize.M,
+                modifier = Modifier
+                    .padding(top = Spacing.xs)
+                    .pointerHandCursor(),
             )
         }
     }

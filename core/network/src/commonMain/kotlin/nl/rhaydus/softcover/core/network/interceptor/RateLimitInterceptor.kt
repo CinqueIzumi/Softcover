@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import nl.rhaydus.softcover.core.domain.auth.AuthTokenProvider
 import nl.rhaydus.softcover.core.network.helper.HTTP_TOO_MANY_REQUESTS
 import nl.rhaydus.softcover.core.network.helper.RateLimitSnapshot
 import nl.rhaydus.softcover.core.network.helper.rateLimitSnapshot
@@ -72,14 +73,14 @@ private const val UNCONFIRMED_TOKEN_ALLOWANCE = 2.0
  * The bucket is charged **per top-level field**, since the API bills each top-level query in a
  * document as one request — `UpdateListBookPositions`, with its aliased `clear` + `apply`, costs two.
  *
- * [fallbackBucketSize] is only the ceiling used until a response supplies the real one; it comes from
- * [ApiRateLimitTier] via `apolloModule`. [timeSource] is injected so tests can drive refill
+ * Until a response supplies the real ceiling, it is the [ApiRateLimitTier] of the current credential
+ * kind, re-read per request so a sign-in or re-auth is picked up. [timeSource] is injected so tests can drive refill
  * deterministically.
  */
 internal class RateLimitInterceptor(
-    fallbackBucketSize: Int = ApiRateLimitTier.LEGACY_JWT.bucketSize,
-    private val refillTokensPerSecond: Double = ApiRateLimitTier.LEGACY_JWT.refillTokensPerSecond,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val authTokenProvider: AuthTokenProvider,
+    private val refillTokensPerSecond: Double,
+    private val timeSource: TimeSource,
 ) : ApolloInterceptor {
     init {
         // A non-positive rate would make the wait computation divide by zero and delay forever.
@@ -94,7 +95,8 @@ internal class RateLimitInterceptor(
     // Requests handed a token and not yet finished. Gates whether a server-reported increase in
     // remaining budget can be trusted — see adoptServerBudget.
     private var inFlight = 0
-    private var bucketCeiling = fallbackBucketSize.toDouble()
+    private var bucketCeiling = UNCONFIRMED_TOKEN_ALLOWANCE
+    private var serverLimitAdopted = false
     private var lastRefillMark = timeSource.markNow()
 
     // Set when the server returns 429 with a Retry-After; blocks every acquisition until it passes.
@@ -104,6 +106,8 @@ internal class RateLimitInterceptor(
         request: ApolloRequest<D>,
         chain: ApolloInterceptorChain,
     ): Flow<ApolloResponse<D>> = flow {
+        adoptFallbackCeiling()
+
         acquireTokens(cost = request.operation.rateLimitCost())
 
         // onStart/onCompletion are paired on the SAME flow so the counter cannot leak. Incrementing
@@ -127,6 +131,18 @@ internal class RateLimitInterceptor(
         )
     }
 
+    private suspend fun adoptFallbackCeiling() {
+        if (mutex.withLock { serverLimitAdopted }) return
+
+        val fallbackTier = ApiRateLimitTier.of(credentialKind = authTokenProvider.credentialKind())
+
+        val fallbackCeiling = fallbackTier.bucketSize.toDouble()
+
+        mutex.withLock {
+            if (serverLimitAdopted.not()) bucketCeiling = fallbackCeiling
+        }
+    }
+
     /**
      * Replaces the local estimate with the server's own figures. Runs for successful and failed
      * responses alike — a 429 is the most informative response of all, since it states outright that
@@ -142,7 +158,10 @@ internal class RateLimitInterceptor(
             // unrecognised tier reporting nothing usable — would leave the budget unable to reach even
             // a one-token request, and `acquireTokens` would wait forever. Hanging is a worse failure
             // than sending one request too many.
-            snapshot.limit?.let { bucketCeiling = it.toDouble().coerceAtLeast(1.0) }
+            snapshot.limit?.let { limit ->
+                bucketCeiling = limit.toDouble().coerceAtLeast(1.0)
+                serverLimitAdopted = true
+            }
 
             // A lower figure is always adopted; a higher one only once nothing else is outstanding.
             //

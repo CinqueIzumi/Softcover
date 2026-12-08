@@ -7,9 +7,16 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import nl.rhaydus.softcover.core.database.dao.BookCopyDao
 import nl.rhaydus.softcover.core.database.dao.BookDao
 import nl.rhaydus.softcover.core.database.dao.BookDeadlineDao
+import nl.rhaydus.softcover.core.database.dao.BookMoodsDao
+import nl.rhaydus.softcover.core.database.dao.BookTraitsDao
+import nl.rhaydus.softcover.core.database.dao.BookUserTagDao
+import nl.rhaydus.softcover.core.database.dao.DidNotFinishReasonsDao
 import nl.rhaydus.softcover.core.database.dao.DismissedContinueSeriesDao
+import nl.rhaydus.softcover.core.database.dao.HiddenRecommendationDao
+import nl.rhaydus.softcover.core.database.dao.MoodMomentsDao
 import nl.rhaydus.softcover.core.database.dao.PendingListWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingQuoteWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingUserBookWriteDao
@@ -17,32 +24,44 @@ import nl.rhaydus.softcover.core.database.dao.ProgressHistoryDao
 import nl.rhaydus.softcover.core.database.dao.PublishedDocumentDao
 import nl.rhaydus.softcover.core.database.dao.QuoteDao
 import nl.rhaydus.softcover.core.database.dao.ReadingSessionDao
+import nl.rhaydus.softcover.core.database.dao.RecommendersDao
 import nl.rhaydus.softcover.core.database.dao.UserTagVocabularyDao
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.BookCopyEntity
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionView
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
+import nl.rhaydus.softcover.core.database.model.BookMoodEntity
+import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
+import nl.rhaydus.softcover.core.database.model.BookTraitsEntity
+import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
+import nl.rhaydus.softcover.core.database.model.DidNotFinishReasonsEntity
 import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesBookEntity
 import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesEntity
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.HiddenRecommendationEntity
+import nl.rhaydus.softcover.core.database.model.JournalSyncStateEntity
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
+import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
 import nl.rhaydus.softcover.core.database.model.PendingListWriteEntity
 import nl.rhaydus.softcover.core.database.model.PendingQuoteWriteEntity
 import nl.rhaydus.softcover.core.database.model.PendingUserBookWriteEntity
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
 import nl.rhaydus.softcover.core.database.model.PublishedDocumentEntity
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
+import nl.rhaydus.softcover.core.database.model.RankedBookEntity
+import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
-import nl.rhaydus.softcover.core.database.model.TrendingBookEntity
-import nl.rhaydus.softcover.core.database.model.TrendingMetaEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
 import nl.rhaydus.softcover.core.database.model.UserTagVocabularyEntity
@@ -71,17 +90,28 @@ import kotlin.coroutines.CoroutineContext
         ReadingSessionEntity::class,
         TagEntity::class,
         BookTagCrossRef::class,
+        BookSeriesMembershipEntity::class,
         ShelfManualOrderEntity::class,
         UserTagVocabularyEntity::class,
+        BookUserTagEntity::class,
         PublishedDocumentEntity::class,
         ProgressHistoryEntity::class,
-        TrendingBookEntity::class,
-        TrendingMetaEntity::class,
+        JournalSyncStateEntity::class,
+        RankedBookEntity::class,
+        RankedListMetaEntity::class,
+        HiddenRecommendationEntity::class,
+        BookTraitsEntity::class,
+        BookCopyEntity::class,
+        DidNotFinishReasonsEntity::class,
+        BookMoodEntity::class,
+        MoodMomentEntity::class,
+        RecommenderEntity::class,
+        BookRecommendationEntity::class,
     ],
     views = [
         BookEditionView::class
     ],
-    version = 59,
+    version = 76,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -95,6 +125,20 @@ abstract class SoftcoverDatabase : RoomDatabase() {
 
     abstract fun dismissedContinueSeriesDao(): DismissedContinueSeriesDao
 
+    abstract fun hiddenRecommendationDao(): HiddenRecommendationDao
+
+    abstract fun bookTraitsDao(): BookTraitsDao
+
+    abstract fun bookCopyDao(): BookCopyDao
+
+    abstract fun didNotFinishReasonsDao(): DidNotFinishReasonsDao
+
+    abstract fun bookMoodsDao(): BookMoodsDao
+
+    abstract fun moodMomentsDao(): MoodMomentsDao
+
+    abstract fun recommendersDao(): RecommendersDao
+
     abstract fun quoteDao(): QuoteDao
 
     abstract fun pendingQuoteWriteDao(): PendingQuoteWriteDao
@@ -102,6 +146,8 @@ abstract class SoftcoverDatabase : RoomDatabase() {
     abstract fun readingSessionDao(): ReadingSessionDao
 
     abstract fun userTagVocabularyDao(): UserTagVocabularyDao
+
+    abstract fun bookUserTagDao(): BookUserTagDao
 
     abstract fun publishedDocumentDao(): PublishedDocumentDao
 
@@ -1512,6 +1558,293 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_59_60 = object : Migration(59, 60) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE trending_books RENAME TO ranked_books")
+                connection.execSQL("ALTER TABLE ranked_books RENAME COLUMN period TO listKey")
+                connection.execSQL("DROP INDEX IF EXISTS index_trending_books_bookId")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS index_ranked_books_bookId ON ranked_books (bookId)")
+                connection.execSQL("ALTER TABLE trending_meta RENAME TO ranked_list_meta")
+                connection.execSQL("ALTER TABLE ranked_list_meta RENAME COLUMN period TO listKey")
+            }
+        }
+
+        private val MIGRATION_60_61 = object : Migration(60, 61) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS hidden_recommendations (
+                            bookId INTEGER NOT NULL,
+                            bookTitle TEXT,
+                            coverUrl TEXT,
+                            authorText TEXT,
+                            PRIMARY KEY(bookId)
+                        )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_61_62 = object : Migration(61, 62) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS book_traits (
+                            bookId INTEGER NOT NULL,
+                            pace TEXT,
+                            plotCharacterBalance INTEGER,
+                            likeable TEXT,
+                            believable TEXT,
+                            wellDeveloped TEXT,
+                            multiLayered TEXT,
+                            definedByFlaws TEXT,
+                            bipoc TEXT,
+                            lgbtq TEXT,
+                            writingStyle TEXT,
+                            vivid INTEGER NOT NULL,
+                            poetic INTEGER NOT NULL,
+                            unconventional INTEGER NOT NULL,
+                            updatedAt INTEGER NOT NULL,
+                            PRIMARY KEY(bookId)
+                        )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_62_63 = object : Migration(62, 63) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE authors ADD COLUMN isBipoc INTEGER")
+                connection.execSQL("ALTER TABLE authors ADD COLUMN isLgbtq INTEGER")
+                connection.execSQL("ALTER TABLE authors ADD COLUMN genderId INTEGER")
+                connection.execSQL("ALTER TABLE books ADD COLUMN pages INTEGER")
+            }
+        }
+
+        // Existing links default to primary authors.
+        private val MIGRATION_65_66 = object : Migration(65, 66) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE book_author_cross_ref ADD COLUMN isPrimaryAuthor INTEGER NOT NULL DEFAULT 1",
+                )
+            }
+        }
+
+        // Existing reads keep null precision and edition pages.
+        private val MIGRATION_66_67 = object : Migration(66, 67) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN finishedAtPrecision INTEGER")
+                connection.execSQL("ALTER TABLE user_book_reads ADD COLUMN editionPages INTEGER")
+            }
+        }
+
+        private val MIGRATION_75_76 = object : Migration(75, 76) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_series_membership` (`bookId` INTEGER NOT NULL, " +
+                        "`seriesId` INTEGER NOT NULL, `positions` TEXT NOT NULL, PRIMARY KEY(`bookId`, `seriesId`))",
+                )
+
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_book_series_membership_seriesId` " +
+                        "ON `book_series_membership` (`seriesId`)",
+                )
+
+                connection.execSQL(
+                    "INSERT OR IGNORE INTO book_series_membership (bookId, seriesId, positions) " +
+                        "SELECT id, seriesId, positionsInSeries FROM books WHERE seriesId IS NOT NULL",
+                )
+
+                connection.execSQL(
+                    "UPDATE user_books SET fullyFetched = 0 " +
+                        "WHERE bookId IN (SELECT id FROM books WHERE seriesId IS NOT NULL)",
+                )
+            }
+        }
+
+        private val MIGRATION_74_75 = object : Migration(74, 75) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE user_books ADD COLUMN fullyFetched INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_73_74 = object : Migration(73, 74) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE progress_history ADD COLUMN remoteId INTEGER")
+
+                connection.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_progress_history_remoteId` " +
+                        "ON `progress_history` (`remoteId`)",
+                )
+
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `journal_sync_state` (`id` INTEGER NOT NULL, " +
+                        "`newestUpdatedAtEpochMillis` INTEGER, `lastFullPassAtEpochMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
+        private val MIGRATION_72_73 = object : Migration(72, 73) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recommenders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `nameKey` TEXT NOT NULL, `note` TEXT)",
+                )
+
+                connection.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_recommenders_nameKey` ON `recommenders` (`nameKey`)",
+                )
+
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_recommendations` (`bookId` INTEGER NOT NULL, " +
+                        "`recommenderId` INTEGER NOT NULL, `note` TEXT, PRIMARY KEY(`bookId`, `recommenderId`), " +
+                        "FOREIGN KEY(`recommenderId`) REFERENCES `recommenders`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_book_recommendations_recommenderId` " +
+                        "ON `book_recommendations` (`recommenderId`)",
+                )
+            }
+        }
+
+        private val MIGRATION_71_72 = object : Migration(71, 72) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS book_moods (
+                            bookId INTEGER NOT NULL,
+                            word TEXT NOT NULL,
+                            isOwn INTEGER NOT NULL,
+                            strength INTEGER,
+                            PRIMARY KEY(bookId, isOwn, word)
+                        )
+                    """.trimIndent(),
+                )
+
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS mood_moments (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            bookId INTEGER NOT NULL,
+                            word TEXT NOT NULL,
+                            isOwn INTEGER NOT NULL,
+                            strength INTEGER,
+                            percent INTEGER,
+                            page INTEGER,
+                            seconds INTEGER,
+                            recordedAt INTEGER NOT NULL
+                        )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_70_71 = object : Migration(70, 71) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS did_not_finish_reasons (
+                            bookId INTEGER NOT NULL,
+                            notTheRightTime INTEGER NOT NULL,
+                            notMyKindOfWriting INTEGER NOT NULL,
+                            tooSlow INTEGER NOT NULL,
+                            lostInterest INTEGER NOT NULL,
+                            unwantedContent INTEGER NOT NULL,
+                            ownWords TEXT,
+                            updatedAt INTEGER NOT NULL,
+                            PRIMARY KEY(bookId)
+                        )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_69_70 = object : Migration(69, 70) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE book_copies ADD COLUMN priceThousandths INTEGER")
+                connection.execSQL("ALTER TABLE book_copies ADD COLUMN priceCurrency TEXT")
+            }
+        }
+
+        private val MIGRATION_68_69 = object : Migration(68, 69) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE book_editions ADD COLUMN language TEXT")
+                connection.execSQL("ALTER TABLE book_editions ADD COLUMN languageFetched INTEGER NOT NULL DEFAULT 0")
+
+                connection.execSQL("DROP VIEW IF EXISTS book_edition_view")
+
+                connection.execSQL(
+                    """
+                        CREATE VIEW `book_edition_view` AS SELECT
+                                edition.*,
+                                EXISTS(
+                                    SELECT 1
+                                    FROM list_books lb
+                                    JOIN book_lists bl ON bl.id = lb.listId
+                                    WHERE bl.slug = 'owned'
+                                    AND (
+                                        lb.editionId = edition.id
+                                        OR lb.editionId = edition.canonicalId
+                                        OR lb.editionId IN (
+                                            SELECT sub.id FROM book_editions sub
+                                            WHERE sub.canonicalId = edition.id
+                                        )
+                                    )
+                                ) AS isOwned
+                            FROM book_editions edition
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_67_68 = object : Migration(67, 68) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS book_copies (
+                            bookId INTEGER NOT NULL,
+                            source TEXT,
+                            customSource TEXT,
+                            updatedAt INTEGER NOT NULL,
+                            PRIMARY KEY(bookId)
+                        )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // Existing rows get pagesRead 0 rather than a backfill from consecutive positions: the library
+        // sync now refetches every book's journal and replaces its synced rows with computed values.
+        private val MIGRATION_64_65 = object : Migration(64, 65) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE progress_history ADD COLUMN pagesRead INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_63_64 = object : Migration(63, 64) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS book_user_tags (
+                            bookId INTEGER NOT NULL,
+                            category TEXT NOT NULL,
+                            name TEXT NOT NULL,
+                            spoiler INTEGER NOT NULL,
+                            PRIMARY KEY(bookId, category, name),
+                            FOREIGN KEY(bookId) REFERENCES books(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                        )
+                    """.trimIndent(),
+                )
+
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_book_user_tags_bookId ON book_user_tags (bookId)",
+                )
+            }
+        }
+
         // The single source of truth for the migration set, consumed by [build] and by migration
         // tests. Declared after every MIGRATION_* val so all are initialised before this references
         // them. Room selects the applicable path by version, so order here is for readability only.
@@ -1572,6 +1905,23 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_56_57,
             MIGRATION_57_58,
             MIGRATION_58_59,
+            MIGRATION_59_60,
+            MIGRATION_60_61,
+            MIGRATION_61_62,
+            MIGRATION_62_63,
+            MIGRATION_63_64,
+            MIGRATION_64_65,
+            MIGRATION_65_66,
+            MIGRATION_66_67,
+            MIGRATION_67_68,
+            MIGRATION_68_69,
+            MIGRATION_69_70,
+            MIGRATION_70_71,
+            MIGRATION_71_72,
+            MIGRATION_72_73,
+            MIGRATION_73_74,
+            MIGRATION_74_75,
+            MIGRATION_75_76,
         )
     }
 }

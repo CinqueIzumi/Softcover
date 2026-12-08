@@ -16,17 +16,25 @@ data class Book(
     val description: String,
     val releaseYear: Int,
     val releaseDate: LocalDate? = null,
+    val pages: Int? = null,
     val coverUrl: String,
     val authors: List<Author>,
+
+    /** Contributors in [authors] credited only in another role, such as translator or narrator. */
+    val nonPrimaryAuthorIds: Set<Int> = emptySet(),
     val usersCount: Int,
     val ratingsCount: Int,
     val bookSeries: BookSeries?,
     val positionsInSeries: List<Double>,
+    val seriesMemberships: List<SeriesMembership> = emptyList(),
     val isCompilation: Boolean,
     val tags: List<Tag> = emptyList(),
 
     val userBook: UserBook?,
 ) {
+    val primaryAuthors: List<Author>
+        get() = authors.filter { it.id !in nonPrimaryAuthorIds }
+
     val currentRead: UserBookRead?
         get() = userBook?.currentRead
 
@@ -43,23 +51,26 @@ data class Book(
             return release > Clock.System.todayIn(TimeZone.currentSystemDefault())
         }
 
+    val readerEdition: BookEdition?
+        get() = editions.firstOrNull { it.id == userBook?.editionId }
+
     val displayTitle: String
-        get() = editions.firstOrNull { it.id == userBook?.editionId }?.title?.takeIf { it.isNotBlank() } ?: title
+        get() = titleIn(currentEdition)
+
+    fun titleIn(edition: BookEdition?): String = edition?.title?.takeIf { it.isNotBlank() } ?: title
+
+    fun authorsIn(edition: BookEdition?): String = edition?.authorString?.takeIf { it.isNotBlank() }
+        ?: authors.joinToString(", ") { it.name }
 
     val currentEdition: BookEdition?
-        get() {
-            val userEditionId = userBook?.editionId
-
-            return editions.firstOrNull { it.id == userEditionId }
-                ?: editions.firstOrNull { it.owned }
-                ?: defaultEdition
-                ?: editions.firstOrNull()
-        }
+        get() = readerEdition
+            ?: editions.firstOrNull { it.owned }
+            ?: defaultEdition
+            ?: editions.firstOrNull()
 
     /** Author names for display, falling back to the book's own authors when no edition is known. */
     val authorString: String
-        get() = currentEdition?.authorString?.takeIf { it.isNotBlank() }
-            ?: authors.joinToString(", ") { it.name }
+        get() = authorsIn(currentEdition)
 
     val firstPositionInSeries: Double?
         get() = positionsInSeries.firstOrNull()
@@ -77,18 +88,5 @@ data class Book(
         }
 
     val positionInSeriesDisplay: String?
-        get() {
-            if (positionsInSeries.isEmpty()) return null
-
-            val first = positionsInSeries.first().formatPosition()
-
-            if (positionsInSeries.size == 1) return first
-
-            val last = positionsInSeries.last().formatPosition()
-
-            return "$first-$last"
-        }
-
-    private fun Double.formatPosition(): String =
-        if (this % 1.0 == 0.0) toInt().toString() else toString()
+        get() = positionsInSeries.toPositionDisplay()
 }

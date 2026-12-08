@@ -20,13 +20,28 @@ plugins {
     id("rhaydus.dependency-analysis")
     id("rhaydus.style")
     id("rhaydus.resource-packaging")
+    id("softcover.design-preset-bundle")
 }
 
 // Code coverage. Kover is applied to every shipped module (below) and aggregated into a single XML
 // report at the root — `./gradlew koverXmlReport` → build/reports/kover/report.xml — which CI uploads
-// to Codecov.
+// to Codecov. Build tooling is not shipped code, so it is excluded from the report: the :showcase app
+// (a design-preset renderer, not the product) and :core:designsystem's design-token exporter (the
+// `preset` package).
 dependencies {
-    subprojects.forEach { kover(it) }
+    subprojects
+        .filter { it.path != ":showcase" }
+        .forEach { kover(it) }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                packages("nl.rhaydus.softcover.core.designsystem.preset")
+            }
+        }
+    }
 }
 
 fileSize {
@@ -42,12 +57,23 @@ rhaydusStyle {
 
 // Coverage instrumentation for every shipped module; the merged report is wired at the root above.
 subprojects {
-    apply(plugin = "org.jetbrains.kotlinx.kover")
+    if (path != ":showcase") {
+        apply(plugin = "org.jetbrains.kotlinx.kover")
+    }
+}
+
+// The design-system preset's hand-written content (`design/project`) may only cite tokens the exporter
+// generates, and `bundle.css` may not hard-code a colour. Absent content passes.
+tasks.register("checkDesignPresetContent") {
+    group = "verification"
+    description = "Checks design/project against the exported design tokens."
+    dependsOn(":core:designsystem:checkDesignPresetContent")
 }
 
 subprojects {
     tasks.matching { it.name == "check" }.configureEach {
         dependsOn(":checkDocBudgets")
+        dependsOn(":checkDesignPresetContent")
     }
 }
 
@@ -88,7 +114,7 @@ moduleGraph {
             path.startsWith(":core:") -> "core"
             path.startsWith(":feature:") -> "feature"
             path == ":orchestration" -> "orchestration"
-            path == ":app" || path == ":desktopApp" -> "app"
+            path == ":app" || path == ":desktopApp" || path == ":showcase" -> "app"
             else -> null
         }
     }
@@ -111,11 +137,13 @@ moduleGraph {
     dataAreaModules = setOf(
         ":core:book",
         ":core:lists",
+        ":core:corpus",
         ":core:deadlines",
         ":core:personal",
         ":core:profile",
         ":core:identity",
         ":core:preferences",
+        ":core:auth",
         ":core:component",
         ":core:presentation",
         ":core:uibinding",
@@ -143,6 +171,11 @@ moduleGraph {
 
         // `ActiveSession` carries a `CoverUiModel` per surface, so a consumer must see that type too.
         ":core:presentation" to ":core:component",
+
+        // `:core:progresssheet`'s public contract carries `:core:component` and `:core:uibinding` types,
+        // so a host that plugs the slice in must see them.
+        ":core:progresssheet" to ":core:component",
+        ":core:progresssheet" to ":core:uibinding",
 
         // `BookDetailScreen` is constructed by orchestration with a `BookInitialCover`.
         ":feature:book_detail" to ":core:presentation",
@@ -198,7 +231,6 @@ dependencyAnalysis {
                     "androidx.test:runner",
                     "androidx.test:core",
                     "androidx.test.ext:junit",
-                    "androidx.test.uiautomator:uiautomator",
                     "junit:junit",
                     // Provided uniformly by the Compose / Room convention plugins.
                     "androidx.compose.material3:material3",

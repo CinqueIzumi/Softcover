@@ -15,16 +15,17 @@ import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadline
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
-import nl.rhaydus.softcover.core.personal.domain.usecase.RefreshReadingJournalHistoryUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnabledAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
-import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveRecentReadingActivityUseCase
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshReadingActivityUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetSlice
+import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetSlice
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.collector.ReadingCollector
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
@@ -46,15 +47,16 @@ internal class ReadingScreenScreenModel(
     dismissPlanTodayUseCase: DismissPlanTodayUseCase,
     getWantToReadUserBooksUseCase: GetWantToReadUserBooksUseCase,
     getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
+    observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase,
+    setOnHoldFoldedUseCase: SetOnHoldFoldedUseCase,
     observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,
     refreshTrendingBooksUseCase: RefreshTrendingBooksUseCase,
-    observeRecentReadingActivityUseCase: ObserveRecentReadingActivityUseCase,
-    refreshReadingActivityUseCase: RefreshReadingActivityUseCase,
+    observeReadingActivityUseCase: ObserveReadingActivityUseCase,
     getReadingStreakEnabledAsFlowUseCase: GetReadingStreakEnabledAsFlowUseCase,
-    getLastUsedProgressUnitAsFlowUseCase: GetLastUsedProgressUnitAsFlowUseCase,
-    setLastUsedProgressUnitUseCase: SetLastUsedProgressUnitUseCase,
+    progressSheetSlice: ProgressSheetSlice,
+    moodMomentSheetSlice: MoodMomentSheetSlice,
     observeReadingJournalHistoryUseCase: ObserveReadingJournalHistoryUseCase,
-    refreshReadingJournalHistoryUseCase: RefreshReadingJournalHistoryUseCase,
+    syncReadingJournalUseCase: SyncReadingJournalUseCase,
     activeSessionController: ActiveSessionController,
     appDispatchers: AppDispatchers,
     flows: List<ReadingCollector>,
@@ -80,15 +82,16 @@ internal class ReadingScreenScreenModel(
         dismissPlanTodayUseCase = dismissPlanTodayUseCase,
         getWantToReadUserBooksUseCase = getWantToReadUserBooksUseCase,
         getPausedUserBooksUseCase = getPausedUserBooksUseCase,
+        observeOnHoldFoldedUseCase = observeOnHoldFoldedUseCase,
+        setOnHoldFoldedUseCase = setOnHoldFoldedUseCase,
         observeTrendingBooksUseCase = observeTrendingBooksUseCase,
         refreshTrendingBooksUseCase = refreshTrendingBooksUseCase,
-        observeRecentReadingActivityUseCase = observeRecentReadingActivityUseCase,
-        refreshReadingActivityUseCase = refreshReadingActivityUseCase,
+        observeReadingActivityUseCase = observeReadingActivityUseCase,
         getReadingStreakEnabledAsFlowUseCase = getReadingStreakEnabledAsFlowUseCase,
-        getLastUsedProgressUnitAsFlowUseCase = getLastUsedProgressUnitAsFlowUseCase,
-        setLastUsedProgressUnitUseCase = setLastUsedProgressUnitUseCase,
+        progressSheetSlice = progressSheetSlice,
+        moodMomentSheetSlice = moodMomentSheetSlice,
         observeReadingJournalHistoryUseCase = observeReadingJournalHistoryUseCase,
-        refreshReadingJournalHistoryUseCase = refreshReadingJournalHistoryUseCase,
+        syncReadingJournalUseCase = syncReadingJournalUseCase,
     )
 
     init {

@@ -44,8 +44,6 @@ interface SettingsLocalDataSource {
 
     suspend fun setLibraryGridLayout(layout: LibraryGridLayout)
 
-    suspend fun updateApiKey(key: String)
-
     fun getUserId(): Flow<Int>
 
     fun getThemeConfig(): Flow<ThemeConfiguration>
@@ -66,9 +64,9 @@ interface SettingsLocalDataSource {
 
     val listDefaultsSeeded: Flow<Boolean>
 
-    val readThroughsBackfilled: Flow<Boolean>
+    val quotesSynced: Flow<Boolean>
 
-    suspend fun markReadThroughsBackfilled()
+    suspend fun markQuotesSynced()
 
     suspend fun seedEnabledListIds(ids: Set<Int>)
 
@@ -96,9 +94,9 @@ interface SettingsLocalDataSource {
 
     suspend fun setShelfSwipeEnabled(enabled: Boolean)
 
-    val hideUntaggedAuthors: Flow<Boolean>
+    val hideBooksWithoutDetail: Flow<Boolean>
 
-    suspend fun setHideUntaggedAuthors(enabled: Boolean)
+    suspend fun setHideBooksWithoutDetail(enabled: Boolean)
 
     val uiScale: Flow<UiScale>
 
@@ -111,11 +109,30 @@ interface SettingsLocalDataSource {
     val becauseYouReadGenre: Flow<String?>
 
     suspend fun setBecauseYouReadGenre(genre: String?)
+
+    val usualCurrencyCode: Flow<String?>
+
+    suspend fun setUsualCurrencyCode(code: String?)
+
+    val askForMoodAfterProgress: Flow<Boolean>
+
+    suspend fun setAskForMoodAfterProgress(enabled: Boolean)
+
+    val confirmFinishedBooks: Flow<Boolean>
+
+    suspend fun setConfirmFinishedBooks(enabled: Boolean)
+
+    val onHoldFolded: Flow<Boolean>
+
+    suspend fun setOnHoldFolded(folded: Boolean)
+
+    val keepDiagnosticLog: Flow<Boolean>
+
+    suspend fun setKeepDiagnosticLog(enabled: Boolean)
 }
 
 internal class SettingsLocalDataSourceImpl(
     private val appSettingsDataStore: AppSettingsDataStore,
-    private val apiKeyLocalDataSource: ApiKeyLocalDataSource,
 ) : SettingsLocalDataSource {
     override val dateStyle: Flow<DateStyle> = appSettingsDataStore.store.data
         .map { it.dateStyle }
@@ -183,10 +200,6 @@ internal class SettingsLocalDataSourceImpl(
         }
     }
 
-    override suspend fun updateApiKey(key: String) {
-        apiKeyLocalDataSource.updateApiKey(key = key)
-    }
-
     override fun getUserId(): Flow<Int> {
         return appSettingsDataStore.store.data.map { it.userId }.distinctUntilChanged()
     }
@@ -239,13 +252,13 @@ internal class SettingsLocalDataSourceImpl(
         .map { it.listDefaultsSeeded }
         .distinctUntilChanged()
 
-    override val readThroughsBackfilled: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.readThroughsBackfilled }
+    override val quotesSynced: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.quotesSynced }
         .distinctUntilChanged()
 
-    override suspend fun markReadThroughsBackfilled() {
+    override suspend fun markQuotesSynced() {
         appSettingsDataStore.store.updateData { entity ->
-            entity.copy(readThroughsBackfilled = true)
+            entity.copy(quotesSynced = true)
         }
     }
 
@@ -327,13 +340,13 @@ internal class SettingsLocalDataSourceImpl(
         }
     }
 
-    override val hideUntaggedAuthors: Flow<Boolean> = appSettingsDataStore.store.data
-        .map { it.hideUntaggedAuthors }
+    override val hideBooksWithoutDetail: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.hideBooksWithoutDetail }
         .distinctUntilChanged()
 
-    override suspend fun setHideUntaggedAuthors(enabled: Boolean) {
+    override suspend fun setHideBooksWithoutDetail(enabled: Boolean) {
         appSettingsDataStore.store.updateData { entity ->
-            entity.copy(hideUntaggedAuthors = enabled)
+            entity.copy(hideBooksWithoutDetail = enabled)
         }
     }
 
@@ -364,6 +377,56 @@ internal class SettingsLocalDataSourceImpl(
     override suspend fun setBecauseYouReadGenre(genre: String?) {
         appSettingsDataStore.store.updateData { entity ->
             entity.copy(becauseYouReadGenre = genre)
+        }
+    }
+
+    override val usualCurrencyCode: Flow<String?> = appSettingsDataStore.store.data
+        .map { it.usualCurrencyCode }
+        .distinctUntilChanged()
+
+    override suspend fun setUsualCurrencyCode(code: String?) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(usualCurrencyCode = code)
+        }
+    }
+
+    override val askForMoodAfterProgress: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.askForMoodAfterProgress }
+        .distinctUntilChanged()
+
+    override suspend fun setAskForMoodAfterProgress(enabled: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(askForMoodAfterProgress = enabled)
+        }
+    }
+
+    override val confirmFinishedBooks: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.confirmFinishedBooks }
+        .distinctUntilChanged()
+
+    override suspend fun setConfirmFinishedBooks(enabled: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(confirmFinishedBooks = enabled)
+        }
+    }
+
+    override val onHoldFolded: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.onHoldFolded }
+        .distinctUntilChanged()
+
+    override suspend fun setOnHoldFolded(folded: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(onHoldFolded = folded)
+        }
+    }
+
+    override val keepDiagnosticLog: Flow<Boolean> = appSettingsDataStore.store.data
+        .map { it.keepDiagnosticLog }
+        .distinctUntilChanged()
+
+    override suspend fun setKeepDiagnosticLog(enabled: Boolean) {
+        appSettingsDataStore.store.updateData { entity ->
+            entity.copy(keepDiagnosticLog = enabled)
         }
     }
 }

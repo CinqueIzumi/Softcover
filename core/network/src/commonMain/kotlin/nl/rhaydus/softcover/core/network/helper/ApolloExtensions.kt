@@ -22,6 +22,8 @@ import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 import nl.rhaydus.softcover.core.domain.exception.ServerUnavailableException
 import nl.rhaydus.softcover.core.domain.exception.UnexpectedApiException
 import nl.rhaydus.softcover.core.domain.message.SessionExpiredNotifier
+import nl.rhaydus.softcover.core.network.interceptor.AUTHORIZATION_HEADER
+import nl.rhaydus.softcover.core.network.interceptor.bearer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,6 +32,8 @@ import kotlin.time.Duration.Companion.seconds
 // each attempt (1s, 2s, 4s) when the server gives no `Retry-After` hint.
 private const val MAX_TRANSIENT_RETRIES = 3
 private val BASE_RETRY_BACKOFF = 1.seconds
+
+private const val HTTP_UNAUTHORIZED = 401
 
 /**
  * True when [statusCode] reflects the server failing to process the request rather than rejecting it:
@@ -70,16 +74,15 @@ internal fun retryableTransportFailureOrNull(exception: Throwable): RetryableSyn
 }
 
 /**
- * Maps an HTTP 401/403 to an [InvalidTokenException] — the server rejected the credentials, so the
- * stored token is bad and replaying is pointless. Returns null for everything else. Emitting on this
- * lets the app prompt a non-destructive re-auth instead of a generic error.
+ * Maps an HTTP 401 to an [InvalidTokenException] — the server rejected the token, so the stored
+ * credential is bad and replaying is pointless. Returns null for everything else, including a 403,
+ * which is a missing scope, an unsupported operation or no access, never a bad token. Emitting on
+ * this lets the app prompt a non-destructive re-auth instead of a generic error.
  */
 private fun authFailureOrNull(exception: Throwable): InvalidTokenException? =
-    if (exception is ApolloHttpException && (exception.statusCode == 401 || exception.statusCode == 403)) {
-        InvalidTokenException("Auth rejected (${exception.statusCode})")
-    } else {
-        null
-    }
+    if (exception.isRejectedToken()) InvalidTokenException("Auth rejected ($HTTP_UNAUTHORIZED)") else null
+
+internal fun Throwable.isRejectedToken(): Boolean = this is ApolloHttpException && statusCode == HTTP_UNAUTHORIZED
 
 /**
  * Retries [block] when it throws [ServerUnavailableException] — the app's only classification for a
@@ -182,6 +185,7 @@ suspend fun <T : Mutation.Data> ApolloClient.safeMutation(mutation: Mutation<T>)
 suspend fun <T : Query.Data> ApolloClient.safeQuery(
     query: Query<T>,
     fetchPolicy: FetchPolicy = FetchPolicy.NetworkOnly,
+    accessToken: String? = null,
 ): T = executeCall(
     requireNetwork = fetchPolicy == FetchPolicy.NetworkOnly,
     retryOnTransientFailure = true,
@@ -192,7 +196,16 @@ suspend fun <T : Query.Data> ApolloClient.safeQuery(
     // CacheMissException even though the network leg would have succeeded.
     // Consume the flow and pick the last data-bearing response; fall back to the
     // last emission so genuine errors (offline, GraphQL errors) still propagate.
-    val responses = this.query(query).fetchPolicy(fetchPolicy).toFlow().toList()
+    val call = this.query(query).fetchPolicy(fetchPolicy)
+
+    if (accessToken != null) {
+        call.addHttpHeader(
+            AUTHORIZATION_HEADER,
+            bearer(token = accessToken),
+        )
+    }
+
+    val responses = call.toFlow().toList()
 
     responses.lastOrNull { it.data != null && it.errors.isNullOrEmpty() }
         ?: responses.last()
@@ -226,7 +239,7 @@ internal fun <T : Query.Data> ApolloClient.safeQueryFlow(
         val failure = lastFailure
 
         // Surface a rejected token regardless of whether cached data was already emitted — a
-        // CacheAndNetwork hit must still raise re-auth when the network leg returns 401/403. Only
+        // CacheAndNetwork hit must still raise re-auth when the network leg returns 401. Only
         // throw when nothing was emitted; otherwise the cached data stands and we just signal re-auth.
         failure?.let { authFailureOrNull(it) }?.let { invalid ->
             SessionExpiredNotifier.notifySessionExpired()

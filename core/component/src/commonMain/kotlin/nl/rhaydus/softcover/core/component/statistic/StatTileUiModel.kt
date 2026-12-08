@@ -9,11 +9,12 @@ import nl.rhaydus.softcover.core.component.gallery.UiModelPreviews
  * A labelled statistic on a tile.
  *
  * Loading rides on [stat]: only the number masks, while the container, eyebrow and caption stay real.
+ * A null [stat] means there is no value to show and renders a dash; a compact tile then drops its unit.
  */
 @Immutable
 data class StatTileUiModel(
     val eyebrow: String,
-    val stat: StatNumberUiModel,
+    val stat: StatNumberUiModel?,
     val variant: StatTileVariant,
 ) {
     companion object : UiModelPreviews<StatTileUiModel> {
@@ -34,6 +35,19 @@ data class StatTileUiModel(
                     value = 4.2,
                     format = StatNumberFormat.Decimal,
                 ),
+                variant = StatTileVariant.Compact(unit = "★"),
+            ),
+            "Compact, captioned" to StatTileUiModel(
+                eyebrow = "Time on the list",
+                stat = StatNumberUiModel(value = 4.0),
+                variant = StatTileVariant.Compact(
+                    unit = "months",
+                    caption = "Typical wait from adding a book to starting it, for the 27 books you started.",
+                ),
+            ),
+            "Compact, no value" to StatTileUiModel(
+                eyebrow = "Avg. rating",
+                stat = null,
                 variant = StatTileVariant.Compact(unit = "★"),
             ),
             "Hero, loading" to StatTileUiModel(

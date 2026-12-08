@@ -11,7 +11,7 @@ import nl.rhaydus.softcover.core.domain.cache.NetworkCacheCleaner
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.network.cache.ApolloNetworkCacheCleaner
 import nl.rhaydus.softcover.core.network.cache.SoftcoverCacheResolver
-import nl.rhaydus.softcover.core.network.interceptor.ApiRateLimitTier
+import nl.rhaydus.softcover.core.network.interceptor.API_REFILL_TOKENS_PER_SECOND
 import nl.rhaydus.softcover.core.network.interceptor.AuthInterceptor
 import nl.rhaydus.softcover.core.network.interceptor.RateLimitInterceptor
 import org.koin.dsl.module
@@ -33,25 +33,10 @@ val apolloModule = module {
     // how `Clock` / `TimeZone` are bound in profileModule.
     single<TimeSource> { TimeSource.Monotonic }
 
-    // The one place the app decides which rate-limit budget it is entitled to. Fixed to LEGACY_JWT
-    // because that is what every install is actually on: the token migration has not run yet, so every
-    // signed-in user still holds an outdated JWT and the API caps them at a burst of 5. Binding FREE's
-    // 10 here would over-promise by 2x and hand back exactly the 429s this interceptor exists to
-    // prevent.
-    //
-    // Once the migration can tell a migrated token from an outdated one, resolve the tier here — and
-    // reading the account's plan (§11's TODO) lands in the same place. Both are a change to *this*
-    // binding; the interceptor needs no edit. Never widen the fallback: when the tier cannot be
-    // established, the narrowest applicable bucket is the only safe answer, because a bucket wider
-    // than the server's is refused rather than delayed.
-    single { ApiRateLimitTier.LEGACY_JWT }
-
     single {
-        val tier = get<ApiRateLimitTier>()
-
         RateLimitInterceptor(
-            fallbackBucketSize = tier.bucketSize,
-            refillTokensPerSecond = tier.refillTokensPerSecond,
+            authTokenProvider = get(),
+            refillTokensPerSecond = API_REFILL_TOKENS_PER_SECOND,
             timeSource = get(),
         )
     }

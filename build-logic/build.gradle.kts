@@ -27,5 +27,9 @@ gradlePlugin {
             id = "softcover.android.apollo"
             implementationClass = "AndroidApolloConventionPlugin"
         }
+        register("designPresetBundle") {
+            id = "softcover.design-preset-bundle"
+            implementationClass = "DesignPresetBundleConventionPlugin"
+        }
     }
 }

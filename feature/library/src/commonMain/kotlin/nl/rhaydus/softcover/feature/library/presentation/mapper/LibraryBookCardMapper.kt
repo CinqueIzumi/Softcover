@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
+import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.core.uibinding.book.bookStatsLine
 import nl.rhaydus.softcover.core.uibinding.book.byline
 import nl.rhaydus.softcover.core.uibinding.book.seriesEyebrow
@@ -40,6 +41,7 @@ internal fun Book.toBookCard(
     selection: BookCardSelection?,
     deadline: BookDeadline?,
     dateStyle: DateStyle,
+    userTags: List<UserTag> = emptyList(),
 ): BookCardUiModel {
     val deadlineProgress = toDeadlineProgress(deadline)
     val badgedDeadline = deadlineProgress.takeUnless { isPaused }
@@ -69,6 +71,7 @@ internal fun Book.toBookCard(
             decorations = gridDecorations(
                 selection = selection,
                 press = press,
+                expectedFraction = badgedDeadline?.expectedFraction,
             )
         }
 
@@ -95,6 +98,7 @@ internal fun Book.toBookCard(
             decorations = gridDecorations(
                 selection = selection,
                 press = press,
+                expectedFraction = badgedDeadline?.expectedFraction,
             )
         }
 
@@ -106,6 +110,7 @@ internal fun Book.toBookCard(
                     titleTransitionKey = transitionKey(
                         element = BookTransitionElement.Title,
                     ),
+                    tagStrip = userTags.toTagStrip(),
                 ),
                 trailing = badgedDeadline?.toBadgeUiModel()?.let { BookCardTrailing.Badge(model = it) },
             )
@@ -141,12 +146,13 @@ internal fun Book.toBookCard(
                             element = BookTransitionElement.Rating,
                         ),
                     )?.let { persistentListOf(it) } ?: persistentListOf(),
+                    tagStrip = userTags.toTagStrip(),
                 ),
                 deadline = deadlineSummary,
             )
 
             decorations = BookCardDecorations(
-                progress = labelledProgress(),
+                progress = labelledProgress(expectedFraction = badgedDeadline?.expectedFraction),
                 selection = selection,
                 pressBehaviour = press,
             )
@@ -164,11 +170,14 @@ internal fun Book.toBookCard(
 internal fun BookEdition.toEditionCard(
     layout: LibraryGridLayout,
     press: BookCardDecorations.Press,
+    userTags: List<UserTag> = emptyList(),
 ): BookCardUiModel {
     val text = BookCardContent(
         title = title.orEmpty(),
         byline = byline(author = authorString),
     )
+
+    val rowText = text.copy(tagStrip = userTags.toTagStrip())
 
     val variant = when (layout) {
         LibraryGridLayout.GRID_TWO_COLUMNS_COVER_ONLY,
@@ -182,11 +191,11 @@ internal fun BookEdition.toEditionCard(
             text = text,
         )
 
-        LibraryGridLayout.LIST_COMPACT -> libraryCompactRow(text = text)
+        LibraryGridLayout.LIST_COMPACT -> libraryCompactRow(text = rowText)
 
         LibraryGridLayout.LIST_LARGE -> libraryLargeRow(
             lead = BookCardLead.Cover(cover = BookCardCover(model = toShelfEditionCover())),
-            text = text,
+            text = rowText,
         )
     }
 
@@ -228,6 +237,7 @@ internal fun libraryLargeRow(
 private fun Book.gridDecorations(
     selection: BookCardSelection?,
     press: BookCardDecorations.Press,
+    expectedFraction: Float?,
 ): BookCardDecorations {
     val progress = currentRead?.progress
 
@@ -236,6 +246,7 @@ private fun Book.gridDecorations(
             BookCardProgress.Value(
                 fraction = progress / 100f,
                 label = null,
+                expectedFraction = expectedFraction,
             )
         } else {
             BookCardProgress.Reserved
@@ -245,7 +256,7 @@ private fun Book.gridDecorations(
     )
 }
 
-private fun Book.labelledProgress(): BookCardProgress.Value? {
+private fun Book.labelledProgress(expectedFraction: Float?): BookCardProgress.Value? {
     val progress = currentRead?.progress
 
     if ((status != BookStatus.Reading && status != BookStatus.Paused) || progress == null) return null
@@ -255,5 +266,6 @@ private fun Book.labelledProgress(): BookCardProgress.Value? {
     return BookCardProgress.Value(
         fraction = fraction,
         label = percentLabel(fraction = fraction),
+        expectedFraction = expectedFraction,
     )
 }

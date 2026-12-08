@@ -7,8 +7,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.mockk
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -33,6 +35,8 @@ import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.railStandInCount
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_BECAUSE_YOU_READ
@@ -72,6 +76,9 @@ class BookCardModelsCollectorTest {
 
         dependencies = mockk<ExploreDependencies>(relaxed = true)
     }
+
+    private fun suggestionsOf(vararg books: Book): ImmutableList<SeriesSuggestion> =
+        books.map { seriesSuggestion(book = it) }.toImmutableList()
 
     private fun book(
         id: Int,
@@ -126,7 +133,7 @@ class BookCardModelsCollectorTest {
                         ),
                     ),
                 ),
-                continueSeriesBooks = persistentListOf(
+                continueSeriesBooks = suggestionsOf(
                     book(
                         id = 3,
                         bookSeries = BookSeries(
@@ -139,17 +146,17 @@ class BookCardModelsCollectorTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.trending.cards.map { it.key } shouldBe
+            stateFlow.value.trending.set.cards.map { it.key } shouldBe
                 listOf(BookCardKey.Book(bookId = 1))
 
-            stateFlow.value.becauseYouRead.cards.map { it.key } shouldBe
+            stateFlow.value.becauseYouRead.set.cards.map { it.key } shouldBe
                 listOf(BookCardKey.Book(bookId = 2))
 
-            stateFlow.value.upNext.cards.map { it.key } shouldBe
+            stateFlow.value.upNext.set.cards.map { it.key } shouldBe
                 listOf(BookCardKey.Book(bookId = 3))
 
-            columnOf(stateFlow.value.becauseYouRead.cards.single()).text.byline shouldBe "By Ann"
-            columnOf(stateFlow.value.upNext.cards.single()).hasMenu shouldBe true
+            columnOf(stateFlow.value.becauseYouRead.set.cards.single()).text.byline shouldBe "By Ann"
+            columnOf(stateFlow.value.upNext.set.cards.single()).hasMenu shouldBe true
             job.cancel()
         }
 
@@ -170,15 +177,15 @@ class BookCardModelsCollectorTest {
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(trendingBook),
-                continueSeriesBooks = persistentListOf(upNextBook),
+                continueSeriesBooks = suggestionsOf(upNextBook),
                 queriedBooks = persistentListOf(searched),
             )
 
             // ----- Assert -----
-            stateFlow.value.trending[BookCardKey.Book(bookId = 1)] shouldBe trendingBook
-            stateFlow.value.upNext[BookCardKey.Book(bookId = 3)] shouldBe upNextBook
+            stateFlow.value.trending.set[BookCardKey.Book(bookId = 1)] shouldBe trendingBook
+            stateFlow.value.upNext.set[BookCardKey.Book(bookId = 3)] shouldBe upNextBook
             stateFlow.value.searchResults[BookCardKey.Book(bookId = 5)] shouldBe searched
-            stateFlow.value.trending[BookCardKey.Book(bookId = 3)].shouldBeNull()
+            stateFlow.value.trending.set[BookCardKey.Book(bookId = 3)].shouldBeNull()
             job.cancel()
         }
 
@@ -198,25 +205,25 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----
-            columnOf(stateFlow.value.trending.cards.single()).cover.shouldNotBeNull().model shouldBe
+            columnOf(stateFlow.value.trending.set.cards.single()).cover.shouldNotBeNull().model shouldBe
                 shared.toCoverUiModel(
                     variant = CoverVariant.Raised,
                     shareTransition = true,
                     transitionSurface = SURFACE_TRENDING,
                 )
 
-            columnOf(stateFlow.value.becauseYouRead.cards.single()).cover.shouldNotBeNull().model shouldBe
+            columnOf(stateFlow.value.becauseYouRead.set.cards.single()).cover.shouldNotBeNull().model shouldBe
                 shared.toCoverUiModel(
                     variant = CoverVariant.Raised,
                     shareTransition = true,
                     transitionSurface = SURFACE_BECAUSE_YOU_READ,
                 )
 
-            columnOf(stateFlow.value.upNext.cards.single()).cover.shouldNotBeNull().model shouldBe
+            columnOf(stateFlow.value.upNext.set.cards.single()).cover.shouldNotBeNull().model shouldBe
                 shared.toCoverUiModel(
                     variant = CoverVariant.Raised,
                     shareTransition = true,
@@ -242,16 +249,16 @@ class BookCardModelsCollectorTest {
                     book(id = 1),
                     book(id = 2),
                 ),
-                continueSeriesBooks = persistentListOf(book(id = 1)),
+                continueSeriesBooks = suggestionsOf(book(id = 1)),
                 unreleasedCoverOverlays = persistentMapOf(1 to overlay),
             )
 
             // ----- Assert -----
-            val trending = stateFlow.value.trending.cards
+            val trending = stateFlow.value.trending.set.cards
             columnOf(trending[0]).cover.shouldNotBeNull().badge shouldBe overlay
             columnOf(trending[1]).cover.shouldNotBeNull().badge.shouldBeNull()
 
-            columnOf(stateFlow.value.upNext.cards.single()).cover.shouldNotBeNull().badge shouldBe
+            columnOf(stateFlow.value.upNext.set.cards.single()).cover.shouldNotBeNull().badge shouldBe
                 overlay
 
             job.cancel()
@@ -280,9 +287,9 @@ class BookCardModelsCollectorTest {
 
                 // ----- Assert -----
                 listOf(
-                    stateFlow.value.trending.cards,
-                    stateFlow.value.becauseYouRead.cards,
-                    stateFlow.value.upNext.cards,
+                    stateFlow.value.trending.set.cards,
+                    stateFlow.value.becauseYouRead.set.cards,
+                    stateFlow.value.upNext.set.cards,
                 ).forEach { cards ->
                     cards shouldHaveSize railStandInCount
                     cards.all { it.isLoading } shouldBe true
@@ -313,9 +320,9 @@ class BookCardModelsCollectorTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.trending.cards shouldBe persistentListOf()
-            stateFlow.value.becauseYouRead.cards shouldBe persistentListOf()
-            stateFlow.value.upNext.cards shouldBe persistentListOf()
+            stateFlow.value.trending.set.cards shouldBe persistentListOf()
+            stateFlow.value.becauseYouRead.set.cards shouldBe persistentListOf()
+            stateFlow.value.upNext.set.cards shouldBe persistentListOf()
             job.cancel()
         }
 
@@ -336,7 +343,7 @@ class BookCardModelsCollectorTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.trending.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
+            stateFlow.value.trending.set.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
             job.cancel()
         }
 
@@ -430,13 +437,13 @@ class BookCardModelsCollectorTest {
                 )
             }
 
-            val cardsAfterFirstEmit = stateFlow.value.trending.cards
+            val cardsAfterFirstEmit = stateFlow.value.trending.set.cards
 
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(searchText = "fantasy")
 
             // ----- Assert -----
-            stateFlow.value.trending.cards shouldBeSameInstanceAs cardsAfterFirstEmit
+            stateFlow.value.trending.set.cards shouldBeSameInstanceAs cardsAfterFirstEmit
             job.cancel()
         }
 
@@ -537,13 +544,13 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----
-            val trending = columnOf(stateFlow.value.trending.cards.single())
-            val becauseYouRead = columnOf(stateFlow.value.becauseYouRead.cards.single())
-            val upNext = columnOf(stateFlow.value.upNext.cards.single())
+            val trending = columnOf(stateFlow.value.trending.set.cards.single())
+            val becauseYouRead = columnOf(stateFlow.value.becauseYouRead.set.cards.single())
+            val upNext = columnOf(stateFlow.value.upNext.set.cards.single())
 
             trending.text.titleTransitionKey shouldBe titleKey(
                 bookId = 1,
@@ -585,14 +592,14 @@ class BookCardModelsCollectorTest {
             stateFlow.value = stateFlow.value.copy(
                 trendingBooks = persistentListOf(shared),
                 becauseYouReadBooks = persistentListOf(shared),
-                continueSeriesBooks = persistentListOf(shared),
+                continueSeriesBooks = suggestionsOf(shared),
             )
 
             // ----- Assert -----
             val keys = listOf(
-                columnOf(stateFlow.value.trending.cards.single()).text.titleTransitionKey,
-                columnOf(stateFlow.value.becauseYouRead.cards.single()).text.titleTransitionKey,
-                columnOf(stateFlow.value.upNext.cards.single()).text.titleTransitionKey,
+                columnOf(stateFlow.value.trending.set.cards.single()).text.titleTransitionKey,
+                columnOf(stateFlow.value.becauseYouRead.set.cards.single()).text.titleTransitionKey,
+                columnOf(stateFlow.value.upNext.set.cards.single()).text.titleTransitionKey,
             )
 
             keys.toSet() shouldHaveSize 3
@@ -620,7 +627,7 @@ class BookCardModelsCollectorTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.trending.cards.single().ratingKeys() shouldBe listOf(
+            stateFlow.value.trending.set.cards.single().ratingKeys() shouldBe listOf(
                 ratingKey(
                     bookId = 1,
                     surface = SURFACE_TRENDING,
@@ -776,6 +783,81 @@ class BookCardModelsCollectorTest {
             control.label shouldBe "GENRE · HORROR"
             control.hasOptions shouldBe true
             control.sheetVisible shouldBe true
+            job.cancel()
+        }
+    }
+
+    @Nested
+    inner class Recommended {
+        private fun TestScope.launchCollector() = launch {
+            BookCardModelsCollector().onLaunch(
+                scope = scope,
+                dependencies = dependencies,
+            )
+        }
+
+        @Test
+        fun `shows loading stand-ins and stays visible while loading with no books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = true,
+            )
+
+            // ----- Assert -----
+            val cards = stateFlow.value.recommended.set.cards
+            cards.isNotEmpty() shouldBe true
+            cards.all { it.isLoading } shouldBe true
+            stateFlow.value.recommendedVisible shouldBe true
+            job.cancel()
+        }
+
+        @Test
+        fun `swaps the stand-ins for real cards in rank order once books arrive`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = true,
+            )
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(
+                    book(id = 7),
+                    book(id = 3),
+                ),
+                loadingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommended.set.cards.map { it.key } shouldBe listOf(
+                BookCardKey.Book(bookId = 7),
+                BookCardKey.Book(bookId = 3),
+            )
+
+            stateFlow.value.recommendedVisible shouldBe true
+            job.cancel()
+        }
+
+        @Test
+        fun `is hidden with no cards when loaded and empty`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommended.set.cards shouldBe persistentListOf()
+            stateFlow.value.recommendedVisible shouldBe false
             job.cancel()
         }
     }

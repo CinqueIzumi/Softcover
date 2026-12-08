@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.preferences.data.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
@@ -12,7 +13,7 @@ import nl.rhaydus.softcover.core.preferences.data.datastore.serializer.SortDirec
 
 @Serializable
 internal data class AppSettingsEntity(
-    // Kept only so ApiKeyLocalDataSource can migrate pre-1.2.3 plaintext keys into the Keystore-backed store. Cleared after migration.
+    // Pre-1.2.3 plaintext key. Kept only so it can be migrated into secure storage, then cleared.
     val apiKey: String = "",
     val userId: Int = -1,
     val themeConfig: ThemeConfigurationEntity = ThemeConfigurationEntity(),
@@ -27,17 +28,20 @@ internal data class AppSettingsEntity(
     val pausedShelfSeeded: Boolean = false,
     val enabledListIds: Set<Int> = emptySet(),
     val listDefaultsSeeded: Boolean = false,
-    // False until one user-book refresh across every status has succeeded on this install.
-    val readThroughsBackfilled: Boolean = false,
+    val quotesSynced: Boolean = false,
     val libraryTabOrder: List<String> = emptyList(),
     val desktopWindowState: DesktopWindowStateEntity = DesktopWindowStateEntity(),
     val readingStreakEnabled: Boolean = true,
     val shelfSwipeEnabled: Boolean = false,
-    // Off by default: the author breakdown counts every author it knows about, untagged ones included,
-    // so the untagged share stays visible until the reader asks for the tagged-only reading.
-    val hideUntaggedAuthors: Boolean = false,
+    @SerialName("hideUntaggedAuthors")
+    val hideBooksWithoutDetail: Boolean = false,
     val lastUsedProgressUnit: ProgressUnit = ProgressUnit.PAGE,
     val uiScale: UiScale = UiScale.DEFAULT,
     // Null means "use the auto-derived most-read genre" - see GetBecauseYouReadBooksUseCase.
     val becauseYouReadGenre: String? = null,
+    val usualCurrencyCode: String? = null,
+    val askForMoodAfterProgress: Boolean = false,
+    val confirmFinishedBooks: Boolean = false,
+    val keepDiagnosticLog: Boolean = true,
+    val onHoldFolded: Boolean = false,
 )

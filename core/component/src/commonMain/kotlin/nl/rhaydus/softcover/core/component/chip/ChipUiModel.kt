@@ -11,6 +11,8 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
  * gated by [interaction], with a [leading] / [trailing] slot and a [face] mark
  * (`component-contract.md` § 7.2 R2).
  *
+ * @property contentDescription Overrides the label as the announced name, for a chip whose label alone
+ * is ambiguous.
  * @property key Identity — the event carries it back (R1); [ChipSet] resolves it to whatever payload
  * dispatching the original action needs (a filter value, a tag, a category).
  */
@@ -25,6 +27,7 @@ data class ChipUiModel(
     val leading: ChipLeading? = null,
     val trailing: ChipTrailing? = null,
     val face: ChipFace = ChipFace.Plain,
+    val contentDescription: String? = null,
 ) {
     companion object : UiModelPreviews<ChipUiModel> {
         /**
@@ -83,6 +86,17 @@ data class ChipUiModel(
                 tone = ChipTone.Dashed,
                 leading = ChipLeading.Icon(icon = SoftcoverIcon.Add),
             ),
+            "Tentative" to ChipUiModel(
+                key = "tonal-dashed",
+                label = "Multi-layered",
+                tone = ChipTone.TonalDashed,
+            ),
+            "Excluded" to ChipUiModel(
+                key = "excluded",
+                label = "Grimdark",
+                tone = ChipTone.Excluded,
+                leading = ChipLeading.Icon(icon = SoftcoverIcon.Remove),
+            ),
             "Spoiler" to ChipUiModel(
                 key = "spoiler",
                 label = "Contains a major death",
@@ -114,6 +128,13 @@ data class ChipUiModel(
                 ),
                 trailing = ChipTrailing.Dismiss(label = "Remove Cozy mystery"),
                 interaction = ChipInteraction.Inert,
+            ),
+            "Count" to ChipUiModel(
+                key = "count",
+                label = "Literary fiction",
+                trailing = ChipTrailing.Count(text = "2"),
+                interaction = ChipInteraction.Inert,
+                contentDescription = "Literary fiction, 2 books",
             ),
             "Leading icon" to ChipUiModel(
                 key = "leading-icon",
@@ -149,6 +170,11 @@ data class ChipUiModel(
                 key = "format-bold",
                 label = "Bold",
                 face = ChipFace.Bold,
+            ),
+            "Eyebrow" to ChipUiModel(
+                key = "eyebrow",
+                label = "This year",
+                face = ChipFace.Eyebrow,
             ),
             "Disabled" to ChipUiModel(
                 key = "disabled",

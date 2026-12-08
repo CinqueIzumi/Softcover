@@ -157,6 +157,15 @@ fun softcoverColorScheme(
     SchemeBrightness.DIM -> dimScheme
 }
 
+internal fun softcoverPositiveColor(
+    brightness: SchemeBrightness,
+    palette: SpinePalette = SpinePalette.DEFAULT,
+): Color = when (brightness) {
+    SchemeBrightness.LIGHT -> palette.colors.positive.tone40
+    SchemeBrightness.DARK -> palette.colors.positive.tone80
+    SchemeBrightness.DIM -> dimPositive
+}
+
 /**
  * The app's theme, resolved from a [palette] token and an already-decided [brightness].
  *
@@ -207,6 +216,10 @@ fun SoftcoverTheme(
             CompositionLocalProvider(
                 LocalEditorialTypography provides defaultEditorialTypography(),
                 LocalSchemeBrightness provides brightness,
+                LocalPositiveColor provides softcoverPositiveColor(
+                    brightness = brightness,
+                    palette = palette,
+                ),
                 content = content,
             )
         }

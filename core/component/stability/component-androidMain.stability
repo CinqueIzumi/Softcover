@@ -32,6 +32,19 @@ public fun nl.rhaydus.softcover.core.component.bookcard.BookCard(model: nl.rhayd
     - content: STABLE (composable function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverButton(icon: nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon, contentDescription: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, corner: androidx.compose.ui.Alignment, enabled: kotlin.Boolean, checked: kotlin.Boolean?): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - icon: STABLE (class with no mutable properties)
+    - contentDescription: STABLE (String is immutable)
+    - onClick: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - corner: STABLE (marked @Stable or @Immutable)
+    - enabled: STABLE (primitive type)
+    - checked: STABLE (class with no mutable properties)
+
+@Composable
 internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverLayout(cover: nl.rhaydus.softcover.core.component.bookcard.BookCardCover?, selection: nl.rhaydus.softcover.core.component.bookcard.BookCardSelection?, modifier: androidx.compose.ui.Modifier, lifted: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
@@ -42,7 +55,7 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverLayout(co
     - lifted: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverScaffold(model: nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel, cover: nl.rhaydus.softcover.core.component.bookcard.BookCardCover?, hasMenu: kotlin.Boolean, text: nl.rhaydus.softcover.core.component.bookcard.BookCardContent?, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, content: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>?): kotlin.Unit
+private fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverScaffold(model: nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel, cover: nl.rhaydus.softcover.core.component.bookcard.BookCardCover?, hasMenu: kotlin.Boolean, text: nl.rhaydus.softcover.core.component.bookcard.BookCardContent?, bookmark: nl.rhaydus.softcover.core.component.bookcard.BookCardTrailing.Bookmark?, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, content: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>?): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -50,17 +63,19 @@ private fun nl.rhaydus.softcover.core.component.bookcard.BookCardCoverScaffold(m
     - cover: STABLE (marked @Stable or @Immutable)
     - hasMenu: STABLE (primitive type)
     - text: STABLE (marked @Stable or @Immutable)
+    - bookmark: STABLE (class with no mutable properties)
     - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - content: STABLE (composable function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardMenuButton(contentDescription: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardEyebrowText(eyebrow: nl.rhaydus.softcover.core.component.bookcard.BookCardEyebrow, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - contentDescription: STABLE (String is immutable)
-    - onClick: STABLE (function type)
+    - eyebrow: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardProgressBar(progress: nl.rhaydus.softcover.core.component.bookcard.BookCardProgress, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -70,6 +85,28 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardProgressBar(pr
     - progress: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.bookcard.BookCardRail(model: nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel<P of nl.rhaydus.softcover.core.component.bookcard.BookCardRail>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardRailEvent, kotlin.Unit>, listState: androidx.compose.foundation.lazy.LazyListState, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - listState: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardRailNearEndEffect(listState: androidx.compose.foundation.lazy.LazyListState, cardCount: kotlin.Int, isAppending: kotlin.Boolean, canLoadMore: kotlin.Boolean, showsStandIns: kotlin.Boolean, onNearEnd: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - listState: STABLE (marked @Stable or @Immutable)
+    - cardCount: STABLE (primitive type)
+    - isAppending: STABLE (primitive type)
+    - canLoadMore: STABLE (primitive type)
+    - showsStandIns: STABLE (primitive type)
+    - onNearEnd: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardRowLayout(model: nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel, variant: nl.rhaydus.softcover.core.component.bookcard.BookCardVariant.Row, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, content: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>?): kotlin.Unit
@@ -92,7 +129,15 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardSeriesStack(fr
     - isLoading: STABLE (primitive type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(content: nl.rhaydus.softcover.core.component.bookcard.BookCardContent, titleStyle: androidx.compose.ui.text.TextStyle, titleMinLines: kotlin.Int, titleMaxLines: kotlin.Int, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, progress: nl.rhaydus.softcover.core.component.bookcard.BookCardProgress?, startSession: kotlin.Boolean, onStartSession: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTagStripRow(strip: nl.rhaydus.softcover.core.component.bookcard.BookCardTagStrip, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - strip: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(content: nl.rhaydus.softcover.core.component.bookcard.BookCardContent, titleStyle: androidx.compose.ui.text.TextStyle, titleMinLines: kotlin.Int, titleMaxLines: kotlin.Int, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, progress: nl.rhaydus.softcover.core.component.bookcard.BookCardProgress?, note: kotlin.String?, startSession: kotlin.Boolean, onStartSession: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -103,8 +148,19 @@ internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTextBlock(cont
     - isLoading: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - progress: STABLE (marked @Stable or @Immutable)
+    - note: STABLE (class with no mutable properties)
     - startSession: STABLE (primitive type)
     - onStartSession: STABLE (function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTile(model: nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel, variant: nl.rhaydus.softcover.core.component.bookcard.BookCardVariant.Tile, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - variant: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.bookcard.BookCardTrailingControl(trailing: nl.rhaydus.softcover.core.component.bookcard.BookCardTrailing, key: nl.rhaydus.softcover.core.component.bookcard.BookCardKey, isLoading: kotlin.Boolean, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
@@ -133,7 +189,7 @@ private fun nl.rhaydus.softcover.core.component.bookcard.ProgressLabel(label: ko
     - isLoading: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.bookcard.RatingLabel(label: kotlin.String, contentDescription: kotlin.String, transitionKey: nl.rhaydus.softcover.core.component.transition.BookTransitionKey?, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, isLoading: kotlin.Boolean): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.bookcard.RatingLabel(label: kotlin.String, contentDescription: kotlin.String, transitionKey: nl.rhaydus.softcover.core.component.transition.BookTransitionKey?, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, isLoading: kotlin.Boolean, iconSize: androidx.compose.ui.unit.Dp): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -143,6 +199,7 @@ private fun nl.rhaydus.softcover.core.component.bookcard.RatingLabel(label: kotl
     - style: STABLE (marked @Stable or @Immutable)
     - color: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
+    - iconSize: STABLE (marked @Stable or @Immutable)
 
 @Composable
 private fun nl.rhaydus.softcover.core.component.bookcard.SeriesStackPlate(width: androidx.compose.ui.unit.Dp, shape: androidx.compose.ui.graphics.Shape, offset: androidx.compose.ui.unit.Dp, alpha: kotlin.Float, isLoading: kotlin.Boolean): kotlin.Unit
@@ -339,6 +396,14 @@ private fun nl.rhaydus.softcover.core.component.callout.CalloutContent(model: nl
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+private fun nl.rhaydus.softcover.core.component.callout.CalloutDetailRow(detail: nl.rhaydus.softcover.core.component.callout.CalloutActionUiModel.Detail, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - detail: STABLE (class with no mutable properties)
+    - onClick: STABLE (function type)
+
+@Composable
 private fun nl.rhaydus.softcover.core.component.callout.CalloutEyebrow(eyebrow: kotlin.String, variant: nl.rhaydus.softcover.core.component.callout.CalloutVariant): kotlin.Unit
   skippable: true
   restartable: true
@@ -431,6 +496,22 @@ internal fun nl.rhaydus.softcover.core.component.chart.ColumnReadout(text: kotli
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+private fun nl.rhaydus.softcover.core.component.chart.InlineKey(slice: nl.rhaydus.softcover.core.component.chart.ChartSliceUiModel, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - slice: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.chart.KeysLegend(retention: nl.rhaydus.softcover.core.component.chart.SegmentRetention, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - retention: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.chart.ProportionChart(model: nl.rhaydus.softcover.core.component.chart.ProportionChartUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -439,11 +520,78 @@ public fun nl.rhaydus.softcover.core.component.chart.ProportionChart(model: nl.r
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun nl.rhaydus.softcover.core.component.chart.RankedBars(model: nl.rhaydus.softcover.core.component.chart.RankedBarsUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+private fun nl.rhaydus.softcover.core.component.chart.RankedBarRow(row: nl.rhaydus.softcover.core.component.chart.RankedBarUiModel, position: kotlin.Int, isLoading: kotlin.Boolean, positionWidth: androidx.compose.ui.unit.Dp, isTappable: kotlin.Boolean, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - row: STABLE (marked @Stable or @Immutable)
+    - position: STABLE (primitive type)
+    - isLoading: STABLE (primitive type)
+    - positionWidth: STABLE (marked @Stable or @Immutable)
+    - isTappable: STABLE (primitive type)
+    - onClick: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.chart.RankedBars(model: nl.rhaydus.softcover.core.component.chart.RankedBarsUiModel, modifier: androidx.compose.ui.Modifier, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.chart.RankedBarsEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.chart.RecentDaysGrid(model: nl.rhaydus.softcover.core.component.chart.RecentDaysGridUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.chart.RetainedEntry(entry: nl.rhaydus.softcover.core.component.chart.SegmentRetention.Entry, retention: nl.rhaydus.softcover.core.component.chart.SegmentRetention, enter: androidx.compose.animation.EnterTransition, exit: androidx.compose.animation.ExitTransition, content: @[Composable] @[ExtensionFunctionType] androidx.compose.runtime.internal.ComposableFunction1<androidx.compose.animation.AnimatedVisibilityScope, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - entry: STABLE (class with no mutable properties)
+    - retention: STABLE (marked @Stable or @Immutable)
+    - enter: STABLE (marked @Stable or @Immutable)
+    - exit: STABLE (marked @Stable or @Immutable)
+    - content: STABLE (composable function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.chart.RowsLegend(retention: nl.rhaydus.softcover.core.component.chart.SegmentRetention, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - retention: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.chart.ScoreBarRow(row: nl.rhaydus.softcover.core.component.chart.ScoreBarUiModel, isLoading: kotlin.Boolean, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - row: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.chart.ScoreBars(model: nl.rhaydus.softcover.core.component.chart.ScoreBarsUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.chart.YearGrid(model: nl.rhaydus.softcover.core.component.chart.YearGridUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.chart.YearGridEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -517,13 +665,14 @@ private fun nl.rhaydus.softcover.core.component.chip.ChipTrailingSlot(trailing: 
     - onDismiss: STABLE (function type)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.chip.chipInteraction(interaction: nl.rhaydus.softcover.core.component.chip.ChipInteraction, selectable: kotlin.Boolean, selected: kotlin.Boolean, onClick: kotlin.Function0<kotlin.Unit>): androidx.compose.ui.Modifier
+private fun nl.rhaydus.softcover.core.component.chip.chipInteraction(interaction: nl.rhaydus.softcover.core.component.chip.ChipInteraction, selectable: kotlin.Boolean, selected: kotlin.Boolean, tentative: kotlin.Boolean, onClick: kotlin.Function0<kotlin.Unit>): androidx.compose.ui.Modifier
   skippable: true
   restartable: true
   params:
     - interaction: STABLE (class with no mutable properties)
     - selectable: STABLE (primitive type)
     - selected: STABLE (primitive type)
+    - tentative: STABLE (primitive type)
     - onClick: STABLE (function type)
 
 @Composable
@@ -706,11 +855,12 @@ public fun nl.rhaydus.softcover.core.component.cover.rememberCoverImageRequest(m
     - model: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun nl.rhaydus.softcover.core.component.deadline.DeadlineRow(model: nl.rhaydus.softcover.core.component.deadline.DeadlineRowUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+public fun nl.rhaydus.softcover.core.component.deadline.DeadlineRow(model: nl.rhaydus.softcover.core.component.deadline.DeadlineRowUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.deadline.DeadlineRowEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -803,6 +953,189 @@ internal fun nl.rhaydus.softcover.core.component.document.markdownAnnotatedStrin
     - leadingMarker: STABLE (class with no mutable properties)
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.DepartingRows(rows: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.component.feeling.MoodStrengthUiModel>, content: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<nl.rhaydus.softcover.core.component.feeling.MoodStrengthUiModel, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - rows: STABLE (known stable type)
+    - content: STABLE (composable function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.FeelingReveal(visible: kotlin.Boolean, content: @[Composable] @[ExtensionFunctionType] androidx.compose.runtime.internal.ComposableFunction1<androidx.compose.animation.AnimatedVisibilityScope, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - visible: STABLE (primitive type)
+    - content: STABLE (composable function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.FeelingTrack(strength: kotlin.Int?, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - strength: STABLE (class with no mutable properties)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.feeling.HowItFeltBlock(model: nl.rhaydus.softcover.core.component.feeling.HowItFeltBlockUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.feeling.HowItFeltBlockEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltLabelAndValue(label: kotlin.String, strength: kotlin.Int?): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - label: STABLE (String is immutable)
+    - strength: STABLE (class with no mutable properties)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltMomentRow(moment: nl.rhaydus.softcover.core.component.feeling.HowItFeltMomentUiModel, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - moment: STABLE (marked @Stable or @Immutable)
+    - onClick: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltMoodRow(mood: nl.rhaydus.softcover.core.component.feeling.HowItFeltMoodUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - mood: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.feeling.HowItFeltSheet(model: nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetBody(model: nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetEmptyPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetFilledPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetPreview(model: nl.rhaydus.softcover.core.component.feeling.HowItFeltSheetUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.MoodChoices(model: nl.rhaydus.softcover.core.component.feeling.MoodChoicesUiModel, onChipClick: kotlin.Function1<kotlin.String, kotlin.Unit>, onOwnWordEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onChipClick: STABLE (function type)
+    - onOwnWordEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.feeling.MoodMomentSheet(model: nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetAddingPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetBody(model: nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetEditingPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetPreview(model: nl.rhaydus.softcover.core.component.feeling.MoodMomentSheetUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.feeling.MoodRibbon(model: nl.rhaydus.softcover.core.component.feeling.MoodRibbonUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.feeling.MoodRibbonMark(mark: nl.rhaydus.softcover.core.component.feeling.MoodRibbonMarkUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - mark: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.feeling.MoodStrengthRow(model: nl.rhaydus.softcover.core.component.feeling.MoodStrengthUiModel, onStrengthChange: kotlin.Function1<kotlin.Int, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onStrengthChange: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.field.BareTextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, style: androidx.compose.ui.text.TextStyle, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester, ink: androidx.compose.ui.graphics.Color): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - focusRequester: STABLE (marked @Stable or @Immutable)
+    - ink: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.field.FilledTextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, variant: nl.rhaydus.softcover.core.component.field.TextFieldVariant.Filled, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - variant: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - focusRequester: STABLE (marked @Stable or @Immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.core.component.field.HeroTextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester): kotlin.Unit
   skippable: true
   restartable: true
@@ -851,6 +1184,15 @@ internal fun nl.rhaydus.softcover.core.component.field.PillTextField(model: nl.r
     - focusRequester: STABLE (marked @Stable or @Immutable)
 
 @Composable
+public fun nl.rhaydus.softcover.core.component.field.SelectField(model: nl.rhaydus.softcover.core.component.field.SelectFieldUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.SelectFieldEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.field.TextField(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -858,6 +1200,17 @@ public fun nl.rhaydus.softcover.core.component.field.TextField(model: nl.rhaydus
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.field.TextFieldBody(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, ink: androidx.compose.ui.graphics.Color, modifier: androidx.compose.ui.Modifier, focusRequester: androidx.compose.ui.focus.FocusRequester): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - ink: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - focusRequester: STABLE (marked @Stable or @Immutable)
 
 @Composable
 private fun nl.rhaydus.softcover.core.component.field.TextFieldErrorLine(message: kotlin.String, centred: kotlin.Boolean): kotlin.Unit
@@ -868,7 +1221,7 @@ private fun nl.rhaydus.softcover.core.component.field.TextFieldErrorLine(message
     - centred: STABLE (primitive type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, textStyle: androidx.compose.ui.text.TextStyle, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester, decorationBox: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<@[ParameterName(name = \, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.rhaydus.softcover.core.component.field.TextFieldUiModel, textStyle: androidx.compose.ui.text.TextStyle, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, focusRequester: androidx.compose.ui.focus.FocusRequester, decorationBox: @[Composable] androidx.compose.runtime.internal.ComposableFunction1<@[ParameterName(name = \, modifier: androidx.compose.ui.Modifier, ink: androidx.compose.ui.graphics.Color, singleLine: kotlin.Boolean, interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -878,9 +1231,12 @@ internal fun nl.rhaydus.softcover.core.component.field.TextFieldInput(model: nl.
     - focusRequester: STABLE (marked @Stable or @Immutable)
     - decorationBox: STABLE (composable function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - ink: STABLE (marked @Stable or @Immutable)
+    - singleLine: STABLE (primitive type)
+    - interactionSource: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text: kotlin.String, enabled: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, style: androidx.compose.ui.text.TextStyle): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text: kotlin.String, enabled: kotlin.Boolean, modifier: androidx.compose.ui.Modifier, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -888,6 +1244,13 @@ internal fun nl.rhaydus.softcover.core.component.field.TextFieldPlaceholder(text
     - enabled: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (marked @Stable or @Immutable)
+    - color: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.field.outlinedFieldColors(): androidx.compose.material3.TextFieldColors
+  skippable: true
+  restartable: true
+  params:
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.gallery.GallerySheetFrame(scaffold: nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel, modifier: androidx.compose.ui.Modifier, lazyBody: kotlin.Boolean, content: @[Composable] @[ExtensionFunctionType] androidx.compose.runtime.internal.ComposableFunction1<androidx.compose.foundation.layout.ColumnScope, kotlin.Unit>): kotlin.Unit
@@ -1032,6 +1395,13 @@ private fun nl.rhaydus.softcover.core.component.lists.PartialBookmarkMark(): kot
   params:
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.lists.TrailingChevron(modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.modifier.navSharedBounds(key: nl.rhaydus.softcover.core.component.transition.BookTransitionKey?, resizeMode: androidx.compose.animation.SharedTransitionScope.ResizeMode): androidx.compose.ui.Modifier
   skippable: false
   restartable: true
@@ -1049,38 +1419,94 @@ public fun nl.rhaydus.softcover.core.component.mood.MoodTile(model: nl.rhaydus.s
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun nl.rhaydus.softcover.core.component.progress.ProgressBar(fraction: kotlin.Float, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.person.PersonAvatar(initial: kotlin.String, size: androidx.compose.ui.unit.Dp, style: androidx.compose.ui.text.TextStyle, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - initial: STABLE (String is immutable)
+    - size: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - isLoading: STABLE (primitive type)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.person.PersonForm(model: nl.rhaydus.softcover.core.component.person.PersonFormUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonFormEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.person.PersonFormGroupBody(group: nl.rhaydus.softcover.core.component.person.PersonFormGroup, onTextChange: kotlin.Function1<kotlin.String, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - group: STABLE (marked @Stable or @Immutable)
+    - onTextChange: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.person.PersonLinkRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel.Link<K of nl.rhaydus.softcover.core.component.person.PersonLinkRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonLinkRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.person.PersonPickRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel.Pick<K of nl.rhaydus.softcover.core.component.person.PersonPickRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonPickRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.person.PersonRow(model: nl.rhaydus.softcover.core.component.person.PersonRowUiModel<K of nl.rhaydus.softcover.core.component.person.PersonRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.person.PersonRowEvent<K of nl.rhaydus.softcover.core.component.person.PersonRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.progress.ProgressBar(fraction: kotlin.Float, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean, expectedFraction: kotlin.Float?): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - fraction: STABLE (primitive type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - isLoading: STABLE (primitive type)
+    - expectedFraction: STABLE (class with no mutable properties)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetContent(model: nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetContent(model: nl.rhaydus.softcover.core.component.progress.ProgressSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
-    - onNumberChange: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPageContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Paged, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPageContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Paged, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - medium: STABLE (class with no mutable properties)
-    - onNumberChange: STABLE (function type)
+    - onEvent: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPercentageContent(progressPercent: kotlin.Int, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetPercentageContent(percentage: kotlin.String, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - progressPercent: STABLE (primitive type)
-    - onNumberChange: STABLE (function type)
+    - percentage: STABLE (String is immutable)
+    - onEvent: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.progress.ProgressBottomSheetTimeContent(medium: nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium.Timed, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
@@ -1130,17 +1556,17 @@ private fun nl.rhaydus.softcover.core.component.progress.ProgressSuffixAndBar(su
     - fraction: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.progress.SteppedNumberContent(initial: kotlin.Int, max: kotlin.Int?, charCount: kotlin.Int, noun: kotlin.String, unitSymbol: kotlin.String?, suffix: kotlin.String?, onNumberChange: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+private fun nl.rhaydus.softcover.core.component.progress.SteppedNumberContent(text: kotlin.String, max: kotlin.Int?, charCount: kotlin.Int, noun: kotlin.String, unitSymbol: kotlin.String?, suffix: kotlin.String?, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.progress.ProgressSheetEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - initial: STABLE (primitive type)
+    - text: STABLE (String is immutable)
     - max: STABLE (class with no mutable properties)
     - charCount: STABLE (primitive type)
     - noun: STABLE (String is immutable)
     - unitSymbol: STABLE (class with no mutable properties)
     - suffix: STABLE (class with no mutable properties)
-    - onNumberChange: STABLE (function type)
+    - onEvent: STABLE (function type)
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.progress.StepperCircle(icon: nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon, contentDescription: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, enabled: kotlin.Boolean): kotlin.Unit
@@ -1185,6 +1611,15 @@ internal fun nl.rhaydus.softcover.core.component.progress.WhenReadRow(model: nl.
     - onEvent: STABLE (function type)
 
 @Composable
+private fun nl.rhaydus.softcover.core.component.quote.BookQuoteCard(model: nl.rhaydus.softcover.core.component.quote.QuoteCardUiModel.Book, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.quote.QuoteCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.quote.QuoteCard(model: nl.rhaydus.softcover.core.component.quote.QuoteCardUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.quote.QuoteCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -1192,6 +1627,18 @@ public fun nl.rhaydus.softcover.core.component.quote.QuoteCard(model: nl.rhaydus
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.quote.QuoteCardBookLoadingPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.quote.QuoteCardBookPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
 
 @Composable
 private fun nl.rhaydus.softcover.core.component.quote.QuoteCardLongPreview(): kotlin.Unit
@@ -1268,6 +1715,15 @@ private fun nl.rhaydus.softcover.core.component.quote.QuoteTimeColon(): kotlin.U
   skippable: true
   restartable: true
   params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.quote.SavedQuoteCard(model: nl.rhaydus.softcover.core.component.quote.QuoteCardUiModel.Saved, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.quote.QuoteCardEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 public fun nl.rhaydus.softcover.core.component.reorder.reorderLift(isDragging: kotlin.Boolean, outset: androidx.compose.ui.unit.Dp): androidx.compose.ui.Modifier
@@ -1617,6 +2073,15 @@ private fun nl.rhaydus.softcover.core.component.sheet.SheetHeaderTrailingContent
     - onEvent: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.sheet.SheetInputRow(model: nl.rhaydus.softcover.core.component.sheet.SheetInputRowUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.field.TextFieldEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 internal fun nl.rhaydus.softcover.core.component.sheet.SheetRow(model: nl.rhaydus.softcover.core.component.sheet.SheetRowUiModel<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.sheet.SheetRowEvent<K of nl.rhaydus.softcover.core.component.sheet.SheetRow>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -1682,6 +2147,12 @@ private fun nl.rhaydus.softcover.core.component.sheet.SheetTop(model: nl.rhaydus
     - model: STABLE (marked @Stable or @Immutable)
     - chrome: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.sheet.labelStyle(): androidx.compose.ui.text.TextStyle
+  skippable: true
+  restartable: true
+  params:
 
 @Composable
 internal fun nl.rhaydus.softcover.core.component.sheet.rememberSheetChrome(model: nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel, dismissStarted: androidx.compose.runtime.MutableState<kotlin.Boolean>): nl.rhaydus.softcover.core.component.sheet.SheetChrome
@@ -1796,6 +2267,14 @@ private fun nl.rhaydus.softcover.core.component.statistic.CompactTile(model: nl.
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+public fun nl.rhaydus.softcover.core.component.statistic.CountRows(model: nl.rhaydus.softcover.core.component.statistic.CountRowsUiModel, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun nl.rhaydus.softcover.core.component.statistic.HeroTile(model: nl.rhaydus.softcover.core.component.statistic.StatTileUiModel, variant: nl.rhaydus.softcover.core.component.statistic.StatTileVariant.Hero, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
@@ -1858,6 +2337,15 @@ public fun nl.rhaydus.softcover.core.component.statistic.StatTile(model: nl.rhay
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.statistic.StatValue(model: nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel?, style: androidx.compose.ui.text.TextStyle, autoSize: androidx.compose.foundation.text.TextAutoSize?): kotlin.Unit
+  skippable: false
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (marked @Stable or @Immutable)
+    - autoSize: UNKNOWN (interface or non-final class; concrete implementation unknown)
 
 @Composable
 public fun nl.rhaydus.softcover.core.component.text.FadeThroughText(text: kotlin.String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, modifier: androidx.compose.ui.Modifier, isLoading: kotlin.Boolean, standIn: kotlin.String, maxLines: kotlin.Int, overflow: androidx.compose.ui.text.style.TextOverflow): kotlin.Unit
@@ -1972,6 +2460,140 @@ public fun nl.rhaydus.softcover.core.component.topbar.TopBar(model: nl.rhaydus.s
     - actions: STABLE (composable function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.core.component.traits.HowItReadBalance(model: nl.rhaydus.softcover.core.component.traits.HowItReadBalanceUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadSheetEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.traits.HowItReadBlock(model: nl.rhaydus.softcover.core.component.traits.HowItReadBlockUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadBlockEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadChipGroup(group: nl.rhaydus.softcover.core.component.traits.HowItReadChipGroupUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadSheetEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - group: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadFilled(model: nl.rhaydus.softcover.core.component.traits.HowItReadBlockUiModel.Filled, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadBlockEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadInvitation(invitation: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - invitation: STABLE (String is immutable)
+    - onClick: STABLE (function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.traits.HowItReadRow(row: nl.rhaydus.softcover.core.component.traits.HowItReadRowUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - row: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadRows(rows: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.component.traits.HowItReadRowUiModel>, editLabel: kotlin.String, onEditClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - rows: STABLE (known stable type)
+    - editLabel: STABLE (String is immutable)
+    - onEditClick: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadScale(row: nl.rhaydus.softcover.core.component.traits.HowItReadRowUiModel.Scale): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - row: STABLE (class with no mutable properties)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadScaleLabel(text: kotlin.String, textAlign: androidx.compose.ui.text.style.TextAlign, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (String is immutable)
+    - textAlign: STABLE (known stable type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.traits.HowItReadScaleLabels(startLabel: kotlin.String, centreLabel: kotlin.String, endLabel: kotlin.String, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - startLabel: STABLE (String is immutable)
+    - centreLabel: STABLE (String is immutable)
+    - endLabel: STABLE (String is immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.traits.HowItReadSheet(model: nl.rhaydus.softcover.core.component.traits.HowItReadSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadSheetEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.traits.HowItReadSheetBody(model: nl.rhaydus.softcover.core.component.traits.HowItReadSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.traits.HowItReadSheetEvent, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadSheetEmptyPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadSheetFilledPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+internal fun nl.rhaydus.softcover.core.component.traits.HowItReadSheetLabel(text: kotlin.String): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (String is immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadSheetPreview(model: nl.rhaydus.softcover.core.component.traits.HowItReadSheetUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.traits.HowItReadSummaryRow(model: nl.rhaydus.softcover.core.component.traits.HowItReadBlockUiModel.Filled, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (class with no mutable properties)
+    - onClick: STABLE (function type)
+
+@Composable
 public fun nl.rhaydus.softcover.core.component.transition.ExitingItems(items: kotlinx.collections.immutable.ImmutableList<T of nl.rhaydus.softcover.core.component.transition.ExitingItems>, keyOf: kotlin.Function1<T of nl.rhaydus.softcover.core.component.transition.ExitingItems, kotlin.Any>, modifier: androidx.compose.ui.Modifier, animatesExit: kotlin.Function1<T of nl.rhaydus.softcover.core.component.transition.ExitingItems, kotlin.Boolean>, exit: androidx.compose.animation.ExitTransition, content: @[Composable] androidx.compose.runtime.internal.ComposableFunction2<@[ParameterName(name = \): kotlin.Unit
   skippable: true
   restartable: true
@@ -2015,19 +2637,11 @@ public fun nl.rhaydus.softcover.core.component.verdict.VerdictBlock(model: nl.rh
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-private fun nl.rhaydus.softcover.core.component.verdict.VerdictScoreAndCaption(rating: kotlin.Double?, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+private fun nl.rhaydus.softcover.core.component.verdict.VerdictCaption(rating: kotlin.Double?, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - rating: STABLE (class with no mutable properties)
-    - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
-internal fun nl.rhaydus.softcover.core.component.verdict.VerdictScoreLine(score: kotlin.Int?, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - score: STABLE (class with no mutable properties)
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -2046,4 +2660,21 @@ internal fun nl.rhaydus.softcover.core.component.verdict.VerdictSheetBody(model:
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - onEvent: STABLE (function type)
+
+@Composable
+public fun nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanel(model: nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelUiModel<K of nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanel>, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanelEvent<K of nl.rhaydus.softcover.core.component.yourcopy.YourCopyPanel>, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.core.component.yourcopy.YourCopyRow(model: nl.rhaydus.softcover.core.component.yourcopy.YourCopyRowUiModel<K of nl.rhaydus.softcover.core.component.yourcopy.YourCopyRow>, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onClick: STABLE (function type)
 

@@ -1,6 +1,6 @@
-query GetUserBookLists($where: lists_bool_exp) {
+query GetUserBookLists($where: lists_bool_exp, $limit: Int!, $offset: Int!) {
     me {
-        lists(where: $where) {
+        lists(where: $where, order_by: { id: asc }, limit: $limit, offset: $offset) {
             ...ListFragment
         }
     }

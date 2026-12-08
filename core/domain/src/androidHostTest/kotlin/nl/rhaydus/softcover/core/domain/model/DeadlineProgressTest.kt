@@ -434,4 +434,129 @@ class DeadlineProgressTest {
             result.unitsBehindSchedule shouldBe 100
         }
     }
+
+    @Nested
+    inner class ExpectedFraction {
+        private val today = LocalDate(
+            2026,
+            4,
+            20,
+        )
+
+        private fun compute(
+            daysUntilDeadline: Int,
+            current: Int,
+            total: Int = 300,
+            initialPerDay: Float = 10f,
+        ): DeadlineProgress = DeadlineProgress.compute(
+            deadline = buildDeadline(
+                deadlineDate = LocalDate(
+                    2026,
+                    4,
+                    20 + daysUntilDeadline,
+                ),
+                initialPerDay = initialPerDay,
+            ),
+            current = current,
+            total = total,
+            today = today,
+        )
+
+        @Test
+        fun `ten days left at ten a day — the plan expects two thirds of 300 read`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = 10
+
+            // ----- Act -----
+            val result = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 100,
+            )
+
+            // ----- Assert -----
+            result.expectedFraction shouldBe (200f / 300f)
+        }
+
+        @Test
+        fun `the expected point does not move with the reader's own position`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = 10
+
+            // ----- Act -----
+            val behind = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 50,
+            )
+
+            val ahead = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 250,
+            )
+
+            // ----- Assert -----
+            behind.expectedFraction shouldBe ahead.expectedFraction
+        }
+
+        @Test
+        fun `a plan that needs more days than the book has pages for expects nothing read yet`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = 10
+
+            // ----- Act -----
+            val result = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 0,
+                total = 50,
+            )
+
+            // ----- Assert -----
+            result.expectedFraction shouldBe 0f
+        }
+
+        @Test
+        fun `deadline day with the book finished — the whole book is expected`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = 0
+
+            // ----- Act -----
+            val result = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 300,
+            )
+
+            // ----- Assert -----
+            result.expectedFraction shouldBe 1f
+        }
+
+        @Test
+        fun `an expired deadline has no expected point`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = -5
+
+            // ----- Act -----
+            val result = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 200,
+            )
+
+            // ----- Assert -----
+            result.expectedFraction shouldBe null
+        }
+
+        @Test
+        fun `a book with no known length has no expected point`() {
+            // ----- Arrange -----
+            val daysUntilDeadline = 10
+
+            // ----- Act -----
+            val result = compute(
+                daysUntilDeadline = daysUntilDeadline,
+                current = 0,
+                total = 0,
+            )
+
+            // ----- Assert -----
+            result.expectedFraction shouldBe null
+        }
+    }
 }

@@ -1,34 +1,27 @@
 package nl.rhaydus.softcover.orchestration.usecase
 
-import kotlinx.coroutines.flow.firstOrNull
 import nl.rhaydus.common.runCatchingLogged
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 
 /**
- * Start-up library refresh. Covers only Currently Reading and Paused, because a full refetch of a
- * large library exhausts the API's per-minute budget. Until one all-status refresh has succeeded it
- * covers every status instead, so books cached before every read was synced pick up their full read history.
+ * Start-up library refresh. The refresh itself covers only Currently Reading and Paused, because a
+ * full refetch of a large library exhausts the API's per-minute budget.
  */
 internal class RefreshLibraryOnStartUseCase(
-    private val settingsRepository: SettingsRepository,
     private val refreshLibraryUseCase: RefreshLibraryUseCase,
+    private val fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
 ) {
     suspend operator fun invoke(): Result<Unit> = runCatchingLogged {
-        // Defaults to true on an empty read so an unreadable preference never triggers a full sync.
-        val backfilled: Boolean = settingsRepository.readThroughsBackfilled.firstOrNull() ?: true
+        val refresh: Result<Unit> = refreshLibraryUseCase(scope = ACTIVE_SCOPE)
 
-        if (backfilled) {
-            refreshLibraryUseCase(scope = ACTIVE_SCOPE).getOrThrow()
-            return@runCatchingLogged
-        }
+        val fill: Result<Unit> = fillUnfetchedUserBooksUseCase()
 
-        refreshLibraryUseCase(scope = RefreshScope.ByStatuses(statuses = UserBookStatus.entries.toSet()))
-            .getOrThrow()
+        refresh.getOrThrow()
 
-        settingsRepository.markReadThroughsBackfilled()
+        fill.getOrThrow()
     }
 
     private companion object {

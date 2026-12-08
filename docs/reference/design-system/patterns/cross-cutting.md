@@ -27,6 +27,9 @@
   collector; one that must record a `pending` intent calls `requestClose(pending)` in the same `setState`.
 - The screen renders from `session.modelOrNull`, sends `Dismissed` to an action that sets the session to
   `Closed`, then runs `dismissed()`'s pending intent. It never copies state into the model at render time.
+- A sheet that holds a draft sets `dismissible = false` while the draft differs from how it opened, so
+  swipe, outside tap and back do nothing and only its buttons close it. It always offers a way out that
+  does not save: a Cancel or Skip button, or a `dismissLabel`.
 
 ### Blocking loading sheet
 

@@ -7,8 +7,10 @@ import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 internal fun createListSheetScaffold(
     canSubmit: Boolean,
     submitting: Boolean,
+    changed: Boolean,
 ): SheetScaffoldUiModel = SheetScaffoldUiModel(
     header = null,
+    dismissLabel = "Cancel",
     footer = SheetFooterUiModel.Stacked(
         primary = SheetFooterButton(
             label = "Create list",
@@ -17,4 +19,5 @@ internal fun createListSheetScaffold(
         ),
         secondary = null,
     ),
+    dismissible = changed.not(),
 )

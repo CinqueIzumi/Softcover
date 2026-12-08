@@ -20,6 +20,14 @@
 - Its lock-screen counterpart is `ReadingSessionService`'s plain ongoing notification (cover, chronometer,
   pause/resume, stop, an inline page reply), never a media session. No screen renders its own timer.
 
+### Finish question
+
+- With Settings' "Confirm finished books" on, an Update progress sheet update that reaches the end (last page,
+  100%, final minute), or the sheet's own "Mark as read", crossfades the sheet (size-animated) to "Finished
+  <title>?". "Mark as read" finishes with the sheet's backdate; "Cancel" returns to the entry with the stored
+  value and saves nothing, as does dismissing.
+- With it off, both finish at once.
+
 ### Focus Mode
 
 - Full-screen session surface over the shell, an editorial hero on the page `surface`: `NOW READING`
@@ -27,6 +35,8 @@
   `PAUSED`, `statHero` `H:MM:SS`).
 - Below: the page as an editable hero stat (`HeroStatNumberField` + `EditorialSuffix` + `ProgressBar`),
   committing on focus loss, read-only "% complete" without a page count; then pause/resume + stop buttons.
+- With "Confirm finished books" on, a committed page at the book's end opens the finish question instead of
+  saving; dismissing it puts the stored page back in the field.
 - `FocusModeScreenModel` drives it off `ActiveSessionController`; it pops once no session is active.
   Reached from the peek bar, the featured card's "Focus mode" button and the notification's content tap.
 
@@ -34,8 +44,9 @@
 
 - A 21-day row in the Reading header, most recent first in a horizontal scroll. A read day is a filled
   `primary` dot, an unread day a faint track dot, today slightly larger (ringed when unread).
-- A "Most recent first" caption beside an italic "N days running" streak, omitted when today was missed.
-- The dot is binary, from the Hardcover reading-journal dates, never reading sessions.
+- A "Most recent first" caption beside an italic "N days running" streak, shown while the current streak runs: one ending yesterday still counts until midnight.
+- The dot is binary: a day with pages read in the on-device progress history, never reading sessions.
+- The strip shows only while Settings' "Reading streak" is on.
 - The row is one `pressScaleClickable` target (`select`) opening a per-day breakdown sheet. With no activity
   in the window the strip is omitted.
 
@@ -46,7 +57,8 @@
   `supportsBlur()` is false).
 - Content: the cover (`CoverVariant.Spotlight`) in a deadline `CoverOverlay`, beside series eyebrow (or
   the retry line), italic title, byline and an optional "Your pace" line; then the page count and `NN%`,
-  a `ProgressBar`, an optional `DeadlineSummaryLine`, a tonal "Update progress" pill, the session button
+  a `ProgressBar` (with the ahead or behind stretch while a deadline runs), an optional
+  `DeadlineSummaryLine`, a tonal "Update progress" pill, the session button
   (outlined "Start reading session", tonal "Focus mode" while this book's session runs) and a caption.
 - Mark-as-read lives only in the Update progress sheet. Reserved for Reading's single featured book.
 
@@ -54,15 +66,19 @@
 
 - The "also reading" rows under a `SectionHeader` ("N more in motion" eyebrow + headline): each a
   `BookCard` row, flat with a top hairline on every row, a `titleMedium` roman title, progress with
-  `NN%`, and a full-width `DeadlineSummaryLine` beneath when a deadline is tracked.
+  `NN%`, and a full-width `DeadlineSummaryLine` beneath when a deadline is tracked. The bar then shows
+  the ahead or behind stretch; an on-hold row keeps a plain bar.
 - A trailing set-progress pill (no chevron, `DesktopTooltip`) opens the Update progress sheet. While no session
   runs, a quiet "Start session" link with a play icon sits under the progress bar, never for audiobooks; it
   expands and collapses in height.
 
 ### Reading on-hold row
 
-- The paused books sit under a `SectionHeader` ("On hold" eyebrow, "Set aside for now" headline), below the
-  "also reading" rows and above Pick up next. The section is absent when nothing is on hold.
+- The paused books sit under a `SectionHeader` ("On hold · N books" eyebrow, "Set aside for now" headline),
+  below the "also reading" rows and above Pick up next. The section is absent when nothing is on hold.
+- The header is one button that folds the rows away: a chevron trails it and turns 180° when open, and a fan
+  of up to three covers shows only while folded. The rows grow and shrink in one height animation, with one
+  `select` haptic per tap. The group starts open and the choice persists (`onHoldFolded` in app settings).
 - Each row is identical to the secondary row (flat, top hairline, `titleMedium` title, progress with `NN%`),
   with no deadline.
 - Trailing: only the set-progress pill, with no "Start session" link. It opens the Update progress sheet, and

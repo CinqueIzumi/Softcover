@@ -35,12 +35,16 @@ internal class ContinueSeriesBooksCollector : ExploreCollector {
         combine(
             continueSeriesFlow,
             dependencies.getAllUserBooksUseCase(),
-        ) { books, allUserBooks ->
-            books.map { book -> allUserBooks.find { it.id == book.id } ?: book }
-        }.collectLatest { books ->
+        ) { suggestions, allUserBooks ->
+            suggestions.map { suggestion ->
+                val libraryBook = allUserBooks.find { it.id == suggestion.book.id } ?: return@map suggestion
+
+                suggestion.copy(book = libraryBook)
+            }
+        }.collectLatest { suggestions ->
             scope.setState {
                 it.copy(
-                    continueSeriesBooks = books.toImmutableList(),
+                    continueSeriesBooks = suggestions.toImmutableList(),
                     loadingContinueSeriesBooks = false,
                 )
             }

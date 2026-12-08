@@ -6,12 +6,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingPaceForecast
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
@@ -63,8 +65,8 @@ internal class ReadingPaceForecastCollector : ReadingCollector {
 
         coroutineScope {
             launch {
-                featuredBookIdFlow.filterNotNull().collectLatest { bookId ->
-                    dependencies.refreshReadingJournalHistoryUseCase(bookId = bookId)
+                if (featuredBookIdFlow.filterNotNull().firstOrNull() != null) {
+                    dependencies.syncReadingJournalUseCase(mode = JournalSyncMode.Auto)
                 }
             }
 

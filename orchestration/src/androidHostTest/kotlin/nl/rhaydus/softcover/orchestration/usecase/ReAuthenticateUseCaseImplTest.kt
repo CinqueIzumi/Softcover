@@ -5,173 +5,348 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.auth.domain.repository.CredentialRepository
+import nl.rhaydus.softcover.core.auth.domain.usecase.AuthorizeWithHardcoverUseCase
+import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
-import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.auth.Credential
+import nl.rhaydus.softcover.core.domain.exception.InvalidTokenException
+import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileDataUseCase
+import nl.rhaydus.softcover.core.profile.domain.model.UserProfileData
+import nl.rhaydus.softcover.core.profile.domain.repository.ProfileRepository
+import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileStatsUseCase
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import kotlin.time.Instant
 
 class ReAuthenticateUseCaseImplTest {
+    private val newCredential = Credential.OAuth(
+        accessToken = "hc_at_new",
+        refreshToken = "hc_rt_new",
+        expiresAt = Instant.fromEpochSeconds(1_800_000_000),
+    )
+
     private lateinit var settingsRepository: SettingsRepository
-    private lateinit var resetUserDataUseCase: ResetUserDataUseCase
+    private lateinit var credentialRepository: CredentialRepository
+    private lateinit var profileRepository: ProfileRepository
+    private lateinit var authorizeWithHardcoverUseCase: AuthorizeWithHardcoverUseCase
     private lateinit var refreshLibraryUseCase: RefreshLibraryUseCase
-    private lateinit var refreshUserProfileDataUseCase: RefreshUserProfileDataUseCase
+    private lateinit var refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase
     private lateinit var useCase: ReAuthenticateUseCaseImpl
 
     @BeforeEach
     fun setUp() {
         settingsRepository = mockk(relaxed = true)
-        resetUserDataUseCase = mockk(relaxed = true)
+        credentialRepository = mockk(relaxed = true)
+        profileRepository = mockk(relaxed = true)
+        authorizeWithHardcoverUseCase = mockk(relaxed = true)
         refreshLibraryUseCase = mockk(relaxed = true)
-        refreshUserProfileDataUseCase = mockk(relaxed = true)
+        refreshUserProfileStatsUseCase = mockk(relaxed = true)
 
         useCase = ReAuthenticateUseCaseImpl(
             settingsRepository = settingsRepository,
-            resetUserDataUseCase = resetUserDataUseCase,
+            credentialRepository = credentialRepository,
+            profileRepository = profileRepository,
+            authorizeWithHardcoverUseCase = authorizeWithHardcoverUseCase,
             refreshLibraryUseCase = refreshLibraryUseCase,
-            refreshUserProfileDataUseCase = refreshUserProfileDataUseCase,
+            refreshUserProfileStatsUseCase = refreshUserProfileStatsUseCase,
         )
 
+        every {
+            settingsRepository.getUserId()
+        } returns flowOf(42)
+
         coEvery {
-            resetUserDataUseCase()
-        } returns Result.success(Unit)
+            authorizeWithHardcoverUseCase()
+        } returns Result.success(newCredential)
+
+        every {
+            profileRepository.observeUserProfileData()
+        } returns flowOf(null)
 
         coEvery {
             refreshLibraryUseCase()
         } returns Result.success(Unit)
 
         coEvery {
-            refreshUserProfileDataUseCase()
+            refreshUserProfileStatsUseCase()
         } returns Result.success(Unit)
+    }
+
+    private fun givenSignedInAccount(userId: Int) {
+        coEvery {
+            settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+        } returns userId
     }
 
     @Nested
     inner class Invoke {
         @Test
-        fun `same account logging in again keeps local data, stores the key and the id, and refreshes the library`() = runTest {
+        fun `the same account signing in again saves the new sign-in and refreshes the library`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.getUserId()
-            } returns flowOf(42)
-
-            coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } returns 42
+            givenSignedInAccount(userId = 42)
 
             // ----- Act -----
-            val result = useCase(apiKey = "valid-token")
+            val result = useCase()
 
             // ----- Assert -----
-            result.isSuccess shouldBe true
-            coVerify(exactly = 0) { resetUserDataUseCase() }
-            coVerify(exactly = 1) { settingsRepository.updateApiKey(key = "valid-token") }
-            coVerify { settingsRepository.updateUserId(id = 42) }
+            result.getOrNull() shouldBe ReAuthOutcome.SignedIn
+            coVerify(exactly = 1) { credentialRepository.save(credential = newCredential) }
             coVerify { refreshLibraryUseCase() }
+            coVerify(exactly = 0) { credentialRepository.revoke(credential = any()) }
         }
 
         @Test
-        fun `a different account wipes the previous data, restores the key and stores the new id`() = runTest {
+        fun `a sign-in that did not finish reports it without asking who signed in`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.getUserId()
-            } returns flowOf(42)
-
             coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } returns 99
+                authorizeWithHardcoverUseCase()
+            } returns Result.success(null)
 
             // ----- Act -----
-            val result = useCase(apiKey = "new-token")
+            val result = useCase()
 
             // ----- Assert -----
-            result.isSuccess shouldBe true
-            coVerify { resetUserDataUseCase() }
-            coVerify(exactly = 2) { settingsRepository.updateApiKey(key = "new-token") }
-            coVerify { settingsRepository.updateUserId(id = 99) }
+            result.getOrNull() shouldBe ReAuthOutcome.NotFinished
+            coVerify(exactly = 0) { settingsRepository.getUserIdForAccessToken(accessToken = any()) }
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+            coVerify(exactly = 0) { refreshLibraryUseCase() }
         }
 
         @Test
-        fun `first login does not wipe data and stores the backend id`() = runTest {
+        fun `a different account is refused, its tokens revoked and the stored credential left alone`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.getUserId()
-            } returns flowOf(-1)
-
-            coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } returns 99
+            givenSignedInAccount(userId = 99)
 
             // ----- Act -----
-            useCase(apiKey = "first-token")
+            val result = useCase()
 
             // ----- Assert -----
-            coVerify(exactly = 0) { resetUserDataUseCase() }
-            coVerify { settingsRepository.updateUserId(id = 99) }
-        }
-
-        @Test
-        fun `an invalid token fails without wiping data or storing a user id`() = runTest {
-            // ----- Arrange -----
-            every {
-                settingsRepository.getUserId()
-            } returns flowOf(42)
-
-            coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } throws RuntimeException("invalid token")
-
-            // ----- Act -----
-            val result = useCase(apiKey = "bad-token")
-
-            // ----- Assert -----
-            result.isFailure shouldBe true
-            coVerify(exactly = 0) { resetUserDataUseCase() }
+            result.getOrNull() shouldBe ReAuthOutcome.DifferentAccount(expectedUsername = null)
+            coVerify(exactly = 1) { credentialRepository.revoke(credential = newCredential) }
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+            coVerify(exactly = 0) { credentialRepository.clear() }
             coVerify(exactly = 0) { settingsRepository.updateUserId(id = any()) }
+            coVerify(exactly = 0) { refreshLibraryUseCase() }
         }
 
         @Test
-        fun `a failed wipe for a different account fails without storing the new user id`() = runTest {
+        fun `a different account is told which account this device belongs to`() = runTest {
             // ----- Arrange -----
+            val profile = mockk<UserProfileData>()
+
             every {
-                settingsRepository.getUserId()
-            } returns flowOf(42)
+                profile.username
+            } returns "inkwell"
 
-            coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } returns 99
+            every {
+                profileRepository.observeUserProfileData()
+            } returns flowOf(profile)
 
-            coEvery {
-                resetUserDataUseCase()
-            } returns Result.failure(RuntimeException("wipe failed"))
+            givenSignedInAccount(userId = 99)
 
             // ----- Act -----
-            val result = useCase(apiKey = "new-token")
+            val result = useCase()
 
             // ----- Assert -----
-            result.isFailure shouldBe true
-            coVerify(exactly = 0) { settingsRepository.updateUserId(id = any()) }
+            result.getOrNull() shouldBe ReAuthOutcome.DifferentAccount(expectedUsername = "inkwell")
         }
 
         @Test
-        fun `strips Bearer prefix and surrounding whitespace from api key`() = runTest {
+        fun `a different account is still refused when revoking its tokens fails`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.getUserId()
-            } returns flowOf(-1)
+            givenSignedInAccount(userId = 99)
 
             coEvery {
-                settingsRepository.getUserIdFromBackend()
-            } returns 99
+                credentialRepository.revoke(credential = newCredential)
+            } throws RuntimeException("offline")
 
             // ----- Act -----
-            useCase(apiKey = "Bearer  abc-123 ")
+            val result = useCase()
 
             // ----- Assert -----
-            coVerify { settingsRepository.updateApiKey(key = "abc-123") }
+            result.getOrNull() shouldBe ReAuthOutcome.DifferentAccount(expectedUsername = null)
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+        }
+
+        @Test
+        fun `a failed sign-in fails without touching the stored credential`() = runTest {
+            // ----- Arrange -----
+            val expectedError = RuntimeException("exchange failed")
+
+            coEvery {
+                authorizeWithHardcoverUseCase()
+            } returns Result.failure(expectedError)
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.exceptionOrNull() shouldBe expectedError
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+            coVerify(exactly = 0) { credentialRepository.clear() }
+        }
+
+        @Test
+        fun `an account check Hardcover rejects fails, revokes the new tokens and saves nothing`() = runTest {
+            // ----- Arrange -----
+            val expectedError = InvalidTokenException()
+
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } throws expectedError
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.exceptionOrNull() shouldBe expectedError
+            coVerify(exactly = 1) { credentialRepository.revoke(credential = newCredential) }
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+            coVerify(exactly = 0) { refreshLibraryUseCase() }
+        }
+
+        @Test
+        fun `an account check that cannot reach Hardcover fails without revoking or saving`() = runTest {
+            // ----- Arrange -----
+            val expectedError = OfflineException()
+
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } throws expectedError
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.exceptionOrNull() shouldBe expectedError
+            coVerify(exactly = 0) { credentialRepository.revoke(credential = any()) }
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+        }
+
+        @Test
+        fun `an account check cancelled midway revokes the new tokens and saves nothing`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } coAnswers { awaitCancellation() }
+
+            val job = launch(start = CoroutineStart.UNDISPATCHED) { useCase() }
+
+            // ----- Act -----
+            job.cancelAndJoin()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { credentialRepository.revoke(credential = newCredential) }
+            coVerify(exactly = 0) { credentialRepository.save(credential = any()) }
+        }
+
+        @Test
+        fun `the next try checks the tokens kept from an unreachable account check without a new sign-in`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } throws OfflineException() andThen 42
+
+            useCase()
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.getOrNull() shouldBe ReAuthOutcome.SignedIn
+            coVerify(exactly = 1) { authorizeWithHardcoverUseCase() }
+            coVerify(exactly = 1) { credentialRepository.save(credential = newCredential) }
+        }
+
+        @Test
+        fun `kept tokens that Hardcover rejects on the next try are revoked and a later try signs in afresh`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } throws OfflineException() andThenThrows InvalidTokenException() andThen 42
+
+            useCase()
+            useCase()
+
+            // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { credentialRepository.revoke(credential = newCredential) }
+            coVerify(exactly = 2) { authorizeWithHardcoverUseCase() }
+        }
+
+        @Test
+        fun `tokens kept for one account are revoked unchecked once another account is signed in`() = runTest {
+            // ----- Arrange -----
+            val otherCredential = newCredential.copy(accessToken = "hc_at_other")
+
+            every {
+                settingsRepository.getUserId()
+            } returns flowOf(42) andThen flowOf(7)
+
+            coEvery {
+                authorizeWithHardcoverUseCase()
+            } returns Result.success(newCredential) andThen Result.success(otherCredential)
+
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_new")
+            } throws OfflineException()
+
+            coEvery {
+                settingsRepository.getUserIdForAccessToken(accessToken = "hc_at_other")
+            } returns 7
+
+            useCase()
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.getOrNull() shouldBe ReAuthOutcome.SignedIn
+            coVerify(exactly = 1) { credentialRepository.revoke(credential = newCredential) }
+            coVerify(exactly = 1) { credentialRepository.save(credential = otherCredential) }
+        }
+
+        @Test
+        fun `a failed library refresh does not fail the sign-in`() = runTest {
+            // ----- Arrange -----
+            givenSignedInAccount(userId = 42)
+
+            coEvery {
+                refreshLibraryUseCase()
+            } returns Result.failure(RuntimeException("library down"))
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.getOrNull() shouldBe ReAuthOutcome.SignedIn
+        }
+
+        @Test
+        fun `a failed profile refresh does not fail the sign-in`() = runTest {
+            // ----- Arrange -----
+            givenSignedInAccount(userId = 42)
+
+            coEvery {
+                refreshUserProfileStatsUseCase()
+            } returns Result.failure(RuntimeException("profile down"))
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.getOrNull() shouldBe ReAuthOutcome.SignedIn
         }
     }
 }

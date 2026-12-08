@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.toDeadlineProgress
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedBookUiModel
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedProgress
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
@@ -23,10 +24,18 @@ internal class FeaturedBookCollector : ReadingCollector {
         dependencies: ReadingScreenDependencies,
     ) {
         scope.state
-            .map { it.books.firstOrNull() }
+            .map {
+                val featuredBook: Book? = it.books.firstOrNull()
+
+                featuredBook to featuredBook?.let { book -> it.deadlines[book.id] }
+            }
             .distinctUntilChanged()
-            .collectLatest { featuredBook: Book? ->
-                val progress = featuredBook?.toFeaturedProgress() ?: FeaturedProgressUiModel.Loading
+            .collectLatest { (featuredBook, deadline) ->
+                val progress = featuredBook
+                    ?.toFeaturedProgress(
+                        expectedFraction = featuredBook.toDeadlineProgress(deadline)?.expectedFraction,
+                    )
+                    ?: FeaturedProgressUiModel.Loading
 
                 scope.setState {
                     it.copy(

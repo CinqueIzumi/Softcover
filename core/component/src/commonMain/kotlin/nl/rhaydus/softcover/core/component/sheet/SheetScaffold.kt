@@ -75,7 +75,11 @@ fun SheetScaffold(
     )
 }
 
-/** The modal sheet behind [SheetScaffold] and [LazySheetScaffold]; [lazyBody] leaves scrolling to the body. */
+/**
+ * The modal sheet behind [SheetScaffold] and [LazySheetScaffold]; [lazyBody] leaves scrolling to the body.
+ * [modifier] wraps the content inside the sheet's slide offset: on the modal container, a clipping modifier
+ * such as `animateContentSize` clips away any sheet shorter than the window.
+ */
 @Composable
 internal fun SheetScaffoldModal(
     model: SheetScaffoldUiModel,
@@ -89,13 +93,13 @@ internal fun SheetScaffoldModal(
 
     AdaptiveModalSheet(
         onDismissRequest = { onEvent(SheetScaffoldEvent.Dismissed) },
-        modifier = modifier,
         dismissOnTapOutside = outsideDismissAllowed,
         dismissOnBackPress = outsideDismissAllowed,
     ) {
         SheetScaffoldContent(
             model = model,
             onEvent = onEvent,
+            modifier = modifier,
             dismissStarted = dismissStarted,
             lazyBody = lazyBody,
             content = content,

@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.component.verdict
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,12 +8,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,12 +31,12 @@ import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypogr
 
 /**
  * The book-page "Your verdict" card. Read-only — tapping anywhere on the card (or the "Edit" link, once
- * a verdict exists) reports [VerdictBlockEvent.EditRequested], which the caller wires to open
- * [VerdictSheet]; rating and review are only ever changed inside that sheet, never inline on the book
- * page.
+ * a verdict exists) reports [VerdictBlockEvent.EditRequested]; rating and review are only ever changed
+ * inside [VerdictSheet], never inline on the book page. The review's "Show more" / "Show less" toggle
+ * is the exception to the tap: it expands the review in place and does not report the event.
  *
  * Renders **empty** (outline stars + an invitation) for [VerdictBlockUiModel.Empty], or **filled** —
- * whichever of a gold star row / score line and a rendered review paragraph the model carries,
+ * whichever of a gold star row and a rendered review paragraph the model carries,
  * separated by a hairline when both are present — followed by a "Tap to edit" hint.
  */
 @Composable
@@ -63,6 +64,12 @@ fun VerdictBlock(
                     text = "Edit",
                     style = MaterialTheme.editorialTypography.eyebrowSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .pointerHandCursor()
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onEditClick,
+                        ),
                 )
             }
         }
@@ -99,24 +106,19 @@ private fun FilledVerdict(
 
     Column(modifier = Modifier.padding(Spacing.md)) {
         if (rating != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StarRatingInput(
-                    rating = rating,
-                    onRatingChange = {},
-                    enabled = false,
-                    starIcon = drawableIconResource(
-                        icon = SoftcoverIcon.StarFilled,
-                        contentDescription = "",
-                    ),
-                    filledColor = RatingGold,
-                    emptyColor = MaterialTheme.colorScheme.outlineVariant,
-                    starSize = 22.dp,
-                )
-
-                Spacer(modifier = Modifier.width(Spacing.sm))
-
-                VerdictScoreLine(score = verdictScoreOf(rating = rating))
-            }
+            StarRatingInput(
+                rating = rating,
+                onRatingChange = {},
+                starIcon = drawableIconResource(
+                    icon = SoftcoverIcon.StarFilled,
+                    contentDescription = "",
+                ),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                filledColor = RatingGold,
+                emptyColor = MaterialTheme.colorScheme.outlineVariant,
+                starSize = 22.dp,
+                enabled = false,
+            )
 
             if (review != null) {
                 Spacer(modifier = Modifier.height(Spacing.md))
@@ -184,7 +186,7 @@ private fun EmptyVerdict() {
         Spacer(modifier = Modifier.height(Spacing.xxs))
 
         SoftcoverText(
-            text = "Rate it out of 10. Spoilers can stay hidden.",
+            text = "Half stars count. Spoilers can stay hidden.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

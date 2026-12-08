@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.common.AppDispatchers
+import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUserBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.component.cover.CoverVariant
@@ -51,6 +52,7 @@ class ActiveSessionControllerImplTest {
     private lateinit var pauseReadingSessionUseCase: PauseReadingSessionUseCase
     private lateinit var resumeReadingSessionUseCase: ResumeReadingSessionUseCase
     private lateinit var recordBookProgressUseCase: RecordBookProgressUseCase
+    private lateinit var markBookAsReadUseCase: MarkBookAsReadUseCase
 
     private fun buildController(
         testScope: TestScope,
@@ -72,6 +74,7 @@ class ActiveSessionControllerImplTest {
             pauseReadingSessionUseCase = pauseReadingSessionUseCase,
             resumeReadingSessionUseCase = resumeReadingSessionUseCase,
             recordBookProgressUseCase = recordBookProgressUseCase,
+            markBookAsReadUseCase = markBookAsReadUseCase,
             applicationScope = ApplicationScope(appScope),
             appDispatchers = AppDispatchers(
                 main = dispatcher,
@@ -163,6 +166,7 @@ class ActiveSessionControllerImplTest {
         pauseReadingSessionUseCase = mockk(relaxed = true)
         resumeReadingSessionUseCase = mockk(relaxed = true)
         recordBookProgressUseCase = mockk(relaxed = true)
+        markBookAsReadUseCase = mockk(relaxed = true)
     }
 
     @Nested
@@ -518,6 +522,64 @@ class ActiveSessionControllerImplTest {
             // ----- Assert -----
             coVerify(exactly = 0) {
                 recordBookProgressUseCase(
+                    any(),
+                    any(),
+                )
+            }
+        }
+    }
+
+    @Nested
+    inner class FinishBook {
+        @Test
+        fun `marks the active book read`() = runTest {
+            // ----- Arrange -----
+            val controller = buildController(this)
+            val book = stubBook(id = 42)
+
+            bookFlow.value = book
+            sessionFlow.value = stubSession(bookId = 42)
+
+            // ----- Act -----
+            controller.finishBook(bookId = 42)
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { markBookAsReadUseCase(book = book) }
+        }
+
+        @Test
+        fun `marks nothing read when another book became active`() = runTest {
+            // ----- Arrange -----
+            val controller = buildController(this)
+
+            bookFlow.value = stubBook(id = 7)
+            sessionFlow.value = stubSession(bookId = 7)
+
+            // ----- Act -----
+            controller.finishBook(bookId = 42)
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                markBookAsReadUseCase(
+                    any(),
+                    any(),
+                    any(),
+                )
+            }
+        }
+
+        @Test
+        fun `marks nothing read when no session is active`() = runTest {
+            // ----- Arrange -----
+            val controller = buildController(this)
+
+            // ----- Act -----
+            controller.finishBook(bookId = 42)
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                markBookAsReadUseCase(
+                    any(),
                     any(),
                     any(),
                 )

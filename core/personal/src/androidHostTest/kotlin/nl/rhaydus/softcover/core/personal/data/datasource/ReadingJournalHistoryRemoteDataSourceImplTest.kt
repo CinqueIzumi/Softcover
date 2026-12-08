@@ -2,17 +2,21 @@ package nl.rhaydus.softcover.core.personal.data.datasource
 
 import com.apollographql.apollo.ApolloClient
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.GetReadingJournalHistoryQuery
+import nl.rhaydus.softcover.GetAllReadingJournalHistoryQuery
+import nl.rhaydus.softcover.GetReadingJournalChangesQuery
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.network.helper.safeQuery
+import nl.rhaydus.softcover.core.personal.data.mapper.parseJournalTimestamp
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -54,125 +58,219 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
         )
     }
 
-    /**
-     * Builds a row that the real [nl.rhaydus.softcover.core.personal.data.mapper.toProgressHistoryEntity]
-     * maps into a distinct [ProgressHistoryEntity], keyed by [pages], so accumulated pagination results
-     * can be asserted by value and order without mocking the mapper itself.
-     */
-    private fun row(pages: Int): GetReadingJournalHistoryQuery.Data.Reading_journal = GetReadingJournalHistoryQuery.Data.Reading_journal(
-        __typename = "reading_journals",
-        action_at = "2024-01-01T10:00:00+00:00",
-        metadata = mapOf("progress_pages" to pages),
-    )
-
     private fun expectedEntity(
         bookId: Int,
         pages: Int,
     ): ProgressHistoryEntity = ProgressHistoryEntity(
+        remoteId = pages.toLong(),
         bookId = bookId,
         actionAtEpochMillis = Instant.parse("2024-01-01T10:00:00Z").toEpochMilliseconds(),
         pages = pages,
         seconds = null,
         pending = false,
+        pagesRead = pages,
+    )
+
+    private fun allRow(pages: Int): GetAllReadingJournalHistoryQuery.Data.Reading_journal =
+        GetAllReadingJournalHistoryQuery.Data.Reading_journal(
+            __typename = "reading_journals",
+            id = pages.toLong(),
+            book_id = 42,
+            action_at = "2024-01-01T10:00:00+00:00",
+            updated_at = "2024-01-02T10:00:00",
+            metadata = mapOf("progress_pages" to pages),
+        )
+
+    private fun changeRow(
+        pages: Int,
+        updatedAt: String,
+    ): GetReadingJournalChangesQuery.Data.Reading_journal = GetReadingJournalChangesQuery.Data.Reading_journal(
+        __typename = "reading_journals",
+        id = pages.toLong(),
+        book_id = 42,
+        action_at = "2024-01-01T10:00:00+00:00",
+        updated_at = updatedAt,
+        metadata = mapOf("progress_pages" to pages),
     )
 
     @Nested
-    inner class GetReadingJournalHistory {
+    inner class GetAllReadingJournalHistory {
         @Test
-        fun `fetches a single page when fewer than PAGE_SIZE rows are returned`() = runTest {
+        fun `never requests more than 100 rows per request`() = runTest {
             // ----- Arrange -----
-            val bookId = 42
-            val userId = 7
+            val requestedLimits = mutableListOf<Int>()
+            val querySlot = slot<GetAllReadingJournalHistoryQuery>()
 
             coEvery {
                 getUserIdUseCase()
-            } returns Result.success(userId)
+            } returns Result.success(7)
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetReadingJournalHistoryQuery>())
-            } returns GetReadingJournalHistoryQuery.Data(reading_journals = (0 until 3).map { row(pages = it) })
+                apolloClient.safeQuery(query = capture(querySlot))
+            } answers {
+                requestedLimits += querySlot.captured.limit
+                GetAllReadingJournalHistoryQuery.Data(reading_journals = emptyList())
+            }
 
             // ----- Act -----
-            val result = dataSource.getReadingJournalHistory(bookId = bookId)
+            dataSource.getAllReadingJournalHistory()
 
             // ----- Assert -----
-            result shouldBe (0 until 3).map {
-                expectedEntity(
-                    bookId = bookId,
-                    pages = it,
-                )
-            }
-
-            coVerify(exactly = 1) {
-                apolloClient.safeQuery(query = any<GetReadingJournalHistoryQuery>())
-            }
+            requestedLimits.isNotEmpty() shouldBe true
+            requestedLimits.all { it <= 100 } shouldBe true
         }
 
         @Test
-        fun `pages through a full first page and a short second page, using the accumulated offset`() = runTest {
+        fun `returns every row when the server caps each page at 100 rows`() = runTest {
             // ----- Arrange -----
-            val bookId = 42
-            val userId = 7
+            val serverRows = (0 until 250).map { allRow(pages = it) }
+            val querySlot = slot<GetAllReadingJournalHistoryQuery>()
 
             coEvery {
                 getUserIdUseCase()
-            } returns Result.success(userId)
+            } returns Result.success(7)
 
             coEvery {
-                apolloClient.safeQuery(
-                    query = GetReadingJournalHistoryQuery(
-                        bookId = bookId,
-                        userId = userId,
-                        limit = 100,
-                        offset = 0,
-                    ),
-                )
-            } returns GetReadingJournalHistoryQuery.Data(reading_journals = (0 until 100).map { row(pages = it) })
+                apolloClient.safeQuery(query = capture(querySlot))
+            } answers {
+                val query = querySlot.captured
 
-            coEvery {
-                apolloClient.safeQuery(
-                    query = GetReadingJournalHistoryQuery(
-                        bookId = bookId,
-                        userId = userId,
-                        limit = 100,
-                        offset = 100,
-                    ),
+                GetAllReadingJournalHistoryQuery.Data(
+                    reading_journals = serverRows
+                        .drop(query.offset)
+                        .take(
+                            minOf(
+                                query.limit,
+                                100,
+                            ),
+                        ),
                 )
-            } returns GetReadingJournalHistoryQuery.Data(reading_journals = (100 until 125).map { row(pages = it) })
+            }
 
             // ----- Act -----
-            val result = dataSource.getReadingJournalHistory(bookId = bookId)
+            val result = dataSource.getAllReadingJournalHistory()
 
             // ----- Assert -----
-            result shouldBe (0 until 125).map {
+            result.entities shouldHaveSize 250
+
+            result.newestUpdatedAtEpochMillis shouldBe Instant.parse("2024-01-02T10:00:00Z").toEpochMilliseconds()
+
+            result.entities shouldBe (0 until 250).map {
                 expectedEntity(
-                    bookId = bookId,
+                    bookId = 42,
+                    pages = it,
+                )
+            }
+        }
+    }
+
+    @Nested
+    inner class GetReadingJournalChanges {
+        @Test
+        fun `starts the keyset at the given time and returns every changed row across capped pages`() = runTest {
+            // ----- Arrange -----
+            val since = Instant.parse("2024-01-02T10:00:00Z").toEpochMilliseconds()
+
+            // 150 rows share one updated_at, so the id tiebreak has to carry the cursor across that page edge.
+            val serverRows = (1..150).map {
+                changeRow(
+                    pages = it,
+                    updatedAt = "2024-01-02T10:00:00",
+                )
+            } +
+                (151..230).map {
+                    changeRow(
+                        pages = it,
+                        updatedAt = "2024-01-02T11:00:00.5",
+                    )
+                }
+
+            val queries = mutableListOf<GetReadingJournalChangesQuery>()
+            val querySlot = slot<GetReadingJournalChangesQuery>()
+
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(7)
+
+            coEvery {
+                apolloClient.safeQuery(query = capture(querySlot))
+            } answers {
+                val query = querySlot.captured
+                val afterUpdatedAt = parseJournalTimestamp(timestamp = query.afterUpdatedAt)
+
+                queries += query
+
+                GetReadingJournalChangesQuery.Data(
+                    reading_journals = serverRows
+                        .filter { row ->
+                            val updatedAt = parseJournalTimestamp(timestamp = row.updated_at)
+
+                            updatedAt > afterUpdatedAt || (updatedAt == afterUpdatedAt && row.id > query.afterId)
+                        }
+                        .take(
+                            minOf(
+                                query.limit,
+                                100,
+                            ),
+                        ),
+                )
+            }
+
+            // ----- Act -----
+            val result = dataSource.getReadingJournalChanges(sinceEpochMillis = since)
+
+            // ----- Assert -----
+            parseJournalTimestamp(timestamp = queries.first().afterUpdatedAt) shouldBe since
+            queries.first().afterId shouldBe 0L
+
+            result.entities shouldBe (1..230).map {
+                expectedEntity(
+                    bookId = 42,
                     pages = it,
                 )
             }
 
-            coVerify(exactly = 2) {
-                apolloClient.safeQuery(query = any<GetReadingJournalHistoryQuery>())
-            }
+            result.newestUpdatedAtEpochMillis shouldBe Instant.parse("2024-01-02T11:00:00.5Z").toEpochMilliseconds()
+        }
+
+        @Test
+        fun `returns no rows and no newest edit when nothing changed`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(7)
+
+            coEvery {
+                apolloClient.safeQuery(query = any<GetReadingJournalChangesQuery>())
+            } returns GetReadingJournalChangesQuery.Data(reading_journals = emptyList())
+
+            // ----- Act -----
+            val result = dataSource.getReadingJournalChanges(sinceEpochMillis = 0L)
+
+            // ----- Assert -----
+            result.entities shouldBe emptyList()
+            result.newestUpdatedAtEpochMillis shouldBe null
         }
 
         @Test
         fun `throws and never queries when GetUserIdUseCase returns failure`() = runTest {
             // ----- Arrange -----
-            val bookId = 42
             val idError = RuntimeException("no user id")
 
             coEvery {
                 getUserIdUseCase()
             } returns Result.failure(idError)
 
-            // ----- Act & Assert -----
-            shouldThrow<RuntimeException> {
-                dataSource.getReadingJournalHistory(bookId = bookId)
+            // ----- Act -----
+            val thrown = shouldThrow<RuntimeException> {
+                dataSource.getReadingJournalChanges(sinceEpochMillis = 0L)
             }
 
+            // ----- Assert -----
+            thrown shouldBe idError
+
             coVerify(exactly = 0) {
-                apolloClient.safeQuery(query = any<GetReadingJournalHistoryQuery>())
+                apolloClient.safeQuery(query = any<GetReadingJournalChangesQuery>())
             }
         }
     }

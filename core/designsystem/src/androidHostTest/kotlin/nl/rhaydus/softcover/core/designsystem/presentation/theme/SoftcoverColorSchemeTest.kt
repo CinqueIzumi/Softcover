@@ -117,6 +117,31 @@ class SoftcoverColorSchemeTest {
                             minimumRatio = 3.0,
                         )
 
+                        val positive = softcoverPositiveColor(
+                            brightness = brightness,
+                            palette = palette,
+                        )
+
+                        assertPairPasses(
+                            palette = palette,
+                            brightness = brightness,
+                            foreground = positive,
+                            foregroundName = "positive",
+                            background = scheme.background,
+                            backgroundName = "background",
+                            minimumRatio = 4.5,
+                        )
+
+                        assertPairPasses(
+                            palette = palette,
+                            brightness = brightness,
+                            foreground = positive,
+                            foregroundName = "positive",
+                            background = scheme.surfaceContainerHigh,
+                            backgroundName = "surfaceContainerHigh",
+                            minimumRatio = 4.5,
+                        )
+
                         if (brightness == SchemeBrightness.DIM) {
                             assertPairPasses(
                                 palette = palette,

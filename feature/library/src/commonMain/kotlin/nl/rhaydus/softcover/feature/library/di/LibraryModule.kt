@@ -26,13 +26,18 @@ import nl.rhaydus.softcover.feature.library.presentation.collector.FilterDraftCh
 import nl.rhaydus.softcover.feature.library.presentation.collector.FilterOptionsCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.GridLayoutCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.LibraryCollector
+import nl.rhaydus.softcover.feature.library.presentation.collector.LibraryTagFilterRequestCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.MastheadCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.PillButtonsCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.RearrangeChipCollector
+import nl.rhaydus.softcover.feature.library.presentation.collector.RecommendedBooksCollector
+import nl.rhaydus.softcover.feature.library.presentation.collector.RecommendedMenuCollector
+import nl.rhaydus.softcover.feature.library.presentation.collector.RecommendedRailCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.ShelfSidebarCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.ShelfSwipeCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.ShelvesSheetCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.SortModeCollector
+import nl.rhaydus.softcover.feature.library.presentation.collector.UserTagsCollector
 import nl.rhaydus.softcover.feature.library.presentation.collector.VisibleTabsCollector
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryScreenScreenModel
 import org.koin.dsl.bind
@@ -57,6 +62,7 @@ val libraryModule = module {
     factory { ChooseListsCollector() } bind LibraryCollector::class
 
     factory { VisibleTabsCollector() } bind LibraryCollector::class
+    factory { LibraryTagFilterRequestCollector() } bind LibraryCollector::class
     factory { ShelfSidebarCollector() } bind LibraryCollector::class
     factory { EmptyStatesCollector() } bind LibraryCollector::class
 
@@ -68,6 +74,7 @@ val libraryModule = module {
     factory { SortModeCollector() } bind LibraryCollector::class
 
     factory { BookDeadlinesCollector() } bind LibraryCollector::class
+    factory { UserTagsCollector() } bind LibraryCollector::class
 
     factory { DateStyleCollector() } bind LibraryCollector::class
 
@@ -86,6 +93,10 @@ val libraryModule = module {
 
     factory { DisplayListsCollector() } bind LibraryCollector::class
 
+    factory { RecommendedBooksCollector() } bind LibraryCollector::class
+    factory { RecommendedRailCollector() } bind LibraryCollector::class
+    factory { RecommendedMenuCollector() } bind LibraryCollector::class
+
     factory {
         LibraryScreenScreenModel(
             getSortedAllUserBooksUseCase = get(),
@@ -98,6 +109,7 @@ val libraryModule = module {
             setLibraryGridLayoutUseCase = get(),
             getLibrarySortSettingsAsFlowUseCase = get(),
             setLibrarySortUseCase = get(),
+            observeUserTagsByBookUseCase = get(),
             observeAllBookDeadlinesUseCase = get(),
             getDateStyleAsFlowUseCase = get(),
             getEnabledStatusCodesAsFlowUseCase = get(),
@@ -115,6 +127,11 @@ val libraryModule = module {
             removeBookFromListUseCase = get(),
             reorderListBooksUseCase = get(),
             setListRankedUseCase = get(),
+            observeRecommendedFeedUseCase = get(),
+            refreshRecommendedFeedUseCase = get(),
+            hideRecommendedBookUseCase = get(),
+            restoreRecommendedBookUseCase = get(),
+            libraryFilterRequests = get(),
         )
     }
 }

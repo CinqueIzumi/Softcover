@@ -3,22 +3,19 @@ package nl.rhaydus.softcover.orchestration.usecase
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.model.RefreshScope
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class RefreshLibraryOnStartUseCaseTest {
-    private lateinit var settingsRepository: SettingsRepository
     private lateinit var refreshLibraryUseCase: RefreshLibraryUseCase
+    private lateinit var fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase
     private lateinit var useCase: RefreshLibraryOnStartUseCase
 
     private val activeScope = RefreshScope.ByStatuses(
@@ -27,72 +24,24 @@ class RefreshLibraryOnStartUseCaseTest {
 
     @BeforeEach
     fun setUp() {
-        settingsRepository = mockk(relaxed = true)
         refreshLibraryUseCase = mockk()
+        fillUnfetchedUserBooksUseCase = mockk()
+
+        coEvery {
+            fillUnfetchedUserBooksUseCase()
+        } returns Result.success(Unit)
 
         useCase = RefreshLibraryOnStartUseCase(
-            settingsRepository = settingsRepository,
             refreshLibraryUseCase = refreshLibraryUseCase,
+            fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
         )
     }
 
     @Nested
     inner class Invoke {
         @Test
-        fun `refreshes every status and marks the flag when the backfill has not run`() = runTest {
+        fun `refreshes only currently reading and paused`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.readThroughsBackfilled
-            } returns flowOf(false)
-
-            coEvery {
-                refreshLibraryUseCase(scope = any())
-            } returns Result.success(Unit)
-
-            // ----- Act -----
-            val result = useCase()
-
-            // ----- Assert -----
-            result.isSuccess shouldBe true
-
-            coVerify(exactly = 1) {
-                refreshLibraryUseCase(
-                    scope = RefreshScope.ByStatuses(statuses = UserBookStatus.entries.toSet()),
-                )
-            }
-
-            coVerify(exactly = 1) { settingsRepository.markReadThroughsBackfilled() }
-        }
-
-        @Test
-        fun `does not mark the flag and returns the failure when the backfill refresh fails`() = runTest {
-            // ----- Arrange -----
-            val expectedError = RuntimeException("refresh error")
-
-            every {
-                settingsRepository.readThroughsBackfilled
-            } returns flowOf(false)
-
-            coEvery {
-                refreshLibraryUseCase(scope = any())
-            } returns Result.failure(expectedError)
-
-            // ----- Act -----
-            val result = useCase()
-
-            // ----- Assert -----
-            result.isFailure shouldBe true
-            result.exceptionOrNull() shouldBe expectedError
-            coVerify(exactly = 0) { settingsRepository.markReadThroughsBackfilled() }
-        }
-
-        @Test
-        fun `refreshes only currently reading and paused without marking when already backfilled`() = runTest {
-            // ----- Arrange -----
-            every {
-                settingsRepository.readThroughsBackfilled
-            } returns flowOf(true)
-
             coEvery {
                 refreshLibraryUseCase(scope = any())
             } returns Result.success(Unit)
@@ -103,17 +52,12 @@ class RefreshLibraryOnStartUseCaseTest {
             // ----- Assert -----
             result.isSuccess shouldBe true
             coVerify(exactly = 1) { refreshLibraryUseCase(scope = activeScope) }
-            coVerify(exactly = 0) { settingsRepository.markReadThroughsBackfilled() }
         }
 
         @Test
-        fun `returns the failure when the active-scope refresh fails`() = runTest {
+        fun `returns the failure when the refresh fails`() = runTest {
             // ----- Arrange -----
             val expectedError = RuntimeException("refresh error")
-
-            every {
-                settingsRepository.readThroughsBackfilled
-            } returns flowOf(true)
 
             coEvery {
                 refreshLibraryUseCase(scope = any())
@@ -128,23 +72,51 @@ class RefreshLibraryOnStartUseCaseTest {
         }
 
         @Test
-        fun `treats an empty flag read as backfilled and uses the active scope`() = runTest {
+        fun `still fills the unfetched books when the refresh fails`() = runTest {
             // ----- Arrange -----
-            every {
-                settingsRepository.readThroughsBackfilled
-            } returns emptyFlow()
+            coEvery {
+                refreshLibraryUseCase(scope = any())
+            } returns Result.failure(RuntimeException("refresh error"))
 
+            // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { fillUnfetchedUserBooksUseCase() }
+        }
+
+        @Test
+        fun `fills the unfetched books`() = runTest {
+            // ----- Arrange -----
             coEvery {
                 refreshLibraryUseCase(scope = any())
             } returns Result.success(Unit)
 
             // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { fillUnfetchedUserBooksUseCase() }
+        }
+
+        @Test
+        fun `returns the failure when the fill fails`() = runTest {
+            // ----- Arrange -----
+            val expectedError = RuntimeException("fill error")
+
+            coEvery {
+                refreshLibraryUseCase(scope = any())
+            } returns Result.success(Unit)
+
+            coEvery {
+                fillUnfetchedUserBooksUseCase()
+            } returns Result.failure(expectedError)
+
+            // ----- Act -----
             val result = useCase()
 
             // ----- Assert -----
-            result.isSuccess shouldBe true
-            coVerify(exactly = 1) { refreshLibraryUseCase(scope = activeScope) }
-            coVerify(exactly = 0) { settingsRepository.markReadThroughsBackfilled() }
+            result.exceptionOrNull() shouldBe expectedError
         }
     }
 }

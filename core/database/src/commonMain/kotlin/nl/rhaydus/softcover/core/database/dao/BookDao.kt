@@ -12,6 +12,7 @@ import nl.rhaydus.softcover.core.database.mapper.planEditionCaching
 import nl.rhaydus.softcover.core.database.mapper.toBookAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEditionAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEntity
+import nl.rhaydus.softcover.core.database.mapper.toSeriesMembershipEntities
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
@@ -21,6 +22,7 @@ import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.EditionImageRef
@@ -28,11 +30,11 @@ import nl.rhaydus.softcover.core.database.model.ListBookEntity
 import nl.rhaydus.softcover.core.database.model.ListBookFull
 import nl.rhaydus.softcover.core.database.model.ListBookPositionRow
 import nl.rhaydus.softcover.core.database.model.ListSignatureRow
+import nl.rhaydus.softcover.core.database.model.RankedBookEntity
+import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
-import nl.rhaydus.softcover.core.database.model.TrendingBookEntity
-import nl.rhaydus.softcover.core.database.model.TrendingMetaEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -96,6 +98,7 @@ interface BookDao {
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
             BookSeriesEntity::class,
+            BookSeriesMembershipEntity::class,
             BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
@@ -213,20 +216,62 @@ interface BookDao {
     @Query("SELECT id FROM user_books")
     suspend fun getAllUserBookIds(): List<Int>
 
+    @Query("SELECT id FROM user_books WHERE fullyFetched = 0")
+    suspend fun getUnfetchedUserBookIds(): List<Int>
+
+    @Query("SELECT COUNT(*) FROM user_books WHERE fullyFetched = 0")
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
     @Query("SELECT id FROM user_books WHERE statusCode IN (:statusCodes)")
     suspend fun getUserBookIdsByStatuses(statusCodes: List<Int>): List<Int>
 
     @Query("SELECT id FROM books WHERE id IN (:bookIds)")
-    suspend fun getExistingBookIds(bookIds: List<Int>): List<Int>
+    suspend fun getExistingBookIdsChunk(bookIds: List<Int>): List<Int>
+
+    @Transaction
+    suspend fun getExistingBookIds(bookIds: List<Int>): List<Int> = bookIds
+        .chunkedForSqlite()
+        .flatMap { getExistingBookIdsChunk(bookIds = it) }
 
     @Query("SELECT id FROM book_editions WHERE id IN (:editionIds)")
-    suspend fun getExistingEditionIds(editionIds: List<Int>): List<Int>
+    suspend fun getExistingEditionIdsChunk(editionIds: List<Int>): List<Int>
 
-    @Query("SELECT * FROM authors WHERE name IN (:names)")
-    suspend fun getAuthorsByName(names: List<String>): List<AuthorEntity>
+    @Transaction
+    suspend fun getExistingEditionIds(editionIds: List<Int>): List<Int> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getExistingEditionIdsChunk(editionIds = it) }
+
+    @Query("SELECT id FROM book_editions WHERE id IN (:editionIds) AND languageFetched = 0")
+    suspend fun getEditionIdsWithoutFetchedLanguageChunk(editionIds: List<Int>): List<Int>
+
+    @Transaction
+    suspend fun getEditionIdsWithoutFetchedLanguage(editionIds: List<Int>): List<Int> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getEditionIdsWithoutFetchedLanguageChunk(editionIds = it) }
+
+    @Transaction
+    suspend fun fillEditionLanguages(languagesById: Map<Int, String?>) {
+        languagesById.forEach { (id, language) ->
+            setEditionLanguage(
+                id = id,
+                language = language,
+            )
+        }
+    }
+
+    @Query("UPDATE book_editions SET language = :language, languageFetched = 1 WHERE id = :id")
+    suspend fun setEditionLanguage(
+        id: Int,
+        language: String?,
+    )
 
     @Query("SELECT id, localImagePath, localImageUrl FROM book_editions WHERE id IN (:editionIds)")
-    suspend fun getEditionImageRefsByEditionIds(editionIds: List<Int>): List<EditionImageRef>
+    suspend fun getEditionImageRefsByEditionIdsChunk(editionIds: List<Int>): List<EditionImageRef>
+
+    @Transaction
+    suspend fun getEditionImageRefsByEditionIds(editionIds: List<Int>): List<EditionImageRef> = editionIds
+        .chunkedForSqlite()
+        .flatMap { getEditionImageRefsByEditionIdsChunk(editionIds = it) }
 
     @Query("SELECT id, localImagePath, localImageUrl FROM book_editions WHERE bookId = :bookId")
     suspend fun getEditionImageRefsByBookId(bookId: Int): List<EditionImageRef>
@@ -297,9 +342,10 @@ interface BookDao {
      */
     @Transaction
     suspend fun cacheBook(book: Book): List<String> {
-        book.bookSeries?.let { series ->
-            insertBookSeries(bookSeries = series.toEntity())
-        }
+        val allSeries = (listOfNotNull(book.bookSeries) + book.seriesMemberships.map { it.series })
+            .distinctBy { it.id }
+
+        insertBookSeries(allSeries.map { it.toEntity() })
 
         insertBook(book.toEntity())
 
@@ -327,26 +373,18 @@ interface BookDao {
 
         insertEditions(editionPlan.entities)
 
-        // Insert authors (deduplicated)
+        // Insert authors (deduplicated by Hardcover id; book-level authors win over edition-level ones)
         val allAuthors = (book.authors + book.editions.flatMap { it.authors })
-            .distinctBy { it.name }
+            .distinctBy { it.id }
 
         insertAuthors(allAuthors.map { it.toEntity() })
 
-        // Resolve IDs
-        val authorEntities = getAuthorsByName(allAuthors.map { it.name })
-
-        val authorIdsByName = authorEntities.associateBy(
-            { it.name },
-            { it.id },
-        )
-
         // Cross references
         clearBookAuthors(book.id)
-        insertBookAuthors(book.toBookAuthorRefs(authorIdsByName))
+        insertBookAuthors(book.toBookAuthorRefs())
 
         clearEditionAuthorsByEditionIds(editionIds = book.editions.map { it.id })
-        insertEditionAuthors(book.toEditionAuthorRefs(authorIdsByName))
+        insertEditionAuthors(book.toEditionAuthorRefs())
 
         if (book.tags.isNotEmpty()) {
             insertTags(
@@ -373,6 +411,9 @@ interface BookDao {
                 },
             )
         }
+
+        clearBookSeriesMemberships(bookId = book.id)
+        insertBookSeriesMemberships(book.toSeriesMembershipEntities())
 
         return editionPlan.stalePaths
     }
@@ -449,19 +490,13 @@ interface BookDao {
 
         insertEditions(plan.entities)
 
-        val allAuthors = editions.flatMap { it.authors }.distinctBy { it.name }
+        val allAuthors = editions.flatMap { it.authors }.distinctBy { it.id }
 
         if (allAuthors.isEmpty()) return plan.stalePaths
 
         insertAuthors(allAuthors.map { it.toEntity() })
-        val authorEntities = getAuthorsByName(allAuthors.map { it.name })
 
-        val authorIdsByName = authorEntities.associateBy(
-            { it.name },
-            { it.id },
-        )
-
-        val crossRefs = editions.flatMap { edition -> edition.toEditionAuthorRefs(authorIdsByName) }
+        val crossRefs = editions.flatMap { edition -> edition.toEditionAuthorRefs() }
         insertEditionAuthors(crossRefs)
 
         return plan.stalePaths
@@ -474,7 +509,7 @@ interface BookDao {
     suspend fun insertBookList(bookList: BookListEntity)
 
     @Upsert
-    suspend fun insertBookSeries(bookSeries: BookSeriesEntity)
+    suspend fun insertBookSeries(series: List<BookSeriesEntity>)
 
     @Upsert
     suspend fun insertUserBook(userBook: UserBookEntity)
@@ -508,6 +543,9 @@ interface BookDao {
 
     @Upsert
     suspend fun insertBookTags(refs: List<BookTagCrossRef>)
+
+    @Upsert
+    suspend fun insertBookSeriesMemberships(memberships: List<BookSeriesMembershipEntity>)
     // endregion
     // region Data removers
     @Query("DELETE FROM books")
@@ -546,6 +584,27 @@ interface BookDao {
     @Query("DELETE FROM book_deadlines")
     suspend fun deleteAllBookDeadlines()
 
+    @Query("DELETE FROM book_traits")
+    suspend fun deleteAllBookTraits()
+
+    @Query("DELETE FROM book_copies")
+    suspend fun deleteAllBookCopies()
+
+    @Query("DELETE FROM did_not_finish_reasons")
+    suspend fun deleteAllDidNotFinishReasons()
+
+    @Query("DELETE FROM book_moods")
+    suspend fun deleteAllBookMoods()
+
+    @Query("DELETE FROM mood_moments")
+    suspend fun deleteAllMoodMoments()
+
+    @Query("DELETE FROM book_recommendations")
+    suspend fun deleteAllBookRecommendations()
+
+    @Query("DELETE FROM recommenders")
+    suspend fun deleteAllRecommenders()
+
     @Query("DELETE FROM pending_user_book_writes")
     suspend fun deleteAllPendingUserBookWrites()
 
@@ -557,6 +616,9 @@ interface BookDao {
 
     @Query("DELETE FROM dismissed_continue_series")
     suspend fun deleteAllDismissedContinueSeries()
+
+    @Query("DELETE FROM hidden_recommendations")
+    suspend fun deleteAllHiddenRecommendations()
 
     @Query("DELETE FROM book_quotes")
     suspend fun deleteAllQuotes()
@@ -588,62 +650,84 @@ interface BookDao {
     @Query("SELECT COUNT(*) FROM list_books WHERE bookId = :bookId")
     suspend fun countListBooksForBook(bookId: Int): Int
 
-    @Query("SELECT COUNT(*) FROM trending_books WHERE bookId = :bookId")
-    suspend fun countTrendingForBook(bookId: Int): Int
+    @Query("SELECT COUNT(*) FROM ranked_books WHERE bookId = :bookId")
+    suspend fun countRankedForBook(bookId: Int): Int
 
-    @Query("DELETE FROM trending_books")
-    suspend fun deleteAllTrendingBooks()
+    @Query("DELETE FROM ranked_books")
+    suspend fun deleteAllRankedBooks()
 
-    @Query("DELETE FROM trending_books WHERE period = :period")
-    suspend fun deleteTrendingBooks(period: String)
+    @Query("DELETE FROM book_user_tags")
+    suspend fun deleteAllBookUserTags()
 
-    @Query("DELETE FROM trending_books WHERE bookId = :bookId")
-    suspend fun deleteTrendingForBook(bookId: Int)
+    @Query(
+        """
+            INSERT OR IGNORE INTO book_user_tags (bookId, category, name, spoiler)
+            SELECT :newId, category, name, spoiler
+            FROM book_user_tags
+            WHERE bookId = :oldId
+        """,
+    )
+    suspend fun copyBookUserTags(
+        oldId: Int,
+        newId: Int,
+    )
 
-    @Query("DELETE FROM trending_meta")
-    suspend fun deleteTrendingMeta()
+    @Query("DELETE FROM book_user_tags WHERE bookId = :bookId")
+    suspend fun deleteBookUserTagsForBook(bookId: Int)
+
+    @Query("DELETE FROM ranked_books WHERE listKey = :listKey")
+    suspend fun deleteRankedBooks(listKey: String)
+
+    @Query("DELETE FROM ranked_books WHERE bookId = :bookId")
+    suspend fun deleteRankedForBook(bookId: Int)
+
+    @Query("DELETE FROM ranked_list_meta")
+    suspend fun deleteAllRankedListMeta()
 
     @Upsert
-    suspend fun upsertTrending(rows: List<TrendingBookEntity>)
+    suspend fun upsertRankedBooks(rows: List<RankedBookEntity>)
 
     @Upsert
-    suspend fun upsertTrendingMeta(meta: TrendingMetaEntity)
+    suspend fun upsertRankedListMeta(meta: RankedListMetaEntity)
 
-    @Query("SELECT fetchedAtEpochMillis FROM trending_meta WHERE period = :period")
-    fun observeTrendingFetchedAt(period: String): Flow<Long?>
+    @Query("SELECT fetchedAtEpochMillis FROM ranked_list_meta WHERE listKey = :listKey")
+    fun observeRankedListFetchedAt(listKey: String): Flow<Long?>
 
-    @Query("SELECT fetchedAtEpochMillis FROM trending_meta WHERE period = :period")
-    suspend fun getTrendingFetchedAt(period: String): Long?
+    @Query("SELECT fetchedAtEpochMillis FROM ranked_list_meta WHERE listKey = :listKey")
+    suspend fun getRankedListFetchedAt(listKey: String): Long?
 
     @Transaction
     @Query(
         """
         SELECT b.*
         FROM books b
-        INNER JOIN trending_books tb ON tb.bookId = b.id
-        WHERE tb.period = :period
+        INNER JOIN ranked_books tb ON tb.bookId = b.id
+        WHERE tb.listKey = :listKey
         ORDER BY tb.rank ASC
         """,
     )
-    fun observeTrendingBooks(period: String): Flow<List<BookFullEntity>>
+    fun observeRankedBooks(listKey: String): Flow<List<BookFullEntity>>
 
     @Transaction
     @Query(
         """
         SELECT b.*
         FROM books b
-        INNER JOIN trending_books tb ON tb.bookId = b.id
-        WHERE tb.period = :period
+        INNER JOIN ranked_books tb ON tb.bookId = b.id
+        WHERE tb.listKey = :listKey
         ORDER BY tb.rank ASC
         """,
     )
-    suspend fun getTrendingBooks(period: String): List<BookFullEntity>
+    suspend fun getRankedBooks(listKey: String): List<BookFullEntity>
 
-    @Query("SELECT bookId FROM trending_books WHERE period = :period")
-    suspend fun getTrendingBookIds(period: String): List<Int>
+    @Query("SELECT bookId FROM ranked_books WHERE listKey = :listKey ORDER BY rank ASC")
+    suspend fun getRankedBookIds(listKey: String): List<Int>
 
     @Query("SELECT bookId FROM user_books WHERE bookId IN (:bookIds)")
     suspend fun getBookIdsWithUserBook(bookIds: List<Int>): List<Int>
+
+    @Query("SELECT bookId FROM user_books WHERE bookId IN (:bookIds)")
+    fun observeBookIdsWithUserBook(bookIds: List<Int>): Flow<List<Int>>
 
     @Query(
         """
@@ -651,24 +735,24 @@ interface BookDao {
         WHERE b.id IN (:bookIds)
           AND b.id NOT IN (SELECT bookId FROM user_books)
           AND b.id NOT IN (SELECT bookId FROM list_books)
-          AND b.id NOT IN (SELECT bookId FROM trending_books)
+          AND b.id NOT IN (SELECT bookId FROM ranked_books)
         """,
     )
     suspend fun getUnreferencedBookIds(bookIds: List<Int>): List<Int>
 
     /**
-     * Replaces only [period]'s list; other periods keep their rows. Ranks follow [requestedIds];
+     * Replaces only [listKey]'s list; other lists keep their rows. Ranks follow [requestedIds];
      * books returned under an id that was not requested are appended after them in [books] order.
      * Returns the evicted cover paths, as [cacheBooks] does.
      */
     @Transaction
-    suspend fun replaceTrendingBooks(
-        period: String,
+    suspend fun replaceRankedBooks(
+        listKey: String,
         requestedIds: List<Int>,
         books: List<Book>,
         fetchedAtEpochMillis: Long,
     ): List<String> {
-        val previousIds = getTrendingBookIds(period = period)
+        val previousIds = getRankedBookIds(listKey = listKey)
         val evictedPaths = cacheBooks(books = books)
 
         val requested = requestedIds.toSet()
@@ -678,29 +762,29 @@ interface BookDao {
         val rankedIds = candidateIds.filter { it in storedIds }
         val rankedIdSet = rankedIds.toSet()
 
-        deleteTrendingBooks(period = period)
+        deleteRankedBooks(listKey = listKey)
 
-        upsertTrending(
+        upsertRankedBooks(
             rows = rankedIds.mapIndexed { rank, bookId ->
-                TrendingBookEntity(
-                    period = period,
+                RankedBookEntity(
+                    listKey = listKey,
                     bookId = bookId,
                     rank = rank,
                 )
             },
         )
 
-        upsertTrendingMeta(
-            meta = TrendingMetaEntity(
-                period = period,
+        upsertRankedListMeta(
+            meta = RankedListMetaEntity(
+                listKey = listKey,
                 fetchedAtEpochMillis = fetchedAtEpochMillis,
             ),
         )
 
-        val leftTrending = previousIds.filterNot { it in rankedIdSet }
+        val leftRanked = previousIds.filterNot { it in rankedIdSet }
 
-        if (leftTrending.isNotEmpty()) {
-            deleteBooksWithChildren(bookIds = getUnreferencedBookIds(bookIds = leftTrending))
+        if (leftRanked.isNotEmpty()) {
+            deleteBooksWithChildren(bookIds = getUnreferencedBookIds(bookIds = leftRanked))
         }
 
         return evictedPaths
@@ -744,7 +828,7 @@ interface BookDao {
         SELECT b.id FROM books b
         WHERE b.id NOT IN (SELECT bookId FROM user_books)
           AND b.id NOT IN (SELECT bookId FROM list_books)
-          AND b.id NOT IN (SELECT bookId FROM trending_books)
+          AND b.id NOT IN (SELECT bookId FROM ranked_books)
         """,
     )
     suspend fun getOrphanBookIds(): List<Int>
@@ -772,8 +856,8 @@ interface BookDao {
         newId: Int,
     )
 
-    @Query("UPDATE OR REPLACE trending_books SET bookId = :newId WHERE bookId = :oldId")
-    suspend fun redirectTrendingBooksBookId(
+    @Query("UPDATE OR REPLACE ranked_books SET bookId = :newId WHERE bookId = :oldId")
+    suspend fun redirectRankedBooksBookId(
         oldId: Int,
         newId: Int,
     )
@@ -787,13 +871,20 @@ interface BookDao {
 
         val newIdHasBook = getExistingBookIds(bookIds = listOf(newId)).isNotEmpty()
 
-        // user_books and trending_books reference books(id); re-pointing at a missing row violates
-        // the foreign key. A user book stays on its old id; cached trending rows are only a cache.
+        // user_books, book_user_tags and ranked_books reference books(id); re-pointing at a missing row violates
+        // the foreign key. A user book stays on its old id; cached ranked rows are only a cache.
         if (newIdHasBook) {
             redirectUserBooksBookId(
                 oldId = oldId,
                 newId = newId,
             )
+
+            copyBookUserTags(
+                oldId = oldId,
+                newId = newId,
+            )
+
+            deleteBookUserTagsForBook(bookId = oldId)
         }
 
         redirectListBooksBookId(
@@ -802,12 +893,12 @@ interface BookDao {
         )
 
         if (newIdHasBook) {
-            redirectTrendingBooksBookId(
+            redirectRankedBooksBookId(
                 oldId = oldId,
                 newId = newId,
             )
         } else {
-            deleteTrendingForBook(bookId = oldId)
+            deleteRankedForBook(bookId = oldId)
         }
     }
 
@@ -822,6 +913,7 @@ interface BookDao {
             clearBookAuthors(bookId)
             clearEditionAuthors(bookId)
             clearBookTags(bookId = bookId)
+            clearBookSeriesMemberships(bookId = bookId)
             deleteEditions(bookId)
             deleteBook(bookId)
         }
@@ -850,11 +942,12 @@ interface BookDao {
 
         if (countListBooksForBook(bookId = bookId) > 0) return
 
-        if (countTrendingForBook(bookId = bookId) > 0) return
+        if (countRankedForBook(bookId = bookId) > 0) return
 
         clearBookAuthors(bookId)
         clearEditionAuthors(bookId)
         clearBookTags(bookId = bookId)
+        clearBookSeriesMemberships(bookId = bookId)
         deleteEditions(bookId)
         deleteBook(bookId)
     }
@@ -872,18 +965,28 @@ interface BookDao {
         deleteAllBookAuthorCrossRefs()
         deleteAllEditionAuthorCrossRefs()
         deleteAllBookTagCrossRefs()
+        deleteAllBookSeriesMemberships()
         deleteAllShelfManualOrder()
         deleteAllDismissedContinueSeriesBooks()
         deleteAllDismissedContinueSeries()
+        deleteAllHiddenRecommendations()
         deleteAllBookDeadlines()
+        deleteAllBookTraits()
+        deleteAllBookCopies()
+        deleteAllDidNotFinishReasons()
+        deleteAllBookMoods()
+        deleteAllMoodMoments()
+        deleteAllBookRecommendations()
+        deleteAllRecommenders()
         deleteAllPendingUserBookWrites()
         deleteAllPendingListWrites()
         deleteAllQuotes()
         deleteAllPendingQuoteWrites()
         deleteAllReadingSessions()
         deleteAllProgressHistory()
-        deleteAllTrendingBooks()
-        deleteTrendingMeta()
+        deleteAllRankedBooks()
+        deleteAllRankedListMeta()
+        deleteAllBookUserTags()
 
         deleteAllUserBooks()
         deleteAllBookEditions()
@@ -917,9 +1020,31 @@ interface BookDao {
     @Query("DELETE FROM book_tag_cross_ref")
     suspend fun deleteAllBookTagCrossRefs()
 
+    @Query("DELETE FROM book_series_membership WHERE bookId = :bookId")
+    suspend fun clearBookSeriesMemberships(bookId: Int)
+
+    @Query("DELETE FROM book_series_membership")
+    suspend fun deleteAllBookSeriesMemberships()
+
     @Query("DELETE FROM tags")
     suspend fun deleteAllTags()
     // endregion
+    @Query(
+        """
+        UPDATE book_lists
+        SET name = :name, slug = :slug, ranked = :ranked, privacySettingId = :privacySettingId, signature = :signature
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateBookListMetadata(
+        id: Int,
+        name: String,
+        slug: String,
+        ranked: Boolean,
+        privacySettingId: Int,
+        signature: String,
+    )
+
     @Query("UPDATE book_lists SET ranked = :ranked WHERE id = :listId")
     suspend fun setBookListRanked(
         listId: Int,

@@ -4,6 +4,7 @@ import androidx.room.RoomRawQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.common.AppDispatchers
@@ -18,6 +19,7 @@ import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.SortDirection
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
@@ -64,7 +66,24 @@ interface BooksLocalDataSource {
         fetchedAt: Instant,
     )
 
+    fun observeSystemVibeBooks(vibe: SystemVibe): Flow<List<Book>>
+
+    suspend fun getSystemVibeBookIds(vibe: SystemVibe): List<Int>
+
+    fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
+
+    suspend fun getSystemVibeFetchedAt(vibe: SystemVibe): Instant?
+
+    suspend fun replaceSystemVibeBooks(
+        vibe: SystemVibe,
+        requestedIds: List<Int>,
+        books: List<Book>,
+        fetchedAt: Instant,
+    )
+
     suspend fun getExistingUserBookBookIds(ids: List<Int>): List<Int>
+
+    fun observeShelvedBookIds(ids: List<Int>): Flow<List<Int>>
 
     suspend fun replaceTrendingBooks(
         period: TrendingPeriod,
@@ -108,13 +127,21 @@ interface BooksLocalDataSource {
 
     suspend fun getAllUserBookIds(): List<Int>
 
+    suspend fun getUnfetchedUserBookIds(): List<Int>
+
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
     suspend fun getUserBookIdsByStatuses(statuses: Set<UserBookStatus>): List<Int>
 
     suspend fun getExistingBookIds(ids: List<Int>): List<Int>
 
     suspend fun getExistingEditionIds(ids: List<Int>): List<Int>
 
+    suspend fun getEditionIdsWithoutFetchedLanguage(ids: List<Int>): List<Int>
+
     suspend fun cacheEditions(editions: List<BookEdition>)
+
+    suspend fun fillEditionLanguages(languagesById: Map<Int, String?>)
 
     suspend fun updateEditionLocalImage(
         editionId: Int,
@@ -160,35 +187,35 @@ internal class BooksLocalDataSourceImpl(
             .toModelsReusingUnchanged()
 
     override fun observeTrendingBooks(period: TrendingPeriod): Flow<List<Book>> = dao
-        .observeTrendingBooks(period = period.toStorageKey())
+        .observeRankedBooks(listKey = period.toStorageKey())
         .distinctUntilChanged()
         .toModelsReusingUnchanged()
 
     override fun observeTrendingFetchedAt(period: TrendingPeriod): Flow<Instant?> = dao
-        .observeTrendingFetchedAt(period = period.toStorageKey())
+        .observeRankedListFetchedAt(listKey = period.toStorageKey())
         .map { millis -> millis?.let(Instant::fromEpochMilliseconds) }
         .distinctUntilChanged()
 
     override suspend fun getTrendingFetchedAt(period: TrendingPeriod): Instant? = dao
-        .getTrendingFetchedAt(period = period.toStorageKey())
+        .getRankedListFetchedAt(listKey = period.toStorageKey())
         ?.let(Instant::fromEpochMilliseconds)
 
     override fun observeUpcomingBooks(window: UpcomingWindow): Flow<List<Book>> = dao
-        .observeTrendingBooks(period = window.toStorageKey())
+        .observeRankedBooks(listKey = window.toStorageKey())
         .distinctUntilChanged()
         .toModelsReusingUnchanged()
 
     override suspend fun getUpcomingBooks(window: UpcomingWindow): List<Book> = dao
-        .getTrendingBooks(period = window.toStorageKey())
+        .getRankedBooks(listKey = window.toStorageKey())
         .map { entity -> entity.toModel() }
 
     override fun observeUpcomingFetchedAt(window: UpcomingWindow): Flow<Instant?> = dao
-        .observeTrendingFetchedAt(period = window.toStorageKey())
+        .observeRankedListFetchedAt(listKey = window.toStorageKey())
         .map { millis -> millis?.let(Instant::fromEpochMilliseconds) }
         .distinctUntilChanged()
 
     override suspend fun getUpcomingFetchedAt(window: UpcomingWindow): Instant? = dao
-        .getTrendingFetchedAt(period = window.toStorageKey())
+        .getRankedListFetchedAt(listKey = window.toStorageKey())
         ?.let(Instant::fromEpochMilliseconds)
 
     override suspend fun replaceUpcomingBooks(
@@ -198,8 +225,8 @@ internal class BooksLocalDataSourceImpl(
         fetchedAt: Instant,
     ) {
         deleteStaleCovers(
-            dao.replaceTrendingBooks(
-                period = window.toStorageKey(),
+            dao.replaceRankedBooks(
+                listKey = window.toStorageKey(),
                 requestedIds = requestedIds,
                 books = books,
                 fetchedAtEpochMillis = fetchedAt.toEpochMilliseconds(),
@@ -208,21 +235,21 @@ internal class BooksLocalDataSourceImpl(
     }
 
     override fun observeRecentBooks(window: RecentWindow): Flow<List<Book>> = dao
-        .observeTrendingBooks(period = window.toStorageKey())
+        .observeRankedBooks(listKey = window.toStorageKey())
         .distinctUntilChanged()
         .toModelsReusingUnchanged()
 
     override suspend fun getRecentBooks(window: RecentWindow): List<Book> = dao
-        .getTrendingBooks(period = window.toStorageKey())
+        .getRankedBooks(listKey = window.toStorageKey())
         .map { entity -> entity.toModel() }
 
     override fun observeRecentFetchedAt(window: RecentWindow): Flow<Instant?> = dao
-        .observeTrendingFetchedAt(period = window.toStorageKey())
+        .observeRankedListFetchedAt(listKey = window.toStorageKey())
         .map { millis -> millis?.let(Instant::fromEpochMilliseconds) }
         .distinctUntilChanged()
 
     override suspend fun getRecentFetchedAt(window: RecentWindow): Instant? = dao
-        .getTrendingFetchedAt(period = window.toStorageKey())
+        .getRankedListFetchedAt(listKey = window.toStorageKey())
         ?.let(Instant::fromEpochMilliseconds)
 
     override suspend fun replaceRecentBooks(
@@ -232,13 +259,52 @@ internal class BooksLocalDataSourceImpl(
         fetchedAt: Instant,
     ) {
         deleteStaleCovers(
-            dao.replaceTrendingBooks(
-                period = window.toStorageKey(),
+            dao.replaceRankedBooks(
+                listKey = window.toStorageKey(),
                 requestedIds = requestedIds,
                 books = books,
                 fetchedAtEpochMillis = fetchedAt.toEpochMilliseconds(),
             ),
         )
+    }
+
+    override fun observeSystemVibeBooks(vibe: SystemVibe): Flow<List<Book>> = dao
+        .observeRankedBooks(listKey = vibe.toStorageKey())
+        .distinctUntilChanged()
+        .toModelsReusingUnchanged()
+
+    override suspend fun getSystemVibeBookIds(vibe: SystemVibe): List<Int> = dao
+        .getRankedBookIds(listKey = vibe.toStorageKey())
+
+    override fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?> = dao
+        .observeRankedListFetchedAt(listKey = vibe.toStorageKey())
+        .map { millis -> millis?.let(Instant::fromEpochMilliseconds) }
+        .distinctUntilChanged()
+
+    override suspend fun getSystemVibeFetchedAt(vibe: SystemVibe): Instant? = dao
+        .getRankedListFetchedAt(listKey = vibe.toStorageKey())
+        ?.let(Instant::fromEpochMilliseconds)
+
+    override suspend fun replaceSystemVibeBooks(
+        vibe: SystemVibe,
+        requestedIds: List<Int>,
+        books: List<Book>,
+        fetchedAt: Instant,
+    ) {
+        deleteStaleCovers(
+            dao.replaceRankedBooks(
+                listKey = vibe.toStorageKey(),
+                requestedIds = requestedIds,
+                books = books,
+                fetchedAtEpochMillis = fetchedAt.toEpochMilliseconds(),
+            ),
+        )
+    }
+
+    override fun observeShelvedBookIds(ids: List<Int>): Flow<List<Int>> {
+        if (ids.isEmpty()) return flowOf(emptyList())
+
+        return dao.observeBookIdsWithUserBook(bookIds = ids)
     }
 
     override suspend fun getExistingUserBookBookIds(ids: List<Int>): List<Int> {
@@ -254,8 +320,8 @@ internal class BooksLocalDataSourceImpl(
         fetchedAt: Instant,
     ) {
         deleteStaleCovers(
-            dao.replaceTrendingBooks(
-                period = period.toStorageKey(),
+            dao.replaceRankedBooks(
+                listKey = period.toStorageKey(),
                 requestedIds = requestedIds,
                 books = books,
                 fetchedAtEpochMillis = fetchedAt.toEpochMilliseconds(),
@@ -280,24 +346,36 @@ internal class BooksLocalDataSourceImpl(
         return dao.getAllUserBookIds()
     }
 
+    override suspend fun getUnfetchedUserBookIds(): List<Int> {
+        return dao.getUnfetchedUserBookIds()
+    }
+
+    override fun observeUnfetchedUserBookCount(): Flow<Int> {
+        return dao.observeUnfetchedUserBookCount()
+    }
+
     override suspend fun getUserBookIdsByStatuses(statuses: Set<UserBookStatus>): List<Int> {
         return dao.getUserBookIdsByStatuses(statusCodes = statuses.map { it.code })
     }
 
     override suspend fun getExistingBookIds(ids: List<Int>): List<Int> {
-        if (ids.isEmpty()) return emptyList()
-
         return dao.getExistingBookIds(bookIds = ids)
     }
 
     override suspend fun getExistingEditionIds(ids: List<Int>): List<Int> {
-        if (ids.isEmpty()) return emptyList()
-
         return dao.getExistingEditionIds(editionIds = ids)
+    }
+
+    override suspend fun getEditionIdsWithoutFetchedLanguage(ids: List<Int>): List<Int> {
+        return dao.getEditionIdsWithoutFetchedLanguage(editionIds = ids)
     }
 
     override suspend fun cacheEditions(editions: List<BookEdition>) {
         deleteStaleCovers(dao.cacheEditions(editions = editions))
+    }
+
+    override suspend fun fillEditionLanguages(languagesById: Map<Int, String?>) {
+        dao.fillEditionLanguages(languagesById = languagesById)
     }
 
     override suspend fun updateEditionLocalImage(

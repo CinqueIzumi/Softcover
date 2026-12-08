@@ -59,17 +59,13 @@ private val readingScrollState = ScrollState(initial = 0)
 internal actual fun ReadingScreenLayout(
     state: ReadingScreenUiState,
     runAction: (ReadingAction) -> Unit,
+    controller: MarkAsReadController,
     onBookClick: (Book) -> Unit,
     onNavigateToSearch: () -> Unit,
 ) {
     TabReselectScrollToTopEffect(
         tab = ReadingTab,
         state = readingScrollState,
-    )
-
-    val controller = rememberMarkAsReadController(
-        books = state.books,
-        runAction = runAction,
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -104,7 +100,7 @@ internal actual fun ReadingScreenLayout(
                         trendingBooks = state.trendingBooks,
                         pickUpNext = state.pickUpNext,
                         onHold = state.onHold,
-                        onHoldHeader = state.onHoldHeader,
+                        onHoldFold = state.onHoldFold,
                         runAction = runAction,
                         trendingTile = state.trendingTile,
                         pickUpNextHeader = state.pickUpNextHeader,
@@ -209,7 +205,7 @@ private fun DesktopReadingContent(
 
             if (state.onHold.isEmpty.not()) {
                 OnHoldSection(
-                    header = state.onHoldHeader,
+                    fold = state.onHoldFold,
                     onHold = state.onHold,
                     runAction = runAction,
                     onBookClick = onBookClick,

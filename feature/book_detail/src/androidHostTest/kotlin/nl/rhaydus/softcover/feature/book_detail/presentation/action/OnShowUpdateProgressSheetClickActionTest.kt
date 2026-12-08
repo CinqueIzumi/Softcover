@@ -7,9 +7,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
-import nl.rhaydus.softcover.core.component.progress.ProgressSheetTab
-import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
+import nl.rhaydus.softcover.core.progresssheet.presentation.mood.PendingMoodMoment
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 
 class OnShowUpdateProgressSheetClickActionTest {
     private lateinit var dependencies: BookDetailDependencies
+    private lateinit var localVariablesFlow: MutableStateFlow<BookDetailLocalVariables>
     private lateinit var stateFlow: MutableStateFlow<BookDetailUiState>
     private lateinit var scope: ActionScope<BookDetailUiState, BookDetailEvent, BookDetailLocalVariables>
 
@@ -29,9 +30,11 @@ class OnShowUpdateProgressSheetClickActionTest {
     fun setUp() {
         stateFlow = MutableStateFlow(buildBookDetailUiState().copy())
 
+        localVariablesFlow = MutableStateFlow(BookDetailLocalVariables())
+
         scope = ActionScope(
             stateFlow = stateFlow,
-            localVariablesFlow = MutableStateFlow(BookDetailLocalVariables()),
+            localVariablesFlow = localVariablesFlow,
             eventChannel = Channel(Channel.BUFFERED),
         )
 
@@ -52,40 +55,7 @@ class OnShowUpdateProgressSheetClickActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.progressSheetRequested shouldBe true
-        }
-
-        @Test
-        fun `leaves the session to the collector`() = runTest {
-            // ----- Arrange -----
-            stateFlow.value = buildBookDetailUiState().copy(book = PreviewData.baseBook)
-
-            // ----- Act -----
-            OnShowUpdateProgressSheetClickAction().execute(
-                dependencies = dependencies,
-                scope = scope,
-            )
-
-            // ----- Assert -----
-            stateFlow.value.progressSheet shouldBe SheetSession.Closed
-        }
-
-        @Test
-        fun `keeps the stored tab`() = runTest {
-            // ----- Arrange -----
-            stateFlow.value = buildBookDetailUiState().copy(
-                book = PreviewData.baseBook,
-                selectedProgressSheetTab = ProgressSheetTab.PERCENTAGE,
-            )
-
-            // ----- Act -----
-            OnShowUpdateProgressSheetClickAction().execute(
-                dependencies = dependencies,
-                scope = scope,
-            )
-
-            // ----- Assert -----
-            stateFlow.value.selectedProgressSheetTab shouldBe ProgressSheetTab.PERCENTAGE
+            stateFlow.value.progressSheet.requested shouldBe true
         }
 
         @Test
@@ -93,12 +63,14 @@ class OnShowUpdateProgressSheetClickActionTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = PreviewData.baseBook,
-                readAt = LocalDateTime(
-                    2020,
-                    1,
-                    2,
-                    9,
-                    15,
+                progressSheet = ProgressSheetState(
+                    readAt = LocalDateTime(
+                        2020,
+                        1,
+                        2,
+                        9,
+                        15,
+                    ),
                 ),
             )
 
@@ -109,20 +81,20 @@ class OnShowUpdateProgressSheetClickActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.readAt.shouldBeNull()
+            stateFlow.value.progressSheet.readAt.shouldBeNull()
         }
 
         @Test
-        fun `resets a leftover backdate even when there is no book`() = runTest {
+        fun `clears a pending mood moment from an earlier update`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = buildBookDetailUiState().copy(
-                book = null,
-                readAt = LocalDateTime(
-                    2020,
-                    1,
-                    2,
-                    9,
-                    15,
+            stateFlow.value = buildBookDetailUiState().copy(book = PreviewData.baseBook)
+
+            localVariablesFlow.value = BookDetailLocalVariables(
+                pendingMoodMoment = PendingMoodMoment(
+                    bookId = 1,
+                    page = 5,
+                    seconds = null,
+                    percent = 10,
                 ),
             )
 
@@ -133,7 +105,7 @@ class OnShowUpdateProgressSheetClickActionTest {
             )
 
             // ----- Assert -----
-            stateFlow.value.readAt.shouldBeNull()
+            localVariablesFlow.value.pendingMoodMoment.shouldBeNull()
         }
     }
 }

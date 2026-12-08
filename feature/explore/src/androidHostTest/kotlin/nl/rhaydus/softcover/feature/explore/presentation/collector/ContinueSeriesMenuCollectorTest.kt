@@ -14,8 +14,9 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.sheet.dismissed
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.continueSeriesMenuSheetFor
 import nl.rhaydus.softcover.feature.explore.presentation.model.ContinueSeriesDismissalKind
@@ -33,7 +34,7 @@ class ContinueSeriesMenuCollectorTest {
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
 
-    private val book = PreviewData.baseBook.copy(id = 5)
+    private val suggestion = seriesSuggestion(book = PreviewData.baseBook.copy(id = 5))
 
     @BeforeEach
     fun setUp() {
@@ -48,10 +49,10 @@ class ContinueSeriesMenuCollectorTest {
     }
 
     private fun stateWith(
-        books: List<Book> = listOf(book),
+        suggestions: List<SeriesSuggestion> = listOf(suggestion),
         requestedBookId: Int? = null,
     ): ExploreScreenUiState = ExploreScreenUiState(
-        continueSeriesBooks = books.toImmutableList(),
+        continueSeriesBooks = suggestions.toImmutableList(),
         continueSeriesMenuBookId = requestedBookId,
     )
 
@@ -72,7 +73,7 @@ class ContinueSeriesMenuCollectorTest {
 
             // ----- Assert -----
             stateFlow.value.continueSeriesMenu shouldBe SheetSession.Open<_, PendingContinueSeriesDismissal>(
-                model = continueSeriesMenuSheetFor(book = book),
+                model = continueSeriesMenuSheetFor(suggestion = suggestion),
             )
 
             job.cancel()
@@ -125,16 +126,16 @@ class ContinueSeriesMenuCollectorTest {
             }
 
             stateFlow.value = stateWith(requestedBookId = 5)
-            val renamed = book.copy(title = "A renamed title")
+            val renamed = suggestion.copy(book = suggestion.book.copy(title = "A renamed title"))
 
             // ----- Act -----
             stateFlow.value = stateWith(
-                books = listOf(renamed),
+                suggestions = listOf(renamed),
                 requestedBookId = 5,
             )
 
             // ----- Assert -----
-            stateFlow.value.continueSeriesMenu.modelOrNull shouldBe continueSeriesMenuSheetFor(book = renamed)
+            stateFlow.value.continueSeriesMenu.modelOrNull shouldBe continueSeriesMenuSheetFor(suggestion = renamed)
             job.cancel()
         }
 
@@ -158,7 +159,7 @@ class ContinueSeriesMenuCollectorTest {
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(
                 continueSeriesMenu = SheetSession.Open(
-                    model = continueSeriesMenuSheetFor(book = book),
+                    model = continueSeriesMenuSheetFor(suggestion = suggestion),
                     pending = pending,
                 ),
                 continueSeriesMenuBookId = null,
@@ -184,7 +185,9 @@ class ContinueSeriesMenuCollectorTest {
             stateFlow.value = stateFlow.value.copy(continueSeriesMenuBookId = null)
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(continueSeriesBooks = persistentListOf(book.copy(title = "Updated")))
+            val updated = suggestion.copy(book = suggestion.book.copy(title = "Updated"))
+
+            stateFlow.value = stateFlow.value.copy(continueSeriesBooks = persistentListOf(updated))
 
             // ----- Assert -----
             stateFlow.value.continueSeriesMenu.isClosing shouldBe true

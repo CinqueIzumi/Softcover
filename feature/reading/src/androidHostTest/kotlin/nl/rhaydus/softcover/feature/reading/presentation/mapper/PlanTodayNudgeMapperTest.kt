@@ -33,6 +33,7 @@ class PlanTodayNudgeMapperTest {
         isExpired = isExpired,
         isOnTrack = true,
         unitsBehindSchedule = 0,
+        expectedFraction = null,
         unit = unit,
     )
 

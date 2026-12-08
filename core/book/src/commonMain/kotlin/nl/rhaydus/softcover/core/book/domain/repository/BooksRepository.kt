@@ -11,6 +11,7 @@ import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.SortDirection
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -54,6 +55,13 @@ interface BooksRepository {
     )
 
     /**
+     * The statuses a successful [refreshUserBooks] has covered since the app started or since
+     * [removeAllBooks]; a null filter covers every status. A caller that only needs some statuses skips
+     * its own fetch when they are all in here.
+     */
+    val syncedStatusesThisSession: Set<UserBookStatus>
+
+    /**
      * Re-fetches the user's books from the remote and reconciles them with the local cache.
      * When [statusFilter] is null, refreshes every status; otherwise refreshes only the books under
      * those statuses. This is a books-only operation — list refresh is owned by
@@ -70,6 +78,10 @@ interface BooksRepository {
      * accounted for when determining orphans.
      */
     suspend fun deleteOrphanBooks()
+
+    fun observeUnfetchedUserBookCount(): Flow<Int>
+
+    suspend fun fetchUnfetchedUserBooks(userId: Int)
 
     suspend fun cacheBook(book: Book)
 
@@ -131,6 +143,21 @@ interface BooksRepository {
         maxAge: Duration,
     )
 
+    /** The books on Hardcover's [vibe] for the reader, best match first. */
+    fun observeSystemVibeBooks(vibe: SystemVibe): Flow<List<Book>>
+
+    /** When [vibe] was last fetched, or `null` if a fetch has never completed. */
+    fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
+
+    /**
+     * Checks the ranked ids only when the last completed fetch is older than [maxAge]. The books are
+     * re-fetched only when the ranking changed, or when [maxAge] is [Duration.ZERO].
+     */
+    suspend fun refreshSystemVibeBooks(
+        vibe: SystemVibe,
+        maxAge: Duration,
+    )
+
     /** The most-shelved books releasing within [window], in rank order. */
     fun observeUpcomingBooks(window: UpcomingWindow): Flow<List<Book>>
 
@@ -171,6 +198,12 @@ interface BooksRepository {
         forceNetwork: Boolean,
     )
 
+    /**
+     * Fetches and caches the editions among [editionIds] whose language was never fetched.
+     * Editions already marked as fetched cost no request.
+     */
+    suspend fun fillEditionLanguages(editionIds: Set<Int>)
+
     suspend fun markBookAsWantToRead(
         book: Book,
         editionId: Int? = null,
@@ -182,6 +215,11 @@ interface BooksRepository {
     ): Book
 
     suspend fun markBookAsPaused(
+        book: Book,
+        editionId: Int? = null,
+    ): Book
+
+    suspend fun markBookAsDidNotFinish(
         book: Book,
         editionId: Int? = null,
     ): Book

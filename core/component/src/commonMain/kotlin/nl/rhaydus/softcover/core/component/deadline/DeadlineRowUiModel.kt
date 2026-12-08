@@ -7,10 +7,7 @@ import nl.rhaydus.softcover.core.component.badge.BadgeTone
 import nl.rhaydus.softcover.core.component.badge.BadgeUiModel
 import nl.rhaydus.softcover.core.component.gallery.UiModelPreviews
 
-/**
- * What [DeadlineRow] renders: the "Finish by" [title], the status [badge] and the [goal] sentence
- * under them. A paused book has no [badge]. [isExpired] lets the host dim the surfaces around the row.
- */
+/** Content of a deadline card. [badge] is null while the book is paused. */
 @Immutable
 data class DeadlineRowUiModel(
     val title: String,

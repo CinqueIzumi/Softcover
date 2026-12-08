@@ -7,6 +7,8 @@ import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
+import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipFull
 import nl.rhaydus.softcover.core.database.model.BookTagFull
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
@@ -17,8 +19,11 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DatePrecision
+import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
+import nl.rhaydus.softcover.core.domain.model.SeriesMembership
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -51,14 +56,29 @@ internal fun Book.toEntity(): BookEntity = BookEntity(
     description = description,
     releaseYear = releaseYear,
     releaseDate = releaseDate?.toString(),
+    pages = pages,
     coverUrl = coverUrl,
     defaultEditionId = defaultEdition?.id,
     usersCount = usersCount,
     ratingsCount = ratingsCount,
-    positionsInSeries = positionsInSeries.joinToString(separator = ","),
+    positionsInSeries = positionsInSeries.toPositionsColumn(),
     isCompilation = isCompilation,
     seriesId = bookSeries?.id,
 )
+
+internal fun Book.toSeriesMembershipEntities(): List<BookSeriesMembershipEntity> = seriesMemberships.map {
+    BookSeriesMembershipEntity(
+        bookId = id,
+        seriesId = it.series.id,
+        positions = it.positions.toPositionsColumn(),
+    )
+}
+
+private fun List<Double>.toPositionsColumn(): String = joinToString(separator = ",")
+
+private fun String.toPositions(): List<Double> = split(",")
+    .filter { it.isNotBlank() }
+    .mapNotNull { it.toDoubleOrNull() }
 
 internal fun UserBookRead.toEntity(userBookId: Int): UserBookReadEntity = UserBookReadEntity(
     id = id,
@@ -67,6 +87,8 @@ internal fun UserBookRead.toEntity(userBookId: Int): UserBookReadEntity = UserBo
     progress = progress,
     startedAt = startedAt,
     finishedAt = finishedAt,
+    finishedAtPrecision = finishedAtPrecision?.code,
+    editionPages = editionPages,
     userBookId = userBookId,
 )
 
@@ -85,6 +107,7 @@ internal fun UserBook.toEntity(bookId: Int): UserBookEntity = UserBookEntity(
     reviewedAt = reviewedAt,
     updatedAt = updatedAt,
     bookId = bookId,
+    fullyFetched = isFullyFetched,
 )
 
 internal fun ReadingJournal.toEntity(userBookId: Int): ReadingJournalEntity = ReadingJournalEntity(
@@ -109,27 +132,33 @@ internal fun BookEdition.toEntity(): BookEditionEntity = BookEditionEntity(
     releaseDate = releaseDate?.toString(),
     format = format,
     readingFormatId = readingFormat?.id,
+    language = language,
+    languageFetched = isLanguageFetched,
 )
 
 internal fun Author.toEntity(): AuthorEntity = AuthorEntity(
     name = name,
     id = id,
+    isBipoc = isBipoc,
+    isLgbtq = isLgbtq,
+    genderId = gender.id,
 )
 
-internal fun Book.toBookAuthorRefs(authorIdsByName: Map<String, Int>): List<BookAuthorCrossRef> = authors.map {
+internal fun Book.toBookAuthorRefs(): List<BookAuthorCrossRef> = authors.map {
     BookAuthorCrossRef(
         bookId = id,
-        authorId = authorIdsByName.getValue(it.name),
+        authorId = it.id,
+        isPrimaryAuthor = it.id !in nonPrimaryAuthorIds,
     )
 }
 
-internal fun Book.toEditionAuthorRefs(authorIdsByName: Map<String, Int>): List<EditionAuthorCrossRef> =
-    editions.flatMap { it.toEditionAuthorRefs(authorIdsByName) }
+internal fun Book.toEditionAuthorRefs(): List<EditionAuthorCrossRef> =
+    editions.flatMap { it.toEditionAuthorRefs() }
 
-internal fun BookEdition.toEditionAuthorRefs(authorIdsByName: Map<String, Int>): List<EditionAuthorCrossRef> = authors.map {
+internal fun BookEdition.toEditionAuthorRefs(): List<EditionAuthorCrossRef> = authors.map {
     EditionAuthorCrossRef(
         editionId = id,
-        authorId = authorIdsByName.getValue(it.name),
+        authorId = it.id,
     )
 }
 // endregion
@@ -137,6 +166,9 @@ internal fun BookEdition.toEditionAuthorRefs(authorIdsByName: Map<String, Int>):
 fun AuthorEntity.toModel(): Author = Author(
     name = name,
     id = id,
+    isBipoc = isBipoc,
+    isLgbtq = isLgbtq,
+    gender = Gender.fromId(genderId),
 )
 
 fun BookTagFull.toModel(): Tag = Tag(
@@ -167,6 +199,8 @@ fun BookEditionEntity.toModel(
     readingFormat = ReadingFormat.fromId(readingFormatId),
     bookId = bookId,
     owned = owned,
+    language = language,
+    isLanguageFetched = languageFetched,
 )
 
 fun UserBookReadEntity.toModel(): UserBookRead = UserBookRead(
@@ -176,6 +210,8 @@ fun UserBookReadEntity.toModel(): UserBookRead = UserBookRead(
     progress = progress ?: 0f,
     startedAt = startedAt,
     finishedAt = finishedAt,
+    finishedAtPrecision = DatePrecision.fromCode(finishedAtPrecision),
+    editionPages = editionPages,
 )
 
 fun UserBookEntity.toModel(
@@ -197,6 +233,7 @@ fun UserBookEntity.toModel(
     updatedAt = updatedAt,
     journals = journals,
     reads = reads,
+    isFullyFetched = fullyFetched,
 )
 
 fun ReadingJournalEntity.toModel(): ReadingJournal = ReadingJournal(
@@ -205,8 +242,10 @@ fun ReadingJournalEntity.toModel(): ReadingJournal = ReadingJournal(
 )
 
 fun BookFullEntity.toModel(): Book {
+    val bookAuthorEntities = bookAuthors.mapNotNull { it.author }
+
     val uiEditions = editions.map { editionWithAuthors ->
-        val editionAuthors = editionWithAuthors.authors.ifEmpty { bookAuthors }
+        val editionAuthors = editionWithAuthors.authors.ifEmpty { bookAuthorEntities }
 
         editionWithAuthors.edition.edition.toModel(
             authors = editionAuthors,
@@ -235,18 +274,21 @@ fun BookFullEntity.toModel(): Book {
         description = book.description,
         releaseYear = book.releaseYear,
         releaseDate = book.releaseDate.toLocalDateOrNull(),
+        pages = book.pages,
         coverUrl = book.coverUrl,
-        authors = bookAuthors.map { it.toModel() },
+        authors = bookAuthorEntities.map { it.toModel() },
+        nonPrimaryAuthorIds = bookAuthors
+            .filterNot { it.crossRef.isPrimaryAuthor }
+            .map { it.crossRef.authorId }
+            .toSet(),
         usersCount = book.usersCount,
         ratingsCount = book.ratingsCount,
         userBook = userBookWithJournals?.userBook?.toModel(
             journals = journals,
             reads = reads,
         ),
-        positionsInSeries = book.positionsInSeries
-            .split(",")
-            .filter { it.isNotBlank() }
-            .mapNotNull { it.toDoubleOrNull() },
+        positionsInSeries = book.positionsInSeries.toPositions(),
+        seriesMemberships = seriesMemberships.mapNotNull { it.toModel() },
         isCompilation = book.isCompilation,
         tags = tags.map { it.toModel() },
         bookSeries = series?.toModel(),
@@ -258,4 +300,13 @@ fun BookSeriesEntity.toModel(): BookSeries = BookSeries(
     name = name,
     amountOfBooks = amountOfBooks,
 )
+
+fun BookSeriesMembershipFull.toModel(): SeriesMembership? {
+    val series = series ?: return null
+
+    return SeriesMembership(
+        series = series.toModel(),
+        positions = membership.positions.toPositions(),
+    )
+}
 // endregion

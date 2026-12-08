@@ -6,14 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.rhaydus.designsystem.component.RhaydusButton
 import nl.rhaydus.designsystem.model.ButtonSize
@@ -26,19 +31,18 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconReso
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 
 /**
- * A full-width filled pill (button spec: height 54/`ButtonSize.M`, Inter 600 15.5) with an optional
- * uppercase [trailingLabel] beside it ("Skip"/"Back") and an optional trailing arrow overlaid on the
- * button. `RhaydusButton` has no trailing-icon slot, so the arrow is a second, non-interactive [Icon]
- * layered on top via [Box] rather than a hand-rolled Material `Button` — the button stays the single
- * real tap target. Shared by both mobile pager pages (with the arrow, for forward motion) and the
- * API-key commit (no arrow — a commit, not a step).
+ * A full-width filled pill with an optional uppercase [trailingLabel] beside it and an optional
+ * trailing arrow. `RhaydusButton` has no trailing-icon slot, so the arrow is a non-interactive [Icon]
+ * layered over the button, which stays the single tap target.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PrimaryActionFooterRow(
     buttonLabel: String,
     onButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
     buttonEnabled: Boolean = true,
+    busy: Boolean = false,
     showTrailingArrow: Boolean = false,
     trailingLabel: String? = null,
     onTrailingClick: () -> Unit = {},
@@ -49,15 +53,25 @@ internal fun PrimaryActionFooterRow(
     ) {
         Box(modifier = Modifier.weight(1f)) {
             RhaydusButton(
-                label = buttonLabel,
                 onClick = onButtonClick,
                 style = ButtonStyle.FILLED,
                 size = ButtonSize.M,
-                enabled = buttonEnabled,
+                enabled = buttonEnabled && busy.not(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .pointerHandCursor(),
-            )
+            ) {
+                if (busy) {
+                    CircularWavyProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = LocalContentColor.current,
+                    )
+
+                    Spacer(modifier = Modifier.width(Spacing.xs))
+                }
+
+                SoftcoverText(text = buttonLabel)
+            }
 
             if (showTrailingArrow) {
                 val arrowIcon = drawableIconResource(

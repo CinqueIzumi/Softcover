@@ -10,6 +10,8 @@ import io.mockk.unmockkAll
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DatePrecision
+import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.fragment.BookDetailFragment
@@ -64,7 +66,12 @@ class BookMapperTest {
         editionFormat: String? = null,
         audioSeconds: Int? = null,
         readingFormatId: Int = 0,
+        language: EditionFragment.Language? = null,
     ) {
+        every {
+            this@stubEditionFields.language
+        } returns language
+
         every {
             this@stubEditionFields.id
         } returns id
@@ -135,8 +142,10 @@ class BookMapperTest {
         releaseDate: String? = null,
         editionFormat: String? = null,
         readingFormatId: Int = 0,
+        language: EditionFragment.Language? = null,
     ): EditionFragment = mockk<EditionFragment>().also {
         it.stubEditionFields(
+            language = language,
             id = id,
             bookId = bookId,
             image = image,
@@ -148,6 +157,49 @@ class BookMapperTest {
         )
     }
 
+    private fun stubContribution(
+        authorId: Int,
+        name: String,
+        roleId: Int?,
+        contributionText: String?,
+    ): BookListFragment.Contribution {
+        val author = mockk<BookListFragment.Contribution.Author> {
+            every {
+                id
+            } returns authorId
+
+            every {
+                this@mockk.name
+            } returns name
+
+            every {
+                is_bipoc
+            } returns null
+
+            every {
+                is_lgbtq
+            } returns null
+
+            every {
+                gender_id
+            } returns null
+        }
+
+        return mockk {
+            every {
+                this@mockk.author
+            } returns author
+
+            every {
+                contributor_role_id
+            } returns roleId
+
+            every {
+                contribution
+            } returns contributionText
+        }
+    }
+
     private fun stubBookListFragment(
         id: Int = 100,
         canonicalId: Int? = null,
@@ -156,6 +208,7 @@ class BookMapperTest {
         imageUrl: String? = null,
         releaseYear: Int? = null,
         releaseDate: String? = null,
+        pages: Int? = null,
         contributions: List<BookListFragment.Contribution> = emptyList(),
         usersCount: Int = 0,
         ratingsCount: Int = 0,
@@ -208,6 +261,10 @@ class BookMapperTest {
             every {
                 release_date
             } returns releaseDate
+
+            every {
+                this@mockk.pages
+            } returns pages
 
             every {
                 book_series
@@ -401,6 +458,10 @@ class BookMapperTest {
 
             every {
                 release_date
+            } returns null
+
+            every {
+                pages
             } returns null
 
             every {
@@ -602,6 +663,38 @@ class BookMapperTest {
         }
 
         @Test
+        fun `maps the language name and marks the language as fetched`() {
+            // ----- Arrange -----
+            val language = mockk<EditionFragment.Language> {
+                every {
+                    this@mockk.language
+                } returns "Dutch"
+            }
+
+            val fragment = stubEditionFragment(language = language)
+
+            // ----- Act -----
+            val result = fragment.toBookEdition()
+
+            // ----- Assert -----
+            result.language shouldBe "Dutch"
+            result.isLanguageFetched shouldBe true
+        }
+
+        @Test
+        fun `an edition with no language is still marked as fetched`() {
+            // ----- Arrange -----
+            val fragment = stubEditionFragment(language = null)
+
+            // ----- Act -----
+            val result = fragment.toBookEdition()
+
+            // ----- Assert -----
+            result.language.shouldBeNull()
+            result.isLanguageFetched shouldBe true
+        }
+
+        @Test
         fun `a malformed release_date maps to a null releaseDate`() {
             // ----- Arrange -----
             val fragment = stubEditionFragment(releaseDate = "not-a-date")
@@ -627,6 +720,18 @@ class BookMapperTest {
                 every {
                     name
                 } returns "George Orwell"
+
+                every {
+                    is_bipoc
+                } returns null
+
+                every {
+                    is_lgbtq
+                } returns null
+
+                every {
+                    gender_id
+                } returns null
             }
 
             val withAuthor = mockk<EditionDetailFragment.Contribution> {
@@ -665,6 +770,60 @@ class BookMapperTest {
         }
 
         @Test
+        fun `maps the author demographics and resolves the gender from its id`() {
+            // ----- Arrange -----
+            val author = mockk<EditionDetailFragment.Contribution.Author> {
+                every {
+                    id
+                } returns 9
+
+                every {
+                    name
+                } returns "Octavia Butler"
+
+                every {
+                    is_bipoc
+                } returns true
+
+                every {
+                    is_lgbtq
+                } returns false
+
+                every {
+                    gender_id
+                } returns 2
+            }
+
+            val contribution = mockk<EditionDetailFragment.Contribution> {
+                every {
+                    this@mockk.author
+                } returns author
+            }
+
+            val fragment = mockk<EditionDetailFragment>()
+
+            fragment.stubEditionFields()
+
+            every {
+                fragment.contributions
+            } returns listOf(contribution)
+
+            // ----- Act -----
+            val result = fragment.toBookEdition()
+
+            // ----- Assert -----
+            result.authors shouldBe listOf(
+                Author(
+                    id = 9,
+                    name = "Octavia Butler",
+                    isBipoc = true,
+                    isLgbtq = false,
+                    gender = Gender.Female,
+                ),
+            )
+        }
+
+        @Test
         fun `collapses and trims whitespace in author names`() {
             // ----- Arrange -----
             val contributions = listOf("Morgan   James", " Morgan James ").mapIndexed { index, rawName ->
@@ -676,6 +835,18 @@ class BookMapperTest {
                     every {
                         name
                     } returns rawName
+
+                    every {
+                        is_bipoc
+                    } returns null
+
+                    every {
+                        is_lgbtq
+                    } returns null
+
+                    every {
+                        gender_id
+                    } returns null
                 }
 
                 mockk<EditionDetailFragment.Contribution> {
@@ -707,6 +878,154 @@ class BookMapperTest {
     @Nested
     inner class UserBookFragmentToBook {
         @Test
+        fun `a person listed as author and translator is one primary author`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(
+                    contributions = listOf(
+                        stubContribution(
+                            authorId = 1,
+                            name = "Jane Doe",
+                            roleId = 1,
+                            contributionText = null,
+                        ),
+                        stubContribution(
+                            authorId = 1,
+                            name = "Jane Doe",
+                            roleId = 2,
+                            contributionText = "Translator",
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.authors.map { it.id } shouldBe listOf(1)
+            result.nonPrimaryAuthorIds shouldBe emptySet()
+        }
+
+        @Test
+        fun `a translator-only person stays in authors but is not primary`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(
+                    contributions = listOf(
+                        stubContribution(
+                            authorId = 1,
+                            name = "Jane Doe",
+                            roleId = 1,
+                            contributionText = null,
+                        ),
+                        stubContribution(
+                            authorId = 2,
+                            name = "Tom Translator",
+                            roleId = 2,
+                            contributionText = "Translator",
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.authors.map { it.id } shouldBe listOf(1, 2)
+            result.nonPrimaryAuthorIds shouldBe setOf(2)
+            result.primaryAuthors.map { it.id } shouldBe listOf(1)
+        }
+
+        @Test
+        fun `a contribution with no role id and no description counts as a primary author`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(
+                    contributions = listOf(
+                        stubContribution(
+                            authorId = 1,
+                            name = "Jane Doe",
+                            roleId = null,
+                            contributionText = null,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.nonPrimaryAuthorIds shouldBe emptySet()
+        }
+
+        @Test
+        fun `a contribution with no role id but a description is not primary`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(
+                    contributions = listOf(
+                        stubContribution(
+                            authorId = 1,
+                            name = "Jane Doe",
+                            roleId = null,
+                            contributionText = "Illustrator",
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.nonPrimaryAuthorIds shouldBe setOf(1)
+        }
+
+        @Test
+        fun `keeps authors in the order they were first listed`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(
+                    contributions = listOf(
+                        stubContribution(
+                            authorId = 3,
+                            name = "Third",
+                            roleId = 1,
+                            contributionText = null,
+                        ),
+                        stubContribution(
+                            authorId = 1,
+                            name = "First",
+                            roleId = 1,
+                            contributionText = null,
+                        ),
+                        stubContribution(
+                            authorId = 3,
+                            name = "Third",
+                            roleId = 2,
+                            contributionText = "Editor",
+                        ),
+                        stubContribution(
+                            authorId = 2,
+                            name = "Second",
+                            roleId = 1,
+                            contributionText = null,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.authors.map { it.id } shouldBe listOf(3, 1, 2)
+        }
+
+        @Test
         fun `returns null when the book list fragment is missing`() {
             // ----- Arrange -----
             val fragment = stubUserBookFragment(bookListFragment = null)
@@ -729,17 +1048,45 @@ class BookMapperTest {
                 every {
                     name
                 } returns "Ursula Le Guin"
+
+                every {
+                    is_bipoc
+                } returns null
+
+                every {
+                    is_lgbtq
+                } returns null
+
+                every {
+                    gender_id
+                } returns null
             }
 
             val withAuthor = mockk<BookListFragment.Contribution> {
                 every {
                     this@mockk.author
                 } returns author
+
+                every {
+                    contributor_role_id
+                } returns 1
+
+                every {
+                    contribution
+                } returns null
             }
 
             val withoutAuthor = mockk<BookListFragment.Contribution> {
                 every {
                     this@mockk.author
+                } returns null
+
+                every {
+                    contributor_role_id
+                } returns 1
+
+                every {
+                    contribution
                 } returns null
             }
 
@@ -794,6 +1141,64 @@ class BookMapperTest {
         }
 
         @Test
+        fun `maps the author demographics and resolves the gender from its id`() {
+            // ----- Arrange -----
+            val author = mockk<BookListFragment.Contribution.Author> {
+                every {
+                    id
+                } returns 9
+
+                every {
+                    name
+                } returns "Octavia Butler"
+
+                every {
+                    is_bipoc
+                } returns true
+
+                every {
+                    is_lgbtq
+                } returns false
+
+                every {
+                    gender_id
+                } returns 2
+            }
+
+            val contribution = mockk<BookListFragment.Contribution> {
+                every {
+                    this@mockk.author
+                } returns author
+
+                every {
+                    contributor_role_id
+                } returns 1
+
+                every {
+                    contribution
+                } returns null
+            }
+
+            val fragment = stubUserBookFragment(
+                bookListFragment = stubBookListFragment(contributions = listOf(contribution)),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.authors shouldBe listOf(
+                Author(
+                    id = 9,
+                    name = "Octavia Butler",
+                    isBipoc = true,
+                    isLgbtq = false,
+                    gender = Gender.Female,
+                ),
+            )
+        }
+
+        @Test
         fun `collapses and trims whitespace in author names`() {
             // ----- Arrange -----
             val contributions = listOf("Morgan   James", " Morgan James ").mapIndexed { index, rawName ->
@@ -805,12 +1210,32 @@ class BookMapperTest {
                     every {
                         name
                     } returns rawName
+
+                    every {
+                        is_bipoc
+                    } returns null
+
+                    every {
+                        is_lgbtq
+                    } returns null
+
+                    every {
+                        gender_id
+                    } returns null
                 }
 
                 mockk<BookListFragment.Contribution> {
                     every {
                         this@mockk.author
                     } returns author
+
+                    every {
+                        contributor_role_id
+                    } returns 1
+
+                    every {
+                        contribution
+                    } returns null
                 }
             }
 
@@ -876,12 +1301,32 @@ class BookMapperTest {
                 every {
                     name
                 } returns "Ursula Le Guin"
+
+                every {
+                    is_bipoc
+                } returns null
+
+                every {
+                    is_lgbtq
+                } returns null
+
+                every {
+                    gender_id
+                } returns null
             }
 
             val contribution = mockk<BookListFragment.Contribution> {
                 every {
                     this@mockk.author
                 } returns author
+
+                every {
+                    contributor_role_id
+                } returns 1
+
+                every {
+                    contribution
+                } returns null
             }
 
             val fragment = stubUserBookFragment(
@@ -1351,6 +1796,114 @@ class BookMapperTest {
     }
 
     @Nested
+    inner class SeriesMembershipsMapping {
+        private fun seriesRow(
+            seriesId: Int?,
+            name: String = "Series $seriesId",
+            details: String?,
+            position: Double?,
+        ): BookDetailFragment.Book_series {
+            val series = seriesId?.let { id ->
+                mockk<BookDetailFragment.Book_series.Series> {
+                    every {
+                        this@mockk.id
+                    } returns id
+
+                    every {
+                        this@mockk.name
+                    } returns name
+
+                    every {
+                        primary_books_count
+                    } returns 24
+                }
+            }
+
+            return mockk {
+                every {
+                    this@mockk.details
+                } returns details
+
+                every {
+                    this@mockk.position
+                } returns position
+
+                every {
+                    this@mockk.series
+                } returns series
+
+                every {
+                    __typename
+                } returns "book_series"
+            }
+        }
+
+        @Test
+        fun `a book in two series keeps both, each with its own positions`() {
+            // ----- Arrange -----
+            val fragment = stubBookDetailFragment(
+                bookSeries = listOf(
+                    seriesRow(
+                        seriesId = 1,
+                        name = "Hörspiele",
+                        details = "10",
+                        position = 10.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        name = "Tintin",
+                        details = null,
+                        position = 24.0,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.seriesMemberships.map { it.series.name to it.positions } shouldBe listOf(
+                "Hörspiele" to listOf(10.0),
+                "Tintin" to listOf(24.0),
+            )
+
+            result.bookSeries?.name shouldBe "Hörspiele"
+        }
+
+        @Test
+        fun `a row without a series is left out and a repeated series is kept once`() {
+            // ----- Arrange -----
+            val fragment = stubBookDetailFragment(
+                bookSeries = listOf(
+                    seriesRow(
+                        seriesId = null,
+                        details = "1",
+                        position = 1.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        details = "3-4",
+                        position = 3.0,
+                    ),
+                    seriesRow(
+                        seriesId = 2,
+                        details = "5",
+                        position = 5.0,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.seriesMemberships.map { it.series.id to it.positions } shouldBe listOf(
+                2 to listOf(3.0, 4.0),
+            )
+        }
+    }
+
+    @Nested
     inner class UserBookReadMapping {
         private fun stubRead(
             id: Int,
@@ -1359,6 +1912,9 @@ class BookMapperTest {
             progressSeconds: Int? = null,
             startedAt: String? = null,
             finishedAt: String? = null,
+            finishedAtPrecision: Int? = null,
+            editionPages: Int? = null,
+            hasEdition: Boolean = editionPages != null,
         ): UserBookFragment.User_book_read = mockk {
             every {
                 this@mockk.id
@@ -1383,6 +1939,22 @@ class BookMapperTest {
             every {
                 finished_at
             } returns finishedAt
+
+            every {
+                finished_at_precision
+            } returns finishedAtPrecision
+
+            every {
+                edition
+            } returns if (hasEdition) {
+                mockk<UserBookFragment.User_book_read.Edition> {
+                    every {
+                        pages
+                    } returns editionPages
+                }
+            } else {
+                null
+            }
         }
 
         @Test
@@ -1432,6 +2004,55 @@ class BookMapperTest {
             userBookRead.currentSeconds shouldBe 3600
             userBookRead.startedAt shouldBe "2024-01-02"
             userBookRead.finishedAt shouldBe "2024-02-03"
+        }
+
+        @Test
+        fun `carries the finish precision code and the edition pages onto the read`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                userBookReads = listOf(
+                    stubRead(
+                        id = 7,
+                        progress = 100.0,
+                        finishedAt = "2024-02-03",
+                        finishedAtPrecision = DatePrecision.MONTH.code,
+                        editionPages = 320,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            val userBookRead = result.userBook.shouldNotBeNull().reads.single()
+
+            userBookRead.finishedAtPrecision shouldBe DatePrecision.MONTH
+            userBookRead.editionPages shouldBe 320
+        }
+
+        @Test
+        fun `an unknown precision code and a read without an edition map to null`() {
+            // ----- Arrange -----
+            val fragment = stubUserBookFragment(
+                userBookReads = listOf(
+                    stubRead(
+                        id = 7,
+                        progress = 100.0,
+                        finishedAtPrecision = 99,
+                        hasEdition = false,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = fragment.toBook().shouldNotBeNull()
+
+            // ----- Assert -----
+            val userBookRead = result.userBook.shouldNotBeNull().reads.single()
+
+            userBookRead.finishedAtPrecision.shouldBeNull()
+            userBookRead.editionPages.shouldBeNull()
         }
 
         @Test

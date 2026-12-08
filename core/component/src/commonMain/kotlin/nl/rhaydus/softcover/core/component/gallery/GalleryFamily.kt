@@ -41,6 +41,10 @@ enum class GalleryFamily(val label: String) {
     CHART(label = "Charts"),
     TOPBAR(label = "Top bars"),
     VERDICT(label = "Verdict"),
+    TRAITS(label = "Traits"),
+    FEELING(label = "Feeling"),
+    YOURCOPY(label = "Your copy"),
+    PERSON(label = "People"),
     QUOTE(label = "Quotes"),
     SHARE(label = "Share cards"),
 }

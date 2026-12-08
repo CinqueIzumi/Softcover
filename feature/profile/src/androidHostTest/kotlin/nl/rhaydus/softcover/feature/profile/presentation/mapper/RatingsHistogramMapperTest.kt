@@ -3,8 +3,8 @@ package nl.rhaydus.softcover.feature.profile.presentation.mapper
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.component.chart.ChartTone
-import nl.rhaydus.softcover.core.component.statistic.StatNumberFormat
-import nl.rhaydus.softcover.core.component.statistic.StatNumberVariant
+import nl.rhaydus.softcover.core.domain.model.StatsScope
+import nl.rhaydus.softcover.core.domain.model.StatsWindow
 import nl.rhaydus.softcover.core.profile.domain.model.RatingBand
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsDistribution
 import org.junit.jupiter.api.Nested
@@ -128,52 +128,6 @@ class RatingsHistogramMapperTest {
     }
 
     @Nested
-    inner class RatingsAverageUiModel {
-        @Test
-        fun `null ratings yield a loading model`() {
-            // ----- Arrange -----
-            val ratings: RatingsDistribution? = null
-
-            // ----- Act -----
-            val result = ratingsAverageUiModel(ratings)
-
-            // ----- Assert -----
-            result.isLoading shouldBe true
-            result.variant shouldBe StatNumberVariant.Average
-        }
-
-        @Test
-        fun `loaded ratings carry the average in decimal format`() {
-            // ----- Arrange -----
-            val ratings = RatingsDistribution(average = 4.2)
-
-            // ----- Act -----
-            val result = ratingsAverageUiModel(ratings)
-
-            // ----- Assert -----
-            result.isLoading shouldBe false
-            result.value shouldBe 4.2
-            result.format shouldBe StatNumberFormat.Decimal
-            result.variant shouldBe StatNumberVariant.Average
-        }
-    }
-
-    @Nested
-    inner class ToRatingsHistogramHeader {
-        @Test
-        fun `every band gets its own headline`() {
-            // ----- Arrange -----
-            val bands = RatingBand.entries
-
-            // ----- Act -----
-            val headers = bands.map { it.toRatingsHistogramHeader() }
-
-            // ----- Assert -----
-            headers.map { it.headline }.distinct() shouldHaveSize bands.size
-        }
-    }
-
-    @Nested
     inner class ToRatingsHistogramCaption {
         @Test
         fun `every band gets its own caption`() {
@@ -189,41 +143,98 @@ class RatingsHistogramMapperTest {
     }
 
     @Nested
-    inner class RatingsAverageCaption {
+    inner class RatingsHistogramCaption {
         @Test
-        fun `a single rating uses the singular unit`() {
+        fun `a narrow scope with a new reader gets the short caption`() {
             // ----- Arrange -----
-            val totalRatings = 1
+            val ratings = RatingsDistribution(band = RatingBand.NEW_READER)
 
             // ----- Act -----
-            val result = ratingsAverageCaption(totalRatings)
+            val result = ratingsHistogramCaption(
+                ratings = ratings,
+                scope = StatsScope.CalendarYear(2026),
+            )
 
             // ----- Assert -----
-            result shouldBe "AVERAGE ACROSS 1 BOOK"
+            result shouldBe "Half stars count."
         }
 
         @Test
-        fun `zero ratings use the plural unit`() {
+        fun `all time keeps the band caption for a new reader`() {
             // ----- Arrange -----
-            val totalRatings = 0
+            val ratings = RatingsDistribution(band = RatingBand.NEW_READER)
 
             // ----- Act -----
-            val result = ratingsAverageCaption(totalRatings)
+            val result = ratingsHistogramCaption(
+                ratings = ratings,
+                scope = StatsScope.AllTime,
+            )
 
             // ----- Assert -----
-            result shouldBe "AVERAGE ACROSS 0 BOOKS"
+            result shouldBe RatingBand.NEW_READER.toRatingsHistogramCaption()
         }
 
         @Test
-        fun `many ratings use the plural unit`() {
+        fun `a narrow scope with a classified band keeps the band caption`() {
             // ----- Arrange -----
-            val totalRatings = 42
+            val ratings = RatingsDistribution(band = RatingBand.CENTRIST)
 
             // ----- Act -----
-            val result = ratingsAverageCaption(totalRatings)
+            val result = ratingsHistogramCaption(
+                ratings = ratings,
+                scope = StatsScope.Rolling(StatsWindow.LAST_6_MONTHS),
+            )
 
             // ----- Assert -----
-            result shouldBe "AVERAGE ACROSS 42 BOOKS"
+            result shouldBe RatingBand.CENTRIST.toRatingsHistogramCaption()
+        }
+    }
+
+    @Nested
+    inner class RatingsEmptyCaption {
+        @Test
+        fun `a scope with no finished books says so`() {
+            // ----- Arrange -----
+            val scope = StatsScope.CalendarYear(2025)
+
+            // ----- Act -----
+            val result = ratingsEmptyCaption(
+                booksRead = 0,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            result shouldBe "No finished books in 2025."
+        }
+
+        @Test
+        fun `a scope with finished but unrated books names the scope`() {
+            // ----- Arrange -----
+            val scope = StatsScope.Rolling(StatsWindow.LAST_12_MONTHS)
+
+            // ----- Act -----
+            val result = ratingsEmptyCaption(
+                booksRead = 4,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            result shouldBe "You haven't rated any books you finished in the last 12 months."
+        }
+
+        @Test
+        fun `all time asks the reader to rate a few books`() {
+            // ----- Arrange -----
+            val scope = StatsScope.AllTime
+
+            // ----- Act -----
+            val result = ratingsEmptyCaption(
+                booksRead = 0,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            result shouldBe "Rate a few books you've finished and this fills in."
         }
     }
 }

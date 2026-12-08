@@ -1,0 +1,7 @@
+fragment ReadingJournalSyncFragment on reading_journals {
+    id
+    book_id
+    action_at
+    updated_at
+    metadata
+}

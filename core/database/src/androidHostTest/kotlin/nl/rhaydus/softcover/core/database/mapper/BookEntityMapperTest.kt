@@ -1,12 +1,13 @@
 package nl.rhaydus.softcover.core.database.mapper
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
+import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.BookAuthorFull
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionView
 import nl.rhaydus.softcover.core.database.model.BookEditionWithAuthors
@@ -25,6 +26,8 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DatePrecision
+import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
@@ -70,6 +73,14 @@ class BookEntityMapperTest {
         readingFormat: ReadingFormat? = null,
         owned: Boolean = false,
     ): BookEdition = mockk {
+        every {
+            this@mockk.language
+        } returns null
+
+        every {
+            this@mockk.isLanguageFetched
+        } returns false
+
         every {
             this@mockk.id
         } returns id
@@ -164,6 +175,8 @@ class BookEntityMapperTest {
         progress: Float = 0.14f,
         startedAt: String? = "2024-01-01",
         finishedAt: String? = null,
+        finishedAtPrecision: DatePrecision? = null,
+        editionPages: Int? = null,
     ): UserBookRead = mockk {
         every {
             this@mockk.id
@@ -188,6 +201,14 @@ class BookEntityMapperTest {
         every {
             this@mockk.finishedAt
         } returns finishedAt
+
+        every {
+            this@mockk.finishedAtPrecision
+        } returns finishedAtPrecision
+
+        every {
+            this@mockk.editionPages
+        } returns editionPages
     }
 
     private fun stubUserBook(
@@ -261,6 +282,10 @@ class BookEntityMapperTest {
         every {
             this@mockk.journals
         } returns journals
+
+        every {
+            this@mockk.isFullyFetched
+        } returns false
     }
 
     private fun stubReadingJournal(
@@ -286,8 +311,10 @@ class BookEntityMapperTest {
         description: String = "A great book.",
         releaseYear: Int = 2019,
         releaseDate: LocalDate? = null,
+        pages: Int? = null,
         coverUrl: String = "https://example.com/book.jpg",
         authors: List<Author> = emptyList(),
+        nonPrimaryAuthorIds: Set<Int> = emptySet(),
         usersCount: Int = 100,
         ratingsCount: Int = 0,
         bookSeries: BookSeries? = null,
@@ -332,12 +359,20 @@ class BookEntityMapperTest {
         } returns releaseDate
 
         every {
+            this@mockk.pages
+        } returns pages
+
+        every {
             this@mockk.coverUrl
         } returns coverUrl
 
         every {
             this@mockk.authors
         } returns authors
+
+        every {
+            this@mockk.nonPrimaryAuthorIds
+        } returns nonPrimaryAuthorIds
 
         every {
             this@mockk.usersCount
@@ -371,6 +406,23 @@ class BookEntityMapperTest {
     ): AuthorEntity = AuthorEntity(
         id = id,
         name = name,
+        isBipoc = null,
+        isLgbtq = null,
+        genderId = null,
+    )
+
+    private fun stubBookAuthorFull(
+        bookId: Int = 1,
+        author: AuthorEntity?,
+        authorId: Int = author?.id ?: 1,
+        isPrimaryAuthor: Boolean = true,
+    ): BookAuthorFull = BookAuthorFull(
+        crossRef = BookAuthorCrossRef(
+            bookId = bookId,
+            authorId = authorId,
+            isPrimaryAuthor = isPrimaryAuthor,
+        ),
+        author = author,
     )
 
     private fun stubBookEditionEntity(
@@ -446,6 +498,7 @@ class BookEntityMapperTest {
         description = description,
         releaseYear = releaseYear,
         releaseDate = releaseDate,
+        pages = null,
         coverUrl = coverUrl,
         usersCount = usersCount,
         ratingsCount = ratingsCount,
@@ -494,6 +547,8 @@ class BookEntityMapperTest {
         progress: Float = 0.14f,
         startedAt: String? = "2024-01-01",
         finishedAt: String? = null,
+        finishedAtPrecision: Int? = null,
+        editionPages: Int? = null,
     ): UserBookReadEntity = UserBookReadEntity(
         id = id,
         userBookId = userBookId,
@@ -502,6 +557,8 @@ class BookEntityMapperTest {
         progress = progress,
         startedAt = startedAt,
         finishedAt = finishedAt,
+        finishedAtPrecision = finishedAtPrecision,
+        editionPages = editionPages,
     )
 
     private fun stubReadingJournalEntity(
@@ -536,7 +593,7 @@ class BookEntityMapperTest {
 
     private fun stubBookFullEntity(
         book: BookEntity = stubBookEntity(),
-        bookAuthors: List<AuthorEntity> = emptyList(),
+        bookAuthors: List<BookAuthorFull> = emptyList(),
         series: BookSeriesEntity? = null,
         editions: List<BookEditionWithAuthors> = emptyList(),
         userBookWithJournals: UserBookWithJournals? = null,
@@ -545,6 +602,7 @@ class BookEntityMapperTest {
         book = book,
         bookAuthors = bookAuthors,
         series = series,
+        seriesMemberships = emptyList(),
         editions = editions,
         userBookWithJournals = userBookWithJournals,
         tags = tags,
@@ -677,6 +735,38 @@ class BookEntityMapperTest {
             result.startedAt shouldBe "2024-01-01"
             result.finishedAt shouldBe "2024-06-01"
             result.userBookId shouldBe 3
+        }
+
+        @Test
+        fun `maps the finish precision to its code and carries the edition pages`() {
+            // ----- Arrange -----
+            val userBookRead = stubUserBookRead(
+                finishedAtPrecision = DatePrecision.MONTH,
+                editionPages = 320,
+            )
+
+            // ----- Act -----
+            val result = userBookRead.toEntity(userBookId = 3)
+
+            // ----- Assert -----
+            result.finishedAtPrecision shouldBe 2
+            result.editionPages shouldBe 320
+        }
+
+        @Test
+        fun `keeps a missing precision and missing edition pages null`() {
+            // ----- Arrange -----
+            val userBookRead = stubUserBookRead(
+                finishedAtPrecision = null,
+                editionPages = null,
+            )
+
+            // ----- Act -----
+            val result = userBookRead.toEntity(userBookId = 3)
+
+            // ----- Assert -----
+            result.finishedAtPrecision shouldBe null
+            result.editionPages shouldBe null
         }
     }
 
@@ -815,9 +905,117 @@ class BookEntityMapperTest {
     }
 
     @Nested
+    inner class BookEditionLanguageRoundTrip {
+        @Test
+        fun `keeps the language and the fetched flag through toEntity and back`() {
+            // ----- Arrange -----
+            val edition = BookEdition(
+                id = 10,
+                canonicalId = null,
+                bookId = 1,
+                publisher = null,
+                title = null,
+                url = null,
+                localImagePath = null,
+                isbn10 = null,
+                isbn13 = null,
+                pages = null,
+                audioSeconds = null,
+                authors = emptyList(),
+                releaseYear = 2020,
+                format = "Paperback",
+                owned = false,
+                language = "Dutch",
+                isLanguageFetched = true,
+            )
+
+            // ----- Act -----
+            val result = edition.toEntity().toModel(
+                authors = emptyList(),
+                owned = false,
+            )
+
+            // ----- Assert -----
+            result.language shouldBe "Dutch"
+            result.isLanguageFetched shouldBe true
+        }
+
+        @Test
+        fun `keeps a missing language and an unfetched flag`() {
+            // ----- Arrange -----
+            val edition = BookEdition(
+                id = 10,
+                canonicalId = null,
+                bookId = 1,
+                publisher = null,
+                title = null,
+                url = null,
+                localImagePath = null,
+                isbn10 = null,
+                isbn13 = null,
+                pages = null,
+                audioSeconds = null,
+                authors = emptyList(),
+                releaseYear = 2020,
+                format = "Paperback",
+                owned = false,
+            )
+
+            // ----- Act -----
+            val result = edition.toEntity().toModel(
+                authors = emptyList(),
+                owned = false,
+            )
+
+            // ----- Assert -----
+            result.language shouldBe null
+            result.isLanguageFetched shouldBe false
+        }
+    }
+
+    @Nested
+    inner class AuthorRoundTrip {
+        @Test
+        fun `keeps the demographics through toEntity and back`() {
+            // ----- Arrange -----
+            val author = Author(
+                id = 7,
+                name = "Octavia Butler",
+                isBipoc = true,
+                isLgbtq = false,
+                gender = Gender.Female,
+            )
+
+            // ----- Act -----
+            val result = author.toEntity().toModel()
+
+            // ----- Assert -----
+            result shouldBe author
+        }
+
+        @Test
+        fun `keeps missing demographics as null and an unknown gender`() {
+            // ----- Arrange -----
+            val author = Author(
+                id = 8,
+                name = "Anonymous",
+                isBipoc = null,
+                isLgbtq = null,
+                gender = Gender.Unknown,
+            )
+
+            // ----- Act -----
+            val result = author.toEntity().toModel()
+
+            // ----- Assert -----
+            result shouldBe author
+        }
+    }
+
+    @Nested
     inner class BookToBookAuthorRefs {
         @Test
-        fun `produces one cross-ref per author using id from map`() {
+        fun `produces one cross-ref per author using the author id`() {
             // ----- Arrange -----
             val authorA = stubAuthor(
                 id = 1,
@@ -837,46 +1035,55 @@ class BookEntityMapperTest {
                 ),
             )
 
-            val authorIdsByName = mapOf(
-                "Alice" to 10,
-                "Bob" to 20,
-            )
-
             // ----- Act -----
-            val result = book.toBookAuthorRefs(authorIdsByName)
+            val result = book.toBookAuthorRefs()
 
             // ----- Assert -----
             result.size shouldBe 2
             result[0].bookId shouldBe 42
-            result[0].authorId shouldBe 10
+            result[0].authorId shouldBe 1
             result[1].bookId shouldBe 42
-            result[1].authorId shouldBe 20
+            result[1].authorId shouldBe 2
+        }
+
+        @Test
+        fun `marks only the non-primary author ids as not primary`() {
+            // ----- Arrange -----
+            val book = stubBook(
+                id = 42,
+                authors = listOf(
+                    stubAuthor(
+                        id = 1,
+                        name = "Alice",
+                    ),
+                    stubAuthor(
+                        id = 2,
+                        name = "Bob",
+                    ),
+                ),
+                nonPrimaryAuthorIds = setOf(2),
+            )
+
+            // ----- Act -----
+            val result = book.toBookAuthorRefs()
+
+            // ----- Assert -----
+            result.map { it.authorId to it.isPrimaryAuthor } shouldBe listOf(
+                1 to true,
+                2 to false,
+            )
         }
 
         @Test
         fun `produces empty list when book has no authors`() {
             // ----- Arrange -----
             val book = stubBook(authors = emptyList())
-            val authorIdsByName = emptyMap<String, Int>()
 
             // ----- Act -----
-            val result = book.toBookAuthorRefs(authorIdsByName)
+            val result = book.toBookAuthorRefs()
 
             // ----- Assert -----
             result shouldBe emptyList()
-        }
-
-        @Test
-        fun `throws NoSuchElementException when author name is absent from map`() {
-            // ----- Arrange -----
-            val author = stubAuthor(name = "Unknown Author")
-            val book = stubBook(authors = listOf(author))
-            val authorIdsByName = emptyMap<String, Int>()
-
-            // ----- Act & Assert -----
-            shouldThrow<NoSuchElementException> {
-                book.toBookAuthorRefs(authorIdsByName)
-            }
         }
     }
 
@@ -912,59 +1119,34 @@ class BookEntityMapperTest {
                 ),
             )
 
-            val authorIdsByName = mapOf(
-                "Alice" to 10,
-                "Bob" to 20,
-            )
-
             // ----- Act -----
-            val result = book.toEditionAuthorRefs(authorIdsByName)
+            val result = book.toEditionAuthorRefs()
 
             // ----- Assert -----
             result.size shouldBe 2
             result[0].editionId shouldBe 10
-            result[0].authorId shouldBe 10
+            result[0].authorId shouldBe 1
             result[1].editionId shouldBe 11
-            result[1].authorId shouldBe 20
+            result[1].authorId shouldBe 2
         }
 
         @Test
         fun `produces empty list when book has no editions`() {
             // ----- Arrange -----
             val book = stubBook(editions = emptyList())
-            val authorIdsByName = emptyMap<String, Int>()
 
             // ----- Act -----
-            val result = book.toEditionAuthorRefs(authorIdsByName)
+            val result = book.toEditionAuthorRefs()
 
             // ----- Assert -----
             result shouldBe emptyList()
-        }
-
-        @Test
-        fun `throws NoSuchElementException when edition author name is absent from map`() {
-            // ----- Arrange -----
-            val author = stubAuthor(name = "Unknown Author")
-
-            val edition = stubBookEdition(
-                id = 10,
-                authors = listOf(author),
-            )
-
-            val book = stubBook(editions = listOf(edition))
-            val authorIdsByName = emptyMap<String, Int>()
-
-            // ----- Act & Assert -----
-            shouldThrow<NoSuchElementException> {
-                book.toEditionAuthorRefs(authorIdsByName)
-            }
         }
     }
 
     @Nested
     inner class BookEditionToEditionAuthorRefs {
         @Test
-        fun `produces one cross-ref per author using id from map`() {
+        fun `produces one cross-ref per author using the author id`() {
             // ----- Arrange -----
             val authorA = stubAuthor(
                 id = 1,
@@ -984,51 +1166,27 @@ class BookEntityMapperTest {
                 ),
             )
 
-            val authorIdsByName = mapOf(
-                "Alice" to 10,
-                "Bob" to 20,
-            )
-
             // ----- Act -----
-            val result = edition.toEditionAuthorRefs(authorIdsByName)
+            val result = edition.toEditionAuthorRefs()
 
             // ----- Assert -----
             result.size shouldBe 2
             result[0].editionId shouldBe 10
-            result[0].authorId shouldBe 10
+            result[0].authorId shouldBe 1
             result[1].editionId shouldBe 10
-            result[1].authorId shouldBe 20
+            result[1].authorId shouldBe 2
         }
 
         @Test
         fun `produces empty list when edition has no authors`() {
             // ----- Arrange -----
             val edition = stubBookEdition(authors = emptyList())
-            val authorIdsByName = emptyMap<String, Int>()
 
             // ----- Act -----
-            val result = edition.toEditionAuthorRefs(authorIdsByName)
+            val result = edition.toEditionAuthorRefs()
 
             // ----- Assert -----
             result shouldBe emptyList()
-        }
-
-        @Test
-        fun `throws NoSuchElementException when author name is absent from map`() {
-            // ----- Arrange -----
-            val author = stubAuthor(name = "Unknown Author")
-
-            val edition = stubBookEdition(
-                id = 10,
-                authors = listOf(author),
-            )
-
-            val authorIdsByName = emptyMap<String, Int>()
-
-            // ----- Act & Assert -----
-            shouldThrow<NoSuchElementException> {
-                edition.toEditionAuthorRefs(authorIdsByName)
-            }
         }
     }
 
@@ -1105,6 +1263,50 @@ class BookEntityMapperTest {
             result.progress shouldBe 0.14f
             result.startedAt shouldBe "2024-01-01"
             result.finishedAt shouldBe "2024-06-01"
+        }
+
+        @Test
+        fun `maps the stored precision code back to its enum and carries the edition pages`() {
+            // ----- Arrange -----
+            val entity = stubUserBookReadEntity(
+                finishedAtPrecision = 3,
+                editionPages = 320,
+            )
+
+            // ----- Act -----
+            val result = entity.toModel()
+
+            // ----- Assert -----
+            result.finishedAtPrecision shouldBe DatePrecision.YEAR
+            result.editionPages shouldBe 320
+        }
+
+        @Test
+        fun `an unknown precision code reads as no precision`() {
+            // ----- Arrange -----
+            val entity = stubUserBookReadEntity(finishedAtPrecision = 9)
+
+            // ----- Act -----
+            val result = entity.toModel()
+
+            // ----- Assert -----
+            result.finishedAtPrecision shouldBe null
+        }
+
+        @Test
+        fun `a null precision and null edition pages stay null`() {
+            // ----- Arrange -----
+            val entity = stubUserBookReadEntity(
+                finishedAtPrecision = null,
+                editionPages = null,
+            )
+
+            // ----- Act -----
+            val result = entity.toModel()
+
+            // ----- Assert -----
+            result.finishedAtPrecision shouldBe null
+            result.editionPages shouldBe null
         }
     }
 
@@ -1485,7 +1687,9 @@ class BookEntityMapperTest {
                 name = "Jane Austen",
             )
 
-            val entity = stubBookFullEntity(bookAuthors = listOf(authorEntity))
+            val entity = stubBookFullEntity(
+                bookAuthors = listOf(stubBookAuthorFull(author = authorEntity)),
+            )
 
             // ----- Act -----
             val result = entity.toModel()
@@ -1494,6 +1698,64 @@ class BookEntityMapperTest {
             result.authors.size shouldBe 1
             result.authors[0].id shouldBe 1
             result.authors[0].name shouldBe "Jane Austen"
+            result.nonPrimaryAuthorIds shouldBe emptySet()
+        }
+
+        @Test
+        fun `authors flagged as not primary are rebuilt into nonPrimaryAuthorIds`() {
+            // ----- Arrange -----
+            val writer = stubAuthorEntity(
+                id = 1,
+                name = "Writer",
+            )
+
+            val translator = stubAuthorEntity(
+                id = 2,
+                name = "Translator",
+            )
+
+            val entity = stubBookFullEntity(
+                bookAuthors = listOf(
+                    stubBookAuthorFull(author = writer),
+                    stubBookAuthorFull(
+                        author = translator,
+                        isPrimaryAuthor = false,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = entity.toModel()
+
+            // ----- Assert -----
+            result.authors.map { it.id } shouldBe listOf(1, 2)
+            result.nonPrimaryAuthorIds shouldBe setOf(2)
+            result.primaryAuthors.map { it.id } shouldBe listOf(1)
+        }
+
+        @Test
+        fun `a cross-ref whose author row is missing is skipped`() {
+            // ----- Arrange -----
+            val writer = stubAuthorEntity(
+                id = 1,
+                name = "Writer",
+            )
+
+            val entity = stubBookFullEntity(
+                bookAuthors = listOf(
+                    stubBookAuthorFull(author = writer),
+                    stubBookAuthorFull(
+                        author = null,
+                        authorId = 9,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = entity.toModel()
+
+            // ----- Assert -----
+            result.authors.map { it.id } shouldBe listOf(1)
         }
 
         @Test

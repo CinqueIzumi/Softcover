@@ -23,8 +23,8 @@ the roster here. Modules are Kotlin Multiplatform: shared source lives under
 :feature:*            # Leaf features: lists, profile, onboarding, explore, library, book_detail,
                       #   reading, session, scan, settings, app_update, widget
 :core:*               # domain, database, network, designsystem, presentation, component, uibinding,
-                      #   notification, preferences, identity, book, lists, deadlines, personal,
-                      #   profile, connectivity
+                      #   notification, preferences, identity, book, lists, corpus, deadlines, personal,
+                      #   profile, connectivity, progresssheet
 ```
 
 ## TOAD — Softcover-specific notes
@@ -70,7 +70,7 @@ by [`toad-architecture.md`](../../foundation/docs/toad-architecture.md). Softcov
 - **Error-slot convention.** A screen that can fail a load/submit follows the foundation TOAD error-slot
   convention ([`../../foundation/docs/toad-architecture.md`](../../foundation/docs/toad-architecture.md) §Conventions):
   a nullable `String?` error slot on its `UiState` (e.g. `ExploreScreenUiState.searchError`,
-  `OnboardingUiState.submissionError`), set by the action, cleared on any invalidating edit and on retry,
+  `OnboardingUiState.signInNotice`), set by the action, cleared on any invalidating edit and on retry,
   and rendered with `InlineErrorState` whose retry re-dispatches the screen's own action. Do **not**
   re-handle `CancellationException` in the fold: `runCatchingLogged` guarantees it at the use-case boundary,
   so the slot only holds a real failure. The Softcover-specific bindings: the copy is authored in
@@ -108,9 +108,12 @@ by [`toad-architecture.md`](../../foundation/docs/toad-architecture.md). Softcov
   on every target, so the app carries no second HTTP stack) and raises the *same* sealed
   `ApiException` kinds as the GraphQL seam, sharing its `isTransientHttpStatus` /
   `retryableTransportFailureOrNull` classifiers so the two cannot drift. The engine is bound by
-  `httpModule`, separate from the `ApolloClient`'s own. There is no 401/403 re-auth path: the seam
+  `httpModule`, separate from the `ApolloClient`'s own. There is no 401 re-auth path: the seam
   sends no credentials.
-- Network interceptors handle authentication headers.
+- `AuthInterceptor` sends `AuthTokenProvider.accessToken()` as the bearer header. On a 401 it asks the
+  provider for a refreshed token once and replays the request; a refresh that cannot reach Hardcover
+  surfaces as a transport failure, not as a rejected token. Only a 401 raises `InvalidTokenException`:
+  a 403 is a missing scope, a refused operation or an oversized document, never a bad token.
 - **Session caching is the repository's job, not a use case's.** Editorial reads that turn over at most
   daily (trending, featured upcoming release, mood tags, books-by-genre) are served from a
   process-lifetime `SessionValueCache` held as a **private field of the `*RepositoryImpl`** — the
@@ -135,8 +138,9 @@ The API bills **per top-level query field, not per HTTP request**: `me { usernam
 bucket returns **429 immediately with no server-side queue** — over-budget requests fail rather than
 arriving late — and a document carrying more than 5 top-level queries (or 5 mutations, or more than
 1 `search`) is a flat 403. Free plan: 10 burst / 5,000 daily, refilling at 1/sec; Supporter: 15 /
-50,000. An outdated JWT caps the burst at **5** regardless of plan, which is where every install
-currently sits.
+50,000. A legacy API key (the outdated JWT format) caps the burst at **5** regardless of plan; an OAuth
+token gets the plan's burst. Until the first response reports a limit, `RateLimitInterceptor` takes its
+ceiling from the `ApiRateLimitTier` of the stored credential kind (legacy key 5, OAuth 10).
 
 Request count is therefore a **correctness** concern here, not a performance one. Four rules follow,
 and a change that breaks one is a defect even if it compiles:
@@ -150,10 +154,11 @@ and a change that breaks one is a defect even if it compiles:
 - **Fewer, fatter queries.** A top-level field costs the same regardless of payload, so adding a field
   to an existing query is free and **splitting one query into two doubles its cost**. This inverts the
   usual instinct toward small focused queries; flag any change that splits one.
-- **Page-size and fan-out constants are budget, not tuning.** `fetchAllPages`' `pageSize`/`maxPages`
-  (below) and `ProfileRemoteDataSource.MAX_PAGES` are request multipliers — one runaway loop is 100
-  requests, twenty full buckets. Every uncapped `async`/`awaitAll` fan-out is the same hazard with no
-  ceiling at all.
+- **Page-size and fan-out constants are budget, not tuning.** The library sync's `pageSize` is a request
+  multiplier, but its page count is bounded by the server's row count fetched in the same request
+  (`fetchAllPagesCounted`, below); every other paged fetch ends on the first empty page and throws when a
+  page adds no new row, so a server ignoring the offset cannot loop. Every uncapped `async`/`awaitAll`
+  fan-out is the same hazard with no ceiling at all.
 
 `search` accepts exactly one per request and cannot be merged with anything, so `GetIdsForQuery` is
 already optimal and must stay standalone.
@@ -176,22 +181,30 @@ fixed `limit:` is **not** a fix either — it just moves the ceiling: any client
 collection's true size truncates it (a per-book journal `limit: 200` dropped the recent progress of
 books with more than 200 updates).
 
-- **Use the shared `fetchAllPages` helper** in `core/network/.../helper/Pagination.kt` rather than
-  hand-rolling a loop: `fetchAllPages { limit, offset -> apolloClient.safeQuery(SomeQuery(limit = limit, offset = offset)).rows }`.
-  It pages until a short page signals the end (a `pageSize` kept safely below the server cap; offset
-  advances by the page's *actual* row count, so correctness never depends on the cap's exact value; a
-  `maxPages` guard prevents a runaway loop). The `fetchPage` lambda must return the **raw** query
-  rows — do any `map`/`filter`/`mapNotNull`/aggregation on the returned list *after* it completes,
-  since the page-size comparison drives loop termination.
+- **Use the shared `fetchAllPagesOrThrow` helper** in `core/network/.../helper/Pagination.kt` rather than
+  hand-rolling a loop: `fetchAllPagesOrThrow(pageSize, key = { it.id }) { limit, offset -> … .rows }`.
+  Only an empty page ends paging, because the server may return fewer rows than asked; the offset
+  advances by the page's *actual* row count, rows are deduped by `key`, and a page adding no new key
+  throws. The `fetchPage` lambda must return the **raw** query rows (with their `id` selected); do any
+  `map`/`filter`/`mapNotNull`/aggregation on the returned list *after* it completes.
 - The GraphQL query it drives needs an `$limit`/`$offset` and a **stable, unique `order_by`** (e.g. the
   row's own `id`) so offset windows don't overlap or skip rows. If a consumer depends on a meaningful
   order (e.g. chronological), make it a composite key with `id` as the tiebreaker
   (`order_by: [{ updated_at: asc }, { id: asc }]`).
-- Callers: `ProfileRemoteDataSource.fetchAllStatsBooks`, `UserTagsRemoteDataSource.fetchUserVocabulary`,
-  `ReadingJournalHistoryRemoteDataSource.getReadingJournalHistory`,
-  `QuoteRemoteDataSource.getQuotes` / `getAllQuotes`. A per-row lazily-cancellable
-  `Flow` (e.g. `streamReadingDaysDescending`) stays a hand-rolled loop — it emits as it goes rather
-  than accumulating into a list, so it can't use this helper.
+- **`fetchAllPagesCounted`** bounds the library sync by data, not a constant: the query carries an aliased
+  `user_books_aggregate` count under the same `me` root (one billed request), paging runs until that many
+  rows arrive (past short pages), and an empty page below the count throws, so the prune never runs on an
+  incomplete fetch. `BooksRemoteDataSource.initializeBooks` is its only caller.
+- `fetchAllPagesOrThrow` callers: `UserTagVocabularyRemoteDataSource.fetchUserVocabulary`,
+  `ReadingJournalHistoryRemoteDataSource.getAllReadingJournalHistory`, `QuoteRemoteDataSource.getQuotes` /
+  `getAllQuotes`, `ListsRemoteDataSource.fetchListSignatures` / `fetchUserLists`,
+  `SearchRemoteDataSourceImpl.fetchNextBooksInSeries`.
+- **`fetchAllPagesAfter`** pages by keyset instead of offset, for a feed of changes whose rows move while it
+  is read: the query filters on rows after a `(updated_at, id)` cursor, and `cursorOf` must match its
+  `order_by`. Its only caller is `ReadingJournalHistoryRemoteDataSource.getReadingJournalChanges`: the
+  journal sync pulls everything on its first run, when the last full pass is over 7 days old, or on the
+  Library All tab's pull-to-refresh, and otherwise only the rows changed since the newest one seen, minus a
+  1-hour look-back, merged by `remoteId`.
 
 ### Unresolvable API enums
 
@@ -208,11 +221,17 @@ inline the integers at call sites, and re-confirm with the Hardcover team before
     misgenders real people.
   - **`null` is the unknown case and is distinct from `3`.** A statistic must never merge them or
     relabel unknown as "other". Unknown may be surfaced as its own clearly-distinct segment — rendered
-    muted, in a neutral role, and labelled "Unknown" (as the profile author-representation section
-    does, where it is a share of *all* distinct authors) — but it is never counted as, blended into, or
+    muted, in a neutral role, and labelled "Unknown" (as the profile diversity chapter does,
+    where it is a share of *all* finished books) — but it is never counted as, blended into, or
     renamed to the "other" category, which is a real gender bucket in its own right.
   - The bucket also contains **non-person entities** (publishers, design studios, collective
     pseudonyms). Filter them out before charting, or the "other" share reads inflated.
+- **`vibe_type`** (on `vibes`) — **`0` = made by the reader, `1` = Recommendations, `3` = Top Picks,
+  `4` = book club.** Observed in the data, not confirmed by Hardcover; no vibe has type `2`. System vibes are
+  identified by type and slug: `SystemVibe` (`:core:domain`), mapped in one place, `:core:book`'s `RecommendationsMapper`.
+- **`finished_at_precision`** (on `user_book_reads`) — **`1` = day, `2` = month (stored as the 1st), `3` = year
+  (stored as 1 January), `0` = no date.** Observed in live data, not confirmed by Hardcover; mapped in one
+  place, `DatePrecision.fromCode` (`:core:domain`).
 
 ## Platform seams from the foundation
 
@@ -225,7 +244,10 @@ Three non-visual seams are **not** app-local — they come from `nl.rhaydus:core
   `AutoCloseable` so desktop shutdown stops the reachability poll loop. There is no app-local connectivity data
   source or repository.
 - **Secure storage** — `nl.rhaydus.platform.SecureStorage`, a **keyed** `read`/`write`/`delete` store. Softcover
-  keeps exactly one secret in it, under `"api_key"`. On desktop the app constructs the namespaced `KSafe` and
+  keeps one credential in it, bound by `:core:auth`: a pasted API key under `"api_key"` or an OAuth token pair
+  under `"oauth_credential"`, never both. A sign-in in progress keeps its PKCE verifier and `state` under
+  `"pending_authorization"`, so it survives process death while the browser is open. On Android the browser
+  returns through `softcover://oauth/callback`, which `MainActivity` hands to `OAuthRedirectReceiver`. On desktop the app constructs the namespaced `KSafe` and
   injects it: the OS secret store is user-scoped, so cross-app isolation is the caller's responsibility there
   (unlike Android's per-UID Keystore and iOS's per-bundle Keychain access group).
 - **Offline write queue** — `nl.rhaydus.offlinesync.DefaultOfflineWriteDrainer` owns the drain loop, the
@@ -238,6 +260,16 @@ Three non-visual seams are **not** app-local — they come from `nl.rhaydus:core
   app-side, in `OfflineUserBookSyncImpl`. Every user-book row write goes through `UserBookCacheGate`, which
   serialises writes against the refresh's merge and save and records each write made while a refresh is in
   flight; the reconcile re-applies those records, so a write made mid-refresh survives the stale server snapshot.
+  Every user-book write with local state is **write-ahead**: `BooksRepositoryImpl.writeUserBook` appends its queue
+  row before sending, and the send runs under the per-book `UserBookWriteLock` on the application scope, so it
+  outlives the caller. Success removes exactly its own row; a transient error keeps it and restarts the retry
+  drains; a rejection removes it and rolls the cache back. A write behind an older queued write of another kind
+  stays queued. Replays (`UserBookWriteReplay`) take the same lock and skip rows that are no longer current, and
+  the refresh keeps the owned fields of still-queued writes. Replays first fetch Hardcover's current state and
+  finish a write it already applied as synced without sending, so at-least-once delivery stays idempotent. A
+  same-kind write replaces an older queued one: if Hardcover rejects the newer, the older value is not re-queued
+  and the server value wins on the next refresh. Lock order is drainer mutex, then book lock, then gate mutex;
+  never drain or refresh inside the book lock.
 
 ## Local Storage
 
@@ -245,13 +277,16 @@ Three non-visual seams are **not** app-local — they come from `nl.rhaydus:core
   migrations, and **all** persisted entities + DAOs live in `:core:database` (not in the feature whose
   data source uses them — see the vertical-slice rule in module-structure.md).
 - **DataStore**: simple key-value preferences (app settings, search history).
-- **Trending** is cached in Room per `TrendingPeriod`, with a fetched-at stamp; `ObserveTrendingBooksUseCase`
-  and `RefreshTrendingBooksUseCase` (`maxAge`) are the one source for Explore, Reading and the widget.
+- **Ranked lists** live in the `ranked_books` / `ranked_list_meta` Room tables, keyed by a free-form `listKey`
+  with a fetched-at stamp. Trending is cached per `TrendingPeriod`; `ObserveTrendingBooksUseCase` and
+  `RefreshTrendingBooksUseCase` (`maxAge`) are the one source for Explore, Reading and the widget. Upcoming,
+  recent and system vibes (recommendations, top picks) share the same tables under prefixed or named keys.
 - **External navigation.** A surface outside the app (a widget) opens it through
   `ExternalNavigationRequest` (tab, book, book verdict, Focus Mode), encoded by `AppEntryPoint.intent` as a
   `softcover://open/...` URI whose wire names are never derived from enum names. `ExternalNavigationRequests`
   holds the one pending request as state; `BottomBarScreen` consumes tab and book requests and `RootScreen`
   Focus Mode. A tab or book request never pops Focus Mode: it applies underneath and shows once Focus Mode
-  is left. Sign-out clears it.
+  is left. Sign-out clears it. A screen pushed over the shell uses the same `OpenTab` request to reach a
+  tab; the Stats Atlas pairs it with a `LibraryFilterRequests` tag request, which Library applies.
 - Replacing all rows for a key (clear then insert) is one `@Transaction` DAO method, never two
   data-source calls.

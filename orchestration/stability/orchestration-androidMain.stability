@@ -18,13 +18,15 @@ internal fun nl.rhaydus.softcover.orchestration.presentation.ApplyPlatformThemeA
     - themeMode: STABLE (class with no mutable properties)
 
 @Composable
-internal fun nl.rhaydus.softcover.orchestration.presentation.BookDetailPaneHost(destination: nl.rhaydus.softcover.core.presentation.navigation.ScreenDestination.BookDetail, onClose: kotlin.Function0<kotlin.Unit>, overlayNavigator: cafe.adriel.voyager.navigator.Navigator): kotlin.Unit
+internal fun nl.rhaydus.softcover.orchestration.presentation.BookDetailPaneHost(destination: nl.rhaydus.softcover.core.presentation.navigation.ScreenDestination.BookDetail, onClose: kotlin.Function0<kotlin.Unit>, overlayNavigator: cafe.adriel.voyager.navigator.Navigator, openToken: kotlin.Int, onStackChanged: kotlin.Function1<kotlin.collections.List<nl.rhaydus.softcover.core.presentation.navigation.ScreenDestination.BookDetail>, kotlin.Unit>): kotlin.Unit
   skippable: false
   restartable: true
   params:
     - destination: UNSTABLE (has mutable properties or unstable members)
     - onClose: STABLE (function type)
     - overlayNavigator: UNSTABLE (has mutable properties or unstable members)
+    - openToken: STABLE (primitive type)
+    - onStackChanged: STABLE (function type)
 
 @Composable
 public fun nl.rhaydus.softcover.orchestration.presentation.BottomBarScreen.Content(): kotlin.Unit
@@ -128,6 +130,31 @@ private fun nl.rhaydus.softcover.orchestration.presentation.SidebarItem(item: nl
     - onClick: STABLE (function type)
 
 @Composable
+internal fun nl.rhaydus.softcover.orchestration.presentation.SignInNotice(text: kotlin.String?, modifier: androidx.compose.ui.Modifier, color: androidx.compose.ui.graphics.Color): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - text: STABLE (class with no mutable properties)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - color: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun nl.rhaydus.softcover.orchestration.presentation.SwitchPoint(model: nl.rhaydus.softcover.orchestration.presentation.SwitchPointUiModel): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun nl.rhaydus.softcover.orchestration.presentation.SwitchSheet(model: nl.rhaydus.softcover.orchestration.presentation.SwitchSheetUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.orchestration.presentation.SwitchSheetEvent, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - model: STABLE (marked @Stable or @Immutable)
+    - onEvent: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun nl.rhaydus.softcover.orchestration.presentation.TabRootHost(): kotlin.Unit
   skippable: true
   restartable: true
@@ -142,7 +169,7 @@ private fun nl.rhaydus.softcover.orchestration.presentation.WideNavShell(leading
     - body: STABLE (composable function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.orchestration.presentation.rememberAppUpdateFlowLauncher(): nl.rhaydus.softcover.feature.app_update.domain.launcher.AppUpdateFlowLauncher
+internal fun nl.rhaydus.softcover.orchestration.presentation.rememberConfirmAppUpdate(): kotlin.Function1<nl.rhaydus.softcover.feature.app_update.domain.model.AppUpdateConfirmation, kotlin.Unit>
   skippable: true
   restartable: true
   params:

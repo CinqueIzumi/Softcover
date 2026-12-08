@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import nl.rhaydus.designsystem.modifier.pressScaleClickable
 import nl.rhaydus.designsystem.theme.Corners
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.badge.Badge
@@ -22,16 +23,21 @@ import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
 
-/** The deadline card: calendar icon, "Finish by" title and status badge over the goal sentence. */
 @Composable
 fun DeadlineRow(
     model: DeadlineRowUiModel,
+    onEvent: (DeadlineRowEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = Corners.lg,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScaleClickable(
+                onClick = { onEvent(DeadlineRowEvent.Clicked) },
+                hoverShape = Corners.lg,
+            ),
     ) {
         Column(
             modifier = Modifier.padding(

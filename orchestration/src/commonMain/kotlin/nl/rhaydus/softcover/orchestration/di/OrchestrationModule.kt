@@ -1,9 +1,12 @@
 package nl.rhaydus.softcover.orchestration.di
 
+import nl.rhaydus.softcover.core.auth.di.authModule
 import nl.rhaydus.softcover.core.book.di.bookModule
 import nl.rhaydus.softcover.core.connectivity.di.connectivityModule
+import nl.rhaydus.softcover.core.corpus.di.corpusModule
 import nl.rhaydus.softcover.core.database.di.databaseModule
 import nl.rhaydus.softcover.core.deadlines.di.deadlinesModule
+import nl.rhaydus.softcover.core.diagnostics.di.diagnosticsModule
 import nl.rhaydus.softcover.core.domain.account.InitializeUserIdAndBooksUseCase
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
@@ -57,9 +60,12 @@ internal val orchestrationModule = module {
         apolloModule,
         notificationModule,
         preferencesModule,
+        authModule,
+        diagnosticsModule,
         identityModule,
         bookModule,
         listsModule,
+        corpusModule,
         deadlinesModule,
         personalModule,
         profileModule,
@@ -103,6 +109,7 @@ internal val orchestrationModule = module {
             pauseReadingSessionUseCase = get(),
             resumeReadingSessionUseCase = get(),
             recordBookProgressUseCase = get(),
+            markBookAsReadUseCase = get(),
             applicationScope = get(),
             appDispatchers = get(),
             readingSessionLauncher = get(),
@@ -114,11 +121,15 @@ internal val orchestrationModule = module {
             getUserIdUseCase = get(),
             refreshLibraryOnStartUseCase = get(),
             getThemeConfigurationUseCase = get(),
-            refreshReadingActivityUseCase = get(),
             drainPendingListWritesUseCase = get(),
             reAuthenticateUseCase = get(),
             resetUserDataUseCase = get(),
+            isSignedInWithLegacyKeyUseCase = get(),
+            observePendingAuthorizationUrlUseCase = get(),
+            observeInterruptedSignInUseCase = get(),
+            networkAvailabilityProvider = get(),
             externalNavigationRequests = get(),
+            libraryFilterRequests = get(),
         )
     }
 
@@ -134,25 +145,29 @@ internal val orchestrationModule = module {
     factory<ResetUserDataUseCase> {
         ResetUserDataUseCaseImpl(
             settingsRepository = get(),
+            credentialRepository = get(),
             booksRepository = get(),
             profileRepository = get(),
             networkCacheCleaner = get(),
+            networkAvailabilityProvider = get(),
         )
     }
 
-    factory<ReAuthenticateUseCase> {
+    single<ReAuthenticateUseCase> {
         ReAuthenticateUseCaseImpl(
             settingsRepository = get(),
-            resetUserDataUseCase = get(),
+            credentialRepository = get(),
+            profileRepository = get(),
+            authorizeWithHardcoverUseCase = get(),
             refreshLibraryUseCase = get(),
-            refreshUserProfileDataUseCase = get(),
+            refreshUserProfileStatsUseCase = get(),
         )
     }
 
     factory {
         RefreshLibraryOnStartUseCase(
-            settingsRepository = get(),
             refreshLibraryUseCase = get(),
+            fillUnfetchedUserBooksUseCase = get(),
         )
     }
 
@@ -162,6 +177,8 @@ internal val orchestrationModule = module {
             booksRepository = get(),
             listsRepository = get(),
             settingsRepository = get(),
+            syncReadingJournalUseCase = get(),
+            applicationScope = get(),
             dispatchers = get(),
         )
     }

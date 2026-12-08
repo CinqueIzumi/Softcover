@@ -10,18 +10,26 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import nl.rhaydus.platform.NetworkAvailabilityProvider
+import nl.rhaydus.softcover.core.auth.domain.usecase.IsSignedInWithLegacyKeyUseCase
+import nl.rhaydus.softcover.core.auth.domain.usecase.ObserveInterruptedSignInUseCase
+import nl.rhaydus.softcover.core.auth.domain.usecase.ObservePendingAuthorizationUrlUseCase
+import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.message.SessionExpiredNotifier
+import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.DrainPendingListWritesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.core.presentation.navigation.ExternalNavigationRequest
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshReadingActivityUseCase
+import nl.rhaydus.softcover.core.presentation.navigation.LibraryFilterRequests
+import nl.rhaydus.softcover.core.presentation.navigation.LibraryTagFilterRequest
 import nl.rhaydus.softcover.orchestration.navigation.ExternalNavigationRequestsImpl
 import nl.rhaydus.softcover.orchestration.usecase.RefreshLibraryOnStartUseCase
 import org.junit.jupiter.api.AfterEach
@@ -34,11 +42,18 @@ class MainActivityViewModelTest {
     private lateinit var getUserIdUseCase: GetUserIdUseCase
     private lateinit var refreshLibraryOnStartUseCase: RefreshLibraryOnStartUseCase
     private lateinit var getThemeConfigurationUseCase: GetThemeConfigurationUseCase
-    private lateinit var refreshReadingActivityUseCase: RefreshReadingActivityUseCase
     private lateinit var drainPendingListWritesUseCase: DrainPendingListWritesUseCase
     private lateinit var reAuthenticateUseCase: ReAuthenticateUseCase
     private lateinit var resetUserDataUseCase: ResetUserDataUseCase
+    private lateinit var isSignedInWithLegacyKeyUseCase: IsSignedInWithLegacyKeyUseCase
+    private lateinit var networkAvailabilityProvider: NetworkAvailabilityProvider
+    private lateinit var online: MutableStateFlow<Boolean>
+    private lateinit var observePendingAuthorizationUrlUseCase: ObservePendingAuthorizationUrlUseCase
+    private lateinit var observeInterruptedSignInUseCase: ObserveInterruptedSignInUseCase
+    private lateinit var pendingAuthorizationUrl: MutableStateFlow<String?>
+    private lateinit var interruptedSignIn: MutableStateFlow<Boolean>
     private lateinit var externalNavigationRequests: ExternalNavigationRequestsImpl
+    private lateinit var libraryFilterRequests: LibraryFilterRequests
     private lateinit var viewModel: MainActivityViewModel
 
     @BeforeEach
@@ -48,11 +63,35 @@ class MainActivityViewModelTest {
         getUserIdUseCase = mockk(relaxed = true)
         refreshLibraryOnStartUseCase = mockk(relaxed = true)
         getThemeConfigurationUseCase = mockk(relaxed = true)
-        refreshReadingActivityUseCase = mockk(relaxed = true)
         drainPendingListWritesUseCase = mockk(relaxed = true)
         reAuthenticateUseCase = mockk(relaxed = true)
         resetUserDataUseCase = mockk(relaxed = true)
+        isSignedInWithLegacyKeyUseCase = mockk()
+        networkAvailabilityProvider = mockk()
+        online = MutableStateFlow(true)
+        observePendingAuthorizationUrlUseCase = mockk()
+        observeInterruptedSignInUseCase = mockk()
+        pendingAuthorizationUrl = MutableStateFlow(null)
+        interruptedSignIn = MutableStateFlow(false)
+
+        every {
+            observePendingAuthorizationUrlUseCase()
+        } returns pendingAuthorizationUrl
+
+        every {
+            observeInterruptedSignInUseCase()
+        } returns interruptedSignIn
+
+        coEvery {
+            isSignedInWithLegacyKeyUseCase()
+        } returns false
+
+        every {
+            networkAvailabilityProvider.isOnline
+        } returns online
+
         externalNavigationRequests = ExternalNavigationRequestsImpl()
+        libraryFilterRequests = LibraryFilterRequests()
 
         coEvery {
             getUserIdUseCase()
@@ -66,11 +105,15 @@ class MainActivityViewModelTest {
             getUserIdUseCase = getUserIdUseCase,
             refreshLibraryOnStartUseCase = refreshLibraryOnStartUseCase,
             getThemeConfigurationUseCase = getThemeConfigurationUseCase,
-            refreshReadingActivityUseCase = refreshReadingActivityUseCase,
             drainPendingListWritesUseCase = drainPendingListWritesUseCase,
             reAuthenticateUseCase = reAuthenticateUseCase,
             resetUserDataUseCase = resetUserDataUseCase,
+            isSignedInWithLegacyKeyUseCase = isSignedInWithLegacyKeyUseCase,
+            observePendingAuthorizationUrlUseCase = observePendingAuthorizationUrlUseCase,
+            observeInterruptedSignInUseCase = observeInterruptedSignInUseCase,
+            networkAvailabilityProvider = networkAvailabilityProvider,
             externalNavigationRequests = externalNavigationRequests,
+            libraryFilterRequests = libraryFilterRequests,
         )
     }
 
@@ -83,12 +126,28 @@ class MainActivityViewModelTest {
         getUserIdUseCase = getUserIdUseCase,
         refreshLibraryOnStartUseCase = refreshLibraryOnStartUseCase,
         getThemeConfigurationUseCase = getThemeConfigurationUseCase,
-        refreshReadingActivityUseCase = refreshReadingActivityUseCase,
         drainPendingListWritesUseCase = drainPendingListWritesUseCase,
         reAuthenticateUseCase = reAuthenticateUseCase,
         resetUserDataUseCase = resetUserDataUseCase,
+        isSignedInWithLegacyKeyUseCase = isSignedInWithLegacyKeyUseCase,
+        observePendingAuthorizationUrlUseCase = observePendingAuthorizationUrlUseCase,
+        observeInterruptedSignInUseCase = observeInterruptedSignInUseCase,
+        networkAvailabilityProvider = networkAvailabilityProvider,
         externalNavigationRequests = externalNavigationRequests,
+        libraryFilterRequests = libraryFilterRequests,
     )
+
+    private fun createLegacyKeyViewModel(): MainActivityViewModel {
+        coEvery {
+            getUserIdUseCase()
+        } returns Result.success(42)
+
+        coEvery {
+            isSignedInWithLegacyKeyUseCase()
+        } returns true
+
+        return createViewModel()
+    }
 
     private fun showReAuthSheet() {
         viewModel.setUserAuthenticated(authenticated = true)
@@ -122,23 +181,31 @@ class MainActivityViewModelTest {
         }
 
         @Test
-        fun `keeps the typed key when the session expires again while the sheet is open`() {
+        fun `keeps its notice when the session expires again while the sheet is open`() {
             // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
+            viewModel.reAuthenticate()
 
             // ----- Act -----
             SessionExpiredNotifier.notifySessionExpired()
 
             // ----- Assert -----
-            viewModel.reAuthSheet.value.shouldNotBeNull().apiKeyField.text shouldBe "abc"
+            viewModel.reAuthSheet.value.shouldNotBeNull().errorMessage.shouldNotBeNull()
         }
 
         @Test
-        fun `reopens with an empty form after an earlier sheet was dismissed`() {
+        fun `reopens without a notice after an earlier sheet was dismissed`() {
             // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
+            viewModel.reAuthenticate()
             viewModel.onReAuthDismissed()
 
             // ----- Act -----
@@ -146,80 +213,228 @@ class MainActivityViewModelTest {
 
             // ----- Assert -----
             val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
-            sheet.apiKeyField.text shouldBe ""
+            sheet.errorMessage.shouldBeNull()
             sheet.scaffold.closeRequested shouldBe false
         }
-    }
-
-    @Nested
-    inner class OnReAuthApiKeyChanged {
-        @Test
-        fun `updates the stored api key and the sheet model`() {
-            // ----- Arrange -----
-            showReAuthSheet()
-
-            // ----- Act -----
-            viewModel.onReAuthApiKeyChanged("abc")
-
-            // ----- Assert -----
-            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
-            sheet.apiKeyField.text shouldBe "abc"
-            sheet.scaffold.footer?.primary?.enabled shouldBe true
-        }
 
         @Test
-        fun `does not show the sheet by itself`() {
+        fun `stays null while the switch sheet is asking for the same sign-in`() {
             // ----- Arrange -----
-            val apiKey = "abc"
+            val model = createLegacyKeyViewModel()
 
             // ----- Act -----
-            viewModel.onReAuthApiKeyChanged(apiKey)
+            SessionExpiredNotifier.notifySessionExpired()
 
             // ----- Assert -----
-            viewModel.reAuthSheet.value.shouldBeNull()
+            model.reAuthSheet.value.shouldBeNull()
         }
     }
 
     @Nested
     inner class ReAuthenticate {
         @Test
-        fun `requests the sheet to close on success without clearing the state yet`() {
+        fun `requests the sheet to close once signed in, without clearing the state yet`() {
             // ----- Arrange -----
             coEvery {
-                reAuthenticateUseCase("abc")
-            } returns Result.success(Unit)
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.SignedIn)
 
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
 
             // ----- Act -----
             viewModel.reAuthenticate()
 
             // ----- Assert -----
-            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
-            sheet.apiKeyField.text shouldBe "abc"
-            sheet.scaffold.closeRequested shouldBe true
+            viewModel.reAuthSheet.value.shouldNotBeNull().scaffold.closeRequested shouldBe true
         }
 
         @Test
-        fun `keeps the key, stops submitting and sets an error on failure`() {
+        fun `is busy while the sign-in is under way`() {
             // ----- Arrange -----
+            val signIn = CompletableDeferred<Result<ReAuthOutcome>>()
+
             coEvery {
-                reAuthenticateUseCase("abc")
-            } returns Result.failure(IllegalStateException("rejected"))
+                reAuthenticateUseCase()
+            } coAnswers { signIn.await() }
 
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
+
+            // ----- Act -----
+            viewModel.reAuthenticate()
+
+            // ----- Assert -----
+            viewModel.reAuthSheet.value.shouldNotBeNull().scaffold.busy shouldBe true
+        }
+
+        @Test
+        fun `offers a cancel instead of a busy footer while the sign-in waits on a browser`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } coAnswers { CompletableDeferred<Result<ReAuthOutcome>>().await() }
+
+            showReAuthSheet()
+            viewModel.reAuthenticate()
+
+            // ----- Act -----
+            pendingAuthorizationUrl.value = "https://hardcover.app/oauth2/authorize?state=abc"
+
+            // ----- Assert -----
+            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
+            sheet.scaffold.busy shouldBe false
+            sheet.signInCancellable shouldBe true
+        }
+
+        @Test
+        fun `cancelling a waiting sign-in ends it and leaves the sheet ready for another try`() {
+            // ----- Arrange -----
+            var cancelled = false
+
+            coEvery {
+                reAuthenticateUseCase()
+            } coAnswers {
+                try {
+                    CompletableDeferred<Result<ReAuthOutcome>>().await()
+                } finally {
+                    cancelled = true
+                }
+            }
+
+            showReAuthSheet()
+            viewModel.reAuthenticate()
+            pendingAuthorizationUrl.value = "https://hardcover.app/oauth2/authorize?state=abc"
+
+            // ----- Act -----
+            viewModel.cancelSignIn()
+            pendingAuthorizationUrl.value = null
+
+            // ----- Assert -----
+            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
+            cancelled shouldBe true
+            sheet.scaffold.busy shouldBe false
+            sheet.signInCancellable shouldBe false
+            sheet.errorMessage.shouldBeNull()
+        }
+
+        @Test
+        fun `finishes a sign-in whose redirect arrived before the sheet opened`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
+            interruptedSignIn.value = true
+
+            // ----- Act -----
+            showReAuthSheet()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { reAuthenticateUseCase() }
+        }
+
+        @Test
+        fun `does not retry by itself when the resumed sign-in fails with the redirect still waiting`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.failure(RuntimeException("boom"))
+
+            interruptedSignIn.value = true
+
+            // ----- Act -----
+            showReAuthSheet()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { reAuthenticateUseCase() }
+        }
+
+        @Test
+        fun `does not sign in by itself when no redirect is waiting`() {
+            // ----- Arrange -----
+            interruptedSignIn.value = false
+
+            // ----- Act -----
+            showReAuthSheet()
+
+            // ----- Assert -----
+            coVerify(exactly = 0) { reAuthenticateUseCase() }
+        }
+
+        @Test
+        fun `stays open with a notice when the sign-in did not finish`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
+            showReAuthSheet()
 
             // ----- Act -----
             viewModel.reAuthenticate()
 
             // ----- Assert -----
             val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
-            sheet.apiKeyField.text shouldBe "abc"
             sheet.scaffold.busy shouldBe false
             sheet.errorMessage.shouldNotBeNull()
             sheet.scaffold.closeRequested shouldBe false
+        }
+
+        @Test
+        fun `stays open and logs nobody out when a different account signed in`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.DifferentAccount(expectedUsername = "inkwell"))
+
+            showReAuthSheet()
+
+            // ----- Act -----
+            viewModel.reAuthenticate()
+
+            // ----- Assert -----
+            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
+            sheet.errorMessage.shouldNotBeNull()
+            sheet.scaffold.closeRequested shouldBe false
+            coVerify(exactly = 0) { resetUserDataUseCase() }
+            viewModel.state.value.authenticated shouldBe true
+        }
+
+        @Test
+        fun `stops signing in and sets an error on failure`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.failure(IllegalStateException("rejected"))
+
+            showReAuthSheet()
+
+            // ----- Act -----
+            viewModel.reAuthenticate()
+
+            // ----- Assert -----
+            val sheet = viewModel.reAuthSheet.value.shouldNotBeNull()
+            sheet.scaffold.busy shouldBe false
+            sheet.errorMessage.shouldNotBeNull()
+            sheet.scaffold.closeRequested shouldBe false
+        }
+
+        @Test
+        fun `a second try clears the earlier notice while it runs`() {
+            // ----- Arrange -----
+            val secondTry = CompletableDeferred<Result<ReAuthOutcome>>()
+
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished) coAndThen { secondTry.await() }
+
+            showReAuthSheet()
+            viewModel.reAuthenticate()
+
+            // ----- Act -----
+            viewModel.reAuthenticate()
+
+            // ----- Assert -----
+            viewModel.reAuthSheet.value.shouldNotBeNull().errorMessage.shouldBeNull()
         }
     }
 
@@ -234,7 +449,7 @@ class MainActivityViewModelTest {
             viewModel.reAuthenticate()
 
             // ----- Assert -----
-            coVerify(exactly = 0) { reAuthenticateUseCase(any()) }
+            coVerify(exactly = 0) { reAuthenticateUseCase() }
             viewModel.reAuthSheet.value.shouldBeNull()
         }
     }
@@ -245,11 +460,10 @@ class MainActivityViewModelTest {
         fun `resets the whole state once the sheet finished hiding`() {
             // ----- Arrange -----
             coEvery {
-                reAuthenticateUseCase("abc")
-            } returns Result.success(Unit)
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.SignedIn)
 
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
             viewModel.reAuthenticate()
 
             // ----- Act -----
@@ -294,11 +508,10 @@ class MainActivityViewModelTest {
         fun `does not log out after a successful re-authentication`() {
             // ----- Arrange -----
             coEvery {
-                reAuthenticateUseCase("abc")
-            } returns Result.success(Unit)
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.SignedIn)
 
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
             viewModel.reAuthenticate()
 
             // ----- Act -----
@@ -312,10 +525,10 @@ class MainActivityViewModelTest {
         @Test
         fun `log out tapped while re-auth validates, then success, still logs out after dismissal`() {
             // ----- Arrange -----
-            val validation = CompletableDeferred<Result<Unit>>()
+            val validation = CompletableDeferred<Result<ReAuthOutcome>>()
 
             coEvery {
-                reAuthenticateUseCase("abc")
+                reAuthenticateUseCase()
             } coAnswers { validation.await() }
 
             coEvery {
@@ -323,12 +536,11 @@ class MainActivityViewModelTest {
             } returns Result.success(Unit)
 
             showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
             viewModel.reAuthenticate()
             viewModel.logOutFromReAuth()
 
             // ----- Act -----
-            validation.complete(Result.success(Unit))
+            validation.complete(Result.success(ReAuthOutcome.SignedIn))
             viewModel.onReAuthDismissed()
 
             // ----- Assert -----
@@ -372,19 +584,6 @@ class MainActivityViewModelTest {
         }
 
         @Test
-        fun `keeps the typed key while the sheet hides`() {
-            // ----- Arrange -----
-            showReAuthSheet()
-            viewModel.onReAuthApiKeyChanged("abc")
-
-            // ----- Act -----
-            viewModel.logOutFromReAuth()
-
-            // ----- Assert -----
-            viewModel.reAuthSheet.value.shouldNotBeNull().apiKeyField.text shouldBe "abc"
-        }
-
-        @Test
         fun `does nothing and never logs out later when no sheet is open`() {
             // ----- Arrange -----
             viewModel.setUserAuthenticated(authenticated = true)
@@ -395,6 +594,240 @@ class MainActivityViewModelTest {
 
             // ----- Assert -----
             viewModel.reAuthSheet.value.shouldBeNull()
+            coVerify(exactly = 0) { resetUserDataUseCase() }
+        }
+    }
+
+    @Nested
+    inner class SwitchSheetVisibility {
+        @Test
+        fun `is shown on launch for a reader still signed in with a pasted key`() {
+            // ----- Arrange -----
+            // (the legacy-key stubs are set by the helper)
+
+            // ----- Act -----
+            val model = createLegacyKeyViewModel()
+
+            // ----- Assert -----
+            val footer = model.switchSheet.value.shouldNotBeNull().scaffold.footer.shouldNotBeNull()
+            footer.primary.shouldNotBeNull()
+            footer.secondary.shouldBeNull()
+        }
+
+        @Test
+        fun `stays null for a reader already signed in through Hardcover`() {
+            // ----- Arrange -----
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(42)
+
+            // ----- Act -----
+            val model = createViewModel()
+
+            // ----- Assert -----
+            model.switchSheet.value.shouldBeNull()
+        }
+
+        @Test
+        fun `stays null when nobody is signed in`() {
+            // ----- Arrange -----
+            coEvery {
+                isSignedInWithLegacyKeyUseCase()
+            } returns true
+
+            // ----- Act -----
+            val model = createViewModel()
+
+            // ----- Assert -----
+            model.switchSheet.value.shouldBeNull()
+        }
+
+        @Test
+        fun `offers the pass on an offline launch`() {
+            // ----- Arrange -----
+            online.value = false
+
+            // ----- Act -----
+            val model = createLegacyKeyViewModel()
+
+            // ----- Assert -----
+            val footer = model.switchSheet.value.shouldNotBeNull().scaffold.footer.shouldNotBeNull()
+            footer.primary.shouldBeNull()
+            footer.secondary.shouldNotBeNull()
+        }
+
+        @Test
+        fun `swaps the pass for the sign-in once the connection returns`() {
+            // ----- Arrange -----
+            online.value = false
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            online.value = true
+
+            // ----- Assert -----
+            val footer = model.switchSheet.value.shouldNotBeNull().scaffold.footer.shouldNotBeNull()
+            footer.primary.shouldNotBeNull()
+            footer.secondary.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class OnSwitchSignInClicked {
+        @Test
+        fun `requests the sheet to close once signed in`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.SignedIn)
+
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            model.switchSheet.value.shouldNotBeNull().scaffold.closeRequested shouldBe true
+        }
+
+        @Test
+        fun `is busy while the sign-in is under way`() {
+            // ----- Arrange -----
+            val signIn = CompletableDeferred<Result<ReAuthOutcome>>()
+
+            coEvery {
+                reAuthenticateUseCase()
+            } coAnswers { signIn.await() }
+
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            model.switchSheet.value.shouldNotBeNull().scaffold.busy shouldBe true
+        }
+
+        @Test
+        fun `cancelling a sign-in that waits on a browser leaves the sheet ready for another try`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } coAnswers { CompletableDeferred<Result<ReAuthOutcome>>().await() }
+
+            val model = createLegacyKeyViewModel()
+            model.onSwitchSignInClicked()
+            pendingAuthorizationUrl.value = "https://hardcover.app/oauth2/authorize?state=abc"
+            val whileWaiting = model.switchSheet.value.shouldNotBeNull()
+
+            // ----- Act -----
+            model.cancelSignIn()
+            pendingAuthorizationUrl.value = null
+
+            // ----- Assert -----
+            whileWaiting.scaffold.busy shouldBe false
+            whileWaiting.scaffold.footer?.secondary.shouldNotBeNull()
+            model.switchSheet.value.shouldNotBeNull().scaffold.footer?.secondary.shouldBeNull()
+        }
+
+        @Test
+        fun `finishes a sign-in whose redirect was waiting at launch`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
+            interruptedSignIn.value = true
+
+            // ----- Act -----
+            createLegacyKeyViewModel()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) { reAuthenticateUseCase() }
+        }
+
+        @Test
+        fun `stays open with a notice when the sign-in did not finish`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.NotFinished)
+
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            val sheet = model.switchSheet.value.shouldNotBeNull()
+            sheet.scaffold.busy shouldBe false
+            sheet.errorMessage.shouldNotBeNull()
+            sheet.scaffold.closeRequested shouldBe false
+        }
+
+        @Test
+        fun `stays open with a notice and wipes nothing when a different account signed in`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.success(ReAuthOutcome.DifferentAccount(expectedUsername = "inkwell"))
+
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            val sheet = model.switchSheet.value.shouldNotBeNull()
+            sheet.errorMessage.shouldNotBeNull()
+            sheet.scaffold.closeRequested shouldBe false
+            coVerify(exactly = 0) { resetUserDataUseCase() }
+        }
+
+        @Test
+        fun `stays open with a notice on failure`() {
+            // ----- Arrange -----
+            coEvery {
+                reAuthenticateUseCase()
+            } returns Result.failure(IllegalStateException("rejected"))
+
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            val sheet = model.switchSheet.value.shouldNotBeNull()
+            sheet.scaffold.busy shouldBe false
+            sheet.errorMessage.shouldNotBeNull()
+        }
+
+        @Test
+        fun `does not sign in when no sheet is open`() {
+            // ----- Arrange -----
+            viewModel.setUserAuthenticated(authenticated = true)
+
+            // ----- Act -----
+            viewModel.onSwitchSignInClicked()
+
+            // ----- Assert -----
+            coVerify(exactly = 0) { reAuthenticateUseCase() }
+        }
+    }
+
+    @Nested
+    inner class OnSwitchDismissed {
+        @Test
+        fun `clears the sheet and keeps the reader signed in`() {
+            // ----- Arrange -----
+            val model = createLegacyKeyViewModel()
+
+            // ----- Act -----
+            model.onSwitchDismissed()
+
+            // ----- Assert -----
+            model.switchSheet.value.shouldBeNull()
+            model.state.value.authenticated shouldBe true
             coVerify(exactly = 0) { resetUserDataUseCase() }
         }
     }
@@ -430,20 +863,6 @@ class MainActivityViewModelTest {
         }
 
         @Test
-        fun `refreshes the reading activity when signed in`() {
-            // ----- Arrange -----
-            coEvery {
-                getUserIdUseCase()
-            } returns Result.success(42)
-
-            // ----- Act -----
-            createViewModel()
-
-            // ----- Assert -----
-            coVerify(exactly = 1) { refreshReadingActivityUseCase() }
-        }
-
-        @Test
         fun `refreshes and drains nothing when no user is signed in`() {
             // ----- Arrange -----
             coEvery {
@@ -457,7 +876,6 @@ class MainActivityViewModelTest {
             model.state.value.authenticated shouldBe false
             coVerify(exactly = 0) { refreshLibraryOnStartUseCase() }
             coVerify(exactly = 0) { drainPendingListWritesUseCase() }
-            coVerify(exactly = 0) { refreshReadingActivityUseCase() }
         }
     }
 
@@ -539,6 +957,34 @@ class MainActivityViewModelTest {
 
             // ----- Assert -----
             externalNavigationRequests.pending.value.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class PendingLibraryFilterRequest {
+        @Test
+        fun `is cleared when the sign-in state resolves to signed out`() {
+            // ----- Arrange -----
+            val userId = CompletableDeferred<Result<Int>>()
+
+            coEvery {
+                getUserIdUseCase()
+            } coAnswers { userId.await() }
+
+            createViewModel()
+
+            libraryFilterRequests.request(
+                LibraryTagFilterRequest(
+                    category = TagCategory.GENRE,
+                    name = "Fantasy",
+                ),
+            )
+
+            // ----- Act -----
+            userId.complete(Result.success(-1))
+
+            // ----- Assert -----
+            libraryFilterRequests.pending.value.shouldBeNull()
         }
     }
 }

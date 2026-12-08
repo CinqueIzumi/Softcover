@@ -34,6 +34,7 @@ import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.core.presentation.util.TabReselectScrollToTopEffect
 import nl.rhaydus.softcover.core.presentation.util.scrollToTop
+import nl.rhaydus.softcover.core.uibinding.book.toBylineColumnCard
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
 import nl.rhaydus.softcover.feature.explore.data.mock.ExploreMockData
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
@@ -44,11 +45,13 @@ import nl.rhaydus.softcover.feature.explore.presentation.action.OnSearchActivate
 import nl.rhaydus.softcover.feature.explore.presentation.action.OnSearchDismissedAction
 import nl.rhaydus.softcover.feature.explore.presentation.collector.MoodChipsSnapshot
 import nl.rhaydus.softcover.feature.explore.presentation.collector.RecentSearchChipsSnapshot
+import nl.rhaydus.softcover.feature.explore.presentation.mapper.toRailModel
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.toSearchResultCard
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.toTrendingCard
 import nl.rhaydus.softcover.feature.explore.presentation.screen.section.ActiveSearchContent
 import nl.rhaydus.softcover.feature.explore.presentation.screen.section.EditorialContent
 import nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreOverlays
+import nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreRail
 import nl.rhaydus.softcover.feature.explore.presentation.screen.section.SearchFocusScreen
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreScreenUiState
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreSearchPhase
@@ -220,6 +223,18 @@ private fun List<Book>.toPreviewTrendingSet(): BookCardSet<Book> = map { book ->
     ) to book
 }.toBookCardSet()
 
+private fun List<Book>.toPreviewRecommendedSet(): BookCardSet<Book> = map { book ->
+    book.toBylineColumnCard(
+        cover = book.toCoverUiModel(
+            variant = CoverVariant.Raised,
+            shareTransition = true,
+            transitionSurface = SURFACE_RECOMMENDED,
+        ),
+        coverBadge = null,
+        transitionSurface = SURFACE_RECOMMENDED,
+    ) to book
+}.toBookCardSet()
+
 private val previewSearchFocusMoodTags = listOf(
     MoodTag(
         id = 1,
@@ -243,12 +258,15 @@ private val previewRecentSearchQueries = persistentListOf(
     "Piranesi",
 )
 
-private val previewMockState = ExploreScreenUiState(
+private fun previewMockState() = ExploreScreenUiState(
     previousSearchQueries = previewRecentSearchQueries,
     recentSearchChips = RecentSearchChipsSnapshot(previousSearchQueries = previewRecentSearchQueries).compute(),
     trendingBooks = ExploreMockData.trending.toImmutableList(),
-    trending = ExploreMockData.trending.toPreviewTrendingSet(),
+    trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
     loadingTrendingBooks = false,
+    recommendedBooks = ExploreMockData.recommended.toImmutableList(),
+    recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+    loadingRecommendedBooks = false,
     continueSeriesBooks = ExploreMockData.continueSeries.toImmutableList(),
     loadingContinueSeriesBooks = false,
     loadingFeaturedUpcomingRelease = false,
@@ -265,7 +283,7 @@ private fun ExploreScreenPreview() {
             onBookClick = { _, _ -> },
             onScanClick = {},
             isOnline = true,
-            state = previewMockState,
+            state = previewMockState(),
         )
     }
 }
@@ -281,8 +299,11 @@ private fun EmptyFirstLaunchExploreScreenPreview() {
             isOnline = true,
             state = ExploreScreenUiState(
                 trendingBooks = ExploreMockData.trending.toImmutableList(),
-                trending = ExploreMockData.trending.toPreviewTrendingSet(),
+                trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
                 loadingTrendingBooks = false,
+                recommendedBooks = ExploreMockData.recommended.toImmutableList(),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                loadingRecommendedBooks = false,
                 continueSeriesBooks = persistentListOf(),
                 loadingContinueSeriesBooks = false,
                 previousSearchQueries = persistentListOf(),
@@ -306,6 +327,9 @@ private fun LoadingTrendingExploreScreenPreview() {
             state = ExploreScreenUiState(
                 trendingBooks = persistentListOf(),
                 loadingTrendingBooks = true,
+                recommendedBooks = ExploreMockData.recommended.toImmutableList(),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                loadingRecommendedBooks = false,
                 continueSeriesBooks = ExploreMockData.continueSeries.toImmutableList(),
                 loadingContinueSeriesBooks = false,
                 previousSearchQueries = persistentListOf("Bubblegum", "Earthlings"),
@@ -331,8 +355,11 @@ private fun LoadingContinueSeriesExploreScreenPreview() {
             isOnline = true,
             state = ExploreScreenUiState(
                 trendingBooks = ExploreMockData.trending.toImmutableList(),
-                trending = ExploreMockData.trending.toPreviewTrendingSet(),
+                trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
                 loadingTrendingBooks = false,
+                recommendedBooks = ExploreMockData.recommended.toImmutableList(),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                loadingRecommendedBooks = false,
                 continueSeriesBooks = persistentListOf(),
                 loadingContinueSeriesBooks = true,
                 previousSearchQueries = persistentListOf(),
@@ -353,7 +380,7 @@ private fun SearchFocusExploreScreenPreview() {
             onBookClick = { _, _ -> },
             onScanClick = {},
             isOnline = true,
-            state = previewMockState.copy(
+            state = previewMockState().copy(
                 searchFocused = true,
                 moodTags = previewSearchFocusMoodTags.toImmutableList(),
                 moodChips = MoodChipsSnapshot(moodTags = previewSearchFocusMoodTags).compute(),
@@ -371,7 +398,7 @@ private fun OfflineExploreScreenPreview() {
             onBookClick = { _, _ -> },
             onScanClick = {},
             isOnline = false,
-            state = previewMockState,
+            state = previewMockState(),
         )
     }
 }

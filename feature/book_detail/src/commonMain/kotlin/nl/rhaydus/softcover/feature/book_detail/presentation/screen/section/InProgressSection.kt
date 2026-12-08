@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.button.PillButton
 import nl.rhaydus.softcover.core.component.deadline.DeadlineRow
+import nl.rhaydus.softcover.core.component.feeling.MoodRibbon
 import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.progress.ProgressBar
 import nl.rhaydus.softcover.core.component.state.RevealedWhenPresent
@@ -22,6 +23,7 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumber
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.BookDetailAction
+import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnOpenDeadlinePickerAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.action.OnShowUpdateProgressSheetClickAction
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiState
 
@@ -56,7 +58,14 @@ internal fun InProgressSection(
 
         Spacer(modifier = Modifier.height(Spacing.sm))
 
-        ProgressBar(fraction = inProgress.fraction)
+        ProgressBar(
+            fraction = inProgress.fraction,
+            expectedFraction = state.expectedProgressFraction,
+        )
+
+        inProgress.ribbon?.let { ribbon ->
+            MoodRibbon(model = ribbon)
+        }
 
         Spacer(modifier = Modifier.height(Spacing.sm))
 
@@ -93,7 +102,10 @@ internal fun InProgressSection(
             Column {
                 Spacer(modifier = Modifier.height(Spacing.md))
 
-                DeadlineRow(model = row)
+                DeadlineRow(
+                    model = row,
+                    onEvent = { runAction(OnOpenDeadlinePickerAction()) },
+                )
             }
         }
     }

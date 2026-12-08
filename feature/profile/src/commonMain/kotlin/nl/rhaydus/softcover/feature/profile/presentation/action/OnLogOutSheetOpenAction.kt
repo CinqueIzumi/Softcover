@@ -5,7 +5,7 @@ import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
 import nl.rhaydus.softcover.feature.profile.presentation.state.ProfileUiState
-import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheetScaffold
+import nl.rhaydus.softcover.feature.profile.presentation.state.logOutSheet
 import nl.rhaydus.toad.ActionScope
 
 internal class OnLogOutSheetOpenAction : ProfileAction {
@@ -13,8 +13,10 @@ internal class OnLogOutSheetOpenAction : ProfileAction {
         dependencies: ProfileDependencies,
         scope: ActionScope<ProfileUiState, ProfileEvent, LocalProfileVariables>,
     ) {
+        val unsyncedWriteCount: Int? = dependencies.getUnsyncedWriteCountUseCase().getOrNull()
+
         scope.setState {
-            it.copy(logOutSheet = it.logOutSheet.open(model = logOutSheetScaffold()))
+            it.copy(logOutSheet = it.logOutSheet.open(model = logOutSheet(unsyncedWriteCount = unsyncedWriteCount)))
         }
     }
 }

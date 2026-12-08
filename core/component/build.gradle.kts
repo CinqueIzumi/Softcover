@@ -29,6 +29,10 @@ kotlin {
             api(libs.coil3)
         }
 
+        androidHostTest.dependencies {
+            implementation(libs.konsist)
+        }
+
         jvmMain.dependencies {
             api(libs.rhaydus.designsystemCore)
         }

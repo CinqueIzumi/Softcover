@@ -2,13 +2,17 @@ package nl.rhaydus.softcover.feature.profile.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.ObserveBooksByIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideUntaggedAuthorsAsFlowUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideUntaggedAuthorsUseCase
-import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingLifeUseCase
+import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
+import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingActivityUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingHistoryUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveReadingStatsUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObserveUserProfileDataUseCase
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileDataUseCase
+import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileStatsUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.action.ProfileAction
 import nl.rhaydus.softcover.feature.profile.presentation.collector.ProfileCollector
 import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
@@ -18,12 +22,16 @@ import nl.rhaydus.toad.ToadScreenModel
 
 internal class ProfileScreenScreenModel(
     observeUserProfileDataUseCase: ObserveUserProfileDataUseCase,
-    observeReadingLifeUseCase: ObserveReadingLifeUseCase,
-    refreshUserProfileDataUseCase: RefreshUserProfileDataUseCase,
+    observeReadingStatsUseCase: ObserveReadingStatsUseCase,
+    observePagesReadUseCase: ObservePagesReadUseCase,
+    observeReadingHistoryUseCase: ObserveReadingHistoryUseCase,
+    observeReadingActivityUseCase: ObserveReadingActivityUseCase,
+    observeCurrentDateUseCase: ObserveCurrentDateUseCase,
+    observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
+    fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
+    refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
     resetUserDataUseCase: ResetUserDataUseCase,
-    getHideUntaggedAuthorsAsFlowUseCase: GetHideUntaggedAuthorsAsFlowUseCase,
-    setHideUntaggedAuthorsUseCase: SetHideUntaggedAuthorsUseCase,
-    observeBooksByIdsUseCase: ObserveBooksByIdsUseCase,
+    getUnsyncedWriteCountUseCase: GetUnsyncedWriteCountUseCase,
     dispatchers: AppDispatchers,
     initializers: List<ProfileCollector>,
 ) : ToadScreenModel<ProfileUiState, ProfileEvent, ProfileDependencies, ProfileCollector, LocalProfileVariables>(
@@ -33,12 +41,16 @@ internal class ProfileScreenScreenModel(
     ) {
     override val dependencies: ProfileDependencies = ProfileDependencies(
         observeUserProfileDataUseCase = observeUserProfileDataUseCase,
-        observeReadingLifeUseCase = observeReadingLifeUseCase,
-        refreshUserProfileDataUseCase = refreshUserProfileDataUseCase,
+        observeReadingStatsUseCase = observeReadingStatsUseCase,
+        observePagesReadUseCase = observePagesReadUseCase,
+        observeReadingHistoryUseCase = observeReadingHistoryUseCase,
+        observeReadingActivityUseCase = observeReadingActivityUseCase,
+        observeCurrentDateUseCase = observeCurrentDateUseCase,
+        observeUnfetchedUserBookCountUseCase = observeUnfetchedUserBookCountUseCase,
+        fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
+        refreshUserProfileStatsUseCase = refreshUserProfileStatsUseCase,
         resetUserDataUseCase = resetUserDataUseCase,
-        getHideUntaggedAuthorsAsFlowUseCase = getHideUntaggedAuthorsAsFlowUseCase,
-        setHideUntaggedAuthorsUseCase = setHideUntaggedAuthorsUseCase,
-        observeBooksByIdsUseCase = observeBooksByIdsUseCase,
+        getUnsyncedWriteCountUseCase = getUnsyncedWriteCountUseCase,
         mainDispatcher = dispatchers.main,
         coroutineScope = screenModelScope,
     )

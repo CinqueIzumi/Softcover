@@ -7,7 +7,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
-import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.core.notification.NotificationChannelInitializer
 import nl.rhaydus.softcover.di.appModule
 import nl.rhaydus.softcover.di.debugRoutesModule
@@ -19,11 +18,6 @@ internal class SoftCoverApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
 
-        AppLog.install(
-            tag = "Softcover",
-            debug = BuildConfig.DEBUG,
-        )
-
         val koin = initKoin {
             androidContext(this@SoftCoverApp)
 
@@ -33,7 +27,10 @@ internal class SoftCoverApp : Application(), SingletonImageLoader.Factory {
             )
         }.koin
 
-        startAppServices(koin)
+        startAppServices(
+            koin = koin,
+            consoleLogging = BuildConfig.DEBUG,
+        )
 
         // Notification channels are an Android-only concept, so this stays out of the shared wiring.
         koin.get<NotificationChannelInitializer>().initialize()

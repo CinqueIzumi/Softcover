@@ -21,7 +21,7 @@ class QuoteSheetMapperTest {
         hours: String = "",
         minutes: String = "",
         seconds: String = "",
-        progressAdvanceEnabled: Boolean = true,
+        progressAdvanceEnabled: Boolean? = null,
     ): QuoteDraft = QuoteDraft(
         tab = tab,
         privacy = PrivacySetting.PUBLIC,
@@ -363,6 +363,63 @@ class QuoteSheetMapperTest {
         }
 
         @Test
+        fun `starts a finishing toggle off when finished books are confirmed`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(positionText = "437"),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe false
+        }
+
+        @Test
+        fun `starts a forward-only toggle on when finished books are confirmed`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(positionText = "214"),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe true
+        }
+
+        @Test
+        fun `keeps the reader's own toggle choice over the setting`() {
+            // ----- Arrange -----
+            val book = buildQuoteBook(
+                currentPages = 437,
+                readPage = 180,
+            )
+
+            // ----- Act -----
+            val row = book.toQuoteSheetUiModel(
+                draft = draft(
+                    positionText = "437",
+                    progressAdvanceEnabled = true,
+                ),
+                confirmFinish = true,
+            ).progressAdvance
+
+            // ----- Assert -----
+            row.shouldNotBeNull().checked shouldBe true
+        }
+
+        @Test
         fun `is hidden when the draft has no position`() {
             // ----- Arrange -----
             val book = buildQuoteBook(
@@ -404,6 +461,33 @@ class QuoteSheetMapperTest {
             // ----- Assert -----
             val footer = model.scaffold.footer.shouldBeInstanceOf<SheetFooterUiModel.Stacked>()
             footer.primary.shouldNotBeNull().enabled shouldBe true
+        }
+    }
+
+    @Nested
+    inner class StrayDismissal {
+        @Test
+        fun `lets a stray swipe close the sheet while only the position tab was switched`() {
+            // ----- Arrange -----
+            val draft = draft(text = "").asOpened().copy(tab = QuotePositionTab.PERCENTAGE)
+
+            // ----- Act -----
+            val result = buildQuoteBook().toQuoteSheetUiModel(draft = draft).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe true
+        }
+
+        @Test
+        fun `refuses a stray swipe once quote text is typed`() {
+            // ----- Arrange -----
+            val draft = draft(text = "").asOpened().copy(text = "A line")
+
+            // ----- Act -----
+            val result = buildQuoteBook().toQuoteSheetUiModel(draft = draft).scaffold.dismissible
+
+            // ----- Assert -----
+            result shouldBe false
         }
     }
 }

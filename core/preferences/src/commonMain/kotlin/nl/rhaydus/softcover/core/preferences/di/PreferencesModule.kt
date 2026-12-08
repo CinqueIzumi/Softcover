@@ -1,10 +1,9 @@
 package nl.rhaydus.softcover.core.preferences.di
 
-import nl.rhaydus.softcover.core.domain.auth.AuthTokenProvider
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.network.di.apolloModule
-import nl.rhaydus.softcover.core.preferences.data.datasource.ApiKeyLocalDataSource
-import nl.rhaydus.softcover.core.preferences.data.datasource.ApiKeyLocalDataSourceImpl
+import nl.rhaydus.softcover.core.preferences.data.datasource.PlainTextApiKeyLocalDataSource
+import nl.rhaydus.softcover.core.preferences.data.datasource.PlainTextApiKeyLocalDataSourceImpl
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsLocalDataSource
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsLocalDataSourceImpl
 import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsRemoteDataSource
@@ -12,12 +11,16 @@ import nl.rhaydus.softcover.core.preferences.data.datasource.SettingsRemoteDataS
 import nl.rhaydus.softcover.core.preferences.data.repository.SettingsRepositoryImpl
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 import nl.rhaydus.softcover.core.preferences.domain.usecase.DismissPlanTodayUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetAskForMoodAfterProgressAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetBecauseYouReadGenreAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetConfirmFinishedBooksAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetCurrenciesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDateStyleAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetDesktopWindowStateAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledListIdsAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledStatusCodesAsFlowUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideUntaggedAuthorsAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetHideBooksWithoutDetailAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetKeepDiagnosticLogAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLastUsedProgressUnitAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryGridLayoutAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibrarySortSettingsAsFlowUseCase
@@ -26,13 +29,17 @@ import nl.rhaydus.softcover.core.preferences.domain.usecase.GetReadingStreakEnab
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetShelfSwipeEnabledAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUiScaleAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.GetUsualCurrencyAsFlowUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObservePlanTodayDismissalsUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveQuotesSyncedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetBecauseYouReadGenreUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetDesktopWindowStateUseCase
-import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideUntaggedAuthorsUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetHideBooksWithoutDetailUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLastUsedProgressUnitUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLibraryGridLayoutUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetLibrarySortUseCase
+import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetReadingStreakEnabledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetShelfSwipeEnabledUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetUiScaleUseCase
@@ -45,22 +52,12 @@ val preferencesModule = module {
         apolloModule,
     )
 
-    single<ApiKeyLocalDataSource> {
-        ApiKeyLocalDataSourceImpl(
-            secureStorage = get(),
-            appSettingsDataStore = get(),
-            dispatchers = get(),
-            legacySecureStorage = getOrNull(),
-        )
+    single<PlainTextApiKeyLocalDataSource> {
+        PlainTextApiKeyLocalDataSourceImpl(appSettingsDataStore = get())
     }
 
-    single<AuthTokenProvider> { get<ApiKeyLocalDataSource>() }
-
     single<SettingsLocalDataSource> {
-        SettingsLocalDataSourceImpl(
-            appSettingsDataStore = get(),
-            apiKeyLocalDataSource = get(),
-        )
+        SettingsLocalDataSourceImpl(appSettingsDataStore = get())
     }
 
     single<SettingsRemoteDataSource> {
@@ -88,11 +85,17 @@ val preferencesModule = module {
 
     factory { ObservePlanTodayDismissalsUseCase(settingsRepository = get()) }
 
+    factory { ObserveQuotesSyncedUseCase(settingsRepository = get()) }
+
     factory { SetLibraryGridLayoutUseCase(settingsRepository = get()) }
 
     factory { SetLibrarySortUseCase(settingsRepository = get()) }
 
     factory { DismissPlanTodayUseCase(settingsRepository = get()) }
+
+    factory { ObserveOnHoldFoldedUseCase(settingsRepository = get()) }
+
+    factory { SetOnHoldFoldedUseCase(settingsRepository = get()) }
 
     factory { GetDesktopWindowStateAsFlowUseCase(settingsRepository = get()) }
 
@@ -100,15 +103,21 @@ val preferencesModule = module {
 
     factory { GetReadingStreakEnabledAsFlowUseCase(settingsRepository = get()) }
 
+    factory { GetAskForMoodAfterProgressAsFlowUseCase(settingsRepository = get()) }
+
+    factory { GetConfirmFinishedBooksAsFlowUseCase(settingsRepository = get()) }
+
+    factory { GetKeepDiagnosticLogAsFlowUseCase(settingsRepository = get()) }
+
     factory { SetReadingStreakEnabledUseCase(settingsRepository = get()) }
 
     factory { GetShelfSwipeEnabledAsFlowUseCase(settingsRepository = get()) }
 
     factory { SetShelfSwipeEnabledUseCase(settingsRepository = get()) }
 
-    factory { GetHideUntaggedAuthorsAsFlowUseCase(settingsRepository = get()) }
+    factory { GetHideBooksWithoutDetailAsFlowUseCase(settingsRepository = get()) }
 
-    factory { SetHideUntaggedAuthorsUseCase(settingsRepository = get()) }
+    factory { SetHideBooksWithoutDetailUseCase(settingsRepository = get()) }
 
     factory { GetUiScaleAsFlowUseCase(settingsRepository = get()) }
 
@@ -121,6 +130,15 @@ val preferencesModule = module {
     factory { GetBecauseYouReadGenreAsFlowUseCase(settingsRepository = get()) }
 
     factory { SetBecauseYouReadGenreUseCase(settingsRepository = get()) }
+
+    factory { GetCurrenciesUseCase(currencyCatalog = get()) }
+
+    factory {
+        GetUsualCurrencyAsFlowUseCase(
+            settingsRepository = get(),
+            currencyCatalog = get(),
+        )
+    }
 
     single<GetThemeConfigurationUseCase> {
         GetThemeConfigurationUseCase(settingsRepository = get())

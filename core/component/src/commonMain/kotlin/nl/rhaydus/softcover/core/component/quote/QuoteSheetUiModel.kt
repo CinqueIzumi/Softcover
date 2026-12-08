@@ -100,6 +100,7 @@ data class QuoteSheetUiModel(
                     headline = bookTitle,
                 ),
             ),
+            dismissLabel = "Cancel",
             footer = SheetFooterUiModel.Stacked(
                 primary = SheetFooterButton(
                     label = "Save quote",

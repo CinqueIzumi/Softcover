@@ -38,8 +38,6 @@ interface SettingsRepository {
 
     suspend fun setLibraryGridLayout(layout: LibraryGridLayout)
 
-    suspend fun updateApiKey(key: String)
-
     fun getUserId(): Flow<Int>
 
     fun getThemeConfig(): Flow<ThemeConfiguration>
@@ -56,15 +54,17 @@ interface SettingsRepository {
 
     suspend fun getUserIdFromBackend(): Int
 
+    suspend fun getUserIdForAccessToken(accessToken: String): Int
+
     val enabledStatusCodes: Flow<Set<Int>>
 
     val enabledListIds: Flow<Set<Int>>
 
     val listDefaultsSeeded: Flow<Boolean>
 
-    val readThroughsBackfilled: Flow<Boolean>
+    val quotesSynced: Flow<Boolean>
 
-    suspend fun markReadThroughsBackfilled()
+    suspend fun markQuotesSynced()
 
     suspend fun seedEnabledListIds(ids: Set<Int>)
 
@@ -73,7 +73,7 @@ interface SettingsRepository {
     /**
      * Resets **all** app settings to their defaults (theme, layout, sort, library visibility, userId,
      * etc.) — the preference half of the full local-data wipe used by logout / account-switch. The
-     * API key lives in secure storage and is cleared separately via [updateApiKey].
+     * sign-in credential is not a setting and is left untouched.
      */
     suspend fun resetAllSettings()
 
@@ -97,13 +97,9 @@ interface SettingsRepository {
 
     suspend fun setShelfSwipeEnabled(enabled: Boolean)
 
-    /**
-     * Whether the profile's author breakdown drops the authors it has no data for, per bar, so the
-     * remaining percentages are read over the tagged authors alone. Off by default.
-     */
-    val hideUntaggedAuthors: Flow<Boolean>
+    val hideBooksWithoutDetail: Flow<Boolean>
 
-    suspend fun setHideUntaggedAuthors(enabled: Boolean)
+    suspend fun setHideBooksWithoutDetail(enabled: Boolean)
 
     val uiScale: Flow<UiScale>
 
@@ -117,4 +113,24 @@ interface SettingsRepository {
     val becauseYouReadGenre: Flow<String?>
 
     suspend fun setBecauseYouReadGenre(genre: String?)
+
+    val usualCurrencyCode: Flow<String?>
+
+    suspend fun setUsualCurrencyCode(code: String?)
+
+    val askForMoodAfterProgress: Flow<Boolean>
+
+    suspend fun setAskForMoodAfterProgress(enabled: Boolean)
+
+    val confirmFinishedBooks: Flow<Boolean>
+
+    suspend fun setConfirmFinishedBooks(enabled: Boolean)
+
+    val onHoldFolded: Flow<Boolean>
+
+    suspend fun setOnHoldFolded(folded: Boolean)
+
+    val keepDiagnosticLog: Flow<Boolean>
+
+    suspend fun setKeepDiagnosticLog(enabled: Boolean)
 }

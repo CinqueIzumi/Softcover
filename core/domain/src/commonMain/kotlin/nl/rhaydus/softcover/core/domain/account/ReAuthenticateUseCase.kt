@@ -1,10 +1,9 @@
 package nl.rhaydus.softcover.core.domain.account
 
 /**
- * Re-authenticates with a freshly entered [apiKey] without the destructive logout: local data is
- * preserved when the key resolves to the same account, and only wiped (then reloaded) when it belongs
- * to a different account. Fails when the key is rejected by the server, leaving existing data intact.
+ * Re-authenticates through the Hardcover browser sign-in without the destructive logout. A sign-in as
+ * a different account is refused: the new credential is revoked without being stored and nothing local is wiped.
  */
 interface ReAuthenticateUseCase {
-    suspend operator fun invoke(apiKey: String): Result<Unit>
+    suspend operator fun invoke(): Result<ReAuthOutcome>
 }

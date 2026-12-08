@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -48,13 +50,14 @@ import nl.rhaydus.designsystem.theme.StandardPreview
 import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
+import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
+import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.tabularFigures
+import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnSignInClickAction
 import nl.rhaydus.softcover.feature.onboarding.presentation.action.OnboardingAction
 import nl.rhaydus.softcover.feature.onboarding.presentation.model.IntroScreen
-import nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntryContent
-import nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.ApiKeyEntryFooter
 import nl.rhaydus.softcover.feature.onboarding.presentation.screen.section.PrimaryActionFooterRow
 import nl.rhaydus.softcover.feature.onboarding.presentation.state.OnboardingUiState
 
@@ -66,7 +69,6 @@ internal actual fun OnboardingScreenLayout(
     state: OnboardingUiState,
     runAction: (action: OnboardingAction) -> Unit,
     openUrl: (String) -> Unit,
-    getCopiedText: () -> String,
 ) {
     val pages = IntroScreen.entries
     val pagerState = rememberPagerState { pages.size }
@@ -129,8 +131,6 @@ internal actual fun OnboardingScreenLayout(
                         ThirdIntroScreen(
                             state = state,
                             runAction = runAction,
-                            openUrl = openUrl,
-                            getCopiedText = getCopiedText,
                             onBackClick = { navigateToPage(index = 1) },
                         )
                     }
@@ -300,17 +300,28 @@ private fun SecondIntroScreen(
 
             WavyConnector()
 
-            Spacer(modifier = Modifier.height(Spacing.md))
+            Spacer(modifier = Modifier.height(Spacing.xl))
 
-            SoftcoverText(
-                text = "Softcover syncs with Hardcover, the open book database that holds your library.",
-                style = MaterialTheme.editorialTypography.bodyLarge.copy(
-                    fontSize = 18.sp,
-                    lineHeight = 28.sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(max = 308.dp),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                ConnectPoint(
+                    icon = SoftcoverIcon.Account,
+                    title = "Your Hardcover account holds your library",
+                    body = "Your books, shelves, progress and reviews are stored there. " +
+                        "Softcover reads and updates them.",
+                )
+
+                ConnectPoint(
+                    icon = SoftcoverIcon.Info,
+                    title = "Not an official Hardcover app",
+                    body = "Softcover is independent. Hardcover doesn't make or support it.",
+                )
+
+                ConnectPoint(
+                    icon = SoftcoverIcon.Mail,
+                    title = "Emails come from Hardcover",
+                    body = "Any email about your account is sent by Hardcover. Softcover never emails you.",
+                )
+            }
         }
 
         PrimaryActionFooterRow(
@@ -418,11 +429,45 @@ private fun WavySineLine(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun ConnectPoint(
+    icon: SoftcoverIcon,
+    title: String,
+    body: String,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        val iconResource = drawableIconResource(
+            icon = icon,
+            contentDescription = "",
+        )
+
+        Icon(
+            painter = iconResource.getIconPainter(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            SoftcoverText(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            SoftcoverText(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 private fun ThirdIntroScreen(
     state: OnboardingUiState,
     runAction: (action: OnboardingAction) -> Unit,
-    openUrl: (String) -> Unit,
-    getCopiedText: () -> String,
     onBackClick: () -> Unit,
 ) {
     Column(
@@ -430,22 +475,18 @@ private fun ThirdIntroScreen(
             .fillMaxSize()
             .padding(horizontal = Spacing.gutter),
     ) {
-        // Scrollable content only — the commit footer is a pinned sibling below, outside this scroll
-        // region, so "Save API key" is always visible rather than scrolling off-screen with the
-        // explainer (the bug this page previously had, unlike pages 1–2's already-pinned footers).
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Spacer(modifier = Modifier.height(Spacing.md))
-
             SoftcoverText(
-                text = "Add your\nkey.",
+                text = "Sign in with Hardcover.",
                 style = MaterialTheme.editorialTypography.display.copy(
-                    fontSize = 46.sp,
-                    lineHeight = 46.sp,
-                    letterSpacing = (-1).sp,
+                    fontSize = 54.sp,
+                    lineHeight = 54.sp,
+                    letterSpacing = (-1.2).sp,
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -453,32 +494,71 @@ private fun ThirdIntroScreen(
             Spacer(modifier = Modifier.height(Spacing.md))
 
             SoftcoverText(
-                text = "You only need to add it once. It syncs your reading progress and never touches your password.",
-                style = MaterialTheme.editorialTypography.bodyLarge,
+                text = "Use your Hardcover account. If you don't have one yet, you can create one on " +
+                    "Hardcover's page.",
+                style = MaterialTheme.editorialTypography.bodyLarge.copy(
+                    fontSize = 18.sp,
+                    lineHeight = 28.sp,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(max = 300.dp),
+                modifier = Modifier.widthIn(max = 308.dp),
             )
-
-            Spacer(modifier = Modifier.height(Spacing.xxxl))
-
-            ApiKeyEntryContent(
-                state = state,
-                runAction = runAction,
-                openUrl = openUrl,
-                getCopiedText = getCopiedText,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
         }
 
-        ApiKeyEntryFooter(
-            state = state,
-            runAction = runAction,
-            footerTrailingLabel = "Back",
-            onFooterTrailingLabelClick = onBackClick,
+        Column(
             modifier = Modifier.padding(bottom = Spacing.md),
-        )
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val lockIcon = drawableIconResource(
+                    icon = SoftcoverIcon.Lock,
+                    contentDescription = "",
+                )
+
+                Icon(
+                    painter = lockIcon.getIconPainter(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+
+                SoftcoverText(
+                    text = "You sign in on Hardcover's own page. Softcover never sees your password.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            PrimaryActionFooterRow(
+                buttonLabel = if (state.signInInFlight) "Signing in…" else "Sign in with Hardcover",
+                onButtonClick = { runAction(OnSignInClickAction) },
+                busy = state.signInInFlight,
+                showTrailingArrow = state.signInInFlight.not(),
+                trailingLabel = "Back",
+                onTrailingClick = onBackClick,
+            )
+
+            val noticeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+            AnimatedContent(
+                targetState = state.signInNotice,
+                transitionSpec = {
+                    fadeIn(animationSpec = noticeSpec) togetherWith fadeOut(animationSpec = noticeSpec)
+                },
+                label = "SignInNotice",
+            ) { notice ->
+                if (notice != null) {
+                    SoftcoverText(
+                        text = notice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -489,7 +569,6 @@ private fun FirstIntroScreenPreview() {
         OnboardingScreenLayout(
             state = OnboardingUiState(),
             runAction = {},
-            getCopiedText = { "" },
             openUrl = {},
         )
     }

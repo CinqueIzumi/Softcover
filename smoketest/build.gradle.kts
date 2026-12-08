@@ -1,16 +1,6 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.test)
 }
-
-// Passed only as a runtime instrumentation argument, never through a resource, BuildConfig or log, so the
-// token stays out of every build output.
-val hardcoverSmokeToken: String? = System.getenv("HARDCOVER_SMOKE_TOKEN")?.takeIf { it.isNotBlank() }
-    ?: Properties().apply {
-        val localProperties = rootDir.resolve("local.properties")
-        if (localProperties.exists()) localProperties.inputStream().use { stream -> load(stream) }
-    }.getProperty("hardcover.apiToken")?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "nl.rhaydus.softcover.smoketest"
@@ -20,7 +10,6 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        hardcoverSmokeToken?.let { testInstrumentationRunnerArguments["hardcoverToken"] = it }
     }
 
     buildTypes {
@@ -59,6 +48,5 @@ android {
 dependencies {
     implementation(libs.androidx.test.runner)
     implementation(libs.androidx.test.ext.junit)
-    implementation(libs.androidx.test.uiautomator)
     implementation(libs.junit)
 }

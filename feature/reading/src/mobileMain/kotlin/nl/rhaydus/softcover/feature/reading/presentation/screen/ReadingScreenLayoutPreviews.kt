@@ -17,8 +17,9 @@ import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
-import nl.rhaydus.softcover.core.domain.model.ReadingDayActivity
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
+import nl.rhaydus.softcover.feature.reading.presentation.component.previewReadingActivity
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakStripFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toPickUpNextCard
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toTrendingTileUiModel
@@ -121,11 +122,30 @@ private val previewBooks: List<Book> = listOf(
     ),
 )
 
+@Composable
+private fun PreviewReadingScreenLayout(
+    state: ReadingScreenUiState,
+    runAction: (ReadingAction) -> Unit,
+    onBookClick: (Book) -> Unit,
+    onNavigateToSearch: () -> Unit,
+) {
+    ReadingScreenLayout(
+        state = state,
+        runAction = runAction,
+        controller = rememberMarkAsReadController(
+            books = state.books,
+            runAction = runAction,
+        ),
+        onBookClick = onBookClick,
+        onNavigateToSearch = onNavigateToSearch,
+    )
+}
+
 @StandardPreview
 @Composable
 private fun ReadingScreenEmptyPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(isLoading = false),
             runAction = {},
             onBookClick = {},
@@ -158,7 +178,7 @@ private val previewEmptyWithTrendingState = ReadingScreenUiState(
 @Composable
 private fun ReadingScreenEmptyWithPickUpNextPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = previewEmptyWithPickUpNextState,
             runAction = {},
             onBookClick = {},
@@ -171,7 +191,7 @@ private fun ReadingScreenEmptyWithPickUpNextPreview() {
 @Composable
 private fun ReadingScreenEmptyWithTrendingPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = previewEmptyWithTrendingState,
             runAction = {},
             onBookClick = {},
@@ -184,7 +204,7 @@ private fun ReadingScreenEmptyWithTrendingPreview() {
 @Composable
 private fun ReadingScreenLoadingPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(isLoading = true),
             runAction = {},
             onBookClick = {},
@@ -197,7 +217,7 @@ private fun ReadingScreenLoadingPreview() {
 @Composable
 private fun ReadingScreenSingleBookPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.take(1).toImmutableList(),
                 isLoading = false,
@@ -213,7 +233,7 @@ private fun ReadingScreenSingleBookPreview() {
 @Composable
 private fun ReadingScreenPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.toImmutableList(),
                 isLoading = false,
@@ -225,36 +245,23 @@ private fun ReadingScreenPreview() {
     }
 }
 
-private fun previewReadingActivity(): List<ReadingDayActivity> {
-    val today = currentLocalDate()
-
-    val firstDay = today.minus(
-        20,
-        DateTimeUnit.DAY,
-    )
-
-    val litOffsets = setOf(0, 1, 2, 3, 5, 6, 7, 8, 9, 12, 13, 16, 17, 18, 19, 20)
-
-    return (0..20).map { offset ->
-        ReadingDayActivity(
-            date = firstDay.plus(
-                offset,
-                DateTimeUnit.DAY,
-            ),
-            didRead = offset in litOffsets,
-        )
-    }
-}
-
 @StandardPreview
 @Composable
 private fun ReadingScreenWithStreakStripPreview() {
+    val today = currentLocalDate()
+
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.toImmutableList(),
                 isLoading = false,
-                streakStrip = streakStripFor(activity = previewReadingActivity()),
+                streakStrip = streakStripFor(
+                    activity = previewReadingActivity(
+                        today = today,
+                        litOffsets = setOf(0, 1, 2, 3, 5, 6, 7, 8, 9, 12, 13, 16, 17, 18, 19, 20),
+                    ),
+                    today = today,
+                ),
             ),
             runAction = {},
             onBookClick = {},
@@ -300,7 +307,7 @@ private fun ReadingScreenWithDeadlineAndNudgePreview() {
     )
 
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.toImmutableList(),
                 isLoading = false,
@@ -336,7 +343,7 @@ private fun ReadingScreenExpiredDeadlinePreview() {
     )
 
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.take(3).toImmutableList(),
                 isLoading = false,
@@ -353,7 +360,7 @@ private fun ReadingScreenExpiredDeadlinePreview() {
 @Composable
 private fun ReadingScreenMutationFailedPreview() {
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = previewBooks.toImmutableList(),
                 isLoading = false,
@@ -388,7 +395,7 @@ private fun ReadingScreenAudiobookPreview() {
     }
 
     SoftcoverTheme {
-        ReadingScreenLayout(
+        PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
                 books = (listOf(audioBook) + previewBooks.take(2)).toImmutableList(),
                 isLoading = false,

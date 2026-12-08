@@ -20,7 +20,7 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.CreateListBookMutation
 import nl.rhaydus.softcover.CreateListMutation
-import nl.rhaydus.softcover.GetListBooksPageQuery
+import nl.rhaydus.softcover.GetListBooksQuery
 import nl.rhaydus.softcover.GetUserBookListsQuery
 import nl.rhaydus.softcover.GetUserListSignaturesQuery
 import nl.rhaydus.softcover.MarkEditionAsOwnedMutation
@@ -32,12 +32,12 @@ import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.mapper.buildListSignature
-import nl.rhaydus.softcover.core.lists.data.mapper.toBookList
 import nl.rhaydus.softcover.core.lists.data.mapper.toListBook
+import nl.rhaydus.softcover.core.lists.data.mapper.toListMetadata
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import nl.rhaydus.softcover.core.lists.domain.exception.ListNameTakenException
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import nl.rhaydus.softcover.core.network.helper.safeQuery
-import nl.rhaydus.softcover.fragment.ListBookFragment
 import nl.rhaydus.softcover.fragment.ListFragment
 import nl.rhaydus.softcover.type.ListInput
 import org.junit.jupiter.api.AfterAll
@@ -76,16 +76,12 @@ class ListsRemoteDataSourceImplTest {
     }
 
     companion object {
-        private const val LIST_ID: Int = 7
-
         @JvmStatic
         @BeforeAll
         fun mockStaticsOnce() {
             mockkStatic("nl.rhaydus.softcover.core.network.helper.ApolloExtensionsKt")
             mockkStatic("nl.rhaydus.softcover.core.lists.data.mapper.ListMapperKt")
             mockkObject(GetUserBookListsQuery.Data.Me.List.Companion)
-            mockkObject(GetListBooksPageQuery.Data.List_book.Companion)
-            mockkObject(ListFragment.List_book.Companion)
             mockkObject(RemoveListBookMutation.Data.Delete_list_book.List.Companion)
             mockkObject(CreateListMutation.Data.Insert_list.List.Companion)
             mockkObject(MarkEditionAsOwnedMutation.Data.Edition_owned.List_book.Companion)
@@ -106,7 +102,100 @@ class ListsRemoteDataSourceImplTest {
         } returns id
     }
 
-    private fun stubBookList(): BookList = mockk()
+    private fun stubListMetadata(): ListMetadata = ListMetadata(
+        id = 7,
+        name = "Favourites",
+        slug = "favourites",
+        ranked = false,
+        privacy = PrivacySetting.PUBLIC,
+        signature = "signature",
+    )
+
+    private fun ListMetadata.withoutBooks(): BookList = BookList(
+        id = id,
+        name = name,
+        slug = slug,
+        ranked = ranked,
+        privacy = privacy,
+        books = emptyList(),
+        signature = signature,
+    )
+
+    private fun signatureRow(id: Int): GetUserListSignaturesQuery.Data.Me.List = GetUserListSignaturesQuery.Data.Me.List(
+        __typename = "lists",
+        id = id,
+        updated_at = null,
+        list_books_aggregate = GetUserListSignaturesQuery.Data.Me.List.List_books_aggregate(
+            __typename = "list_books_aggregate_fields",
+            aggregate = null,
+        ),
+    )
+
+    private fun signaturesPage(
+        lists: List<GetUserListSignaturesQuery.Data.Me.List>,
+    ): GetUserListSignaturesQuery.Data = GetUserListSignaturesQuery.Data(
+        me = listOf(
+            GetUserListSignaturesQuery.Data.Me(
+                __typename = "users",
+                lists = lists,
+                id = 1,
+            ),
+        ),
+    )
+
+    private fun listRow(id: Int): GetUserBookListsQuery.Data.Me.List = GetUserBookListsQuery.Data.Me.List(
+        __typename = "lists",
+        id = id,
+        name = "List $id",
+        slug = "list-$id",
+        ranked = false,
+        privacy_setting_id = PrivacySetting.PUBLIC.code,
+        updated_at = null,
+        list_books_aggregate = GetUserBookListsQuery.Data.Me.List.List_books_aggregate(
+            __typename = "list_books_aggregate_fields",
+            aggregate = null,
+        ),
+    )
+
+    private fun userListsPage(lists: List<GetUserBookListsQuery.Data.Me.List>): GetUserBookListsQuery.Data = GetUserBookListsQuery.Data(
+        me = listOf(
+            GetUserBookListsQuery.Data.Me(
+                __typename = "users",
+                lists = lists,
+                id = 1,
+            ),
+        ),
+    )
+
+    private fun listBookRow(
+        id: Int,
+        listId: Int,
+        editionId: Int? = id,
+    ): GetListBooksQuery.Data.List_book = GetListBooksQuery.Data.List_book(
+        __typename = "list_books",
+        id = id,
+        list_id = listId,
+        book_id = id,
+        edition_id = editionId,
+        position = null,
+        created_at = null,
+        book = GetListBooksQuery.Data.List_book.Book(
+            __typename = "books",
+            default_cover_edition_id = null,
+            id = id,
+        ),
+    )
+
+    private fun <T> List<T>.servedPage(
+        offset: Int,
+        limit: Int,
+        cap: Int,
+    ): List<T> = drop(offset).take(
+        minOf(
+            limit,
+            cap,
+        ),
+    )
 
     private fun stubListBook(listBookId: Int = 1): ListBook = mockk {
         every {
@@ -114,106 +203,17 @@ class ListsRemoteDataSourceImplTest {
         } returns listBookId
     }
 
-    private fun listBooks(ids: IntRange): List<ListBook> = ids.map { id ->
-        ListBook(
-            listBookId = id,
-            listId = LIST_ID,
-            bookId = id,
-            editionId = id,
-        )
-    }
-
-    private fun stubOversizedListFragment(
-        listFragment: ListFragment,
-        fragmentBooks: List<ListBook>,
-        total: Int,
-        lastRawId: Int = fragmentBooks.size,
-    ) {
-        val aggregateWrapper = mockk<ListFragment.List_books_aggregate>()
-        val aggregate = mockk<ListFragment.List_books_aggregate.Aggregate>()
-        val rawEntry = mockk<ListFragment.List_book>()
-        val rawFragment = mockk<ListBookFragment>()
-
-        every {
-            listFragment.id
-        } returns LIST_ID
-
-        every {
-            listFragment.list_books
-        } returns List(fragmentBooks.size) { rawEntry }
-
-        every {
-            listFragment.list_books_aggregate
-        } returns aggregateWrapper
-
-        every {
-            aggregateWrapper.aggregate
-        } returns aggregate
-
-        every {
-            aggregate.count
-        } returns total
-
-        every {
-            rawFragment.id
-        } returns lastRawId
-
-        with(ListFragment.List_book.Companion) {
-            every {
-                rawEntry.listBookFragment()
-            } returns rawFragment
-        }
-
-        every {
-            listFragment.toBookList()
-        } returns BookList(
-            id = LIST_ID,
-            name = "List",
-            slug = "list",
-            books = fragmentBooks,
-        )
-    }
-
-    private fun stubPage(
-        afterId: Int,
-        lastId: Int,
-        books: List<ListBook?>,
-    ) {
-        val pageData = mockk<GetListBooksPageQuery.Data>()
-        val entry = mockk<GetListBooksPageQuery.Data.List_book>()
-        val fragment = mockk<ListBookFragment>()
-
-        with(GetListBooksPageQuery.Data.List_book.Companion) {
-            every {
-                entry.listBookFragment()
-            } returns fragment
-        }
-
-        every {
-            fragment.id
-        } returns lastId
-
-        if (books.isNotEmpty()) {
-            every {
-                fragment.toListBook()
-            } returnsMany books
-        }
-
-        every {
-            pageData.list_books
-        } returns List(books.size) { entry }
-
-        coEvery {
-            apolloClient.safeQuery(
-                query = match<GetListBooksPageQuery> { it.listId == LIST_ID && it.afterId == afterId },
-            )
-        } returns pageData
-    }
-
     // ----- FetchListSignatures -----
 
     @Nested
     inner class FetchListSignatures {
+        @BeforeEach
+        fun stubEmptyLaterPages() {
+            coEvery {
+                apolloClient.safeQuery(query = match<GetUserListSignaturesQuery> { it.offset > 0 })
+            } returns signaturesPage(lists = emptyList())
+        }
+
         @Test
         fun `maps each list to a ListSignature with correct signature string`() = runTest {
             // ----- Arrange -----
@@ -228,7 +228,7 @@ class ListsRemoteDataSourceImplTest {
             val max = mockk<GetUserListSignaturesQuery.Data.Me.List.List_books_aggregate.Aggregate.Max>()
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserListSignaturesQuery>())
+                apolloClient.safeQuery(query = match<GetUserListSignaturesQuery> { it.offset == 0 })
             } returns queryData
 
             every {
@@ -291,7 +291,7 @@ class ListsRemoteDataSourceImplTest {
             val aggregateInner = mockk<GetUserListSignaturesQuery.Data.Me.List.List_books_aggregate.Aggregate>()
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserListSignaturesQuery>())
+                apolloClient.safeQuery(query = match<GetUserListSignaturesQuery> { it.offset == 0 })
             } returns queryData
 
             every {
@@ -342,7 +342,7 @@ class ListsRemoteDataSourceImplTest {
             val aggregate = mockk<GetUserListSignaturesQuery.Data.Me.List.List_books_aggregate>()
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserListSignaturesQuery>())
+                apolloClient.safeQuery(query = match<GetUserListSignaturesQuery> { it.offset == 0 })
             } returns queryData
 
             every {
@@ -382,7 +382,7 @@ class ListsRemoteDataSourceImplTest {
             val queryData = mockk<GetUserListSignaturesQuery.Data>()
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserListSignaturesQuery>())
+                apolloClient.safeQuery(query = match<GetUserListSignaturesQuery> { it.offset == 0 })
             } returns queryData
 
             every {
@@ -394,57 +394,150 @@ class ListsRemoteDataSourceImplTest {
                 dataSource.fetchListSignatures()
             }
         }
+
+        @Test
+        fun `fetches every list when the account has more lists than one page holds`() = runTest {
+            // ----- Arrange -----
+            val rows = (1..150).map { signatureRow(id = it) }
+
+            coEvery {
+                apolloClient.safeQuery(query = any<GetUserListSignaturesQuery>())
+            } answers {
+                val query = secondArg<GetUserListSignaturesQuery>()
+
+                signaturesPage(
+                    lists = rows.servedPage(
+                        offset = query.offset,
+                        limit = query.limit,
+                        cap = 100,
+                    ),
+                )
+            }
+
+            // ----- Act -----
+            val result = dataSource.fetchListSignatures()
+
+            // ----- Assert -----
+            result.map { it.listId } shouldBe (1..150).toList()
+        }
     }
 
     // ----- FetchUserLists -----
 
     @Nested
     inner class FetchUserLists {
-        @Test
-        fun `returns mapped book lists for each list entry returned by the query`() = runTest {
-            // ----- Arrange -----
-            val userId = 1
-            val expectedBookList = stubBookList()
-            val queryData = mockk<GetUserBookListsQuery.Data>()
-            val meEntry = mockk<GetUserBookListsQuery.Data.Me>()
-            val listEntry = mockk<GetUserBookListsQuery.Data.Me.List>()
-            val listFragment = mockk<ListFragment>()
-
+        private fun stubServer(
+            lists: List<GetUserBookListsQuery.Data.Me.List>,
+            listBooks: List<GetListBooksQuery.Data.List_book>,
+        ) {
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserBookListsQuery>())
-            } returns queryData
+                apolloClient.safeQuery(query = ofType<GetUserBookListsQuery>())
+            } answers {
+                val query = secondArg<GetUserBookListsQuery>()
 
-            every {
-                queryData.me
-            } returns listOf(meEntry)
-
-            every {
-                meEntry.lists
-            } returns listOf(listEntry)
-
-            with(GetUserBookListsQuery.Data.Me.List.Companion) {
-                every {
-                    listEntry.listFragment()
-                } returns listFragment
+                userListsPage(
+                    lists = lists.servedPage(
+                        offset = query.offset,
+                        limit = query.limit,
+                        cap = 100,
+                    ),
+                )
             }
 
-            every {
-                listFragment.toBookList()
-            } returns expectedBookList
+            coEvery {
+                apolloClient.safeQuery(query = ofType<GetListBooksQuery>())
+            } answers {
+                val query = secondArg<GetListBooksQuery>()
 
-            every {
-                listFragment.list_books
-            } returns emptyList()
+                GetListBooksQuery.Data(
+                    list_books = listBooks
+                        .filter { listBook -> listBook.list_id in query.listIds }
+                        .servedPage(
+                            offset = query.offset,
+                            limit = query.limit,
+                            cap = 1000,
+                        ),
+                )
+            }
+        }
 
-            every {
-                listFragment.list_books_aggregate.aggregate
-            } returns null
+        @Test
+        fun `fetches every list when the account has more lists than one page holds`() = runTest {
+            // ----- Arrange -----
+            stubServer(
+                lists = (1..150).map { listRow(id = it) },
+                listBooks = emptyList(),
+            )
 
             // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = userId)
+            val result = dataSource.fetchUserLists(userId = 1)
 
             // ----- Assert -----
-            result shouldBe listOf(expectedBookList)
+            result.map { it.id } shouldBe (1..150).toList()
+        }
+
+        @Test
+        fun `fetches every book of a list longer than the server's row cap`() = runTest {
+            // ----- Arrange -----
+            stubServer(
+                lists = listOf(listRow(id = 1)),
+                listBooks = (1..2_500).map {
+                    listBookRow(
+                        id = it,
+                        listId = 1,
+                    )
+                },
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchUserLists(userId = 1)
+
+            // ----- Assert -----
+            result.single().books.map { it.listBookId } shouldBe (1..2_500).toList()
+        }
+
+        @Test
+        fun `groups list books under the list they belong to`() = runTest {
+            // ----- Arrange -----
+            stubServer(
+                lists = listOf(
+                    listRow(id = 1),
+                    listRow(id = 2),
+                    listRow(id = 3),
+                ),
+                listBooks = listOf(
+                    listBookRow(
+                        id = 10,
+                        listId = 1,
+                    ),
+                    listBookRow(
+                        id = 11,
+                        listId = 1,
+                    ),
+                    listBookRow(
+                        id = 20,
+                        listId = 2,
+                    ),
+                    listBookRow(
+                        id = 21,
+                        listId = 2,
+                        editionId = null,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchUserLists(userId = 1)
+
+            // ----- Assert -----
+            result.associate { list -> list.id to list.books.map { it.listBookId } } shouldBe mapOf(
+                1 to listOf(
+                    10,
+                    11,
+                ),
+                2 to listOf(20),
+                3 to emptyList(),
+            )
         }
 
         @Test
@@ -453,7 +546,7 @@ class ListsRemoteDataSourceImplTest {
             val queryData = mockk<GetUserBookListsQuery.Data>()
 
             coEvery {
-                apolloClient.safeQuery(query = any<GetUserBookListsQuery>())
+                apolloClient.safeQuery(query = ofType<GetUserBookListsQuery>())
             } returns queryData
 
             every {
@@ -467,185 +560,22 @@ class ListsRemoteDataSourceImplTest {
         }
 
         @Test
-        fun `returns empty list when me has no lists`() = runTest {
+        fun `returns empty list without asking for list books when me has no lists`() = runTest {
             // ----- Arrange -----
-            val userId = 1
-            val queryData = mockk<GetUserBookListsQuery.Data>()
-            val meEntry = mockk<GetUserBookListsQuery.Data.Me>()
-
-            coEvery {
-                apolloClient.safeQuery(query = any<GetUserBookListsQuery>())
-            } returns queryData
-
-            every {
-                queryData.me
-            } returns listOf(meEntry)
-
-            every {
-                meEntry.lists
-            } returns emptyList()
+            stubServer(
+                lists = emptyList(),
+                listBooks = emptyList(),
+            )
 
             // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = userId)
+            val result = dataSource.fetchUserLists(userId = 1)
 
             // ----- Assert -----
             result shouldBe emptyList()
-        }
-
-        private fun stubUserLists(
-            fragmentBooks: List<ListBook>,
-            total: Int,
-            lastRawId: Int = fragmentBooks.size,
-        ) {
-            val queryData = mockk<GetUserBookListsQuery.Data>()
-            val meEntry = mockk<GetUserBookListsQuery.Data.Me>()
-            val listEntry = mockk<GetUserBookListsQuery.Data.Me.List>()
-            val listFragment = mockk<ListFragment>()
-
-            coEvery {
-                apolloClient.safeQuery(query = match<GetUserBookListsQuery> { true })
-            } returns queryData
-
-            every {
-                queryData.me
-            } returns listOf(meEntry)
-
-            every {
-                meEntry.lists
-            } returns listOf(listEntry)
-
-            with(GetUserBookListsQuery.Data.Me.List.Companion) {
-                every {
-                    listEntry.listFragment()
-                } returns listFragment
-            }
-
-            stubOversizedListFragment(
-                listFragment = listFragment,
-                fragmentBooks = fragmentBooks,
-                total = total,
-                lastRawId = lastRawId,
-            )
-        }
-
-        @Test
-        fun `makes no page request when the count equals the list books returned`() = runTest {
-            // ----- Arrange -----
-            val firstPage = listBooks(1..3)
-
-            stubUserLists(
-                fragmentBooks = firstPage,
-                total = 3,
-            )
-
-            // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = 1)
-
-            // ----- Assert -----
-            result.single().books shouldBe firstPage
 
             coVerify(exactly = 0) {
-                apolloClient.safeQuery(query = match<GetListBooksPageQuery> { true })
+                apolloClient.safeQuery(query = ofType<GetListBooksQuery>())
             }
-        }
-
-        @Test
-        fun `appends a single short page after the last returned id in order`() = runTest {
-            // ----- Arrange -----
-            val firstPage = listBooks(1..1000)
-            val secondPage = listBooks(1001..1714)
-
-            stubUserLists(
-                fragmentBooks = firstPage,
-                total = 1714,
-            )
-
-            stubPage(
-                afterId = 1000,
-                lastId = 1714,
-                books = secondPage,
-            )
-
-            // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = 1)
-
-            // ----- Assert -----
-            result.single().books shouldBe firstPage + secondPage
-
-            coVerify(exactly = 1) {
-                apolloClient.safeQuery(query = match<GetListBooksPageQuery> { true })
-            }
-        }
-
-        @Test
-        fun `keeps paging from each page's last id until an empty page when the last page is exactly full`() = runTest {
-            // ----- Arrange -----
-            val firstPage = listBooks(1..1000)
-            val secondPage = listBooks(1001..2000)
-
-            stubUserLists(
-                fragmentBooks = firstPage,
-                total = 2000,
-            )
-
-            stubPage(
-                afterId = 1000,
-                lastId = 2000,
-                books = secondPage,
-            )
-
-            stubPage(
-                afterId = 2000,
-                lastId = 0,
-                books = emptyList(),
-            )
-
-            // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = 1)
-
-            // ----- Assert -----
-            result.single().books shouldBe firstPage + secondPage
-
-            coVerify(exactly = 1) {
-                apolloClient.safeQuery(query = match<GetListBooksPageQuery> { it.afterId == 1000 })
-            }
-
-            coVerify(exactly = 1) {
-                apolloClient.safeQuery(query = match<GetListBooksPageQuery> { it.afterId == 2000 })
-            }
-
-            coVerify(exactly = 2) {
-                apolloClient.safeQuery(query = match<GetListBooksPageQuery> { true })
-            }
-        }
-
-        @Test
-        fun `advances past a full page whose rows map to no list book`() = runTest {
-            // ----- Arrange -----
-            val firstPage = listBooks(1..1000)
-
-            stubUserLists(
-                fragmentBooks = firstPage,
-                total = 2001,
-            )
-
-            stubPage(
-                afterId = 1000,
-                lastId = 2000,
-                books = List(1000) { null },
-            )
-
-            stubPage(
-                afterId = 2000,
-                lastId = 2001,
-                books = listBooks(2001..2001),
-            )
-
-            // ----- Act -----
-            val result = dataSource.fetchUserLists(userId = 1)
-
-            // ----- Assert -----
-            result.single().books shouldBe firstPage + listBooks(2001..2001)
         }
     }
 
@@ -674,10 +604,10 @@ class ListsRemoteDataSourceImplTest {
         }
 
         @Test
-        fun `returns mapped book list when mutation succeeds`() = runTest {
+        fun `returns the list metadata when mutation succeeds`() = runTest {
             // ----- Arrange -----
             val listBook = stubListBook(listBookId = 22)
-            val expectedBookList = stubBookList()
+            val metadata = stubListMetadata()
             val capturedMutation = slot<RemoveListBookMutation>()
             val mutationData = mockk<RemoveListBookMutation.Data>()
             val deleteListBook = mockk<RemoveListBookMutation.Data.Delete_list_book>()
@@ -703,22 +633,14 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns expectedBookList
-
-            every {
-                listFragment.list_books
-            } returns emptyList()
-
-            every {
-                listFragment.list_books_aggregate.aggregate
-            } returns null
+                listFragment.toListMetadata()
+            } returns metadata
 
             // ----- Act -----
             val result = dataSource.removeListBook(book = listBook)
 
             // ----- Assert -----
-            result shouldBe expectedBookList
+            result shouldBe metadata
 
             capturedMutation.captured.id shouldBe 22
         }
@@ -747,54 +669,6 @@ class ListsRemoteDataSourceImplTest {
                 dataSource.removeListBook(book = listBook)
             }
         }
-
-        @Test
-        fun `returns the complete list when the returned list holds more than one page of books`() = runTest {
-            // ----- Arrange -----
-            val listBook = stubListBook(listBookId = 22)
-            val firstPage = listBooks(1..1000)
-            val extraBook = listBooks(1001..1001)
-            val mutationData = mockk<RemoveListBookMutation.Data>()
-            val deleteListBook = mockk<RemoveListBookMutation.Data.Delete_list_book>()
-            val listEntry = mockk<RemoveListBookMutation.Data.Delete_list_book.List>()
-            val listFragment = mockk<ListFragment>()
-
-            coEvery {
-                apolloClient.safeMutation(mutation = any<RemoveListBookMutation>())
-            } returns mutationData
-
-            every {
-                mutationData.delete_list_book
-            } returns deleteListBook
-
-            every {
-                deleteListBook.list
-            } returns listEntry
-
-            with(RemoveListBookMutation.Data.Delete_list_book.List.Companion) {
-                every {
-                    listEntry.listFragment()
-                } returns listFragment
-            }
-
-            stubOversizedListFragment(
-                listFragment = listFragment,
-                fragmentBooks = firstPage,
-                total = 1001,
-            )
-
-            stubPage(
-                afterId = 1000,
-                lastId = 1001,
-                books = extraBook,
-            )
-
-            // ----- Act -----
-            val result = dataSource.removeListBook(book = listBook)
-
-            // ----- Assert -----
-            result.books shouldBe firstPage + extraBook
-        }
     }
 
     // ----- CreateList -----
@@ -805,7 +679,7 @@ class ListsRemoteDataSourceImplTest {
         fun `returns mapped BookList when response has a populated list and no errors`() = runTest {
             // ----- Arrange -----
             val name = "My Favourites"
-            val expectedBookList = stubBookList()
+            val metadata = stubListMetadata()
             val mutationData = mockk<CreateListMutation.Data>()
             val insertList = mockk<CreateListMutation.Data.Insert_list>()
             val listEntry = mockk<CreateListMutation.Data.Insert_list.List>()
@@ -834,14 +708,14 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns expectedBookList
+                listFragment.toListMetadata()
+            } returns metadata
 
             // ----- Act -----
             val result = dataSource.createList(name = name)
 
             // ----- Assert -----
-            result shouldBe expectedBookList
+            result shouldBe metadata.withoutBooks()
         }
 
         @Test
@@ -928,7 +802,7 @@ class ListsRemoteDataSourceImplTest {
         @Test
         fun `treats blank errors string as no error and returns the list`() = runTest {
             // ----- Arrange -----
-            val expectedBookList = stubBookList()
+            val metadata = stubListMetadata()
             val mutationData = mockk<CreateListMutation.Data>()
             val insertList = mockk<CreateListMutation.Data.Insert_list>()
             val listEntry = mockk<CreateListMutation.Data.Insert_list.List>()
@@ -957,14 +831,14 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns expectedBookList
+                listFragment.toListMetadata()
+            } returns metadata
 
             // ----- Act -----
             val result = dataSource.createList(name = "Sci-Fi")
 
             // ----- Assert -----
-            result shouldBe expectedBookList
+            result shouldBe metadata.withoutBooks()
         }
 
         @Test
@@ -1047,8 +921,8 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns stubBookList()
+                listFragment.toListMetadata()
+            } returns stubListMetadata()
 
             // ----- Act -----
             dataSource.createList(name = name)
@@ -1361,11 +1235,11 @@ class ListsRemoteDataSourceImplTest {
     @Nested
     inner class SetListRanked {
         @Test
-        fun `returns mapped BookList and passes correct mutation arguments`() = runTest {
+        fun `returns the list metadata and passes correct mutation arguments`() = runTest {
             // ----- Arrange -----
             val listId = 42
             val ranked = true
-            val expectedBookList = stubBookList()
+            val metadata = stubListMetadata()
             val capturedMutation = slot<UpdateListMutation>()
             val mutationData = mockk<UpdateListMutation.Data>()
             val listResponse = mockk<UpdateListMutation.Data.ListResponse>()
@@ -1395,16 +1269,8 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns expectedBookList
-
-            every {
-                listFragment.list_books
-            } returns emptyList()
-
-            every {
-                listFragment.list_books_aggregate.aggregate
-            } returns null
+                listFragment.toListMetadata()
+            } returns metadata
 
             // ----- Act -----
             val result = dataSource.setListRanked(
@@ -1413,7 +1279,7 @@ class ListsRemoteDataSourceImplTest {
             )
 
             // ----- Assert -----
-            result shouldBe expectedBookList
+            result shouldBe metadata
 
             capturedMutation.captured.id shouldBe listId
             capturedMutation.captured.list.ranked shouldBe Optional.Present(true)
@@ -1422,7 +1288,7 @@ class ListsRemoteDataSourceImplTest {
         @Test
         fun `treats blank errors string as no error and returns the list`() = runTest {
             // ----- Arrange -----
-            val expectedBookList = stubBookList()
+            val metadata = stubListMetadata()
             val mutationData = mockk<UpdateListMutation.Data>()
             val listResponse = mockk<UpdateListMutation.Data.ListResponse>()
             val listEntry = mockk<UpdateListMutation.Data.ListResponse.List>()
@@ -1451,16 +1317,8 @@ class ListsRemoteDataSourceImplTest {
             }
 
             every {
-                listFragment.toBookList()
-            } returns expectedBookList
-
-            every {
-                listFragment.list_books
-            } returns emptyList()
-
-            every {
-                listFragment.list_books_aggregate.aggregate
-            } returns null
+                listFragment.toListMetadata()
+            } returns metadata
 
             // ----- Act -----
             val result = dataSource.setListRanked(
@@ -1469,7 +1327,7 @@ class ListsRemoteDataSourceImplTest {
             )
 
             // ----- Assert -----
-            result shouldBe expectedBookList
+            result shouldBe metadata
         }
 
         @Test
@@ -1530,60 +1388,6 @@ class ListsRemoteDataSourceImplTest {
                     ranked = false,
                 )
             }
-        }
-
-        @Test
-        fun `returns the complete list when the updated list holds more than one page of books`() = runTest {
-            // ----- Arrange -----
-            val firstPage = listBooks(1..1000)
-            val extraBook = listBooks(1001..1001)
-            val mutationData = mockk<UpdateListMutation.Data>()
-            val listResponse = mockk<UpdateListMutation.Data.ListResponse>()
-            val listEntry = mockk<UpdateListMutation.Data.ListResponse.List>()
-            val listFragment = mockk<ListFragment>()
-
-            coEvery {
-                apolloClient.safeMutation(mutation = any<UpdateListMutation>())
-            } returns mutationData
-
-            every {
-                mutationData.listResponse
-            } returns listResponse
-
-            every {
-                listResponse.errors
-            } returns null
-
-            every {
-                listResponse.list
-            } returns listEntry
-
-            with(UpdateListMutation.Data.ListResponse.List.Companion) {
-                every {
-                    listEntry.listFragment()
-                } returns listFragment
-            }
-
-            stubOversizedListFragment(
-                listFragment = listFragment,
-                fragmentBooks = firstPage,
-                total = 1001,
-            )
-
-            stubPage(
-                afterId = 1000,
-                lastId = 1001,
-                books = extraBook,
-            )
-
-            // ----- Act -----
-            val result = dataSource.setListRanked(
-                listId = LIST_ID,
-                ranked = true,
-            )
-
-            // ----- Assert -----
-            result.books shouldBe firstPage + extraBook
         }
     }
 }

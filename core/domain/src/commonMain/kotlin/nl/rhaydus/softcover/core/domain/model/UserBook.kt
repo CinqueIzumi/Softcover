@@ -19,6 +19,7 @@ data class UserBook(
     val updatedAt: String?,
     val journals: List<ReadingJournal>,
     val reads: List<UserBookRead>,
+    val isFullyFetched: Boolean = false,
 ) {
     /** Newest first. Placeholders sort ahead of server reads because they are always created after them. */
     val readHistory: List<UserBookRead>
@@ -49,45 +50,32 @@ data class UserBook(
             BookStatus.WantToRead, BookStatus.None -> null
         }
 
+    /**
+     * Null when the reader gave no finish date. The "finished" journal event is not a fallback: it dates when
+     * the book was shelved as read, which for a backlog added in bulk is not when it was read.
+     */
     val finishDate: LocalDate?
-        get() {
-            val journalDate = journals
-                .filter { it.event == JournalEventType.StatusFinished.eventName }
-                .maxByOrNull { it.actionAt }
-                ?.let { utcJournalTimeToLocalDate(it.actionAt) }
+        get() = listOfNotNull(
+            newestFinishedRead()?.finishedAt?.toLocalDateOrNull(),
+            lastReadDate?.toLocalDateOrNull(),
+        ).maxOrNull()
 
-            return listOfNotNull(
-                newestFinishedRead()?.finishedAt?.toLocalDateOrNull(),
-                lastReadDate?.toLocalDateOrNull(),
-                journalDate,
-            ).maxOrNull()
-        }
+    /**
+     * The local date of the newest Did not finish journal entry, read in the system time zone; null when
+     * the book has none.
+     */
+    val stopDate: LocalDate?
+        get() = journals
+            .filter { it.event == JournalEventType.StatusDidNotFinish.eventName }
+            .maxByOrNull { it.actionAt }
+            ?.let { utcJournalTimeToLocalDate(it.actionAt) }
 
-    fun getDnfDateString(style: DateStyle): String? {
-        return getActionDateForEventType(
-            type = JournalEventType.StatusDidNotFinish,
-            style = style,
-        )
-    }
+    fun getDnfDateString(style: DateStyle): String? = stopDate?.let { style.formatter.format(it) }
 
     fun getReadDateString(style: DateStyle): String? = finishDate?.let { style.formatter.format(it) }
 
     fun getFallbackDateString(style: DateStyle): String {
         val date = LocalDate.parse(dateAdded)
-
-        return style.formatter.format(date)
-    }
-
-    private fun getActionDateForEventType(
-        type: JournalEventType,
-        style: DateStyle,
-    ): String? {
-        val mostRecentActionDate = journals
-            .sortedByDescending { it.actionAt }
-            .firstOrNull { it.event == type.eventName }
-            ?.actionAt ?: return null
-
-        val date = utcJournalTimeToLocalDate(mostRecentActionDate) ?: return null
 
         return style.formatter.format(date)
     }

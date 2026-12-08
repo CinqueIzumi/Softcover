@@ -1,0 +1,21 @@
+query GetReadingJournalChanges(
+    $userId: Int!,
+    $limit: Int!,
+    $afterUpdatedAt: timestamp!,
+    $afterId: bigint!,
+) {
+    reading_journals(
+        where: {
+            user_id: { _eq: $userId }
+            event: { _eq: "progress_updated" }
+            _or: [
+                { updated_at: { _gt: $afterUpdatedAt } }
+                { updated_at: { _eq: $afterUpdatedAt }, id: { _gt: $afterId } }
+            ]
+        }
+        order_by: [{ updated_at: asc }, { id: asc }]
+        limit: $limit
+    ) {
+        ...ReadingJournalSyncFragment
+    }
+}

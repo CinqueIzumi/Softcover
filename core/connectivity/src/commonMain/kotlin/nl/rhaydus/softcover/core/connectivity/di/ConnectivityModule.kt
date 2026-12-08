@@ -12,15 +12,19 @@ import nl.rhaydus.softcover.core.connectivity.data.sync.QuoteWriteDrainerImpl
 import nl.rhaydus.softcover.core.connectivity.data.sync.QuoteWriteReplay
 import nl.rhaydus.softcover.core.connectivity.data.sync.UserBookWriteDrainerImpl
 import nl.rhaydus.softcover.core.connectivity.data.sync.UserBookWriteReplay
+import nl.rhaydus.softcover.core.connectivity.domain.usecase.GetUnsyncedWriteCountUseCaseImpl
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.dao.PendingListWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingQuoteWriteDao
 import nl.rhaydus.softcover.core.database.dao.PendingUserBookWriteDao
 import nl.rhaydus.softcover.core.database.di.databaseModule
+import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteDrainer
 import nl.rhaydus.softcover.core.domain.connectivity.ListWriteQueue
 import nl.rhaydus.softcover.core.domain.connectivity.QuoteWriteDrainer
+import nl.rhaydus.softcover.core.domain.connectivity.USER_BOOK_WRITE_MAX_ATTEMPTS
 import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteDrainer
+import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteLock
 import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteQueue
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
@@ -84,10 +88,20 @@ val connectivityModule = module {
 
     single<ListWriteQueue> { get<PendingListWriteStore>() }
 
+    factory<GetUnsyncedWriteCountUseCase> {
+        GetUnsyncedWriteCountUseCaseImpl(
+            userBookWriteStore = get(),
+            listWriteStore = get(),
+            quoteWriteStore = get(),
+        )
+    }
+
     single {
         UserBookWriteReplay(
             booksRemoteDataSource = get(),
             progressHistoryLocalDataSource = get(),
+            writeLock = get(),
+            queue = get(),
         )
     }
 
@@ -105,6 +119,8 @@ val connectivityModule = module {
         )
     }
 
+    single { UserBookWriteLock() }
+
     single<UserBookWriteDrainer> {
         val replay = get<UserBookWriteReplay>()
 
@@ -116,7 +132,10 @@ val connectivityModule = module {
                 replay = { payload -> replay(payload) },
                 hintKey = { payload -> payload.userBookId to payload.kind },
                 isTransient = { error -> error is RetryableSyncException },
-                policy = DrainPolicy(inDrainRetries = USER_BOOK_IN_DRAIN_RETRIES),
+                policy = DrainPolicy(
+                    inDrainRetries = USER_BOOK_IN_DRAIN_RETRIES,
+                    maxAttempts = USER_BOOK_WRITE_MAX_ATTEMPTS,
+                ),
             ),
         )
     }

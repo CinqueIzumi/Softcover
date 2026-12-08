@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import nl.rhaydus.softcover.core.component.badge.BadgeUiModel
 import nl.rhaydus.softcover.core.component.badge.CoverOverlayUiModel
+import nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel
 import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
 import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.button.PillButtonUiModel
@@ -20,22 +21,28 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.state.EmptyStateUiModel
 import nl.rhaydus.softcover.core.component.topbar.SearchTopBarUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.collector.discoverEyebrow
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.BECAUSE_YOU_READ_HEADER_STAND_IN
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.BECAUSE_YOU_READ_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.FEATURED_CARD_STAND_IN
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.FEATURED_HEADER
+import nl.rhaydus.softcover.feature.explore.presentation.mapper.RECOMMENDED_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.SEARCH_RESULT_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.TRENDING_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.UP_NEXT_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.noSearchResultsEmptyState
+import nl.rhaydus.softcover.feature.explore.presentation.mapper.toRailModel
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.toSortPillButton
 import nl.rhaydus.softcover.feature.explore.presentation.model.BecauseYouReadGenreControlUiModel
 import nl.rhaydus.softcover.feature.explore.presentation.model.ContinueSeriesMenuSheetUiModel
 import nl.rhaydus.softcover.feature.explore.presentation.model.FeaturedCardUiModel
+import nl.rhaydus.softcover.feature.explore.presentation.model.RecommendedMenuSheetUiModel
+import nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreRail
 import nl.rhaydus.toad.UiState
 
 internal data class ExploreScreenUiState(
@@ -46,9 +53,14 @@ internal data class ExploreScreenUiState(
     val unreleasedCoverOverlays: ImmutableMap<Int, CoverOverlayUiModel> = persistentMapOf(),
     val featuredReleaseBadge: BadgeUiModel? = null,
     // Loading stand-ins until the surface has loaded.
-    val trending: BookCardSet<Book> = BookCardSet.standIns(TRENDING_STAND_IN_CARDS),
-    val becauseYouRead: BookCardSet<Book> = BookCardSet.standIns(BECAUSE_YOU_READ_STAND_IN_CARDS),
-    val upNext: BookCardSet<Book> = BookCardSet.standIns(UP_NEXT_STAND_IN_CARDS),
+    val trending: BookCardRailUiModel<Book> =
+        ExploreRail.TRENDING.toRailModel(set = BookCardSet.standIns(TRENDING_STAND_IN_CARDS)),
+    val recommended: BookCardRailUiModel<Book> =
+        ExploreRail.RECOMMENDED.toRailModel(set = BookCardSet.standIns(RECOMMENDED_STAND_IN_CARDS)),
+    val becauseYouRead: BookCardRailUiModel<Book> =
+        ExploreRail.BECAUSE_YOU_READ.toRailModel(set = BookCardSet.standIns(BECAUSE_YOU_READ_STAND_IN_CARDS)),
+    val upNext: BookCardRailUiModel<Book> =
+        ExploreRail.UP_NEXT.toRailModel(set = BookCardSet.standIns(UP_NEXT_STAND_IN_CARDS)),
     // Loading stand-ins until the first search lands; a later search keeps the previous results
     // up until its own arrive.
     val searchResults: BookCardSet<Book> = BookCardSet.standIns(SEARCH_RESULT_STAND_IN_CARDS),
@@ -65,7 +77,12 @@ internal data class ExploreScreenUiState(
         eyebrow = "Trending this week",
         headline = "What everyone's reading",
     ),
-    val continueSeriesBooks: ImmutableList<Book> = persistentListOf(),
+    val recommendedBooks: ImmutableList<Book> = persistentListOf(),
+    val loadingRecommendedBooks: Boolean = true,
+    // Built off the recommended fields above by `BookCardModelsCollector`; false collapses the section.
+    val recommendedVisible: Boolean = true,
+    val recommendedHeader: SectionHeaderUiModel = SystemVibe.Recommendations.toRecommendedHeader(isLoading = true),
+    val continueSeriesBooks: ImmutableList<SeriesSuggestion> = persistentListOf(),
     val loadingContinueSeriesBooks: Boolean = true,
     val upNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
         eyebrow = "Pick up where you left off",
@@ -75,6 +92,10 @@ internal data class ExploreScreenUiState(
     val continueSeriesMenuBookId: Int? = null,
 
     val continueSeriesMenu: SheetSession<ContinueSeriesMenuSheetUiModel, PendingContinueSeriesDismissal> = SheetSession.Closed,
+
+    val recommendedMenuBookId: Int? = null,
+
+    val recommendedMenu: SheetSession<RecommendedMenuSheetUiModel, PendingRecommendedHide> = SheetSession.Closed,
     /** `null` until the library's offline copy has resolved. */
     val offlineEmptyState: EmptyStateUiModel? = null,
     val masthead: PageMastheadUiModel = PageMastheadUiModel(

@@ -12,12 +12,12 @@ internal data class OnShowProgressSheetClickAction(val book: Book) : ReadingActi
         dependencies: ReadingScreenDependencies,
         scope: ActionScope<ReadingScreenUiState, ReadingScreenEvent, ReadingLocalVariables>,
     ) {
-        // The active unit is kept current by LastUsedProgressUnitCollector, so opening the sheet just
-        // reveals it. A suspending preference read on open could fail or stall, so there is none here.
+        scope.setLocalVariables { it.copy(pendingMoodMoment = null) }
+
         scope.setState {
             it.copy(
                 bookToUpdate = book,
-                readAt = null,
+                progressSheet = it.progressSheet.opened(),
             )
         }
     }

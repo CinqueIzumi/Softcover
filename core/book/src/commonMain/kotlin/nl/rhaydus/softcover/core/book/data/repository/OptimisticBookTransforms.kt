@@ -4,6 +4,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DatePrecision
 import nl.rhaydus.softcover.core.domain.model.JournalEventType
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
@@ -75,7 +76,9 @@ internal fun Book.withMarkedAsReading(): Book {
     val withReads: UserBook = if (resumesExistingRead) {
         existingUserBook
     } else {
-        existingUserBook.withReplacedRead(read = existingUserBook.newPlaceholderRead())
+        existingUserBook.withReplacedRead(
+            read = existingUserBook.newPlaceholderRead(editionPages = readerEdition?.pages),
+        )
     }
 
     val updatedUserBook: UserBook = withReads
@@ -95,6 +98,18 @@ internal fun Book.withMarkedAsPaused(): Book {
     return copy(userBook = updatedUserBook)
 }
 
+internal fun Book.withMarkedAsDidNotFinish(): Book {
+    val existingUserBook = userBook ?: return this
+
+    if (existingUserBook.status == BookStatus.DidNotFinish) return this
+
+    val updatedUserBook: UserBook = existingUserBook
+        .copy(status = BookStatus.DidNotFinish)
+        .withAppendedJournal(event = JournalEventType.StatusDidNotFinish)
+
+    return copy(userBook = updatedUserBook)
+}
+
 internal fun Book.withRating(rating: Double): Book {
     val existingUserBook = userBook ?: return this
 
@@ -108,6 +123,7 @@ internal fun Book.withRating(rating: Double): Book {
 internal fun Book.withReview(
     review: ReviewDocument,
     hasSpoilers: Boolean,
+    reviewedAt: String?,
 ): Book {
     val existingUserBook = userBook ?: return this
 
@@ -118,6 +134,7 @@ internal fun Book.withReview(
     val updatedUserBook: UserBook = existingUserBook.copy(
         reviewDocument = normalizedReview,
         reviewHasSpoilers = hasSpoilers,
+        reviewedAt = reviewedAt,
     )
 
     return copy(userBook = updatedUserBook)
@@ -130,21 +147,22 @@ internal fun Book.withMarkedAsRead(actionAt: String?): Book {
         ?.let { localDateTimeOf(actionAt = it).date.toString() }
         ?: Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
 
-    // From any other status the server finishes no read (or creates an already finished one), so none is touched here.
     val finishesCurrentRead = existingUserBook.status == BookStatus.Reading ||
         existingUserBook.status == BookStatus.Paused
 
-    val withReads: UserBook = currentRead
+    // From any other status no existing read is finished, so a finished placeholder keeps the book dated until the
+    // server's copy, dated by the same `user_date`, replaces it.
+    val finishedRead: UserBookRead = currentRead
         ?.takeIf { finishesCurrentRead && it.isFinished.not() }
-        ?.let { read ->
-            existingUserBook.withReplacedRead(
-                read = read.copy(
-                    finishedAt = finishedDate,
-                    progress = 100f,
-                ),
-            )
-        }
-        ?: existingUserBook
+        ?: existingUserBook.newPlaceholderRead(editionPages = readerEdition?.pages).copy(startedAt = null)
+
+    val withReads: UserBook = existingUserBook.withReplacedRead(
+        read = finishedRead.copy(
+            finishedAt = finishedDate,
+            finishedAtPrecision = DatePrecision.DAY,
+            progress = 100f,
+        ),
+    )
 
     val updatedUserBook: UserBook = withReads
         .copy(status = BookStatus.Read)
@@ -183,11 +201,13 @@ private fun UserBook.withReplacedRead(read: UserBookRead): UserBook {
     return copy(reads = updatedReads)
 }
 
-private fun UserBook.newPlaceholderRead(): UserBookRead = UserBookRead(
+private fun UserBook.newPlaceholderRead(editionPages: Int?): UserBookRead = UserBookRead(
     id = -id,
     currentPage = null,
     currentSeconds = null,
     progress = 0f,
     startedAt = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString(),
     finishedAt = null,
+    finishedAtPrecision = null,
+    editionPages = editionPages,
 )

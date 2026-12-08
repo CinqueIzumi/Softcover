@@ -4,8 +4,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetMedium
+import nl.rhaydus.softcover.core.component.progress.ProgressSheetStage
 import nl.rhaydus.softcover.core.component.progress.ProgressSheetTab
 import nl.rhaydus.softcover.core.component.progress.ProgressTimeUnit
+import nl.rhaydus.softcover.core.component.progress.finishQuestionScaffold
 import nl.rhaydus.softcover.core.component.progress.progressTimeField
 import nl.rhaydus.softcover.core.component.sheet.SheetFooterEmphasis
 import nl.rhaydus.softcover.core.component.sheet.SheetFooterUiModel
@@ -78,7 +80,7 @@ class ProgressSheetMapperTest {
 
             result.medium shouldBe ProgressSheetMedium.Paged(
                 totalPages = 100,
-                currentPage = 0,
+                page = "0",
                 suffix = "of 100 pages",
             )
         }
@@ -120,7 +122,7 @@ class ProgressSheetMapperTest {
 
             result.medium shouldBe ProgressSheetMedium.Paged(
                 totalPages = 250,
-                currentPage = 0,
+                page = "0",
                 suffix = "of 250 pages",
             )
         }
@@ -187,7 +189,7 @@ class ProgressSheetMapperTest {
 
             result.medium shouldBe ProgressSheetMedium.Paged(
                 totalPages = 0,
-                currentPage = 0,
+                page = "0",
                 suffix = null,
             )
 
@@ -198,7 +200,7 @@ class ProgressSheetMapperTest {
     @Nested
     inner class CurrentProgress {
         @Test
-        fun `currentPage is 0 when there is no current read`() {
+        fun `the page is 0 when there is no current read`() {
             // ----- Arrange -----
             val book = PreviewData.baseBook.copy(userBook = PreviewData.baseBook.userBook?.copy(reads = emptyList()))
 
@@ -206,8 +208,8 @@ class ProgressSheetMapperTest {
             val result = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PAGE)
 
             // ----- Assert -----
-            (result.medium as ProgressSheetMedium.Paged).currentPage shouldBe 0
-            result.progressPercent shouldBe 0
+            (result.medium as ProgressSheetMedium.Paged).page shouldBe "0"
+            result.percentage shouldBe "0"
         }
 
         @Test
@@ -233,14 +235,14 @@ class ProgressSheetMapperTest {
 
             // ----- Assert -----
             book.currentEdition shouldBe audioEdition
-            result.progressPercent shouldBe 0
+            result.percentage shouldBe "0"
         }
     }
 
     @Nested
     inner class ProgressPercentRounding {
         @Test
-        fun `progressPercent rounds 34,6 up to 35`() {
+        fun `the percentage rounds 34,6 up to 35`() {
             // ----- Arrange -----
             val book = PreviewData.baseBook.copy(
                 userBook = PreviewData.baseBook.userBook?.copy(
@@ -253,11 +255,11 @@ class ProgressSheetMapperTest {
             val result = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PERCENTAGE)
 
             // ----- Assert -----
-            result.progressPercent shouldBe 35
+            result.percentage shouldBe "35"
         }
 
         @Test
-        fun `progressPercent rounds 34,4 down to 34`() {
+        fun `the percentage rounds 34,4 down to 34`() {
             // ----- Arrange -----
             val book = PreviewData.baseBook.copy(
                 userBook = PreviewData.baseBook.userBook?.copy(
@@ -270,22 +272,53 @@ class ProgressSheetMapperTest {
             val result = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PERCENTAGE)
 
             // ----- Assert -----
-            result.progressPercent shouldBe 34
+            result.percentage shouldBe "34"
         }
     }
 
     @Nested
     inner class Scaffold {
         @Test
-        fun `header headline is the book title`() {
+        fun `header headline is the reader's edition title when they have one`() {
             // ----- Arrange -----
-            val book = PreviewData.baseBook.copy(title = "The Starless Sea")
+            val edition = PreviewData.baseEdition.copy(
+                id = 77,
+                title = "The Starless Sea (Illustrated)",
+            )
+
+            val book = PreviewData.baseBook.copy(
+                title = "The Starless Sea",
+                editions = listOf(edition),
+                userBook = PreviewData.baseBook.userBook?.copy(editionId = edition.id),
+            )
 
             // ----- Act -----
             val scaffold = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PAGE).scaffold
 
             // ----- Assert -----
-            scaffold.header.shouldNotBeNull().section.headlineText shouldBe "The Starless Sea"
+            scaffold.header.shouldNotBeNull().section.headlineText shouldBe "The Starless Sea (Illustrated)"
+        }
+
+        @Test
+        fun `header headline is the current edition's title when the reader has no edition`() {
+            // ----- Arrange -----
+            val edition = PreviewData.baseEdition.copy(
+                id = 77,
+                title = "Some Other Edition",
+            )
+
+            val book = PreviewData.baseBook.copy(
+                title = "The Starless Sea",
+                editions = listOf(edition),
+                defaultEdition = null,
+                userBook = PreviewData.baseBook.userBook?.copy(editionId = null),
+            )
+
+            // ----- Act -----
+            val scaffold = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PAGE).scaffold
+
+            // ----- Assert -----
+            scaffold.header.shouldNotBeNull().section.headlineText shouldBe "Some Other Edition"
         }
 
         @Test
@@ -462,7 +495,7 @@ class ProgressSheetMapperTest {
             // ----- Assert -----
             result.medium shouldBe ProgressSheetMedium.Paged(
                 totalPages = 100,
-                currentPage = 0,
+                page = "0",
                 suffix = "of 100 pages",
             )
         }
@@ -603,6 +636,134 @@ class ProgressSheetMapperTest {
 
             // ----- Assert -----
             result shouldBe 90
+        }
+    }
+
+    @Nested
+    inner class NumberDraft {
+        private val pagedBook = PreviewData.baseBook.copy(
+            userBook = PreviewData.baseBook.userBook?.copy(
+                status = BookStatus.Reading,
+                reads = PreviewData.baseBook.userBook?.reads.orEmpty().map {
+                    it.copy(
+                        currentPage = 10,
+                        progress = 5f,
+                    )
+                },
+            ),
+        )
+
+        @Test
+        fun `a draft on the page tab replaces the page and leaves the percentage seeded`() {
+            // ----- Arrange -----
+            val numberDraft = "120"
+
+            // ----- Act -----
+            val result = pagedBook.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.PAGE,
+                numberDraft = numberDraft,
+            )
+
+            // ----- Assert -----
+            (result.medium as ProgressSheetMedium.Paged).page shouldBe "120"
+            result.percentage shouldBe "5"
+        }
+
+        @Test
+        fun `a draft on the percentage tab replaces the percentage and leaves the page seeded`() {
+            // ----- Arrange -----
+            val numberDraft = "40"
+
+            // ----- Act -----
+            val result = pagedBook.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.PERCENTAGE,
+                numberDraft = numberDraft,
+            )
+
+            // ----- Assert -----
+            (result.medium as ProgressSheetMedium.Paged).page shouldBe "10"
+            result.percentage shouldBe "40"
+        }
+
+        @Test
+        fun `a stored percentage tab on a book without a total puts the draft on the page it shows`() {
+            // ----- Arrange -----
+            val edition = PreviewData.baseEdition.copy(
+                readingFormat = ReadingFormat.Physical,
+                pages = null,
+            )
+
+            val book = pagedBook.copy(
+                editions = listOf(edition),
+                defaultEdition = edition,
+            )
+
+            // ----- Act -----
+            val result = book.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.PERCENTAGE,
+                numberDraft = "120",
+            )
+
+            // ----- Assert -----
+            result.tabs.selected shouldBe ProgressSheetTab.PAGE
+            (result.medium as ProgressSheetMedium.Paged).page shouldBe "120"
+        }
+    }
+
+    @Nested
+    inner class FinishQuestion {
+        @Test
+        fun `asking before a finish leaves both entry buttons to the host`() {
+            // ----- Arrange -----
+            val book = PreviewData.baseBook
+
+            // ----- Act -----
+            val footer = book.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.PAGE,
+                asksBeforeFinish = true,
+            ).scaffold.footer
+
+            // ----- Assert -----
+            val stacked = footer.shouldBeInstanceOf<SheetFooterUiModel.Stacked>()
+            stacked.primary.shouldNotBeNull().dismissesSheet shouldBe false
+            stacked.secondary.shouldNotBeNull().dismissesSheet shouldBe false
+        }
+
+        @Test
+        fun `the question stage asks whether the book is finished`() {
+            // ----- Arrange -----
+            val book = PreviewData.baseBook
+
+            // ----- Act -----
+            val result = book.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.PAGE,
+                asksBeforeFinish = true,
+                stage = ProgressSheetStage.CONFIRM_FINISH,
+            )
+
+            // ----- Assert -----
+            result.stage shouldBe ProgressSheetStage.CONFIRM_FINISH
+
+            result.scaffold shouldBe finishQuestionScaffold(
+                bookTitle = book.displayTitle,
+                isTimed = false,
+            )
+        }
+
+        @Test
+        fun `an audiobook's question is about the final minute`() {
+            // ----- Arrange -----
+            val book = audioBook(currentSeconds = 20_000)
+
+            // ----- Act -----
+            val result = book.toProgressSheetUiModel(
+                selectedTab = ProgressSheetTab.TIME,
+                asksBeforeFinish = true,
+                stage = ProgressSheetStage.CONFIRM_FINISH,
+            )
+
+            // ----- Assert -----
+            result.scaffold.header.shouldNotBeNull().section.eyebrow shouldBe "The final minute"
         }
     }
 }

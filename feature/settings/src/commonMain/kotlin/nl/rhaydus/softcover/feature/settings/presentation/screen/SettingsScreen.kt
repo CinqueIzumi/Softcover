@@ -18,21 +18,31 @@ import kotlinx.coroutines.launch
 import nl.rhaydus.designsystem.component.RhaydusButton
 import nl.rhaydus.designsystem.model.ButtonSize
 import nl.rhaydus.designsystem.model.ButtonStyle
+import nl.rhaydus.designsystem.share.ShareOutcome
+import nl.rhaydus.designsystem.share.rememberTextFileShare
 import nl.rhaydus.designsystem.theme.Spacing
+import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
+import nl.rhaydus.softcover.core.component.share.LocalShareCardIoDispatcher
+import nl.rhaydus.softcover.core.component.share.softcoverShareCardCaptureConfig
 import nl.rhaydus.softcover.core.domain.appupdate.AppUpdateSimulator
 import nl.rhaydus.softcover.core.presentation.debug.DebugRoutesContent
 import nl.rhaydus.softcover.core.presentation.navigation.AppNavigator
 import nl.rhaydus.softcover.core.presentation.navigation.LocalCreateListPresenter
 import nl.rhaydus.softcover.core.presentation.navigation.ScreenDestination
 import nl.rhaydus.softcover.core.presentation.util.LocalStartAppUpdate
+import nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
+import nl.rhaydus.softcover.feature.settings.presentation.action.OnDiagnosticLogShareFailedAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
+import nl.rhaydus.softcover.feature.settings.presentation.event.SettingsScreenEvent
 import nl.rhaydus.softcover.feature.settings.presentation.model.DocumentPage
+import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.CurrencySettingsScreenModel
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.LibraryVisibilitySettingsScreenModel
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.SettingsScreenScreenModel
+import nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState
@@ -53,6 +63,26 @@ object SettingsScreen : Screen {
         val createListPresenter = LocalCreateListPresenter.current
         val uriHandler = LocalUriHandler.current
 
+        val textFileShare = rememberTextFileShare(
+            androidFileProviderAuthority = softcoverShareCardCaptureConfig.androidFileProviderAuthority,
+            ioDispatcher = LocalShareCardIoDispatcher.current,
+        )
+
+        ObserveAsEvents(flow = screenModel.events) { event ->
+            when (event) {
+                is SettingsScreenEvent.ShareDiagnosticLog -> {
+                    val outcome = textFileShare.share(
+                        fileName = event.fileName,
+                        text = event.report,
+                    )
+
+                    if (outcome is ShareOutcome.Failure) {
+                        screenModel.runAction(OnDiagnosticLogShareFailedAction(reason = outcome.reason))
+                    }
+                }
+            }
+        }
+
         // Desktop hosts the Library-tabs settings inline in the master–detail pane, so it needs that
         // screen's model under the Settings lifecycle. Mobile pushes a separate screen (with its own
         // model) instead, so it skips this to avoid spinning up the collectors twice. `koinScreenModel`
@@ -67,6 +97,20 @@ object SettingsScreen : Screen {
             libraryVisibilityModel.state.collectAsStateWithLifecycle().value
         } else {
             LibraryVisibilitySettingsUiState()
+        }
+
+        // Same reasoning as the Library-tabs model above: desktop hosts the Currency pane inline, mobile
+        // pushes `CurrencySettingsScreen` with its own model.
+        val currencyModel = if (settingsUsesMasterDetail) {
+            koinScreenModel<CurrencySettingsScreenModel>()
+        } else {
+            null
+        }
+
+        val currencyState = if (currencyModel != null) {
+            currencyModel.state.collectAsStateWithLifecycle().value
+        } else {
+            CurrencySettingsUiState()
         }
 
         // Desktop hosts the Roadmap pane inline in the master–detail surface, so it needs the model
@@ -103,11 +147,20 @@ object SettingsScreen : Screen {
             navigateToLibraryVisibility = {
                 navigator.parent?.push(LibraryVisibilitySettingsScreen())
             },
+            navigateToPeople = {
+                navigator.parent?.push(appNavigator.screen(ScreenDestination.People))
+            },
+            navigateToCurrency = {
+                navigator.parent?.push(CurrencySettingsScreen())
+            },
             navigateToWidgets = {
                 navigator.parent?.push(WidgetsSettingsScreen())
             },
             navigateToHiddenSuggestions = {
                 navigator.parent?.push(appNavigator.screen(ScreenDestination.HiddenSuggestions))
+            },
+            navigateToReadingSettings = {
+                navigator.parent?.push(ReadingSettingsScreen())
             },
             navigateToAbout = {
                 navigator.parent?.push(AboutScreen())
@@ -118,11 +171,10 @@ object SettingsScreen : Screen {
             navigateToRoadmap = {
                 navigator.parent?.push(DocumentPageScreen(DocumentPage.ROADMAP))
             },
-            navigateToComponentGallery = {
-                navigator.parent?.push(ComponentGalleryScreen())
-            },
             libraryVisibilityState = libraryVisibilityState,
             libraryVisibilityRunAction = { action -> libraryVisibilityModel?.runAction(action) },
+            currencyState = currencyState,
+            currencyRunAction = { action -> currencyModel?.runAction(action) },
             roadmapState = roadmapState,
             roadmapRunAction = roadmapModel?.let { model -> model::runAction },
             whatsNewState = whatsNewState,
@@ -159,10 +211,7 @@ internal expect val settingsUsesMasterDetail: Boolean
  * [whatsNewState] / [whatsNewRunAction] back the desktop pane's `Roadmap` and `What's new` categories
  * and are null on mobile, which pushes [DocumentPageScreen] through [navigateToRoadmap] /
  * [navigateToWhatsNew] instead; desktop leaves those two unused in favour of its sidebar's category
- * selection. [navigateToComponentGallery]
- * is the inverse: desktop wires it to the master–detail `About` category's own version-footer easter
- * egg (`component-contract.md` § 7.5), while mobile leaves it unused — [AboutScreen], which mobile
- * pushes instead, wires that same gesture to its own navigator directly.
+ * selection.
  */
 @Composable
 internal expect fun SettingsScreenLayout(
@@ -171,14 +220,18 @@ internal expect fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
+    navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,
-    navigateToComponentGallery: () -> Unit,
     libraryVisibilityState: LibraryVisibilitySettingsUiState,
     libraryVisibilityRunAction: (LibraryVisibilityAction) -> Unit,
+    currencyState: CurrencySettingsUiState,
+    currencyRunAction: (CurrencySettingsAction) -> Unit,
     roadmapState: DocumentPageUiState?,
     roadmapRunAction: ((DocumentPageAction) -> Unit)?,
     whatsNewState: DocumentPageUiState?,

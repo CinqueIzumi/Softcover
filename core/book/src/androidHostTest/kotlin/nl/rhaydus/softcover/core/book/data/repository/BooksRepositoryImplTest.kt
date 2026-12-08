@@ -1,6 +1,8 @@
 package nl.rhaydus.softcover.core.book.data.repository
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -11,9 +13,12 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -35,11 +40,17 @@ import nl.rhaydus.softcover.core.book.baseBook
 import nl.rhaydus.softcover.core.book.data.datasource.BookNotFoundException
 import nl.rhaydus.softcover.core.book.data.datasource.BooksLocalDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.BooksRemoteDataSource
+import nl.rhaydus.softcover.core.book.data.datasource.FakeUserTagsLocalDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.ProgressHistoryLocalDataSource
 import nl.rhaydus.softcover.core.book.data.sync.OfflineUserBookSyncImpl
 import nl.rhaydus.softcover.core.book.data.sync.UserBookCacheGate
 import nl.rhaydus.softcover.core.book.domain.model.StagedBookRemoval
+import nl.rhaydus.softcover.core.book.domain.model.UserBooksSnapshot
 import nl.rhaydus.softcover.core.book.domain.sync.OfflineUserBookSync
+import nl.rhaydus.softcover.core.book.domain.sync.QueuedWrite
+import nl.rhaydus.softcover.core.domain.connectivity.PendingUserBookWrite
+import nl.rhaydus.softcover.core.domain.connectivity.PendingUserBookWriteKind
+import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteLock
 import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.domain.exception.ServerUnavailableException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
@@ -52,6 +63,7 @@ import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.ReviewParagraph
 import nl.rhaydus.softcover.core.domain.model.ReviewRun
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -63,6 +75,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -97,14 +110,23 @@ class BooksRepositoryImplTest {
 
         testScope = TestScope(UnconfinedTestDispatcher())
 
+        stubOfflineSync()
+
         every {
             networkAvailability.isOnline
         } returns MutableStateFlow(true)
 
+        coEvery {
+            booksRemoteDataSource.fetchExistingUserBookIds(ids = any())
+        } returns emptySet()
+
         repository = BooksRepositoryImpl(
             booksRemoteDataSource = booksRemoteDataSource,
             booksLocalDataSource = booksLocalDataSource,
-            userBookCacheGate = UserBookCacheGate(booksLocalDataSource = booksLocalDataSource),
+            userBookCacheGate = UserBookCacheGate(
+                booksLocalDataSource = booksLocalDataSource,
+                userTagsLocalDataSource = FakeUserTagsLocalDataSource(),
+            ),
             networkAvailability = networkAvailability,
             offlineSync = offlineSync,
             applicationScope = ApplicationScope(scope = testScope),
@@ -117,6 +139,86 @@ class BooksRepositoryImplTest {
     fun tearDown() {
         testScope.cancel()
     }
+
+    private fun queuedWrite(
+        kind: PendingUserBookWriteKind,
+        localId: Long = 1L,
+    ): QueuedWrite = QueuedWrite(
+        localId = localId,
+        write = PendingUserBookWrite(
+            kind = kind,
+            userBookId = 1,
+            userBookReadId = 1,
+            bookId = 1,
+            editionId = null,
+            progressPages = null,
+            progressSeconds = null,
+            startedAt = null,
+            finishedAt = null,
+            enqueuedAt = "2026-01-01T00:00:00Z",
+        ),
+    )
+
+    private fun stubOfflineSync() {
+        coEvery {
+            offlineSync.runSerialized(
+                bookId = any(),
+                block = any<suspend () -> Any?>(),
+            )
+        } coAnswers {
+            val block = secondArg<suspend () -> Any?>()
+
+            testScope.async { block() }.await()
+        }
+
+        coEvery {
+            offlineSync.enqueueProgressUpdate(
+                book = any(),
+                newPage = any(),
+                newSeconds = any(),
+                actionAt = any(),
+                progressHistoryId = any(),
+            )
+        } returns queuedWrite(kind = PendingUserBookWriteKind.UPDATE_PROGRESS)
+
+        coEvery {
+            offlineSync.enqueueMarkAsRead(
+                book = any(),
+                actionAt = any(),
+            )
+        } returns queuedWrite(kind = PendingUserBookWriteKind.MARK_AS_READ)
+
+        coEvery {
+            offlineSync.enqueueStatusUpdate(
+                book = any(),
+                status = any(),
+            )
+        } returns queuedWrite(kind = PendingUserBookWriteKind.SET_STATUS)
+
+        coEvery {
+            offlineSync.enqueueRatingUpdate(
+                book = any(),
+                rating = any(),
+            )
+        } returns queuedWrite(kind = PendingUserBookWriteKind.UPDATE_RATING)
+
+        coEvery {
+            offlineSync.enqueueReviewUpdate(
+                book = any(),
+                review = any(),
+                hasSpoilers = any(),
+            )
+        } returns queuedWrite(kind = PendingUserBookWriteKind.UPDATE_REVIEW)
+
+        coEvery {
+            offlineSync.hasOlderPending(write = any())
+        } returns false
+    }
+
+    private fun snapshotOf(books: List<Book>): UserBooksSnapshot = UserBooksSnapshot(
+        books = books,
+        userTagsByBookId = emptyMap(),
+    )
 
     private fun stubBook(userBookId: Int?): Book = mockk(relaxed = true) {
         every {
@@ -135,6 +237,19 @@ class BooksRepositoryImplTest {
     }
 
     private fun stubBookEdition(): BookEdition = mockk()
+
+    private fun stubEdition(
+        id: Int,
+        language: String?,
+    ): BookEdition = mockk {
+        every {
+            this@mockk.id
+        } returns id
+
+        every {
+            this@mockk.language
+        } returns language
+    }
 
     private fun stagedBook(
         bookId: Int,
@@ -162,7 +277,7 @@ class BooksRepositoryImplTest {
                     userId = userId,
                     statusIds = any(),
                 )
-            } returns fetchedBooks
+            } returns snapshotOf(fetchedBooks)
 
             coEvery {
                 booksLocalDataSource.getAllUserBookIds()
@@ -174,7 +289,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -200,7 +315,7 @@ class BooksRepositoryImplTest {
                     userId = userId,
                     statusIds = any(),
                 )
-            } returns listOf(stubBook(userBookId = 42))
+            } returns snapshotOf(listOf(stubBook(userBookId = 42)))
 
             coEvery {
                 booksLocalDataSource.getAllUserBookIds()
@@ -243,7 +358,7 @@ class BooksRepositoryImplTest {
                         UserBookStatus.DID_NOT_FINISH.code,
                     ),
                 )
-            } returns emptyList()
+            } returns snapshotOf(emptyList())
 
             coEvery {
                 booksLocalDataSource.getAllUserBookIds()
@@ -255,7 +370,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -296,7 +411,7 @@ class BooksRepositoryImplTest {
                     statusIds = setOf(status.code),
                     userBookIds = setOf(10, staleLocalId),
                 )
-            } returns listOf(fetchedBook)
+            } returns snapshotOf(listOf(fetchedBook))
 
             coEvery {
                 booksLocalDataSource.getUserBookIdsByStatuses(statuses = setOf(status))
@@ -308,7 +423,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -354,7 +469,7 @@ class BooksRepositoryImplTest {
                     statusIds = any(),
                     userBookIds = any(),
                 )
-            } returns emptyList()
+            } returns snapshotOf(emptyList())
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -362,7 +477,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -415,7 +530,7 @@ class BooksRepositoryImplTest {
                     statusIds = setOf(status.code),
                     userBookIds = setOf(movedUserBookId),
                 )
-            } returns listOf(movedBook)
+            } returns snapshotOf(listOf(movedBook))
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -423,7 +538,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -469,7 +584,7 @@ class BooksRepositoryImplTest {
                     statusIds = setOf(status.code),
                     userBookIds = setOf(keptId, deletedId),
                 )
-            } returns listOf(stubBook(userBookId = keptId))
+            } returns snapshotOf(listOf(stubBook(userBookId = keptId)))
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -477,7 +592,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -513,7 +628,7 @@ class BooksRepositoryImplTest {
                     statusIds = any(),
                     userBookIds = any(),
                 )
-            } returns emptyList()
+            } returns snapshotOf(emptyList())
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -521,7 +636,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -564,7 +679,7 @@ class BooksRepositoryImplTest {
                     statusIds = any(),
                     userBookIds = any(),
                 )
-            } returns listOf(stubBook(userBookId = keptId))
+            } returns snapshotOf(listOf(stubBook(userBookId = keptId)))
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -572,7 +687,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -609,7 +724,7 @@ class BooksRepositoryImplTest {
                     statusIds = any(),
                     userBookIds = any(),
                 )
-            } returns listOf(stubBook(userBookId = 1))
+            } returns snapshotOf(listOf(stubBook(userBookId = 1)))
 
             coEvery {
                 offlineSync.drainReconcileAndCache(
@@ -617,7 +732,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -660,7 +775,7 @@ class BooksRepositoryImplTest {
                 )
             } coAnswers {
                 gate.await()
-                emptyList()
+                snapshotOf(emptyList())
             }
 
             coEvery {
@@ -673,7 +788,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -713,7 +828,7 @@ class BooksRepositoryImplTest {
                     userId = userId,
                     statusIds = any(),
                 )
-            } returns emptyList()
+            } returns snapshotOf(emptyList())
 
             coEvery {
                 booksLocalDataSource.getAllUserBookIds()
@@ -725,7 +840,7 @@ class BooksRepositoryImplTest {
                     selectBooksToCache = any(),
                 )
             } coAnswers {
-                val fetched = firstArg<suspend () -> List<Book>>().invoke()
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
                 val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
                 booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
                 fetched
@@ -742,6 +857,275 @@ class BooksRepositoryImplTest {
                     statusIds = any(),
                 )
             }
+        }
+    }
+
+    @Nested
+    inner class PruneConfirmation {
+        @Test
+        fun `keeps a missing local user book that the re-check finds on the server`() = runTest {
+            // ----- Arrange -----
+            stubRefresh(
+                fetchedUserBookId = 10,
+                localIds = listOf(10, 55, 56),
+            )
+
+            coEvery {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = listOf(55, 56))
+            } returns setOf(55)
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = 20,
+                statusFilter = null,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.removeUserBooksById(ids = listOf(56))
+            }
+        }
+
+        @Test
+        fun `removes nothing when every missing user book is confirmed present`() = runTest {
+            // ----- Arrange -----
+            stubRefresh(
+                fetchedUserBookId = 10,
+                localIds = listOf(10, 55),
+            )
+
+            coEvery {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = listOf(55))
+            } returns setOf(55)
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = 20,
+                statusFilter = null,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksLocalDataSource.removeUserBooksById(ids = listOf(55))
+            }
+        }
+
+        @Test
+        fun `removes nothing and does not fail the refresh when the re-check throws`() = runTest {
+            // ----- Arrange -----
+            stubRefresh(
+                fetchedUserBookId = 10,
+                localIds = listOf(10, 55),
+            )
+
+            coEvery {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = any())
+            } throws RuntimeException("offline")
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = 20,
+                statusFilter = null,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksLocalDataSource.removeUserBooksById(ids = listOf(55))
+            }
+        }
+
+        @Test
+        fun `skips the re-check when no local user book is missing from the fetch`() = runTest {
+            // ----- Arrange -----
+            stubRefresh(
+                fetchedUserBookId = 10,
+                localIds = listOf(10),
+            )
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = 20,
+                statusFilter = null,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = any())
+            }
+        }
+
+        private fun stubRefresh(
+            fetchedUserBookId: Int,
+            localIds: List<Int>,
+        ) {
+            coEvery {
+                booksLocalDataSource.getAllUserBookIds()
+            } returns localIds
+
+            coEvery {
+                booksRemoteDataSource.initializeBooks(
+                    userId = any(),
+                    statusIds = any(),
+                    userBookIds = any(),
+                )
+            } returns snapshotOf(listOf(stubBook(userBookId = fetchedUserBookId)))
+
+            coEvery {
+                offlineSync.drainReconcileAndCache(
+                    fetchFromServer = any(),
+                    selectBooksToCache = any(),
+                )
+            } coAnswers {
+                val fetched = firstArg<suspend () -> UserBooksSnapshot>().invoke().books
+                val selectBooksToCache = secondArg<suspend (List<Book>) -> List<Book>>()
+                booksLocalDataSource.cacheBooks(books = selectBooksToCache(fetched))
+                fetched
+            }
+        }
+    }
+
+    @Nested
+    inner class FetchUnfetchedUserBooks {
+        private val requestedIds = mutableListOf<Set<Int>>()
+
+        private val goneFromServer = mutableSetOf<Int>()
+
+        @BeforeEach
+        fun stubFetchById() {
+            coEvery {
+                booksRemoteDataSource.initializeBooks(
+                    userId = any(),
+                    statusIds = any(),
+                    userBookIds = any(),
+                )
+            } coAnswers {
+                val ids = thirdArg<Set<Int>>()
+                requestedIds += ids
+                snapshotOf(ids.filterNot { id -> id in goneFromServer }.map { id -> stubBook(userBookId = id) })
+            }
+
+            coEvery {
+                offlineSync.drainReconcileAndCache(
+                    fetchFromServer = any(),
+                    selectBooksToCache = any(),
+                )
+            } coAnswers {
+                firstArg<suspend () -> UserBooksSnapshot>().invoke().books
+            }
+        }
+
+        @Test
+        fun `asks for only the unfetched user books by id, under no status`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns listOf(55, 56)
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds shouldContainExactly listOf(setOf(55, 56))
+
+            coVerify {
+                booksRemoteDataSource.initializeBooks(
+                    userId = 20,
+                    statusIds = emptySet(),
+                    userBookIds = setOf(55, 56),
+                )
+            }
+        }
+
+        @Test
+        fun `fetches a large backlog in chunks that together cover every id`() = runTest {
+            // ----- Arrange -----
+            val ids = (1..450).toList()
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns ids
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds.size shouldBe 3
+            requestedIds.flatten() shouldContainExactly ids
+        }
+
+        @Test
+        fun `removes an unfetched user book the server confirms is gone`() = runTest {
+            // ----- Arrange -----
+            goneFromServer += 56
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns listOf(55, 56)
+
+            coEvery {
+                booksRemoteDataSource.fetchExistingUserBookIds(ids = listOf(56))
+            } returns emptySet()
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.removeUserBooksById(ids = listOf(56))
+            }
+        }
+
+        @Test
+        fun `fetches nothing when every user book is fully fetched`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } returns emptyList()
+
+            // ----- Act -----
+            repository.fetchUnfetchedUserBooks(userId = 20)
+
+            // ----- Assert -----
+            requestedIds.shouldBeEmpty()
+        }
+
+        @Test
+        fun `a second fill started during the first fetches nothing more`() = runTest {
+            // ----- Arrange -----
+            val firstFetchGate = CompletableDeferred<Unit>()
+            val unfetchedInRoom = mutableListOf(55)
+
+            coEvery {
+                booksLocalDataSource.getUnfetchedUserBookIds()
+            } coAnswers { unfetchedInRoom.toList() }
+
+            coEvery {
+                booksRemoteDataSource.initializeBooks(
+                    userId = any(),
+                    statusIds = any(),
+                    userBookIds = any(),
+                )
+            } coAnswers {
+                requestedIds += thirdArg<Set<Int>>()
+                firstFetchGate.await()
+                unfetchedInRoom.clear()
+                snapshotOf(listOf(stubBook(userBookId = 55)))
+            }
+
+            // ----- Act -----
+            val first = launch { repository.fetchUnfetchedUserBooks(userId = 20) }
+            val second = launch { repository.fetchUnfetchedUserBooks(userId = 20) }
+
+            runCurrent()
+            firstFetchGate.complete(Unit)
+
+            joinAll(
+                first,
+                second,
+            )
+
+            // ----- Assert -----
+            requestedIds shouldContainExactly listOf(setOf(55))
         }
     }
 
@@ -972,6 +1356,142 @@ class BooksRepositoryImplTest {
             // ----- Assert -----
             coVerify(exactly = 0) {
                 booksLocalDataSource.cacheEditions(editions = any())
+            }
+        }
+    }
+
+    @Nested
+    inner class FillEditionLanguages {
+        @Test
+        fun `fetches from the network only the editions whose language is unfetched and writes their languages`() = runTest {
+            // ----- Arrange -----
+            val unfetchedIds = listOf(2, 3)
+
+            coEvery {
+                booksLocalDataSource.getEditionIdsWithoutFetchedLanguage(ids = any())
+            } returns unfetchedIds
+
+            coEvery {
+                booksRemoteDataSource.fetchEditionsByIds(
+                    ids = unfetchedIds,
+                    forceNetwork = true,
+                )
+            } returns listOf(
+                stubEdition(
+                    id = 2,
+                    language = "Dutch",
+                ),
+                stubEdition(
+                    id = 3,
+                    language = "English",
+                ),
+            )
+
+            // ----- Act -----
+            repository.fillEditionLanguages(editionIds = setOf(1, 2, 3))
+
+            // ----- Assert -----
+            coVerify {
+                booksLocalDataSource.fillEditionLanguages(
+                    languagesById = mapOf(2 to "Dutch", 3 to "English"),
+                )
+            }
+        }
+
+        @Test
+        fun `writes a null language for a requested id the response omits`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getEditionIdsWithoutFetchedLanguage(ids = any())
+            } returns listOf(2, 3)
+
+            coEvery {
+                booksRemoteDataSource.fetchEditionsByIds(
+                    ids = any(),
+                    forceNetwork = any(),
+                )
+            } returns listOf(
+                stubEdition(
+                    id = 2,
+                    language = "Dutch",
+                ),
+            )
+
+            // ----- Act -----
+            repository.fillEditionLanguages(editionIds = setOf(2, 3))
+
+            // ----- Assert -----
+            coVerify {
+                booksLocalDataSource.fillEditionLanguages(
+                    languagesById = mapOf(2 to "Dutch", 3 to null),
+                )
+            }
+        }
+
+        @Test
+        fun `makes no network call when every edition language is already fetched`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getEditionIdsWithoutFetchedLanguage(ids = any())
+            } returns emptyList()
+
+            // ----- Act -----
+            repository.fillEditionLanguages(editionIds = setOf(1, 2))
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.fetchEditionsByIds(
+                    ids = any(),
+                    forceNetwork = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.fillEditionLanguages(languagesById = any())
+            }
+        }
+
+        @Test
+        fun `does nothing for an empty set`() = runTest {
+            // ----- Arrange -----
+            // (no ids)
+
+            // ----- Act -----
+            repository.fillEditionLanguages(editionIds = emptySet())
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksLocalDataSource.getEditionIdsWithoutFetchedLanguage(ids = any())
+            }
+
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.fetchEditionsByIds(
+                    ids = any(),
+                    forceNetwork = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `writes a null language for every requested id when the network returns no editions`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getEditionIdsWithoutFetchedLanguage(ids = any())
+            } returns listOf(1)
+
+            coEvery {
+                booksRemoteDataSource.fetchEditionsByIds(
+                    ids = any(),
+                    forceNetwork = any(),
+                )
+            } returns emptyList()
+
+            // ----- Act -----
+            repository.fillEditionLanguages(editionIds = setOf(1))
+
+            // ----- Assert -----
+            coVerify {
+                booksLocalDataSource.fillEditionLanguages(languagesById = mapOf(1 to null))
             }
         }
     }
@@ -1676,7 +2196,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `cancellation — rethrows CancellationException without invoking rollback`() = runTest {
+        fun `a cancelled caller still completes the send and settles the queued write without rolling back`() = runTest {
             // ----- Arrange -----
             val bookId = 11
 
@@ -1699,20 +2219,35 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.getBookById(id = bookId)
             } returns snapshot
 
+            val confirmed = stubBook(userBookId = 5)
+            val remoteGate = CompletableDeferred<Book>()
+
             coEvery {
                 booksRemoteDataSource.markBookAsWantToRead(
                     bookId = bookId,
                     editionId = any(),
                 )
-            } throws CancellationException("cancelled")
+            } coAnswers {
+                remoteGate.await()
+            }
 
-            // ----- Act -----
-            val error = shouldThrow<CancellationException> {
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
                 repository.markBookAsWantToRead(book = book)
             }
 
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(confirmed)
+            runCurrent()
+
             // ----- Assert -----
-            error.shouldBeInstanceOf<CancellationException>()
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = confirmed)
+            }
 
             coVerify(exactly = 0) {
                 booksLocalDataSource.cacheBook(book = snapshot)
@@ -1766,7 +2301,7 @@ class BooksRepositoryImplTest {
             )
 
             val expectedBook = stubBook(userBookId = 1)
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             coEvery {
                 booksRemoteDataSource.markBookAsReading(
@@ -1776,7 +2311,7 @@ class BooksRepositoryImplTest {
             } returns expectedBook
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             // ----- Act -----
@@ -1784,7 +2319,7 @@ class BooksRepositoryImplTest {
 
             // ----- Assert -----
             result shouldBe expectedBook
-            val capturedUserBook = slot.captured.userBook.shouldNotBeNull()
+            val capturedUserBook = cached.first().userBook.shouldNotBeNull()
             capturedUserBook.status shouldBe BookStatus.Reading
             val capturedJournals = capturedUserBook.journals
             capturedJournals.size shouldBe 2
@@ -1896,7 +2431,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `markBookAsReading cancellation — optimistic write occurs but snapshot rollback is not invoked`() = runTest {
+        fun `markBookAsReading with a cancelled caller still completes the send and settles the queued write`() = runTest {
             // ----- Arrange -----
             val bookId = 42
 
@@ -1912,23 +2447,34 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.getBookById(id = bookId)
             } returns snapshot
 
+            val confirmed = stubBook(userBookId = 1)
+            val remoteGate = CompletableDeferred<Book>()
+
             coEvery {
                 booksRemoteDataSource.markBookAsReading(
                     book = book,
                     editionId = any(),
                 )
-            } throws CancellationException("cancelled")
+            } coAnswers {
+                remoteGate.await()
+            }
 
-            // ----- Act -----
-            val error = shouldThrow<CancellationException> {
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
                 repository.markBookAsReading(book = book)
             }
 
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(confirmed)
+            runCurrent()
+
             // ----- Assert -----
-            error.shouldBeInstanceOf<CancellationException>()
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
 
             coVerify(exactly = 1) {
-                booksLocalDataSource.cacheBook(book = any())
+                booksLocalDataSource.cacheBook(book = confirmed)
             }
 
             coVerify(exactly = 0) {
@@ -2028,7 +2574,7 @@ class BooksRepositoryImplTest {
             // ----- Arrange -----
             val book = statusBook(status = BookStatus.Reading)
             val remoteBook = stubBook(userBookId = 7)
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             coEvery {
                 booksRemoteDataSource.markBookAsPaused(
@@ -2038,7 +2584,7 @@ class BooksRepositoryImplTest {
             } returns remoteBook
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             // ----- Act -----
@@ -2046,7 +2592,7 @@ class BooksRepositoryImplTest {
 
             // ----- Assert -----
             result shouldBe remoteBook
-            val capturedUserBook = slot.captured.userBook.shouldNotBeNull()
+            val capturedUserBook = cached.first().userBook.shouldNotBeNull()
             capturedUserBook.status shouldBe BookStatus.Paused
             capturedUserBook.journals shouldBe listOf(existingJournal)
         }
@@ -2069,7 +2615,7 @@ class BooksRepositoryImplTest {
 
             // ----- Assert -----
             coVerify(exactly = 0) {
-                booksLocalDataSource.cacheBook(book = any())
+                booksLocalDataSource.cacheBook(book = book)
             }
 
             coVerify(exactly = 1) {
@@ -2109,7 +2655,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `markBookAsPaused restores the snapshot and rethrows on a non-transient failure without queueing`() = runTest {
+        fun `markBookAsPaused restores the snapshot, settles the queued write and rethrows on a non-transient failure`() = runTest {
             // ----- Arrange -----
             val book = statusBook(status = BookStatus.Reading)
             val snapshot = stubBook(userBookId = 7)
@@ -2136,16 +2682,13 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.cacheBook(book = snapshot)
             }
 
-            coVerify(exactly = 0) {
-                offlineSync.enqueueStatusUpdate(
-                    book = any(),
-                    status = any(),
-                )
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
             }
         }
 
         @Test
-        fun `markBookAsPaused rethrows cancellation without rollback or queueing`() = runTest {
+        fun `markBookAsPaused with a cancelled caller still completes the send and settles the queued write`() = runTest {
             // ----- Arrange -----
             val book = statusBook(status = BookStatus.Reading)
             val snapshot = stubBook(userBookId = 7)
@@ -2154,30 +2697,38 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.getBookById(id = book.id)
             } returns snapshot
 
+            val confirmed = stubBook(userBookId = 7)
+            val remoteGate = CompletableDeferred<Book>()
+
             coEvery {
                 booksRemoteDataSource.markBookAsPaused(
                     book = book,
                     editionId = any(),
                 )
-            } throws CancellationException("cancelled")
+            } coAnswers {
+                remoteGate.await()
+            }
 
-            // ----- Act -----
-            val error = shouldThrow<CancellationException> {
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
                 repository.markBookAsPaused(book = book)
             }
 
-            // ----- Assert -----
-            error.shouldBeInstanceOf<CancellationException>()
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(confirmed)
+            runCurrent()
 
-            coVerify(exactly = 0) {
-                booksLocalDataSource.cacheBook(book = snapshot)
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = confirmed)
             }
 
             coVerify(exactly = 0) {
-                offlineSync.enqueueStatusUpdate(
-                    book = any(),
-                    status = any(),
-                )
+                booksLocalDataSource.cacheBook(book = snapshot)
             }
         }
 
@@ -2638,7 +3189,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `rethrows CancellationException without invoking snapshot rollback`() = runTest {
+        fun `a cancelled caller still completes the send and settles the queued write without rolling back`() = runTest {
             // ----- Arrange -----
             val bookId = 10
             val newRating = 4.5
@@ -2666,23 +3217,38 @@ class BooksRepositoryImplTest {
                 booksLocalDataSource.getBookById(id = bookId)
             } returns snapshot
 
+            val confirmed = stubBook(userBookId = 5)
+            val remoteGate = CompletableDeferred<Book>()
+
             coEvery {
                 booksRemoteDataSource.updateBookRating(
                     userBook = any(),
                     rating = newRating,
                 )
-            } throws CancellationException("cancelled")
+            } coAnswers {
+                remoteGate.await()
+            }
 
-            // ----- Act -----
-            val error = shouldThrow<CancellationException> {
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
                 repository.updateBookRating(
                     book = book,
                     rating = newRating,
                 )
             }
 
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(confirmed)
+            runCurrent()
+
             // ----- Assert -----
-            error.shouldBeInstanceOf<CancellationException>()
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = confirmed)
+            }
 
             coVerify(exactly = 0) {
                 booksLocalDataSource.cacheBook(book = snapshot)
@@ -3018,7 +3584,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `on success returns the remote book and does not enqueue`() = runTest {
+        fun `on success returns the remote book and settles the queued write`() = runTest {
             // ----- Arrange -----
             val userBookId = 5
             val bookId = 10
@@ -3034,6 +3600,7 @@ class BooksRepositoryImplTest {
             }
 
             val remoteBook = stubBook(userBookId = userBookId)
+            val capturedBooks = mutableListOf<Book>()
 
             every {
                 networkAvailability.isOnline
@@ -3053,7 +3620,7 @@ class BooksRepositoryImplTest {
             } returns remoteBook
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = any())
+                booksLocalDataSource.cacheBook(book = capture(capturedBooks))
             } returns Unit
 
             // ----- Act -----
@@ -3066,12 +3633,8 @@ class BooksRepositoryImplTest {
             // ----- Assert -----
             result shouldBe remoteBook
 
-            coVerify(exactly = 0) {
-                offlineSync.enqueueReviewUpdate(
-                    book = any(),
-                    review = any(),
-                    hasSpoilers = any(),
-                )
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
             }
         }
 
@@ -4227,6 +4790,25 @@ class BooksRepositoryImplTest {
             } returns 42
         }
 
+        private fun historyBookAtPage(currentPage: Int?): Book = mockk(relaxed = true) {
+            every {
+                this@mockk.id
+            } returns 42
+
+            every {
+                this@mockk.currentRead
+            } returns UserBookRead(
+                id = 1,
+                currentPage = currentPage,
+                currentSeconds = null,
+                progress = 0f,
+                startedAt = "2026-07-21",
+                finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
+            )
+        }
+
         private fun stubInsertPending(localId: Long) {
             coEvery {
                 progressHistoryLocalDataSource.insertPending(
@@ -4234,6 +4816,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = any(),
                     pages = any(),
                     seconds = any(),
+                    pagesRead = any(),
                 )
             } returns localId
         }
@@ -4268,6 +4851,106 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = 1784667600000L,
                     pages = 120,
                     seconds = 3000,
+                    pagesRead = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `records the pages gained since the previous position as pages read`() = runTest {
+            // ----- Arrange -----
+            val book = historyBookAtPage(currentPage = 50)
+            stubInsertPending(localId = 9L)
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } returns stubBook(userBookId = 1)
+
+            // ----- Act -----
+            repository.updateBookProgress(
+                book = book,
+                newPage = 80,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                progressHistoryLocalDataSource.insertPending(
+                    bookId = 42,
+                    actionAtEpochMillis = any(),
+                    pages = 80,
+                    seconds = null,
+                    pagesRead = 30,
+                )
+            }
+        }
+
+        @Test
+        fun `records zero pages read when the progress goes back`() = runTest {
+            // ----- Arrange -----
+            val book = historyBookAtPage(currentPage = 80)
+            stubInsertPending(localId = 9L)
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } returns stubBook(userBookId = 1)
+
+            // ----- Act -----
+            repository.updateBookProgress(
+                book = book,
+                newPage = 50,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                progressHistoryLocalDataSource.insertPending(
+                    bookId = 42,
+                    actionAtEpochMillis = any(),
+                    pages = 50,
+                    seconds = null,
+                    pagesRead = 0,
+                )
+            }
+        }
+
+        @Test
+        fun `records every page as read when the book had no previous page`() = runTest {
+            // ----- Arrange -----
+            val book = historyBookAtPage(currentPage = null)
+            stubInsertPending(localId = 9L)
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } returns stubBook(userBookId = 1)
+
+            // ----- Act -----
+            repository.updateBookProgress(
+                book = book,
+                newPage = 80,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                progressHistoryLocalDataSource.insertPending(
+                    bookId = 42,
+                    actionAtEpochMillis = any(),
+                    pages = 80,
+                    seconds = null,
+                    pagesRead = 80,
                 )
             }
         }
@@ -4277,7 +4960,7 @@ class BooksRepositoryImplTest {
             // ----- Arrange -----
             val book = historyBook()
             val actionAtSlot = slot<Long>()
-            val before = Clock.System.now()
+            val before = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
             stubInsertPending(localId = 9L)
 
             coEvery {
@@ -4303,12 +4986,12 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = capture(actionAtSlot),
                     pages = 10,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
-            val stamped = Instant.fromEpochMilliseconds(actionAtSlot.captured)
-            (stamped >= before) shouldBe true
-            (stamped <= Clock.System.now()) shouldBe true
+            (actionAtSlot.captured >= before.toEpochMilliseconds()) shouldBe true
+            (actionAtSlot.captured <= Clock.System.now().toEpochMilliseconds()) shouldBe true
         }
 
         @Test
@@ -4406,6 +5089,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = any(),
                     pages = 10,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
@@ -4488,6 +5172,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = any(),
                     pages = any(),
                     seconds = any(),
+                    pagesRead = any(),
                 )
             }
 
@@ -4535,6 +5220,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = capture(millisSlot),
                     pages = 10,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
@@ -4550,7 +5236,7 @@ class BooksRepositoryImplTest {
 
             Instant.parse(remoteSlot.captured).toEpochMilliseconds() shouldBe millisSlot.captured
             Instant.parse(enqueueSlot.captured).toEpochMilliseconds() shouldBe millisSlot.captured
-            (Instant.fromEpochMilliseconds(millisSlot.captured) >= before) shouldBe true
+            (millisSlot.captured >= before.toEpochMilliseconds()) shouldBe true
         }
 
         @Test
@@ -4579,6 +5265,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = capture(millisSlot),
                     pages = 10,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
@@ -4634,6 +5321,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = 1784667600000L,
                     pages = 10,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
@@ -4665,14 +5353,20 @@ class BooksRepositoryImplTest {
             } returns expectedBook
 
             // ----- Act -----
-            val result = repository.updateBookProgress(
+            repository.updateBookProgress(
                 book = book,
                 newPage = newPage,
                 actionAt = actionAt,
             )
 
             // ----- Assert -----
-            result shouldBe expectedBook
+            coVerify(exactly = 1) {
+                booksRemoteDataSource.updateBookProgress(
+                    book = book,
+                    newPage = newPage,
+                    actionAt = actionAt,
+                )
+            }
         }
 
         @Test
@@ -4707,6 +5401,8 @@ class BooksRepositoryImplTest {
                 progress = 0.5f,
                 startedAt = null,
                 finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
             )
 
             val book = Book(
@@ -4727,7 +5423,7 @@ class BooksRepositoryImplTest {
                 userBook = userBook.copy(reads = listOf(userBookRead)),
             )
 
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             every {
                 networkAvailability.isOnline
@@ -4743,7 +5439,7 @@ class BooksRepositoryImplTest {
             } returns stubBook(userBookId = 1)
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             // ----- Act -----
@@ -4753,7 +5449,7 @@ class BooksRepositoryImplTest {
             )
 
             // ----- Assert -----
-            val capturedJournals = slot.captured.userBook.shouldNotBeNull().journals
+            val capturedJournals = cached.first().userBook.shouldNotBeNull().journals
             capturedJournals.size shouldBe 2
             capturedJournals[0] shouldBe existingJournal
             capturedJournals[1].event shouldBe "progress_updated"
@@ -4943,6 +5639,8 @@ class BooksRepositoryImplTest {
                 progress = 0f,
                 startedAt = "2026-07-21",
                 finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
             )
 
             val book = readingBook(read = placeholderRead)
@@ -4970,6 +5668,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = any(),
                     pages = 25,
                     seconds = null,
+                    pagesRead = any(),
                 )
             }
 
@@ -4994,7 +5693,7 @@ class BooksRepositoryImplTest {
         }
 
         @Test
-        fun `real current read — calls the remote with that read and does not enqueue`() = runTest {
+        fun `real current read — calls the remote with that read and settles the queued write`() = runTest {
             // ----- Arrange -----
             val realRead = UserBookRead(
                 id = 7,
@@ -5003,6 +5702,8 @@ class BooksRepositoryImplTest {
                 progress = 10f,
                 startedAt = "2026-07-21",
                 finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
             )
 
             val book = readingBook(read = realRead)
@@ -5037,14 +5738,8 @@ class BooksRepositoryImplTest {
                 )
             }
 
-            coVerify(exactly = 0) {
-                offlineSync.enqueueProgressUpdate(
-                    book = any(),
-                    newPage = any(),
-                    newSeconds = any(),
-                    actionAt = any(),
-                    progressHistoryId = any(),
-                )
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
             }
         }
     }
@@ -5131,7 +5826,14 @@ class BooksRepositoryImplTest {
             result shouldBe expectedBook
 
             coVerify(exactly = 0) {
-                booksLocalDataSource.cacheBook(book = any())
+                booksLocalDataSource.cacheBook(book = book)
+            }
+
+            coVerify(exactly = 0) {
+                offlineSync.enqueueMarkAsRead(
+                    book = any(),
+                    actionAt = any(),
+                )
             }
 
             coVerify(exactly = 1) {
@@ -5174,6 +5876,8 @@ class BooksRepositoryImplTest {
                 progress = 0.5f,
                 startedAt = null,
                 finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
             )
 
             val book = Book(
@@ -5194,7 +5898,7 @@ class BooksRepositoryImplTest {
                 userBook = userBook.copy(reads = listOf(userBookRead)),
             )
 
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             every {
                 networkAvailability.isOnline
@@ -5208,14 +5912,14 @@ class BooksRepositoryImplTest {
             } returns stubBook(userBookId = 1)
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             // ----- Act -----
             repository.markBookAsRead(book = book)
 
             // ----- Assert -----
-            val capturedUserBook = slot.captured.userBook.shouldNotBeNull()
+            val capturedUserBook = cached.first().userBook.shouldNotBeNull()
             val capturedJournals = capturedUserBook.journals
             capturedJournals.size shouldBe 2
             capturedJournals[0] shouldBe existingJournal
@@ -5254,6 +5958,8 @@ class BooksRepositoryImplTest {
                 progress = 0.5f,
                 startedAt = null,
                 finishedAt = null,
+                finishedAtPrecision = null,
+                editionPages = null,
             )
 
             val book = Book(
@@ -5274,7 +5980,7 @@ class BooksRepositoryImplTest {
                 userBook = userBook.copy(reads = listOf(userBookRead)),
             )
 
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             every {
                 networkAvailability.isOnline
@@ -5289,7 +5995,7 @@ class BooksRepositoryImplTest {
             } returns stubBook(userBookId = 1)
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             // ----- Act -----
@@ -5299,7 +6005,7 @@ class BooksRepositoryImplTest {
             )
 
             // ----- Assert -----
-            slot.captured.currentRead?.finishedAt shouldBe expectedFinishedAt
+            cached.first().currentRead?.finishedAt shouldBe expectedFinishedAt
         }
 
         @Test
@@ -5439,6 +6145,185 @@ class BooksRepositoryImplTest {
 
                 coVerify { offlineSync.enqueueMarkAsRead(book = any()) }
             }
+
+        private fun offShelfBook(): Book = baseBook.copy(userBook = null)
+
+        private fun wantToReadBookWithoutReads(): Book {
+            val userBook = baseBook.userBook.shouldNotBeNull()
+
+            return baseBook.copy(
+                userBook = userBook.copy(
+                    status = BookStatus.WantToRead,
+                    reads = emptyList(),
+                ),
+            )
+        }
+
+        @Test
+        fun `markBookAsRead for an off-shelf book is not queued when offline`() = runTest {
+            // ----- Arrange -----
+            every {
+                networkAvailability.isOnline
+            } returns MutableStateFlow(false)
+
+            val book = offShelfBook()
+            val remoteError = OfflineException()
+
+            coEvery {
+                booksRemoteDataSource.markBookAsRead(
+                    book = book,
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            } throws remoteError
+
+            // ----- Act -----
+            val caught = runCatching { repository.markBookAsRead(book = book) }
+
+            // ----- Assert -----
+            caught.exceptionOrNull() shouldBe remoteError
+
+            coVerify(exactly = 0) {
+                offlineSync.enqueueMarkAsRead(
+                    book = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `markBookAsRead for an off-shelf book is not queued on a transient server error`() = runTest {
+            // ----- Arrange -----
+            val book = offShelfBook()
+            val remoteError = ServerUnavailableException("503")
+
+            coEvery {
+                booksRemoteDataSource.markBookAsRead(
+                    book = book,
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            } throws remoteError
+
+            // ----- Act -----
+            val caught = runCatching { repository.markBookAsRead(book = book) }
+
+            // ----- Assert -----
+            caught.exceptionOrNull() shouldBe remoteError
+
+            coVerify(exactly = 0) {
+                offlineSync.enqueueMarkAsRead(
+                    book = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `markBookAsRead for an off-shelf book restores the snapshot and rethrows a non-transient error`() = runTest {
+            // ----- Arrange -----
+            val book = offShelfBook()
+            val snapshot = baseBook
+            val remoteError = RuntimeException("rejected")
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.markBookAsRead(
+                    book = book,
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            } throws remoteError
+
+            // ----- Act -----
+            val caught = runCatching { repository.markBookAsRead(book = book) }
+
+            // ----- Assert -----
+            caught.exceptionOrNull() shouldBe remoteError
+            coVerify(exactly = 1) { booksLocalDataSource.cacheBook(book = snapshot) }
+
+            coVerify(exactly = 0) {
+                offlineSync.enqueueMarkAsRead(
+                    book = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `markBookAsRead for a shelved Want to Read book with no reads queues MARK_AS_READ when offline`() = runTest {
+            // ----- Arrange -----
+            every {
+                networkAvailability.isOnline
+            } returns MutableStateFlow(false)
+
+            val book = wantToReadBookWithoutReads()
+
+            // ----- Act -----
+            val result = repository.markBookAsRead(book = book)
+
+            // ----- Assert -----
+            result.userBook.shouldNotBeNull().status shouldBe BookStatus.Read
+
+            coVerify(exactly = 1) {
+                offlineSync.enqueueMarkAsRead(
+                    book = result,
+                    actionAt = null,
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.markBookAsRead(
+                    book = any(),
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `markBookAsRead records the confirmed server book as a MARK_AS_READ write`() = runTest {
+            // ----- Arrange -----
+            val gate = mockk<UserBookCacheGate>(relaxed = true)
+
+            val gatedRepository = BooksRepositoryImpl(
+                booksRemoteDataSource = booksRemoteDataSource,
+                booksLocalDataSource = booksLocalDataSource,
+                userBookCacheGate = gate,
+                networkAvailability = networkAvailability,
+                offlineSync = offlineSync,
+                applicationScope = ApplicationScope(scope = testScope),
+                appDispatchers = appDispatchers,
+                progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+            )
+
+            val book = offShelfBook()
+            val confirmed = baseBook
+
+            coEvery {
+                booksRemoteDataSource.markBookAsRead(
+                    book = book,
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            } returns confirmed
+
+            // ----- Act -----
+            val result = gatedRepository.markBookAsRead(book = book)
+
+            // ----- Assert -----
+            result shouldBe confirmed
+
+            coVerify(exactly = 1) {
+                gate.recordWrite(
+                    book = confirmed,
+                    kind = PendingUserBookWriteKind.MARK_AS_READ,
+                )
+            }
+        }
     }
 
     @Nested
@@ -5513,6 +6398,8 @@ class BooksRepositoryImplTest {
             progress = 0.5f,
             startedAt = null,
             finishedAt = null,
+            finishedAtPrecision = null,
+            editionPages = null,
         )
 
         private fun stubBookWithUserBookRead(
@@ -6570,6 +7457,403 @@ class BooksRepositoryImplTest {
     }
 
     @Nested
+    inner class RefreshRecommendedBooks {
+        private fun recommendedBook(id: Int): Book = mockk(relaxed = true) {
+            every {
+                this@mockk.id
+            } returns id
+        }
+
+        @BeforeEach
+        fun setUpStore() {
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns null
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns emptyList()
+
+            coEvery {
+                booksLocalDataSource.getExistingUserBookBookIds(ids = any())
+            } returns emptyList()
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns emptyList()
+        }
+
+        @Test
+        fun `skips the fetch while the ranking is cached and younger than maxAge`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns Clock.System.now() - 2.hours
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns listOf(1, 2)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `an unchanged ranking is re-stamped without hydrating the books again`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns Clock.System.now() - 2.days
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns listOf(1, 2)
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns listOf(1, 2)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 1.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = listOf(1, 2),
+                    books = emptyList(),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a reordered ranking is hydrated`() = runTest {
+            // ----- Arrange -----
+            val first = recommendedBook(id = 1)
+            val second = recommendedBook(id = 2)
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns Clock.System.now() - 2.days
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns listOf(1, 2)
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns listOf(2, 1)
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(second, first)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 1.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = listOf(2, 1),
+                    books = listOf(second, first),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a forced refresh hydrates even when the ranking is unchanged`() = runTest {
+            // ----- Arrange -----
+            val first = recommendedBook(id = 1)
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns Clock.System.now() - 2.days
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns listOf(1)
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns listOf(1)
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(first)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = Duration.ZERO,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksRemoteDataSource.fetchBooksByIds(ids = listOf(1))
+            }
+        }
+
+        @Test
+        fun `a first-ever empty result stamps the fetch time with an empty ranking`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns emptyList()
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = emptyList(),
+                    books = emptyList(),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a first-ever null result stamps the fetch time with an empty ranking`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns null
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = emptyList(),
+                    books = emptyList(),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `an empty response keeps the cached ids and re-stamps`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            } returns Clock.System.now() - 2.days
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.Recommendations)
+            } returns listOf(5, 6)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = listOf(5, 6),
+                    books = emptyList(),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `does not re-hydrate ids that already have a user_books row`() = runTest {
+            // ----- Arrange -----
+            val fresh = recommendedBook(id = 2)
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns listOf(1, 2)
+
+            coEvery {
+                booksLocalDataSource.getExistingUserBookBookIds(ids = any())
+            } returns listOf(1)
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(fresh)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksRemoteDataSource.fetchBooksByIds(ids = listOf(2))
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = listOf(1, 2),
+                    books = listOf(fresh),
+                    fetchedAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `refreshing Top Picks stores under its own key and leaves Recommendations untouched`() = runTest {
+            // ----- Arrange -----
+            val pick = recommendedBook(id = 7)
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.TopPicks)
+            } returns null
+
+            coEvery {
+                booksLocalDataSource.getSystemVibeBookIds(vibe = SystemVibe.TopPicks)
+            } returns emptyList()
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = SystemVibe.TopPicks,
+                    limit = any(),
+                )
+            } returns listOf(7)
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(pick)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.TopPicks,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.TopPicks,
+                    requestedIds = listOf(7),
+                    books = listOf(pick),
+                    fetchedAt = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = any(),
+                    books = any(),
+                    fetchedAt = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.Recommendations)
+            }
+        }
+
+        @Test
+        fun `refreshing Recommendations leaves the Top Picks ranking untouched`() = runTest {
+            // ----- Arrange -----
+            val recommended = recommendedBook(id = 3)
+
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeBookIds(
+                    vibe = SystemVibe.Recommendations,
+                    limit = any(),
+                )
+            } returns listOf(3)
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(recommended)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.Recommendations,
+                    requestedIds = listOf(3),
+                    books = listOf(recommended),
+                    fetchedAt = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.replaceSystemVibeBooks(
+                    vibe = SystemVibe.TopPicks,
+                    requestedIds = any(),
+                    books = any(),
+                    fetchedAt = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.getSystemVibeFetchedAt(vibe = SystemVibe.TopPicks)
+            }
+        }
+    }
+
+    @Nested
     inner class JournalTimestamps {
         private lateinit var originalZone: JavaTimeZone
 
@@ -6620,6 +7904,8 @@ class BooksRepositoryImplTest {
                         progress = 0.5f,
                         startedAt = null,
                         finishedAt = null,
+                        finishedAtPrecision = null,
+                        editionPages = null,
                     ),
                 ),
             ),
@@ -6629,7 +7915,7 @@ class BooksRepositoryImplTest {
             book: Book,
             actionAt: String?,
         ): List<ReadingJournal> {
-            val slot = slot<Book>()
+            val cached = mutableListOf<Book>()
 
             coEvery {
                 booksRemoteDataSource.markBookAsRead(
@@ -6640,7 +7926,7 @@ class BooksRepositoryImplTest {
             } returns stubBook(userBookId = 1)
 
             coEvery {
-                booksLocalDataSource.cacheBook(book = capture(slot))
+                booksLocalDataSource.cacheBook(book = capture(cached))
             } returns Unit
 
             repository.markBookAsRead(
@@ -6648,7 +7934,7 @@ class BooksRepositoryImplTest {
                 actionAt = actionAt,
             )
 
-            return slot.captured.userBook.shouldNotBeNull().journals
+            return cached.first().userBook.shouldNotBeNull().journals
         }
 
         @Test
@@ -6737,7 +8023,10 @@ class BooksRepositoryImplTest {
 
         @BeforeEach
         fun setUpRacingRepository() {
-            gate = UserBookCacheGate(booksLocalDataSource = booksLocalDataSource)
+            gate = UserBookCacheGate(
+                booksLocalDataSource = booksLocalDataSource,
+                userTagsLocalDataSource = FakeUserTagsLocalDataSource(),
+            )
 
             racingRepository = BooksRepositoryImpl(
                 booksRemoteDataSource = booksRemoteDataSource,
@@ -6749,6 +8038,7 @@ class BooksRepositoryImplTest {
                     userBookWriteDrainer = mockk(relaxed = true),
                     booksLocalDataSource = booksLocalDataSource,
                     userBookCacheGate = gate,
+                    userBookWriteLock = UserBookWriteLock(),
                     networkAvailability = networkAvailability,
                     applicationScope = ApplicationScope(scope = testScope),
                 ),
@@ -6776,6 +8066,8 @@ class BooksRepositoryImplTest {
                             progress = 0.1f,
                             startedAt = "2026-01-01",
                             finishedAt = null,
+                            finishedAtPrecision = null,
+                            editionPages = null,
                         ),
                     ),
                 ),
@@ -6810,7 +8102,7 @@ class BooksRepositoryImplTest {
                 )
             } coAnswers {
                 localUserBookIds += createdDuringFetch
-                listOf(fetchedBook)
+                snapshotOf(listOf(fetchedBook))
             }
 
             // ----- Act -----
@@ -6853,6 +8145,7 @@ class BooksRepositoryImplTest {
                     actionAtEpochMillis = any(),
                     pages = any(),
                     seconds = any(),
+                    pagesRead = any(),
                 )
             } returns 9L
 
@@ -6874,7 +8167,7 @@ class BooksRepositoryImplTest {
                     userBookIds = any(),
                 )
             } coAnswers {
-                fetchGate.await()
+                snapshotOf(fetchGate.await())
             }
 
             val update = async {
@@ -6905,6 +8198,1042 @@ class BooksRepositoryImplTest {
                 userBook = userBook.copy(
                     reads = userBook.reads.map { it.copy(currentPage = page) },
                 ),
+            )
+        }
+    }
+
+    @Nested
+    inner class SyncedStatusesThisSession {
+        private val userId = 20
+
+        private fun arrangeSuccessfulRefresh() {
+            coEvery {
+                offlineSync.drainReconcileAndCache(
+                    fetchFromServer = any(),
+                    selectBooksToCache = any(),
+                )
+            } returns emptyList()
+        }
+
+        @Test
+        fun `a refresh of every status records every status`() = runTest {
+            // ----- Arrange -----
+            arrangeSuccessfulRefresh()
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = userId,
+                statusFilter = null,
+            )
+
+            // ----- Assert -----
+            repository.syncedStatusesThisSession shouldBe UserBookStatus.entries.toSet()
+        }
+
+        @Test
+        fun `a filtered refresh records exactly its statuses`() = runTest {
+            // ----- Arrange -----
+            arrangeSuccessfulRefresh()
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = userId,
+                statusFilter = setOf(UserBookStatus.READ, UserBookStatus.DID_NOT_FINISH),
+            )
+
+            // ----- Assert -----
+            repository.syncedStatusesThisSession shouldBe setOf(UserBookStatus.READ, UserBookStatus.DID_NOT_FINISH)
+        }
+
+        @Test
+        fun `successive filtered refreshes accumulate their statuses`() = runTest {
+            // ----- Arrange -----
+            arrangeSuccessfulRefresh()
+
+            // ----- Act -----
+            repository.refreshUserBooks(
+                userId = userId,
+                statusFilter = setOf(UserBookStatus.READ),
+            )
+
+            repository.refreshUserBooks(
+                userId = userId,
+                statusFilter = setOf(UserBookStatus.DID_NOT_FINISH),
+            )
+
+            // ----- Assert -----
+            repository.syncedStatusesThisSession shouldBe setOf(UserBookStatus.READ, UserBookStatus.DID_NOT_FINISH)
+        }
+
+        @Test
+        fun `stays empty when the refresh fails`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                offlineSync.drainReconcileAndCache(
+                    fetchFromServer = any(),
+                    selectBooksToCache = any(),
+                )
+            } throws RuntimeException("network error")
+
+            // ----- Act -----
+            val outcome = runCatching {
+                repository.refreshUserBooks(
+                    userId = userId,
+                    statusFilter = null,
+                )
+            }
+
+            // ----- Assert -----
+            outcome.isFailure shouldBe true
+            repository.syncedStatusesThisSession shouldBe emptySet()
+        }
+
+        @Test
+        fun `is cleared by removeAllBooks`() = runTest {
+            // ----- Arrange -----
+            arrangeSuccessfulRefresh()
+
+            repository.refreshUserBooks(
+                userId = userId,
+                statusFilter = null,
+            )
+
+            // ----- Act -----
+            repository.removeAllBooks()
+
+            // ----- Assert -----
+            repository.syncedStatusesThisSession shouldBe emptySet()
+        }
+    }
+
+    @Nested
+    inner class LostWrites {
+        private val historyId = 9L
+
+        private fun readingBook(): Book = Book(
+            id = 42,
+            title = "Test Book",
+            editions = emptyList(),
+            defaultEdition = null,
+            rating = 0.0,
+            description = "",
+            releaseYear = 2020,
+            coverUrl = "",
+            authors = emptyList(),
+            usersCount = 0,
+            ratingsCount = 0,
+            bookSeries = null,
+            positionsInSeries = emptyList(),
+            isCompilation = false,
+            userBook = UserBook(
+                id = 7,
+                status = BookStatus.Reading,
+                dateAdded = "2026-01-01",
+                createdAt = null,
+                privacySettingId = 1,
+                reviewHasSpoilers = false,
+                editionId = null,
+                lastReadDate = null,
+                rating = null,
+                referrerUserId = null,
+                reviewedAt = null,
+                updatedAt = null,
+                journals = emptyList(),
+                reads = listOf(
+                    UserBookRead(
+                        id = 5,
+                        currentPage = 10,
+                        currentSeconds = null,
+                        progress = 0.1f,
+                        startedAt = "2026-01-01",
+                        finishedAt = null,
+                        finishedAtPrecision = null,
+                        editionPages = null,
+                    ),
+                ),
+            ),
+        )
+
+        private fun stubInsertPending() {
+            coEvery {
+                progressHistoryLocalDataSource.insertPending(
+                    bookId = any(),
+                    actionAtEpochMillis = any(),
+                    pages = any(),
+                    seconds = any(),
+                    pagesRead = any(),
+                )
+            } returns historyId
+        }
+
+        @Test
+        fun `a progress update whose caller is cancelled mid-send still completes the send and marks the history row synced`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val remoteGate = CompletableDeferred<Book>()
+            stubInsertPending()
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } coAnswers {
+                remoteGate.await()
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.updateBookProgress(
+                    book = book,
+                    newPage = 120,
+                    newSeconds = null,
+                    actionAt = null,
+                )
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(book)
+            runCurrent()
+
+            // ----- Assert -----
+            coVerify {
+                progressHistoryLocalDataSource.markSynced(localId = historyId)
+            }
+
+            coVerify {
+                booksLocalDataSource.cacheBook(
+                    book = match { cached -> cached.currentRead?.currentPage == 120 },
+                )
+            }
+        }
+
+        @Test
+        fun `a progress update whose caller is cancelled while the remote never returns is durably queued`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            stubInsertPending()
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } coAnswers {
+                awaitCancellation()
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.updateBookProgress(
+                    book = book,
+                    newPage = 120,
+                    newSeconds = null,
+                    actionAt = null,
+                )
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            runCurrent()
+
+            // ----- Assert -----
+            coVerify {
+                offlineSync.enqueueProgressUpdate(
+                    book = match { queued -> queued.id == 42 },
+                    newPage = 120,
+                    newSeconds = any(),
+                    actionAt = any(),
+                    progressHistoryId = historyId,
+                )
+            }
+        }
+
+        @Test
+        fun `a pause whose caller is cancelled mid-send still completes the send without rolling the shelf back`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+            val remoteGate = CompletableDeferred<Book>()
+            var sendCompleted = false
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            } coAnswers {
+                remoteGate.await().also { sendCompleted = true }
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.markBookAsPaused(book = book)
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(book)
+            runCurrent()
+
+            // ----- Assert -----
+            sendCompleted shouldBe true
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+        }
+
+        @Test
+        fun `a pause whose caller is cancelled while the remote never returns is durably queued`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+
+            coEvery {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            } coAnswers {
+                awaitCancellation()
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.markBookAsPaused(book = book)
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            runCurrent()
+
+            // ----- Assert -----
+            coVerify {
+                offlineSync.enqueueStatusUpdate(
+                    book = any(),
+                    status = UserBookStatus.PAUSED,
+                )
+            }
+        }
+
+        @Test
+        fun `a queue row is appended before the remote call`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns null
+
+            coEvery {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            } returns book
+
+            // ----- Act -----
+            repository.markBookAsPaused(book = book)
+
+            // ----- Assert -----
+            coVerifyOrder {
+                offlineSync.enqueueStatusUpdate(
+                    book = any(),
+                    status = UserBookStatus.PAUSED,
+                )
+
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a confirmed write settles its own queue row and schedules no retry`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+
+            val queued = queuedWrite(
+                kind = PendingUserBookWriteKind.SET_STATUS,
+                localId = 77L,
+            )
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns null
+
+            coEvery {
+                offlineSync.enqueueStatusUpdate(
+                    book = any(),
+                    status = any(),
+                )
+            } returns queued
+
+            coEvery {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            } returns book
+
+            // ----- Act -----
+            repository.markBookAsPaused(book = book)
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = queued)
+            }
+
+            verify(exactly = 0) {
+                offlineSync.retryLater()
+            }
+        }
+
+        @Test
+        fun `a retryable failure keeps the queue row, schedules a retry and returns the optimistic book`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            stubInsertPending()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns book
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } throws ServerUnavailableException(message = "down")
+
+            // ----- Act -----
+            val result = repository.updateBookProgress(
+                book = book,
+                newPage = 120,
+                newSeconds = null,
+                actionAt = null,
+            )
+
+            // ----- Assert -----
+            result.currentRead.shouldNotBeNull().currentPage shouldBe 120
+
+            verify(exactly = 1) {
+                offlineSync.retryLater()
+            }
+
+            coVerify(exactly = 0) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 0) {
+                progressHistoryLocalDataSource.delete(localId = any())
+            }
+
+            coVerify(exactly = 0) {
+                progressHistoryLocalDataSource.markSynced(localId = any())
+            }
+        }
+
+        @Test
+        fun `a rejected progress update settles the row, restores the snapshot and deletes the history row`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+            val rejection = RuntimeException("rejected")
+            stubInsertPending()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } throws rejection
+
+            // ----- Act -----
+            val caught = runCatching {
+                repository.updateBookProgress(
+                    book = book,
+                    newPage = 120,
+                    newSeconds = null,
+                    actionAt = null,
+                )
+            }
+
+            // ----- Assert -----
+            caught.exceptionOrNull() shouldBe rejection
+
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 1) {
+                progressHistoryLocalDataSource.delete(localId = historyId)
+            }
+
+            verify(exactly = 0) {
+                offlineSync.retryLater()
+            }
+        }
+
+        @Test
+        fun `a progress send the server accepted still returns the server book when marking the history row synced fails`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val serverBook = book.copy(title = "Server Book")
+            val snapshot = stubBook(userBookId = 7)
+            stubInsertPending()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } returns serverBook
+
+            coEvery {
+                progressHistoryLocalDataSource.markSynced(localId = any())
+            } throws RuntimeException("disk full")
+
+            // ----- Act -----
+            val result = repository.updateBookProgress(
+                book = book,
+                newPage = 120,
+                newSeconds = null,
+                actionAt = null,
+            )
+
+            // ----- Assert -----
+            result shouldBe serverBook
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 0) {
+                progressHistoryLocalDataSource.delete(localId = any())
+            }
+        }
+
+        @Test
+        fun `a progress send the server accepted still returns the server book when settling the queue row fails`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val serverBook = book.copy(title = "Server Book")
+            val snapshot = stubBook(userBookId = 7)
+            stubInsertPending()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } returns serverBook
+
+            coEvery {
+                offlineSync.settle(write = any())
+            } throws RuntimeException("disk full")
+
+            // ----- Act -----
+            val result = repository.updateBookProgress(
+                book = book,
+                newPage = 120,
+                newSeconds = null,
+                actionAt = null,
+            )
+
+            // ----- Assert -----
+            result shouldBe serverBook
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 0) {
+                progressHistoryLocalDataSource.delete(localId = any())
+            }
+        }
+
+        @Test
+        fun `a progress update whose enqueue throws rolls back, rethrows and never calls the remote`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+            val failure = RuntimeException("queue unavailable")
+            stubInsertPending()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                offlineSync.enqueueProgressUpdate(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                    progressHistoryId = any(),
+                )
+            } throws failure
+
+            // ----- Act -----
+            val caught = runCatching {
+                repository.updateBookProgress(
+                    book = book,
+                    newPage = 120,
+                    newSeconds = null,
+                    actionAt = null,
+                )
+            }
+
+            // ----- Assert -----
+            caught.exceptionOrNull() shouldBe failure
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 1) {
+                progressHistoryLocalDataSource.delete(localId = historyId)
+            }
+
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a write queued behind an older pending write stays queued and never reaches the remote`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val queued = queuedWrite(kind = PendingUserBookWriteKind.SET_STATUS)
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns null
+
+            coEvery {
+                offlineSync.enqueueStatusUpdate(
+                    book = any(),
+                    status = any(),
+                )
+            } returns queued
+
+            coEvery {
+                offlineSync.hasOlderPending(write = queued)
+            } returns true
+
+            // ----- Act -----
+            val result = repository.markBookAsPaused(book = book)
+
+            // ----- Assert -----
+            result.userBook.shouldNotBeNull().status shouldBe BookStatus.Paused
+
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
+                offlineSync.settle(write = any())
+            }
+
+            verify(exactly = 1) {
+                offlineSync.retryLater()
+            }
+        }
+
+        @Test
+        fun `a progress update whose caller is cancelled mid-send still settles its queue row`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val remoteGate = CompletableDeferred<Book>()
+            stubInsertPending()
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } coAnswers {
+                remoteGate.await()
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.updateBookProgress(
+                    book = book,
+                    newPage = 120,
+                    newSeconds = null,
+                    actionAt = null,
+                )
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(book)
+            runCurrent()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 0) {
+                progressHistoryLocalDataSource.delete(localId = any())
+            }
+        }
+
+        @Test
+        fun `a review whose caller is cancelled mid-send still completes the send and settles its queue row`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+            val remoteGate = CompletableDeferred<Book>()
+            var sendCompleted = false
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.updateBookReview(
+                    userBook = any(),
+                    review = any(),
+                    hasSpoilers = any(),
+                    reviewedAt = any(),
+                )
+            } coAnswers {
+                remoteGate.await().also { sendCompleted = true }
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.updateBookReview(
+                    book = book,
+                    review = ReviewDocument(listOf(ReviewParagraph(listOf(ReviewRun("Great read"))))),
+                    hasSpoilers = false,
+                )
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(book)
+            runCurrent()
+
+            // ----- Assert -----
+            sendCompleted shouldBe true
+
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+        }
+
+        @Test
+        fun `a mark as read whose caller is cancelled mid-send still completes the send and settles its queue row`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+            val confirmed = stubBook(userBookId = 7)
+            val remoteGate = CompletableDeferred<Book>()
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.markBookAsRead(
+                    book = any(),
+                    editionId = any(),
+                    actionAt = any(),
+                )
+            } coAnswers {
+                remoteGate.await()
+            }
+
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                repository.markBookAsRead(book = book)
+            }
+
+            // ----- Act -----
+            caller.cancel()
+            remoteGate.complete(confirmed)
+            runCurrent()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.cacheBook(book = confirmed)
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+        }
+    }
+
+    @Nested
+    inner class WriteCancellation {
+        private fun readingBook(): Book = Book(
+            id = 42,
+            title = "Test Book",
+            editions = emptyList(),
+            defaultEdition = null,
+            rating = 0.0,
+            description = "",
+            releaseYear = 2020,
+            coverUrl = "",
+            authors = emptyList(),
+            usersCount = 0,
+            ratingsCount = 0,
+            bookSeries = null,
+            positionsInSeries = emptyList(),
+            isCompilation = false,
+            userBook = UserBook(
+                id = 7,
+                status = BookStatus.Reading,
+                dateAdded = "2026-01-01",
+                createdAt = null,
+                privacySettingId = 1,
+                reviewHasSpoilers = false,
+                editionId = null,
+                lastReadDate = null,
+                rating = null,
+                referrerUserId = null,
+                reviewedAt = null,
+                updatedAt = null,
+                journals = emptyList(),
+                reads = emptyList(),
+            ),
+        )
+
+        @Test
+        fun `a cancellation while enqueueing propagates without rolling back or calling remote`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                offlineSync.enqueueStatusUpdate(
+                    book = any(),
+                    status = any(),
+                )
+            } throws CancellationException("cancelled")
+
+            // ----- Act -----
+            val caught = runCatching { repository.markBookAsPaused(book = book) }
+
+            // ----- Assert -----
+            caught.exceptionOrNull().shouldBeInstanceOf<CancellationException>()
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 0) {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `a cancellation during the remote write keeps the queued row and neither rolls back nor retries`() = runTest {
+            // ----- Arrange -----
+            val book = readingBook()
+            val snapshot = stubBook(userBookId = 7)
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = book.id)
+            } returns snapshot
+
+            coEvery {
+                booksRemoteDataSource.markBookAsPaused(
+                    book = any(),
+                    editionId = any(),
+                )
+            } throws CancellationException("cancelled")
+
+            // ----- Act -----
+            val caught = runCatching { repository.markBookAsPaused(book = book) }
+
+            // ----- Assert -----
+            caught.exceptionOrNull().shouldBeInstanceOf<CancellationException>()
+
+            coVerify(exactly = 0) {
+                offlineSync.settle(write = any())
+            }
+
+            coVerify(exactly = 0) {
+                booksLocalDataSource.cacheBook(book = snapshot)
+            }
+
+            coVerify(exactly = 0) {
+                offlineSync.retryLater()
+            }
+        }
+    }
+
+    @Nested
+    inner class SerializedWrites {
+        private lateinit var serializedRepository: BooksRepositoryImpl
+
+        @BeforeEach
+        fun setUpSerializedRepository() {
+            val gate = UserBookCacheGate(
+                booksLocalDataSource = booksLocalDataSource,
+                userTagsLocalDataSource = FakeUserTagsLocalDataSource(),
+            )
+
+            serializedRepository = BooksRepositoryImpl(
+                booksRemoteDataSource = booksRemoteDataSource,
+                booksLocalDataSource = booksLocalDataSource,
+                userBookCacheGate = gate,
+                networkAvailability = networkAvailability,
+                offlineSync = OfflineUserBookSyncImpl(
+                    userBookWriteQueue = mockk(relaxed = true),
+                    userBookWriteDrainer = mockk(relaxed = true),
+                    booksLocalDataSource = booksLocalDataSource,
+                    userBookCacheGate = gate,
+                    userBookWriteLock = UserBookWriteLock(),
+                    networkAvailability = networkAvailability,
+                    applicationScope = ApplicationScope(scope = testScope),
+                ),
+                applicationScope = ApplicationScope(scope = testScope),
+                appDispatchers = appDispatchers,
+                progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+            )
+
+            coEvery {
+                booksLocalDataSource.getBookById(id = any())
+            } returns null
+
+            coEvery {
+                progressHistoryLocalDataSource.insertPending(
+                    bookId = any(),
+                    actionAtEpochMillis = any(),
+                    pages = any(),
+                    seconds = any(),
+                    pagesRead = any(),
+                )
+            } returns 9L
+        }
+
+        @Test
+        fun `two writes on the same book reach the remote in the order they were made`() = runTest {
+            // ----- Arrange -----
+            val book = baseBook.copy(
+                userBook = baseBook.userBook.shouldNotBeNull().copy(
+                    status = BookStatus.Reading,
+                    reads = listOf(
+                        UserBookRead(
+                            id = 5,
+                            currentPage = 10,
+                            currentSeconds = null,
+                            progress = 0.1f,
+                            startedAt = "2026-01-01",
+                            finishedAt = null,
+                            finishedAtPrecision = null,
+                            editionPages = null,
+                        ),
+                    ),
+                ),
+            )
+
+            val firstSendGate = CompletableDeferred<Book>()
+            val pagesReachingRemote = mutableListOf<Int?>()
+
+            coEvery {
+                booksRemoteDataSource.updateBookProgress(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            } coAnswers {
+                pagesReachingRemote += secondArg<Int?>()
+
+                if (pagesReachingRemote.size == 1) firstSendGate.await() else book
+            }
+
+            val first = async {
+                serializedRepository.updateBookProgress(
+                    book = book,
+                    newPage = 50,
+                )
+            }
+
+            runCurrent()
+
+            val second = async {
+                serializedRepository.updateBookProgress(
+                    book = book,
+                    newPage = 80,
+                )
+            }
+
+            runCurrent()
+            val pagesWhileFirstInFlight = pagesReachingRemote.toList()
+
+            // ----- Act -----
+            firstSendGate.complete(book)
+            first.await()
+            second.await()
+
+            // ----- Assert -----
+            pagesWhileFirstInFlight shouldBe listOf(50)
+
+            pagesReachingRemote shouldBe listOf(
+                50,
+                80,
             )
         }
     }

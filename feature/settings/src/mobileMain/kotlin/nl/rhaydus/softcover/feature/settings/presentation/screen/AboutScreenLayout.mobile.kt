@@ -8,7 +8,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import nl.rhaydus.designsystem.layout.cappedContentWidth
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.designsystem.theme.StandardPreview
@@ -31,10 +30,8 @@ internal actual fun AboutScreenLayout(
     onNavigateBack: () -> Unit,
     onWhatsNewClick: () -> Unit,
     onRoadmapClick: () -> Unit,
-    onComponentGalleryUnlocked: () -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.testTag(SettingsTestTags.ABOUT_PAGE),
         topBar = {
             TopBar(
                 model = topBar,
@@ -54,7 +51,6 @@ internal actual fun AboutScreenLayout(
             openUrl = openUrl,
             onWhatsNewClick = onWhatsNewClick,
             onRoadmapClick = onRoadmapClick,
-            onComponentGalleryUnlocked = onComponentGalleryUnlocked,
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
@@ -84,7 +80,6 @@ private fun AboutScreenPreview() {
             onNavigateBack = {},
             onWhatsNewClick = {},
             onRoadmapClick = {},
-            onComponentGalleryUnlocked = {},
         )
     }
 }

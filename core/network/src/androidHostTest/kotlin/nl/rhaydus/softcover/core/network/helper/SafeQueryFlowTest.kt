@@ -177,9 +177,9 @@ class SafeQueryFlowTest {
         }
 
         @Test
-        fun `no data emitted then HTTP 403 — throws InvalidTokenException and notifies session expired`() = runTest {
+        fun `no data emitted then HTTP 401 — throws InvalidTokenException and notifies session expired`() = runTest {
             // ----- Arrange -----
-            val authExResponse = exceptionResponse(httpException(403))
+            val authExResponse = exceptionResponse(httpException(401))
 
             every {
                 apolloCall.toFlow()
@@ -191,6 +191,23 @@ class SafeQueryFlowTest {
             }
 
             verify(exactly = 1) { SessionExpiredNotifier.notifySessionExpired() }
+        }
+
+        @Test
+        fun `no data emitted then HTTP 403 — throws UnexpectedApiException without notifying session expired`() = runTest {
+            // ----- Arrange -----
+            val forbiddenResponse = exceptionResponse(httpException(403))
+
+            every {
+                apolloCall.toFlow()
+            } returns flowOf(forbiddenResponse)
+
+            // ----- Act & Assert -----
+            apolloClient.safeQueryFlow(query).test {
+                awaitError().shouldBeInstanceOf<UnexpectedApiException>()
+            }
+
+            verify(exactly = 0) { SessionExpiredNotifier.notifySessionExpired() }
         }
     }
 

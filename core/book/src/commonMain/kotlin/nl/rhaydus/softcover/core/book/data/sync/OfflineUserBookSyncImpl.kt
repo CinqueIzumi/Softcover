@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.core.book.data.sync
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -11,15 +12,20 @@ import kotlinx.coroutines.withContext
 import nl.rhaydus.common.runCatchingLogged
 import nl.rhaydus.platform.NetworkAvailabilityProvider
 import nl.rhaydus.softcover.core.book.data.datasource.BooksLocalDataSource
+import nl.rhaydus.softcover.core.book.domain.model.UserBooksSnapshot
 import nl.rhaydus.softcover.core.book.domain.sync.OfflineUserBookSync
+import nl.rhaydus.softcover.core.book.domain.sync.QueuedWrite
 import nl.rhaydus.softcover.core.database.mapper.toJson
 import nl.rhaydus.softcover.core.domain.connectivity.PendingUserBookWrite
 import nl.rhaydus.softcover.core.domain.connectivity.PendingUserBookWriteKind
 import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteDrainer
+import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteLock
 import nl.rhaydus.softcover.core.domain.connectivity.UserBookWriteQueue
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.JournalEventType
+import nl.rhaydus.softcover.core.domain.model.ReadingJournal
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
@@ -42,6 +48,7 @@ internal class OfflineUserBookSyncImpl(
     private val userBookWriteDrainer: UserBookWriteDrainer,
     private val booksLocalDataSource: BooksLocalDataSource,
     private val userBookCacheGate: UserBookCacheGate,
+    private val userBookWriteLock: UserBookWriteLock,
     private val networkAvailability: NetworkAvailabilityProvider,
     private val applicationScope: ApplicationScope,
 ) : OfflineUserBookSync {
@@ -59,16 +66,18 @@ internal class OfflineUserBookSyncImpl(
         newSeconds: Int?,
         actionAt: String?,
         progressHistoryId: Long?,
-    ) {
-        val userBook = book.userBook ?: return
+    ): QueuedWrite {
+        val userBook = checkNotNull(book.userBook) { "Cannot queue UPDATE_PROGRESS for book ${book.id}: no user book" }
 
-        val userBookRead = book.currentRead ?: return
+        val userBookRead = checkNotNull(book.currentRead) {
+            "Cannot queue UPDATE_PROGRESS for book ${book.id}: no user book read"
+        }
 
         // A placeholder's dates are local guesses; replay takes the server read's own instead.
         val startedAt = userBookRead.startedAt.takeUnless { userBookRead.isPlaceholder }
         val finishedAt = userBookRead.finishedAt.takeUnless { userBookRead.isPlaceholder }
 
-        enqueueAndScheduleRetry(
+        return appendToQueue(
             PendingUserBookWrite(
                 kind = PendingUserBookWriteKind.UPDATE_PROGRESS,
                 userBookId = userBook.id,
@@ -89,22 +98,21 @@ internal class OfflineUserBookSyncImpl(
     override suspend fun enqueueMarkAsRead(
         book: Book,
         actionAt: String?,
-    ) {
-        val userBook = book.userBook ?: return
+    ): QueuedWrite {
+        val userBook = checkNotNull(book.userBook) { "Cannot queue MARK_AS_READ for book ${book.id}: no user book" }
+        val userBookRead = book.currentRead
 
-        val userBookRead = book.currentRead ?: return
-
-        enqueueAndScheduleRetry(
+        return appendToQueue(
             PendingUserBookWrite(
                 kind = PendingUserBookWriteKind.MARK_AS_READ,
                 userBookId = userBook.id,
-                userBookReadId = userBookRead.id,
+                userBookReadId = userBookRead?.id ?: 0,
                 bookId = book.id,
                 editionId = userBook.editionId,
-                progressPages = userBookRead.currentPage,
-                progressSeconds = userBookRead.currentSeconds,
-                startedAt = userBookRead.startedAt,
-                finishedAt = userBookRead.finishedAt,
+                progressPages = userBookRead?.currentPage,
+                progressSeconds = userBookRead?.currentSeconds,
+                startedAt = userBookRead?.startedAt,
+                finishedAt = userBookRead?.finishedAt,
                 enqueuedAt = Clock.System.now().toString(),
                 actionAt = actionAt,
             ),
@@ -114,10 +122,10 @@ internal class OfflineUserBookSyncImpl(
     override suspend fun enqueueStatusUpdate(
         book: Book,
         status: UserBookStatus,
-    ) {
-        val userBook = book.userBook ?: return
+    ): QueuedWrite {
+        val userBook = checkNotNull(book.userBook) { "Cannot queue SET_STATUS for book ${book.id}: no user book" }
 
-        enqueueAndScheduleRetry(
+        return appendToQueue(
             PendingUserBookWrite(
                 kind = PendingUserBookWriteKind.SET_STATUS,
                 userBookId = userBook.id,
@@ -139,10 +147,10 @@ internal class OfflineUserBookSyncImpl(
     override suspend fun enqueueRatingUpdate(
         book: Book,
         rating: Double,
-    ) {
-        val userBook = book.userBook ?: return
+    ): QueuedWrite {
+        val userBook = checkNotNull(book.userBook) { "Cannot queue UPDATE_RATING for book ${book.id}: no user book" }
 
-        enqueueAndScheduleRetry(
+        return appendToQueue(
             PendingUserBookWrite(
                 kind = PendingUserBookWriteKind.UPDATE_RATING,
                 userBookId = userBook.id,
@@ -165,10 +173,10 @@ internal class OfflineUserBookSyncImpl(
         book: Book,
         review: ReviewDocument,
         hasSpoilers: Boolean,
-    ) {
-        val userBook = book.userBook ?: return
+    ): QueuedWrite {
+        val userBook = checkNotNull(book.userBook) { "Cannot queue UPDATE_REVIEW for book ${book.id}: no user book" }
 
-        enqueueAndScheduleRetry(
+        return appendToQueue(
             PendingUserBookWrite(
                 kind = PendingUserBookWriteKind.UPDATE_REVIEW,
                 userBookId = userBook.id,
@@ -188,21 +196,40 @@ internal class OfflineUserBookSyncImpl(
         )
     }
 
-    /**
-     * The foundation drainer only replays on a connectivity return or an on-demand [drain], so a write
-     * queued by a transient failure while online (a 429, say) would otherwise wait for the next refresh.
-     * Every enqueue restarts one spaced retry schedule, so each write gets the full spacing and the
-     * retries never add request fan-out against the rate limit.
-     */
-    private suspend fun enqueueAndScheduleRetry(write: PendingUserBookWrite) {
-        userBookWriteQueue.enqueue(write)
+    private suspend fun appendToQueue(write: PendingUserBookWrite): QueuedWrite {
+        val localId: Long = userBookWriteQueue.append(write)
 
+        return QueuedWrite(
+            localId = localId,
+            write = write,
+        )
+    }
+
+    override suspend fun <T> runSerialized(
+        bookId: Int,
+        block: suspend () -> T,
+    ): T = applicationScope.scope
+        .async { userBookWriteLock.withLock(bookId) { block() } }
+        .await()
+
+    override suspend fun settle(write: QueuedWrite) {
+        userBookWriteQueue.remove(write.localId)
+    }
+
+    override suspend fun hasOlderPending(write: QueuedWrite): Boolean = userBookWriteQueue.hasOlderPending(
+        bookId = write.write.bookId,
+        exceptLocalId = write.localId,
+    )
+
+    override fun retryLater() {
         if (networkAvailability.isOnline.value.not()) return
 
-        retryMutex.withLock {
-            retryJob?.cancel()
+        applicationScope.scope.launch {
+            retryMutex.withLock {
+                retryJob?.cancel()
 
-            retryJob = applicationScope.scope.launch { runRetrySchedule() }
+                retryJob = launch { runRetrySchedule() }
+            }
         }
     }
 
@@ -255,11 +282,14 @@ internal class OfflineUserBookSyncImpl(
     }
 
     override suspend fun drainReconcileAndCache(
-        fetchFromServer: suspend () -> List<Book>,
+        fetchFromServer: suspend () -> UserBooksSnapshot,
         selectBooksToCache: suspend (List<Book>) -> List<Book>,
     ): List<Book> {
         val drained: Map<Int, Set<PendingUserBookWriteKind>> = userBookWriteDrainer.drain()
+        val stillQueued: Map<Int, Set<PendingUserBookWriteKind>> = userBookWriteQueue.pendingKindsByUserBook()
+
         val syncedWrites: Map<Int, Set<PendingUserBookWriteKind>> = takeRetainedHints(drained = drained)
+            .mergedWith(stillQueued)
 
         return userBookCacheGate.refresh(
             fetch = fetchFromServer,
@@ -345,7 +375,8 @@ internal class OfflineUserBookSyncImpl(
         val reconciledUserBook: UserBook = userBook ?: return this
 
         val isReadingLike: Boolean = reconciledUserBook.status == BookStatus.Reading ||
-            reconciledUserBook.status == BookStatus.Paused
+            reconciledUserBook.status == BookStatus.Paused ||
+            reconciledUserBook.status == BookStatus.DidNotFinish
 
         if (isReadingLike.not() || reconciledUserBook.reads.any { it.isFinished.not() }) return this
 
@@ -387,6 +418,7 @@ internal class OfflineUserBookSyncImpl(
                         progress = snapshotRead.progress,
                         startedAt = snapshotRead.startedAt,
                         finishedAt = snapshotRead.finishedAt,
+                        finishedAtPrecision = snapshotRead.finishedAtPrecision,
                     )
                 } else {
                     read
@@ -415,6 +447,7 @@ internal class OfflineUserBookSyncImpl(
                 read.copy(
                     progress = snapshotRead.progress,
                     finishedAt = snapshotRead.finishedAt,
+                    finishedAtPrecision = snapshotRead.finishedAtPrecision,
                 )
             } else {
                 read
@@ -440,12 +473,40 @@ internal class OfflineUserBookSyncImpl(
         )
     }
 
+    /**
+     * A Did not finish snapshot keeps its optimistic `status_stopped` journal entry because that entry drives
+     * the stop date and the stop-point displays while the fetch lags the queued write.
+     */
     private fun Book.preserveStatus(snapshot: Book): Book {
         val snapshotUserBook: UserBook = snapshot.userBook ?: return this
 
         val fetchedUserBook: UserBook = userBook ?: return this
 
-        return copy(userBook = fetchedUserBook.copy(status = snapshotUserBook.status))
+        val stoppedEntry: ReadingJournal? = snapshotUserBook.journals
+            .filter { it.event == JournalEventType.StatusDidNotFinish.eventName }
+            .maxByOrNull { it.actionAt }
+            .takeIf { snapshotUserBook.status == BookStatus.DidNotFinish }
+
+        val snapshotJournalTimestamps: Set<String> = snapshotUserBook.journals.map { it.actionAt }.toSet()
+
+        val fetchedHasStoppedEntry: Boolean = stoppedEntry == null ||
+            (
+                fetchedUserBook.status == BookStatus.DidNotFinish &&
+                    fetchedUserBook.journals.any {
+                        it.event == stoppedEntry.event && it.actionAt !in snapshotJournalTimestamps
+                    }
+            )
+
+        return copy(
+            userBook = fetchedUserBook.copy(
+                status = snapshotUserBook.status,
+                journals = if (stoppedEntry == null || fetchedHasStoppedEntry) {
+                    fetchedUserBook.journals
+                } else {
+                    fetchedUserBook.journals + stoppedEntry
+                },
+            ),
+        )
     }
 
     private fun Book.preserveRating(snapshot: Book): Book {

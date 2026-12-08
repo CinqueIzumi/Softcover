@@ -3,26 +3,34 @@ package nl.rhaydus.softcover.feature.settings.presentation.screen
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import nl.rhaydus.designsystem.layout.cappedContentWidth
+import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.divider.VerticalDivider
 import nl.rhaydus.softcover.core.component.header.PageMasthead
 import nl.rhaydus.softcover.core.component.layout.DesktopScrollPage
 import nl.rhaydus.softcover.core.presentation.util.TabReselectScrollToTopEffect
+import nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.OnSaveLibraryVisibilityAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.OnSettingsCategorySelectedAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.AboutPane
+import nl.rhaydus.softcover.feature.settings.presentation.screen.section.DiagnosticLogSection
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.LibraryVisibilitySaveBar
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsCategorySidebar
+import nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState
@@ -31,7 +39,7 @@ internal actual val settingsUsesMasterDetail: Boolean = true
 
 /**
  * Desktop Settings: a category source list beside a detail pane that swaps categories inline. Only
- * Profile, Hidden suggestions and the Component Gallery push a screen; the other `navigateTo*`
+ * Profile, People and Hidden suggestions push a screen; the other `navigateTo*`
  * callbacks are unused here.
  */
 @Composable
@@ -41,14 +49,18 @@ internal actual fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
+    navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,
-    navigateToComponentGallery: () -> Unit,
     libraryVisibilityState: LibraryVisibilitySettingsUiState,
     libraryVisibilityRunAction: (LibraryVisibilityAction) -> Unit,
+    currencyState: CurrencySettingsUiState,
+    currencyRunAction: (CurrencySettingsAction) -> Unit,
     roadmapState: DocumentPageUiState?,
     roadmapRunAction: ((DocumentPageAction) -> Unit)?,
     whatsNewState: DocumentPageUiState?,
@@ -74,6 +86,7 @@ internal actual fun SettingsScreenLayout(
             runAction = settingsRunAction,
             onProfileClick = navigateToProfile,
             onHiddenSuggestionsClick = navigateToHiddenSuggestions,
+            onPeopleClick = navigateToPeople,
             modifier = Modifier
                 .width(240.dp)
                 .fillMaxHeight(),
@@ -116,6 +129,26 @@ internal actual fun SettingsScreenLayout(
                     )
                 }
 
+                SettingsCategory.CURRENCY -> CurrencySettingsContent(
+                    state = currencyState,
+                    runAction = currencyRunAction,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .cappedContentWidth()
+                        .padding(horizontal = Spacing.gutter),
+                )
+
+                SettingsCategory.READING -> DesktopScrollPage(
+                    scrollState = pageScrollState,
+                    masthead = { PageMasthead(model = state.readingPaneMasthead) },
+                ) {
+                    ReadingSettingsContent(
+                        state = state,
+                        runAction = settingsRunAction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
                 SettingsCategory.ABOUT -> DesktopScrollPage(
                     scrollState = pageScrollState,
                     masthead = { PageMasthead(model = state.aboutPaneMasthead) },
@@ -132,7 +165,14 @@ internal actual fun SettingsScreenLayout(
                         onRoadmapClick = {
                             settingsRunAction(OnSettingsCategorySelectedAction(category = SettingsCategory.ROADMAP))
                         },
-                        onComponentGalleryUnlocked = navigateToComponentGallery,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Spacer(modifier = Modifier.height(Spacing.section))
+
+                    DiagnosticLogSection(
+                        state = state,
+                        runAction = settingsRunAction,
                         modifier = Modifier.fillMaxWidth(),
                     )
 

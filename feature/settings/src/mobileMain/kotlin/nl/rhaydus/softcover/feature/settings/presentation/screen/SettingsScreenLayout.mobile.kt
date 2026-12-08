@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import nl.rhaydus.designsystem.layout.cappedContentWidth
 import nl.rhaydus.designsystem.layout.rememberBottomBarPadding
 import nl.rhaydus.designsystem.theme.Spacing
@@ -27,38 +26,37 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
 import nl.rhaydus.softcover.core.domain.model.AppUpdateState
 import nl.rhaydus.softcover.core.presentation.util.TabReselectScrollToTopEffect
+import nl.rhaydus.softcover.feature.settings.presentation.action.CurrencySettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.DocumentPageAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.LibraryVisibilityAction
 import nl.rhaydus.softcover.feature.settings.presentation.action.SettingsAction
 import nl.rhaydus.softcover.feature.settings.presentation.mapper.appUpdateCalloutFor
+import nl.rhaydus.softcover.feature.settings.presentation.screen.section.DiagnosticLogSection
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRow
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsMenuRowTarget
 import nl.rhaydus.softcover.feature.settings.presentation.screen.section.SettingsRowGroup
+import nl.rhaydus.softcover.feature.settings.presentation.state.CurrencySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.DocumentPageUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.SettingsScreenUiState
 
 /**
- * Mobile keeps the master–detail off; Appearance and Library tabs are pushed as their own screens.
+ * Mobile keeps the master–detail off; each category is pushed as its own screen.
  */
 internal actual val settingsUsesMasterDetail: Boolean = false
 
 /**
  * The mobile Settings menu pushes its sub-pages, so the desktop-only master–detail parameters
- * ([settingsRunAction], [libraryVisibilityState], [libraryVisibilityRunAction], [roadmapState],
+ * ([settingsRunAction], [libraryVisibilityState], [libraryVisibilityRunAction], [currencyState], [currencyRunAction], [roadmapState],
  * [roadmapRunAction], [whatsNewState], [whatsNewRunAction],
  * [onCreateListClick], [openUrl]) are unused here — the toggles live on the pushed
- * [AppearanceSettingsScreen] / [LibraryVisibilitySettingsScreen] / [AboutScreen] / [DocumentPageScreen], each
+ * [AppearanceSettingsScreen] / [ReadingSettingsScreen] / [LibraryVisibilitySettingsScreen] / [AboutScreen] / [DocumentPageScreen], each
  * with its own model (and, for About and Roadmap, their own `LocalUriHandler`). [state] now carries only
  * this menu's own page masthead — the app version moved off this list and onto [AboutScreen], its sole
  * home now, to avoid showing the version in two places. [navigateToRoadmap]
  * *is* used — this menu's own direct "Roadmap" shortcut, alongside the desktop sidebar's equivalent row
  * (`section/SettingsCategorySidebar.kt`'s `SettingsCategorySidebar`) — even though the same screen is also
  * reachable a second way, via the row [AboutContent] renders once you're already on About.
- * [navigateToComponentGallery] is unused here, the mirror image of [navigateToRoadmap]'s desktop
- * story: mobile reaches the Component Gallery only through the version footer's easter egg on the
- * pushed [AboutScreen], which wires that gesture to its own navigator directly rather than through
- * this layout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,14 +66,18 @@ internal actual fun SettingsScreenLayout(
     navigateToProfile: () -> Unit,
     navigateToAppearanceSettings: () -> Unit,
     navigateToLibraryVisibility: () -> Unit,
+    navigateToPeople: () -> Unit,
+    navigateToCurrency: () -> Unit,
     navigateToWidgets: () -> Unit,
     navigateToHiddenSuggestions: () -> Unit,
+    navigateToReadingSettings: () -> Unit,
     navigateToAbout: () -> Unit,
     navigateToWhatsNew: () -> Unit,
     navigateToRoadmap: () -> Unit,
-    navigateToComponentGallery: () -> Unit,
     libraryVisibilityState: LibraryVisibilitySettingsUiState,
     libraryVisibilityRunAction: (LibraryVisibilityAction) -> Unit,
+    currencyState: CurrencySettingsUiState,
+    currencyRunAction: (CurrencySettingsAction) -> Unit,
     roadmapState: DocumentPageUiState?,
     roadmapRunAction: ((DocumentPageAction) -> Unit)?,
     whatsNewState: DocumentPageUiState?,
@@ -94,7 +96,6 @@ internal actual fun SettingsScreenLayout(
     )
 
     Scaffold(
-        modifier = Modifier.testTag(SettingsTestTags.SETTINGS_SCREEN),
         contentWindowInsets = WindowInsets.statusBars,
     ) { padding ->
         Column(
@@ -186,7 +187,49 @@ internal actual fun SettingsScreenLayout(
                         target = SettingsMenuRowTarget.SubPage(onClick = navigateToHiddenSuggestions),
                     )
                 }
+
+                DividedRow {
+                    SettingsMenuRow(
+                        title = "Reading",
+                        gloss = "Progress, moods and finishing a book",
+                        icon = SoftcoverIcon.MenuBook,
+                        target = SettingsMenuRowTarget.SubPage(onClick = navigateToReadingSettings),
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(Spacing.section))
+
+            SectionHeader(model = state.settingsMenuPrivateDataHeader)
+
+            Spacer(modifier = Modifier.height(Spacing.md))
+
+            SettingsRowGroup {
+                DividedRow {
+                    SettingsMenuRow(
+                        title = "People",
+                        gloss = "Who recommended you books",
+                        icon = SoftcoverIcon.Group,
+                        target = SettingsMenuRowTarget.SubPage(onClick = navigateToPeople),
+                    )
+                }
+
+                DividedRow {
+                    SettingsMenuRow(
+                        title = "Currency",
+                        gloss = state.currencyGloss,
+                        icon = SoftcoverIcon.Euro,
+                        target = SettingsMenuRowTarget.SubPage(onClick = navigateToCurrency),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.section))
+
+            DiagnosticLogSection(
+                state = state,
+                runAction = settingsRunAction,
+            )
 
             Spacer(modifier = Modifier.height(Spacing.section))
 
@@ -240,14 +283,18 @@ private fun SettingsScreenPreview() {
             navigateToProfile = {},
             navigateToAppearanceSettings = {},
             navigateToLibraryVisibility = {},
+            navigateToPeople = {},
+            navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
+            navigateToReadingSettings = {},
             navigateToAbout = {},
             navigateToWhatsNew = {},
             navigateToRoadmap = {},
-            navigateToComponentGallery = {},
             libraryVisibilityState = LibraryVisibilitySettingsUiState(),
             libraryVisibilityRunAction = {},
+            currencyState = CurrencySettingsUiState(),
+            currencyRunAction = {},
             roadmapState = null,
             roadmapRunAction = null,
             whatsNewState = null,
@@ -270,14 +317,18 @@ private fun SettingsScreenUpdateAvailablePreview() {
             navigateToProfile = {},
             navigateToAppearanceSettings = {},
             navigateToLibraryVisibility = {},
+            navigateToPeople = {},
+            navigateToCurrency = {},
             navigateToWidgets = {},
             navigateToHiddenSuggestions = {},
+            navigateToReadingSettings = {},
             navigateToAbout = {},
             navigateToWhatsNew = {},
             navigateToRoadmap = {},
-            navigateToComponentGallery = {},
             libraryVisibilityState = LibraryVisibilitySettingsUiState(),
             libraryVisibilityRunAction = {},
+            currencyState = CurrencySettingsUiState(),
+            currencyRunAction = {},
             roadmapState = null,
             roadmapRunAction = null,
             whatsNewState = null,

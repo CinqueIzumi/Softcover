@@ -9,6 +9,7 @@ import nl.rhaydus.softcover.core.personal.di.personalModule
 import nl.rhaydus.softcover.core.preferences.di.preferencesModule
 import nl.rhaydus.softcover.core.presentation.di.presentationModule
 import nl.rhaydus.softcover.core.profile.di.profileModule
+import nl.rhaydus.softcover.core.progresssheet.di.progressSheetModule
 import nl.rhaydus.softcover.feature.reading.presentation.collector.BookCardModelsCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.BookDeadlinesCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.CoverModelsCollector
@@ -16,8 +17,8 @@ import nl.rhaydus.softcover.feature.reading.presentation.collector.CurrentlyRead
 import nl.rhaydus.softcover.feature.reading.presentation.collector.DateStyleCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.DeadlineModelsCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.FeaturedBookCollector
-import nl.rhaydus.softcover.feature.reading.presentation.collector.LastUsedProgressUnitCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.MastheadCollector
+import nl.rhaydus.softcover.feature.reading.presentation.collector.MoodMomentSheetCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.OnHoldBooksCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.PlanTodayDismissalsCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.ProgressSheetCollector
@@ -42,6 +43,7 @@ val readingModule = module {
         personalModule,
         preferencesModule,
         profileModule,
+        progressSheetModule,
         notificationModule,
         presentationModule,
     )
@@ -61,15 +63,16 @@ val readingModule = module {
             dismissPlanTodayUseCase = get(),
             getWantToReadUserBooksUseCase = get(),
             getPausedUserBooksUseCase = get(),
+            observeOnHoldFoldedUseCase = get(),
+            setOnHoldFoldedUseCase = get(),
             observeTrendingBooksUseCase = get(),
             refreshTrendingBooksUseCase = get(),
-            observeRecentReadingActivityUseCase = get(),
-            refreshReadingActivityUseCase = get(),
+            observeReadingActivityUseCase = get(),
             getReadingStreakEnabledAsFlowUseCase = get(),
-            getLastUsedProgressUnitAsFlowUseCase = get(),
-            setLastUsedProgressUnitUseCase = get(),
+            progressSheetSlice = get(),
+            moodMomentSheetSlice = get(),
             observeReadingJournalHistoryUseCase = get(),
-            refreshReadingJournalHistoryUseCase = get(),
+            syncReadingJournalUseCase = get(),
             activeSessionController = get(),
             appDispatchers = get(),
             flows = getAll(),
@@ -78,6 +81,7 @@ val readingModule = module {
 
     factory { CurrentlyReadingBooksCollector() } bind ReadingCollector::class
     factory { ProgressSheetCollector() } bind ReadingCollector::class
+    factory { MoodMomentSheetCollector() } bind ReadingCollector::class
     factory { VerdictSheetCollector() } bind ReadingCollector::class
     factory { CoverModelsCollector() } bind ReadingCollector::class
     factory { FeaturedBookCollector() } bind ReadingCollector::class
@@ -90,7 +94,6 @@ val readingModule = module {
     factory { OnHoldBooksCollector() } bind ReadingCollector::class
     factory { TrendingBooksLoader() } bind ReadingCollector::class
     factory { ReadingActivityCollector() } bind ReadingCollector::class
-    factory { LastUsedProgressUnitCollector() } bind ReadingCollector::class
     factory { ReadingPaceForecastCollector() } bind ReadingCollector::class
     factory { MastheadCollector() } bind ReadingCollector::class
     factory { ReadingReadinessCollector() } bind ReadingCollector::class

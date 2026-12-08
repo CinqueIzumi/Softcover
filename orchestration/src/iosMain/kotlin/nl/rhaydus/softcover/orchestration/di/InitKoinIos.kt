@@ -10,5 +10,8 @@ fun initKoinIos() {
         modules(iosAppModule)
     }.koin
 
-    startAppServices(koin)
+    startAppServices(
+        koin = koin,
+        consoleLogging = false,
+    )
 }

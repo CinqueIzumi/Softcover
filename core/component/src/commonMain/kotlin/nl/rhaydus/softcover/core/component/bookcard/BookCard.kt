@@ -27,6 +27,7 @@ import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.modifier.pressScaleCombinedClickable
 import nl.rhaydus.designsystem.modifier.shakeOnError
 import nl.rhaydus.designsystem.theme.Spacing
+import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 
 /**
@@ -48,6 +49,7 @@ fun BookCard(
             cover = variant.cover,
             hasMenu = false,
             text = null,
+            bookmark = null,
             onEvent = onEvent,
             modifier = modifier,
             content = content,
@@ -58,9 +60,17 @@ fun BookCard(
             cover = variant.cover,
             hasMenu = variant.hasMenu,
             text = variant.text,
+            bookmark = variant.bookmark,
             onEvent = onEvent,
             modifier = modifier,
             content = content,
+        )
+
+        is BookCardVariant.Tile -> BookCardTile(
+            model = model,
+            variant = variant,
+            onEvent = onEvent,
+            modifier = modifier,
         )
 
         is BookCardVariant.Row -> BookCardRowLayout(
@@ -79,6 +89,7 @@ private fun BookCardCoverScaffold(
     cover: BookCardCover?,
     hasMenu: Boolean,
     text: BookCardContent?,
+    bookmark: BookCardTrailing.Bookmark?,
     onEvent: (BookCardEvent) -> Unit,
     modifier: Modifier,
     content: (@Composable () -> Unit)?,
@@ -104,10 +115,25 @@ private fun BookCardCoverScaffold(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            if (isLoading.not() && bookmark != null) {
+                val toggle = bookmark.toggle
+
+                BookCardCoverButton(
+                    icon = if (toggle.checked) toggle.on else toggle.off,
+                    contentDescription = toggle.description,
+                    enabled = toggle.enabled,
+                    checked = toggle.checked,
+                    onClick = { onEvent(BookCardEvent.TrailingClicked(key = model.key)) },
+                    modifier = Modifier.align(Alignment.TopStart),
+                    corner = Alignment.TopStart,
+                )
+            }
+
             if (isLoading.not() && (hasMenu || content != null)) {
                 Row(modifier = Modifier.align(Alignment.TopEnd)) {
                     if (hasMenu) {
-                        BookCardMenuButton(
+                        BookCardCoverButton(
+                            icon = SoftcoverIcon.MoreVert,
                             contentDescription = "More options",
                             onClick = { onEvent(BookCardEvent.MenuClicked(key = model.key)) },
                         )

@@ -10,6 +10,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
@@ -110,7 +111,7 @@ class RoomOpenSurvivesUpgradeTest {
         )
 
         try {
-            runBlocking { database.progressHistoryDao().getSyncedIdsForBook(bookId = 1) }
+            runBlocking { database.progressHistoryDao().observeByBookId(bookId = 1).first() }
         } finally {
             database.close()
         }
@@ -203,6 +204,96 @@ class RoomOpenSurvivesUpgradeTest {
                     "progress_history",
                     "book_deadlines",
                 ).forEach { connection.countRows(it) shouldBe 1 }
+            }
+        }
+
+        @Test
+        fun `a progress history row from before the pages read column ends the chain with zero pages read`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "progress_history",
+                    listOf("pagesRead"),
+                ) shouldBe listOf(listOf("0"))
+            }
+        }
+
+        @Test
+        fun `a user book ends the chain marked as not fully fetched`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "user_books",
+                    listOf("fullyFetched"),
+                ) shouldBe listOf(listOf("0"))
+            }
+        }
+
+        @Test
+        fun `a book in a series ends the chain with that series as its membership`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "book_series_membership",
+                    listOf("bookId", "seriesId", "positions"),
+                ) shouldBe listOf(listOf("1", "1", "x"))
+            }
+        }
+
+        @Test
+        fun `a progress history row ends the chain without a remote id and the journal sync state is empty`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema52,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "progress_history",
+                    listOf("remoteId"),
+                ) shouldBe listOf(listOf(null))
+
+                connection.countRows("journal_sync_state") shouldBe 0
             }
         }
 
@@ -329,6 +420,31 @@ class RoomOpenSurvivesUpgradeTest {
         }
 
         @Test
+        fun `the recommendation tables arrive empty and take rows after the chain`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema42,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.countRows("recommenders") shouldBe 0
+                connection.countRows("book_recommendations") shouldBe 0
+
+                connection.execSQL("INSERT INTO recommenders (name, nameKey, note) VALUES ('Sam', 'sam', NULL)")
+                connection.execSQL("INSERT INTO book_recommendations (bookId, recommenderId, note) VALUES (1, 1, NULL)")
+
+                connection.countRows("book_recommendations") shouldBe 1
+            }
+        }
+
+        @Test
         fun `both reads of a user book survive the chain`() {
             // ----- Arrange -----
             val file = databaseFile()
@@ -393,6 +509,33 @@ class RoomOpenSurvivesUpgradeTest {
                 before,
                 schema55,
             )
+        }
+
+        @Test
+        fun `a trending row and its fetch time arrive as a ranked row and list meta`() {
+            // ----- Arrange -----
+            val file = databaseFile()
+
+            writeOldDatabase(
+                file,
+                schema55,
+            )
+
+            // ----- Act -----
+            openThroughProductionBuilder(file)
+
+            // ----- Assert -----
+            withConnection(file) { connection ->
+                connection.snapshot(
+                    "ranked_books",
+                    listOf("listKey", "bookId", "rank"),
+                ) shouldContainExactly listOf(listOf("x", "1", "1"))
+
+                connection.snapshot(
+                    "ranked_list_meta",
+                    listOf("listKey", "fetchedAtEpochMillis"),
+                ) shouldContainExactly listOf(listOf("x", "1"))
+            }
         }
 
         @Test

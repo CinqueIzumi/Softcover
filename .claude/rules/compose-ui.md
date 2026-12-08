@@ -22,4 +22,6 @@ paths:
   before writing or changing any label, headline, gloss, caption, empty state, snackbar or dialog text.
 - The stateless render is side-effect free: platform effects leave through a `UiEvent` collected at the screen top.
 - `:core:presentation` is not a component home; shared components go in `:core:component`.
+- A signature change to a `:core:component` composable means searching every module for its callers,
+  `showcase` included, and running `./gradlew stabilityDump`.
 - Check `foundation/docs/CAPABILITIES.md` before hand-rolling a component, modifier or util.

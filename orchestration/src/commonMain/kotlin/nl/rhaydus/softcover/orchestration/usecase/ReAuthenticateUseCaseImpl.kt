@@ -1,49 +1,107 @@
 package nl.rhaydus.softcover.orchestration.usecase
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withContext
+import nl.rhaydus.common.AppLog
+import nl.rhaydus.common.runCatchingCancellable
 import nl.rhaydus.common.runCatchingLogged
+import nl.rhaydus.softcover.core.auth.domain.repository.CredentialRepository
+import nl.rhaydus.softcover.core.auth.domain.usecase.AuthorizeWithHardcoverUseCase
+import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
-import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
-import nl.rhaydus.softcover.core.domain.model.NO_USER_ID
+import nl.rhaydus.softcover.core.domain.auth.Credential
+import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
-import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileDataUseCase
+import nl.rhaydus.softcover.core.profile.domain.repository.ProfileRepository
+import nl.rhaydus.softcover.core.profile.domain.usecase.RefreshUserProfileStatsUseCase
 
 internal class ReAuthenticateUseCaseImpl(
     private val settingsRepository: SettingsRepository,
-    private val resetUserDataUseCase: ResetUserDataUseCase,
+    private val credentialRepository: CredentialRepository,
+    private val profileRepository: ProfileRepository,
+    private val authorizeWithHardcoverUseCase: AuthorizeWithHardcoverUseCase,
     private val refreshLibraryUseCase: RefreshLibraryUseCase,
-    private val refreshUserProfileDataUseCase: RefreshUserProfileDataUseCase,
+    private val refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
 ) : ReAuthenticateUseCase {
-    override suspend operator fun invoke(apiKey: String): Result<Unit> = runCatchingLogged {
-        val sanitizedKey = apiKey
-            .removePrefix("Bearer")
-            .trim()
+    private var uncheckedSignIn: UncheckedSignIn? = null
 
-        val previousUserId = settingsRepository.getUserId().firstOrNull() ?: NO_USER_ID
+    override suspend operator fun invoke(): Result<ReAuthOutcome> = runCatchingLogged {
+        val previousUserId = settingsRepository.getUserId().firstOrNull()
 
-        // Apply the new token first so the identifying query authenticates with it (the interceptor
-        // reads the token fresh per request). A rejected token throws here, leaving data untouched.
-        settingsRepository.updateApiKey(key = sanitizedKey)
+        val unchecked = uncheckedSignIn
 
-        val newUserId = settingsRepository.getUserIdFromBackend()
+        uncheckedSignIn = null
 
-        // A different account: wipe the previous user's local data before loading the new one. The
-        // reset clears the token too, so restore the just-validated key afterwards.
-        if (previousUserId != NO_USER_ID && previousUserId != newUserId) {
-            resetUserDataUseCase().getOrThrow()
-
-            settingsRepository.updateApiKey(key = sanitizedKey)
+        if (unchecked != null && unchecked.userId != previousUserId) {
+            revokeUnkept(credential = unchecked.credential)
         }
 
-        settingsRepository.updateUserId(id = newUserId)
+        val credential = unchecked?.credential?.takeIf { unchecked.userId == previousUserId }
+            ?: authorizeWithHardcoverUseCase().getOrThrow()
+            ?: return@runCatchingLogged ReAuthOutcome.NotFinished
 
-        refreshLibraryUseCase().getOrThrow()
+        val newUserId = try {
+            runCatchingCancellable {
+                settingsRepository.getUserIdForAccessToken(accessToken = credential.accessToken)
+            }
+                .onFailure { error ->
+                    if (error is RetryableSyncException) {
+                        uncheckedSignIn = UncheckedSignIn(
+                            credential = credential,
+                            userId = previousUserId,
+                        )
+                    } else {
+                        revokeUnkept(credential = credential)
+                    }
+                }
+                .getOrThrow()
+        } catch (cancellation: CancellationException) {
+            revokeUnkept(credential = credential)
 
-        // Profile refresh is secondary — a transient failure shouldn't fail an otherwise-valid
-        // re-auth (and re-show the dialog); it refills on the next profile load. The result is
-        // dropped, not surfaced: the failure is already logged inside the use case's own
-        // `runCatchingLogged`, and authoring UI is presentation's job, not a use case's.
-        refreshUserProfileDataUseCase()
+            throw cancellation
+        }
+
+        if (newUserId != previousUserId) {
+            revokeUnkept(credential = credential)
+
+            val expectedUsername = profileRepository
+                .observeUserProfileData()
+                .firstOrNull()
+                ?.username
+                ?.takeIf { it.isNotBlank() }
+
+            return@runCatchingLogged ReAuthOutcome.DifferentAccount(expectedUsername = expectedUsername)
+        }
+
+        credentialRepository.save(credential = credential)
+
+        // Both refreshes are secondary: a transient failure must not fail an otherwise-valid re-auth and
+        // re-show the dialog, and both fill in on the next load. Their results are dropped because each use
+        // case already logs its own failure.
+        refreshLibraryUseCase()
+
+        refreshUserProfileStatsUseCase()
+
+        ReAuthOutcome.SignedIn
     }
+
+    private suspend fun revokeUnkept(credential: Credential.OAuth) {
+        withContext(NonCancellable) {
+            runCatchingCancellable { credentialRepository.revoke(credential = credential) }
+                .onFailure { error ->
+                    AppLog.e(
+                        error,
+                        "Failed to revoke the Hardcover sign-in that was not kept",
+                    )
+                }
+        }
+    }
+
+    private data class UncheckedSignIn(
+        val credential: Credential.OAuth,
+        val userId: Int?,
+    )
 }

@@ -73,14 +73,14 @@ data class TextFieldUiModel(
                 placeholder = "e.g. 9780374710781",
                 variant = TextFieldVariant.Outlined(
                     label = "ISBN",
-                    numeric = true,
+                    keyboard = TextFieldKeyboard.Number,
                 ),
             ),
             "Outlined, no label" to TextFieldUiModel(
                 key = "outlined-unlabelled",
                 text = "",
                 placeholder = "e.g. 9780374710781",
-                variant = TextFieldVariant.Outlined(numeric = true),
+                variant = TextFieldVariant.Outlined(keyboard = TextFieldKeyboard.Number),
             ),
             "Outlined, disabled" to TextFieldUiModel(
                 key = "outlined-disabled",
@@ -88,9 +88,27 @@ data class TextFieldUiModel(
                 placeholder = "e.g. 9780374710781",
                 variant = TextFieldVariant.Outlined(
                     label = "ISBN",
-                    numeric = true,
+                    keyboard = TextFieldKeyboard.Number,
                 ),
                 enabled = false,
+            ),
+            "Filled" to TextFieldUiModel(
+                key = "filled",
+                text = "",
+                placeholder = "How you know them",
+                variant = TextFieldVariant.Filled(),
+            ),
+            "Filled, leading glyph" to TextFieldUiModel(
+                key = "filled-leading",
+                text = "",
+                placeholder = "Search your people",
+                variant = TextFieldVariant.Filled(leadingIcon = SoftcoverIcon.Search),
+            ),
+            "Filled, multiline" to TextFieldUiModel(
+                key = "filled-multiline",
+                text = "",
+                placeholder = "What they said about it",
+                variant = TextFieldVariant.Filled(multiline = true),
             ),
             "Multiline" to TextFieldUiModel(
                 key = "multiline",
@@ -103,6 +121,12 @@ data class TextFieldUiModel(
                 text = "",
                 placeholder = "Summer reads",
                 variant = TextFieldVariant.Hero,
+            ),
+            "Bare" to TextFieldUiModel(
+                key = "bare",
+                text = "",
+                placeholder = "Somewhere else…",
+                variant = TextFieldVariant.Bare,
             ),
             "Pill, disabled" to TextFieldUiModel(
                 key = "pill-disabled",
@@ -138,7 +162,7 @@ data class TextFieldUiModel(
                 placeholder = "e.g. 9780374710781",
                 variant = TextFieldVariant.Outlined(
                     label = "ISBN",
-                    numeric = true,
+                    keyboard = TextFieldKeyboard.Number,
                 ),
                 error = TextFieldError(message = "That doesn't look like a valid ISBN."),
             ),

@@ -24,8 +24,8 @@ android {
         applicationId = "nl.rhaydus.softcover"
         minSdk = 26
         targetSdk = 37
-        versionCode = 43
-        versionName = "3.2.5"
+        versionCode = 44
+        versionName = "3.3.0"
     }
 
     // Release signing is configured only when a keystore is supplied via the environment (CI decodes
@@ -107,9 +107,7 @@ dependencies {
     // binding implements the same interface with a no-op body.
     implementation(project(":core:presentation"))
 
-    // The logging facade the Application entry point installs (AppLog.install) now lives in the
-    // foundation core-common module.
-    implementation(libs.rhaydus.coreCommon)
+    debugImplementation(libs.rhaydus.coreCommon)
 
     // DI
     implementation(libs.koin.core)

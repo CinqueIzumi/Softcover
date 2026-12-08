@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.component.field
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -29,17 +30,21 @@ internal fun TextFieldInput(
     focusRequester: FocusRequester,
     decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    singleLine: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     BasicTextField(
         value = model.text,
         onValueChange = model.onTextChange(onEvent),
         enabled = model.enabled,
-        singleLine = true,
+        singleLine = singleLine,
+        interactionSource = interactionSource,
         textStyle = textStyle.copy(
             color = if (model.error != null && model.variant is TextFieldVariant.Hero) {
                 MaterialTheme.colorScheme.error
             } else {
-                MaterialTheme.colorScheme.onSurface.forEnabled(model.enabled)
+                ink.forEnabled(model.enabled)
             },
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -73,12 +78,13 @@ internal fun TextFieldPlaceholder(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
 ) {
     SoftcoverText(
         text = text,
         modifier = modifier.clearAndSetSemantics {},
         style = style,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f).forEnabled(enabled),
+        color = color.forEnabled(enabled),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,

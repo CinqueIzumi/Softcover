@@ -14,6 +14,7 @@ import com.apollographql.apollo.network.http.HttpInfo
 import com.benasher44.uuid.uuid4
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.cancelAndJoin
@@ -29,6 +30,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.GetUserBookListsQuery
+import nl.rhaydus.softcover.core.domain.auth.AuthTokenProvider
+import nl.rhaydus.softcover.core.domain.auth.CredentialKind
 import nl.rhaydus.softcover.core.network.helper.HTTP_TOO_MANY_REQUESTS
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -39,17 +42,23 @@ import kotlin.time.Duration.Companion.seconds
  * All tests below drive [RateLimitInterceptor] with `refillTokensPerSecond = 1.0` unless noted
  * otherwise, so every wait duration in an assertion is directly in seconds. Cold-start credit is a
  * fixed [nl.rhaydus.softcover.core.network.interceptor] implementation detail
- * (`UNCONFIRMED_TOKEN_ALLOWANCE = 2.0`), not `fallbackBucketSize` — see [ServerBudgetAdoption].
+ * (`UNCONFIRMED_TOKEN_ALLOWANCE = 2.0`), not the credential tier's ceiling — see [ServerBudgetAdoption].
  */
 class RateLimitInterceptorTest {
     private lateinit var chain: ApolloInterceptorChain
+    private lateinit var authTokenProvider: AuthTokenProvider
 
-    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> =
-        ApolloRequest.Builder(GetUserBookListsQuery()).build()
+    private val baseRequest: ApolloRequest<GetUserBookListsQuery.Data> = ApolloRequest.Builder(
+        GetUserBookListsQuery(
+            limit = 1,
+            offset = 0,
+        ),
+    ).build()
 
     @BeforeEach
     fun setUp() {
         chain = mockk()
+        authTokenProvider = mockk()
 
         every {
             chain.proceed(any<ApolloRequest<GetUserBookListsQuery.Data>>())
@@ -57,14 +66,20 @@ class RateLimitInterceptorTest {
     }
 
     private fun buildInterceptor(
-        fallbackBucketSize: Int,
+        credentialKind: CredentialKind?,
         refillTokensPerSecond: Double,
         scheduler: TestCoroutineScheduler,
-    ): RateLimitInterceptor = RateLimitInterceptor(
-        fallbackBucketSize = fallbackBucketSize,
-        refillTokensPerSecond = refillTokensPerSecond,
-        timeSource = SchedulerTimeSource(scheduler),
-    )
+    ): RateLimitInterceptor {
+        coEvery {
+            authTokenProvider.credentialKind()
+        } returns credentialKind
+
+        return RateLimitInterceptor(
+            authTokenProvider = authTokenProvider,
+            refillTokensPerSecond = refillTokensPerSecond,
+            timeSource = SchedulerTimeSource(scheduler),
+        )
+    }
 
     // Marker Data type for the fake operations built below — intercept() never reads response
     // data, only rootField(), so no real generated *.Data class is needed.
@@ -218,7 +233,7 @@ class RateLimitInterceptorTest {
         fun `tokens refill up to but never beyond the fallback ceiling before any server response arrives`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 3,
+                credentialKind = CredentialKind.LEGACY_KEY,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -231,17 +246,14 @@ class RateLimitInterceptorTest {
             advanceTimeBy(10.seconds)
 
             // ----- Act -----
-            interceptor.intercept(
-                baseRequest,
-                chain,
-            ).collect {} // refill caps at fallbackBucketSize=3
+            repeat(4) {
+                interceptor.intercept(
+                    baseRequest,
+                    chain,
+                ).collect {}
+            }
 
-            interceptor.intercept(
-                baseRequest,
-                chain,
-            ).collect {}
-
-            val timeAfterTheTwoCappedTokens = testScheduler.currentTime
+            val timeAfterTheCappedTokens = testScheduler.currentTime
 
             interceptor.intercept(
                 baseRequest,
@@ -249,7 +261,7 @@ class RateLimitInterceptorTest {
             ).collect {}
 
             // ----- Assert -----
-            timeAfterTheTwoCappedTokens shouldBe 10_000L
+            timeAfterTheCappedTokens shouldBe 10_000L
             testScheduler.currentTime shouldBe 11_000L
         }
 
@@ -257,7 +269,7 @@ class RateLimitInterceptorTest {
         fun `concurrent acquirers are serialised without losing or double-granting tokens`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 2,
+                credentialKind = CredentialKind.LEGACY_KEY,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -282,6 +294,90 @@ class RateLimitInterceptorTest {
             // ----- Assert -----
             completionTimes.sorted() shouldBe listOf(0L, 1_000L, 2_000L, 3_000L)
         }
+
+        @Test
+        fun `credential changes before any server limit arrives — the next request uses the new credential's ceiling`() = runTest {
+            // ----- Arrange -----
+            val interceptor = buildInterceptor(
+                credentialKind = CredentialKind.LEGACY_KEY,
+                refillTokensPerSecond = 1.0,
+                scheduler = testScheduler,
+            )
+
+            interceptor.intercept(
+                baseRequest,
+                chain,
+            ).collect {}
+
+            coEvery {
+                authTokenProvider.credentialKind()
+            } returns CredentialKind.OAUTH
+
+            advanceTimeBy(20.seconds)
+
+            val fiveFieldRequest = requestWithRootFields(
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+            )
+
+            // ----- Act -----
+            interceptor.intercept(
+                fiveFieldRequest,
+                chain,
+            ).collect {}
+
+            interceptor.intercept(
+                fiveFieldRequest,
+                chain,
+            ).collect {}
+
+            // ----- Assert -----
+            testScheduler.currentTime shouldBe 21_000L
+        }
+
+        @Test
+        fun `credential changes after a server limit arrived — the server limit stands`() = runTest {
+            // ----- Arrange -----
+            val interceptor = buildInterceptor(
+                credentialKind = CredentialKind.LEGACY_KEY,
+                refillTokensPerSecond = 1.0,
+                scheduler = testScheduler,
+            )
+
+            seedCeilingAndSaturate(
+                interceptor = interceptor,
+                ceiling = 4,
+            )
+
+            coEvery {
+                authTokenProvider.credentialKind()
+            } returns CredentialKind.OAUTH
+
+            val fiveFieldRequest = requestWithRootFields(
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+            )
+
+            // ----- Act -----
+            interceptor.intercept(
+                fiveFieldRequest,
+                chain,
+            ).collect {}
+
+            interceptor.intercept(
+                fiveFieldRequest,
+                chain,
+            ).collect {}
+
+            // ----- Assert -----
+            testScheduler.currentTime shouldBe 13_000L
+        }
     }
 
     @Nested
@@ -290,7 +386,7 @@ class RateLimitInterceptorTest {
         fun `a two-root-field operation debits two tokens per call`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -335,7 +431,7 @@ class RateLimitInterceptorTest {
         fun `mixed costs draw from one shared budget until it is exactly exhausted`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -381,7 +477,7 @@ class RateLimitInterceptorTest {
         fun `a short bucket waits for the full cost, not just one token`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -419,7 +515,7 @@ class RateLimitInterceptorTest {
         fun `__typename at the root is not billed`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -469,7 +565,7 @@ class RateLimitInterceptorTest {
         fun `a cost above the ceiling is clamped to the ceiling, dropping the reserve rather than hanging`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -504,7 +600,7 @@ class RateLimitInterceptorTest {
         fun `an operation with no billable root fields still costs at least one token`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -540,7 +636,7 @@ class RateLimitInterceptorTest {
         fun `adoption lowers an optimistic local estimate down to the server's reported remaining`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 20,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -595,7 +691,7 @@ class RateLimitInterceptorTest {
         fun `a higher remaining does not raise the estimate while another request is still outstanding`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -686,7 +782,7 @@ class RateLimitInterceptorTest {
         fun `a higher remaining raises the estimate when no other request is outstanding, unblocking cold start`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -729,7 +825,7 @@ class RateLimitInterceptorTest {
         fun `a lower remaining is adopted even while another request is still outstanding`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -809,7 +905,7 @@ class RateLimitInterceptorTest {
         fun `inFlight is decremented even when the response flow fails, so upward adoption still works afterward`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -881,7 +977,7 @@ class RateLimitInterceptorTest {
         fun `inFlight is decremented even when the response flow is cancelled, so upward adoption still works afterward`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -955,7 +1051,7 @@ class RateLimitInterceptorTest {
         fun `adoption raises the ceiling so refill can accumulate beyond the fallback size`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 5,
+                credentialKind = CredentialKind.LEGACY_KEY,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1000,7 +1096,7 @@ class RateLimitInterceptorTest {
         fun `a successful response carrying Retry-After does not block subsequent requests`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1046,7 +1142,7 @@ class RateLimitInterceptorTest {
         fun `a 429 zeroes available credit even without a Retry-After header`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1091,7 +1187,7 @@ class RateLimitInterceptorTest {
         fun `a 429 with Retry-After blocks all acquisition until it elapses`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 5,
+                credentialKind = CredentialKind.LEGACY_KEY,
                 refillTokensPerSecond = 5.0,
                 scheduler = testScheduler,
             )
@@ -1132,7 +1228,7 @@ class RateLimitInterceptorTest {
         fun `the server's reserve floor makes a cost-1 request wait when remaining is exactly one`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1177,7 +1273,7 @@ class RateLimitInterceptorTest {
         fun `a ceiling of one still lets a cost-1 request complete instead of hanging on an unsatisfiable reserve`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1213,7 +1309,7 @@ class RateLimitInterceptorTest {
         fun `a server-reported limit of 0 still lets a cost-1 request complete instead of hanging`() = runTest {
             // ----- Arrange -----
             val interceptor = buildInterceptor(
-                fallbackBucketSize = 10,
+                credentialKind = CredentialKind.OAUTH,
                 refillTokensPerSecond = 1.0,
                 scheduler = testScheduler,
             )
@@ -1246,11 +1342,11 @@ class RateLimitInterceptorTest {
         }
 
         @Test
-        fun `cold start allows exactly one free request — the unconfirmed allowance net of the reserve, not fallbackBucketSize`() =
+        fun `cold start allows exactly one free request — the unconfirmed allowance net of the reserve, not the credential ceiling`() =
             runTest {
                 // ----- Arrange -----
                 val interceptor = buildInterceptor(
-                    fallbackBucketSize = 10,
+                    credentialKind = CredentialKind.OAUTH,
                     refillTokensPerSecond = 1.0,
                     scheduler = testScheduler,
                 )
@@ -1265,7 +1361,7 @@ class RateLimitInterceptorTest {
                 val timeAfterOneFreeCall = testScheduler.currentTime
 
                 // ----- Act -----
-                // a second call must wait: fallbackBucketSize (10) was never the free
+                // a second call must wait: the OAuth tier's ceiling (10) was never the free
                 // allowance, and UNCONFIRMED_TOKEN_ALLOWANCE (2) net of RESERVED_TOKENS (1) only
                 // ever covers exactly one request before the server has said anything
                 interceptor.intercept(
@@ -1290,7 +1386,7 @@ class RateLimitInterceptorTest {
             // ----- Act & Assert -----
             shouldThrow<IllegalArgumentException> {
                 buildInterceptor(
-                    fallbackBucketSize = 10,
+                    credentialKind = CredentialKind.OAUTH,
                     refillTokensPerSecond = invalidRefillRate,
                     scheduler = scheduler,
                 )
@@ -1306,7 +1402,7 @@ class RateLimitInterceptorTest {
             // ----- Act & Assert -----
             shouldThrow<IllegalArgumentException> {
                 buildInterceptor(
-                    fallbackBucketSize = 10,
+                    credentialKind = CredentialKind.OAUTH,
                     refillTokensPerSecond = invalidRefillRate,
                     scheduler = scheduler,
                 )

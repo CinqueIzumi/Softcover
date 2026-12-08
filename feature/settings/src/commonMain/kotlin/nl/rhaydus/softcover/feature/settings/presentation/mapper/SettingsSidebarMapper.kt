@@ -44,6 +44,29 @@ internal fun settingsSidebarFor(selectedCategory: SettingsCategory): SidebarUiMo
                     icon = SoftcoverIcon.FilterList,
                     variant = SidebarRowVariant.Push,
                 ),
+                SidebarRowUiModel(
+                    key = SettingsSidebarKey.Category(category = SettingsCategory.READING),
+                    label = "Reading",
+                    icon = SoftcoverIcon.MenuBook,
+                    variant = SidebarRowVariant.Destination(selected = selectedCategory == SettingsCategory.READING),
+                ),
+            ),
+        ),
+        SidebarSectionUiModel(
+            label = SectionHeaderUiModel.Label(eyebrow = "Your private data"),
+            rows = persistentListOf(
+                SidebarRowUiModel(
+                    key = SettingsSidebarKey.People,
+                    label = "People",
+                    icon = SoftcoverIcon.Group,
+                    variant = SidebarRowVariant.Push,
+                ),
+                SidebarRowUiModel(
+                    key = SettingsSidebarKey.Category(category = SettingsCategory.CURRENCY),
+                    label = "Currency",
+                    icon = SoftcoverIcon.Euro,
+                    variant = SidebarRowVariant.Destination(selected = selectedCategory == SettingsCategory.CURRENCY),
+                ),
             ),
         ),
         SidebarSectionUiModel(

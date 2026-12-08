@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
+import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
 import nl.rhaydus.softcover.core.lists.domain.model.ListSignature
 import nl.rhaydus.softcover.core.lists.domain.model.ListsRefreshResult
 import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
@@ -245,7 +246,7 @@ internal class ListsRepositoryImpl(
         runCatching {
             listsRemoteDataSource.removeListBook(book = snapshot)
         }.onSuccess { updatedList ->
-            listsLocalDataSource.cacheUserBookLists(lists = listOf(updatedList))
+            listsLocalDataSource.updateListMetadata(metadata = updatedList)
         }.onFailure { error ->
             settleFailedWrite(
                 error = error,
@@ -339,7 +340,7 @@ internal class ListsRepositoryImpl(
             ranked = ranked,
         )
 
-        val refreshed: BookList = runCatching {
+        val refreshed: ListMetadata = runCatching {
             listsRemoteDataSource.setListRanked(
                 listId = listId,
                 ranked = ranked,
@@ -355,7 +356,7 @@ internal class ListsRepositoryImpl(
             throw error
         }
 
-        listsLocalDataSource.cacheUserBookLists(lists = listOf(refreshed))
+        listsLocalDataSource.updateListMetadata(metadata = refreshed)
     }
 
     /**

@@ -53,6 +53,8 @@ class YourReadsCollectorTest {
         progress = 0f,
         startedAt = startedAt,
         finishedAt = null,
+        finishedAtPrecision = null,
+        editionPages = null,
     )
 
     private fun stubBook(
@@ -94,9 +96,11 @@ class YourReadsCollectorTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(
-                    reads = listOf(read(
-                        id = 1,
-                        startedAt = "2026-01-05",),
+                    reads = listOf(
+                        read(
+                            id = 1,
+                            startedAt = "2026-01-05",
+                        ),
                     ),
                 ),
                 dateStyle = DateStyle.YEAR_MONTH_DAY,
@@ -173,9 +177,11 @@ class YourReadsCollectorTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(
-                    reads = listOf(read(
-                        id = 1,
-                        startedAt = "2026-01-05",),
+                    reads = listOf(
+                        read(
+                            id = 1,
+                            startedAt = "2026-01-05",
+                        ),
                     ),
                 ),
                 dateStyle = DateStyle.YEAR_MONTH_DAY,

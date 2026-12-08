@@ -16,7 +16,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.collections.immutable.ImmutableList
@@ -41,6 +43,7 @@ internal fun BookCardTextBlock(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
     progress: BookCardProgress? = null,
+    note: String? = null,
     startSession: Boolean = false,
     onStartSession: () -> Unit = {},
 ) {
@@ -51,19 +54,9 @@ internal fun BookCardTextBlock(
     Column(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxxs)) {
             if (eyebrow != null) {
-                val eyebrowColor = when (eyebrow.tone) {
-                    BookCardEyebrow.Tone.Accent -> MaterialTheme.colorScheme.primary
-                    BookCardEyebrow.Tone.Error -> MaterialTheme.colorScheme.error
-                }
-
-                SoftcoverText(
-                    text = eyebrow.text,
+                BookCardEyebrowText(
+                    eyebrow = eyebrow,
                     isLoading = isLoading,
-                    standIn = eyebrow.text,
-                    style = typography.eyebrowSmall,
-                    color = eyebrowColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -75,7 +68,17 @@ internal fun BookCardTextBlock(
                 isLoading = isLoading,
             )
 
-            if (byline != null) {
+            if (note != null) {
+                SoftcoverText(
+                    text = note,
+                    isLoading = isLoading,
+                    standIn = note,
+                    style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (byline != null) {
                 SoftcoverText(
                     text = byline,
                     isLoading = isLoading,
@@ -103,6 +106,15 @@ internal fun BookCardTextBlock(
                         .padding(top = Spacing.xxs),
                 )
             }
+
+            content.tagStrip?.takeIf { it.chips.isNotEmpty() }?.let { strip ->
+                BookCardTagStripRow(
+                    strip = strip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.xxs),
+                )
+            }
         }
 
         if (isLoading.not()) {
@@ -112,6 +124,29 @@ internal fun BookCardTextBlock(
             )
         }
     }
+}
+
+@Composable
+internal fun BookCardEyebrowText(
+    eyebrow: BookCardEyebrow,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val color = when (eyebrow.tone) {
+        BookCardEyebrow.Tone.Accent -> MaterialTheme.colorScheme.primary
+        BookCardEyebrow.Tone.Error -> MaterialTheme.colorScheme.error
+    }
+
+    SoftcoverText(
+        text = eyebrow.text,
+        isLoading = isLoading,
+        standIn = eyebrow.text,
+        style = MaterialTheme.editorialTypography.eyebrowSmall,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -227,13 +262,14 @@ private fun SupportingLine(
 }
 
 @Composable
-private fun RatingLabel(
+internal fun RatingLabel(
     label: String,
     contentDescription: String,
     transitionKey: BookTransitionKey?,
     style: TextStyle,
     color: Color,
     isLoading: Boolean,
+    iconSize: Dp = 12.dp,
 ) {
     val icon = drawableIconResource(
         icon = SoftcoverIcon.StarFilled,
@@ -252,7 +288,7 @@ private fun RatingLabel(
             contentDescription = null,
             tint = RatingGold,
             modifier = Modifier
-                .size(12.dp)
+                .size(iconSize)
                 .skeletonMask(
                     visible = isLoading,
                     shape = Corners.xs,

@@ -194,15 +194,17 @@ private fun NarrativeColumn(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val similarBooksListState = rememberLazyListState()
 
     Box(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = bottomChromePadding()),
+            contentPadding = PaddingValues(bottom = Spacing.xl + bottomChromePadding()),
             state = listState,
         ) {
             lensItems(
                 state = state,
+                similarBooksListState = similarBooksListState,
                 runAction = runAction,
             )
         }
@@ -224,15 +226,17 @@ private fun SingleColumnContent(
     onCoverClick: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val similarBooksListState = rememberLazyListState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = bottomChromePadding()),
+            contentPadding = PaddingValues(bottom = Spacing.xl + bottomChromePadding()),
             state = listState,
         ) {
             bookDetailItems(
                 state = state,
+                similarBooksListState = similarBooksListState,
                 runAction = runAction,
                 onCoverClick = onCoverClick,
             )

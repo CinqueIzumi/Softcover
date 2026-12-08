@@ -67,6 +67,7 @@ class BooksLocalDataSourceImplTest {
         description = "Description",
         releaseYear = 2020,
         releaseDate = null,
+        pages = null,
         coverUrl = "https://example.com/cover.jpg",
         usersCount = 100,
         ratingsCount = 0,
@@ -114,6 +115,7 @@ class BooksLocalDataSourceImplTest {
         book = stubBookEntity(id = id),
         bookAuthors = emptyList(),
         series = null,
+        seriesMemberships = emptyList(),
         editions = listOf(stubEditionWithAuthors(bookId = id)),
         userBookWithJournals = null,
         tags = emptyList(),
@@ -375,44 +377,6 @@ class BooksLocalDataSourceImplTest {
                         it.toSet() == setOf(UserBookStatus.CURRENTLY_READING.code, UserBookStatus.PAUSED.code)
                     },
                 )
-            }
-        }
-    }
-
-    @Nested
-    inner class GetExistingBookIds {
-        @Test
-        fun `returns empty list immediately when ids input is empty`() = runTest {
-            // ----- Arrange -----
-            // (no DAO call expected — short-circuit path)
-
-            // ----- Act -----
-            val result = dataSource.getExistingBookIds(ids = emptyList())
-
-            // ----- Assert -----
-            result shouldBe emptyList()
-
-            coVerify(exactly = 0) {
-                dao.getExistingBookIds(any())
-            }
-        }
-    }
-
-    @Nested
-    inner class GetExistingEditionIds {
-        @Test
-        fun `returns empty list immediately when ids input is empty`() = runTest {
-            // ----- Arrange -----
-            // (no DAO call expected — short-circuit path)
-
-            // ----- Act -----
-            val result = dataSource.getExistingEditionIds(ids = emptyList())
-
-            // ----- Assert -----
-            result shouldBe emptyList()
-
-            coVerify(exactly = 0) {
-                dao.getExistingEditionIds(any())
             }
         }
     }

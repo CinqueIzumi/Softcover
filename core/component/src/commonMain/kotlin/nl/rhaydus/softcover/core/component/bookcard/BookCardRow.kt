@@ -122,6 +122,7 @@ internal fun BookCardRowLayout(
                         } else {
                             typography.titleMedium
                         },
+                        note = variant.note,
                         titleMinLines = 1,
                         titleMaxLines = if (variant.size == BookCardVariant.Row.Size.Compact) 1 else 2,
                         progress = model.decorations.progress,

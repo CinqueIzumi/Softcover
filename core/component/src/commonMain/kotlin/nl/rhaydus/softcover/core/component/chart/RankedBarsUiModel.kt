@@ -5,69 +5,89 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import nl.rhaydus.softcover.core.component.gallery.UiModelPreviews
 
 /**
- * Horizontal bars, each measured against its own 100% track rather than against its neighbours.
+ * Numbered horizontal bars, each filled relative to the lead row rather than to a common 100%.
  *
- * While [isLoading] the rows keep their layout and mask their text and tracks.
+ * While [isLoading] the rows keep their layout and mask their numbers, text and tracks.
+ *
+ * While [areRowsTappable] and not [isLoading] each row reports a click.
+ *
+ * [rows] is the complete ranking; rows from [visibleCount] on are folded away.
  */
 @Immutable
 data class RankedBarsUiModel(
-    val rows: ImmutableList<ChartSliceUiModel>,
+    val rows: ImmutableList<RankedBarUiModel>,
+    val visibleCount: Int,
     val isLoading: Boolean = false,
+    val areRowsTappable: Boolean = false,
 ) {
     companion object : UiModelPreviews<RankedBarsUiModel> {
         override val previews: ImmutableMap<String, RankedBarsUiModel> = persistentMapOf(
-            "5 rows" to RankedBarsUiModel(
+            "Filled" to RankedBarsUiModel(
                 rows = persistentListOf(
-                    ChartSliceUiModel(
+                    RankedBarUiModel(
+                        key = "fantasy",
                         label = "Fantasy",
-                        share = "62%",
-                        fraction = 0.62f,
-                        tone = ChartTone.Lead,
+                        value = "62%",
+                        fill = 1f,
                     ),
-                    ChartSliceUiModel(
+                    RankedBarUiModel(
+                        key = "science-fiction",
                         label = "Science fiction",
-                        share = "41%",
-                        fraction = 0.41f,
-                        tone = ChartTone.Second,
+                        value = "41%",
+                        fill = 0.66f,
                     ),
-                    ChartSliceUiModel(
+                    RankedBarUiModel(
+                        key = "literary-fiction",
                         label = "Literary fiction",
-                        share = "27%",
-                        fraction = 0.27f,
-                        tone = ChartTone.Third,
-                    ),
-                    ChartSliceUiModel(
-                        label = "Historical",
-                        share = "12%",
-                        fraction = 0.12f,
-                        tone = ChartTone.Fourth,
-                    ),
-                    ChartSliceUiModel(
-                        label = "Poetry",
-                        share = "1%",
-                        fraction = 0.01f,
-                        tone = ChartTone.Fifth,
+                        value = "27%",
+                        fill = 0.44f,
                     ),
                 ),
+                visibleCount = 3,
             ),
-            "Loading" to RankedBarsUiModel(
+            "Tappable" to RankedBarsUiModel(
                 rows = persistentListOf(
-                    loadingRow(ChartTone.Lead),
-                    loadingRow(ChartTone.Second),
-                    loadingRow(ChartTone.Third),
+                    RankedBarUiModel(
+                        key = "cozy",
+                        label = "Cozy",
+                        value = "9",
+                        fill = 1f,
+                    ),
+                    RankedBarUiModel(
+                        key = "reread",
+                        label = "Reread",
+                        value = "6",
+                        fill = 0.66f,
+                    ),
+                    RankedBarUiModel(
+                        key = "book-club",
+                        label = "Book club",
+                        value = "4",
+                        fill = 0.44f,
+                    ),
                 ),
-                isLoading = true,
+                visibleCount = 3,
+                areRowsTappable = true,
             ),
+            "Loading" to loading(rowCount = 3),
         )
 
-        private fun loadingRow(tone: ChartTone) = ChartSliceUiModel(
-            label = "",
-            share = "",
-            fraction = 0f,
-            tone = tone,
+        /** [rowCount] masked rows, all visible. */
+        fun loading(rowCount: Int): RankedBarsUiModel = RankedBarsUiModel(
+            rows = List(rowCount) { index ->
+                RankedBarUiModel(
+                    key = "loading-$index",
+                    label = "",
+                    value = "",
+                    fill = 0f,
+                )
+            }.toImmutableList(),
+            visibleCount = rowCount,
+            isLoading = true,
         )
     }
 }

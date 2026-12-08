@@ -1,13 +1,12 @@
 package nl.rhaydus.softcover.feature.widget.presentation.mapper
 
-import android.net.Uri
+import android.graphics.Bitmap
 import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -18,9 +17,12 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
@@ -35,19 +37,70 @@ class RandomPickWidgetModelsTest {
     private val requestedBookIds = mutableListOf<Int>()
     private val requestedHeights = mutableListOf<Int>()
 
-    private fun book(id: Int): Book = mockk<Book> {
-        every {
-            this@mockk.id
-        } returns id
+    private fun book(id: Int): Book = realBook().copy(
+        id = id,
+        title = "Title $id",
+        authors = listOf(
+            Author(
+                id = id,
+                name = "Author $id",
+            ),
+        ),
+    )
 
-        every {
-            displayTitle
-        } returns "Title $id"
+    private fun edition(
+        title: String,
+        authorName: String,
+    ): BookEdition = BookEdition(
+        id = 50,
+        canonicalId = null,
+        bookId = 4,
+        publisher = null,
+        title = title,
+        url = null,
+        localImagePath = null,
+        isbn10 = null,
+        isbn13 = null,
+        pages = null,
+        audioSeconds = null,
+        authors = listOf(
+            Author(
+                id = 1,
+                name = authorName,
+            ),
+        ),
+        releaseYear = 2000,
+        format = "",
+        owned = false,
+    )
 
-        every {
-            authorString
-        } returns "Author $id"
-    }
+    private fun realBook(): Book = Book(
+        id = 4,
+        title = "Book title",
+        editions = emptyList(),
+        defaultEdition = null,
+        rating = 0.0,
+        description = "",
+        releaseYear = 2000,
+        coverUrl = "",
+        authors = listOf(
+            Author(
+                id = 2,
+                name = "Book author",
+            ),
+        ),
+        usersCount = 0,
+        ratingsCount = 0,
+        bookSeries = null,
+        positionsInSeries = emptyList(),
+        isCompilation = false,
+        userBook = null,
+    )
+
+    private fun pick(id: Int): RandomPickBook = RandomPickBook(
+        book = book(id),
+        listEdition = null,
+    )
 
     private fun list(
         id: Int,
@@ -59,14 +112,14 @@ class RandomPickWidgetModelsTest {
         books = emptyList(),
     )
 
-    private val uri = mockk<Uri>()
+    private val bitmap = mockk<Bitmap>()
 
     private val artwork = BookArtworkUiModel(
         backdrop = null,
-        veil = uri,
-        veilLift = uri,
-        washPrimary = uri,
-        washTertiary = uri,
+        veil = bitmap,
+        veilLift = bitmap,
+        washPrimary = bitmap,
+        washTertiary = bitmap,
     )
 
     private fun models(
@@ -76,8 +129,8 @@ class RandomPickWidgetModelsTest {
         changes: Flow<Unit> = flowOf(Unit),
         settingsChanges: Flow<RandomPickSettingsChange> = emptyFlow(),
         coverHeightDp: Flow<Int> = flowOf(200),
-        coverUri: suspend (Book) -> Uri? = { null },
-        artwork: suspend (Book) -> BookArtworkUiModel? = { null },
+        coverBitmap: suspend (RandomPickBook) -> Bitmap? = { null },
+        artwork: suspend (RandomPickBook) -> BookArtworkUiModel? = { null },
     ): Flow<RandomPickWidgetUiModel> = randomPickWidgetModels(
         isSignedIn = flowOf(isSignedIn),
         themeConfiguration = flowOf(ThemeConfiguration()),
@@ -86,13 +139,13 @@ class RandomPickWidgetModelsTest {
         changes = changes,
         settingsChanges = settingsChanges,
         resolve = { _, _ -> resolution },
-        coverUri = { book, heightDp ->
-            requestedBookIds += book.id
+        coverBitmap = { pick, heightDp ->
+            requestedBookIds += pick.book.id
             requestedHeights += heightDp
-            coverUri(book)
+            coverBitmap(pick)
         },
         coverHeightDp = coverHeightDp,
-        artwork = { book -> artwork(book) },
+        artwork = { pick -> artwork(pick) },
     )
 
     @Nested
@@ -137,7 +190,7 @@ class RandomPickWidgetModelsTest {
                 isSignedIn = false,
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(1),
+                        pick = pick(1),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -170,7 +223,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = null,
+                        pick = null,
                         source = RandomPickSource.Owned,
                     ),
                 ),
@@ -190,6 +243,38 @@ class RandomPickWidgetModelsTest {
         }
 
         @Test
+        fun `a pick from a list shows the list edition's title and author`() = runTest {
+            // ----- Arrange -----
+            val listPick = RandomPickBook(
+                book = realBook(),
+                listEdition = edition(
+                    title = "Edition title",
+                    authorName = "Edition author",
+                ),
+            )
+
+            val flow = models(
+                resolution = Result.success(
+                    RandomPickResolution.Resolved(
+                        pick = listPick,
+                        source = RandomPickSource.Owned,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            flow.test {
+                // ----- Assert -----
+                val content = awaitItem().content
+                    .shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>()
+
+                content.title shouldBe "Edition title"
+                content.author shouldBe "Edition author"
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        @Test
         fun `a failed resolve emits nothing`() = runTest {
             // ----- Arrange -----
             val flow = models(resolution = Result.failure(IllegalStateException("boom")))
@@ -206,11 +291,11 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
-                coverUri = { uri },
+                coverBitmap = { bitmap },
                 artwork = { artwork },
             )
 
@@ -224,7 +309,7 @@ class RandomPickWidgetModelsTest {
                 content.title shouldBe "Title 3"
                 content.author shouldBe "Author 3"
                 content.eyebrow shouldBe "WHAT NEXT? · WANT TO READ"
-                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(uri = uri)
+                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(bitmap = bitmap)
                 content.artwork shouldBe artwork
                 awaitComplete()
             }
@@ -238,13 +323,13 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
-                coverUri = {
+                coverBitmap = {
                     delay(1.seconds)
-                    uri
+                    bitmap
                 },
                 artwork = { artwork },
             )
@@ -262,7 +347,7 @@ class RandomPickWidgetModelsTest {
                 val second = awaitItem().content
                     .shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>()
 
-                second.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(uri = uri)
+                second.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(bitmap = bitmap)
                 second.artwork shouldBe artwork
                 awaitComplete()
             }
@@ -274,11 +359,11 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
-                coverUri = {
+                coverBitmap = {
                     delay(1.seconds)
                     null
                 },
@@ -308,7 +393,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -333,12 +418,12 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
                 coverHeightDp = heights,
-                coverUri = { uri },
+                coverBitmap = { bitmap },
             )
 
             flow.test {
@@ -351,7 +436,7 @@ class RandomPickWidgetModelsTest {
                     .shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>()
 
                 // ----- Assert -----
-                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(uri = uri)
+                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(bitmap = bitmap)
                 requestedHeights shouldContainExactly listOf(200, 320)
                 cancelAndIgnoreRemainingEvents()
             }
@@ -365,14 +450,14 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
                 coverHeightDp = heights,
-                coverUri = {
+                coverBitmap = {
                     delay(1.seconds)
-                    uri
+                    bitmap
                 },
             )
 
@@ -390,7 +475,7 @@ class RandomPickWidgetModelsTest {
                     .shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>()
 
                 // ----- Assert -----
-                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(uri = uri)
+                content.cover shouldBe RandomPickWidgetUiModel.Cover.Loaded(bitmap = bitmap)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -401,7 +486,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        book = book(3),
+                        pick = pick(3),
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -430,7 +515,7 @@ class RandomPickWidgetModelsTest {
 
         private fun resolved(source: RandomPickSource) = Result.success(
             RandomPickResolution.Resolved(
-                book = book(3),
+                pick = pick(3),
                 source = source,
             ),
         )
@@ -610,7 +695,7 @@ class RandomPickWidgetModelsTest {
                     successes = 1,
                     source = RandomPickSource.WantToRead,
                 ),
-                coverUri = { _, _ -> null },
+                coverBitmap = { _, _ -> null },
                 coverHeightDp = flowOf(200),
                 artwork = { null },
             )

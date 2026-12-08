@@ -39,6 +39,7 @@ private val booksListState = LazyListState()
 internal actual fun ReadingScreenLayout(
     state: ReadingScreenUiState,
     runAction: (ReadingAction) -> Unit,
+    controller: MarkAsReadController,
     onBookClick: (Book) -> Unit,
     onNavigateToSearch: () -> Unit,
 ) {
@@ -48,11 +49,6 @@ internal actual fun ReadingScreenLayout(
     )
 
     val pullToRefreshState = rememberPullToRefreshState()
-
-    val controller = rememberMarkAsReadController(
-        books = state.books,
-        runAction = runAction,
-    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -101,7 +97,7 @@ internal actual fun ReadingScreenLayout(
                             trendingBooks = state.trendingBooks,
                             pickUpNext = state.pickUpNext,
                             onHold = state.onHold,
-                            onHoldHeader = state.onHoldHeader,
+                            onHoldFold = state.onHoldFold,
                             runAction = runAction,
                             trendingTile = state.trendingTile,
                             pickUpNextHeader = state.pickUpNextHeader,

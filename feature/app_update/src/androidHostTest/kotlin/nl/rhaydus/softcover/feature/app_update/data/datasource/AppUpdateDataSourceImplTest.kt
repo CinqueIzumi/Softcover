@@ -1,7 +1,10 @@
 package nl.rhaydus.softcover.feature.app_update.data.datasource
 
+import android.content.IntentSender
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.common.IntentSenderForResultStarter
 import com.google.android.play.core.install.InstallState
 import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType
@@ -314,6 +317,72 @@ class AppUpdateDataSourceImplTest {
 
             // ----- Assert -----
             dataSource.updateState.value shouldBe AppUpdateState.Idle
+        }
+    }
+
+    @Nested
+    inner class StartUpdate {
+        @Test
+        fun `returns the confirmation Play hands over for the flexible flow`() = runTest {
+            // ----- Arrange -----
+            val info = mockk<AppUpdateInfo>()
+            val intentSender = mockk<IntentSender>()
+
+            coEvery {
+                appUpdateManager.requestAppUpdateInfo()
+            } returns info
+
+            every {
+                appUpdateManager.startUpdateFlowForResult(
+                    info,
+                    any<IntentSenderForResultStarter>(),
+                    any<AppUpdateOptions>(),
+                    any(),
+                )
+            } answers {
+                secondArg<IntentSenderForResultStarter>().startIntentSenderForResult(
+                    intentSender,
+                    0,
+                    null,
+                    0,
+                    0,
+                    0,
+                    null,
+                )
+
+                true
+            }
+
+            // ----- Act -----
+            val confirmation = dataSource.startUpdate()
+
+            // ----- Assert -----
+            confirmation?.intentSender shouldBe intentSender
+        }
+
+        @Test
+        fun `returns no confirmation when Play starts no flow`() = runTest {
+            // ----- Arrange -----
+            val info = mockk<AppUpdateInfo>()
+
+            coEvery {
+                appUpdateManager.requestAppUpdateInfo()
+            } returns info
+
+            every {
+                appUpdateManager.startUpdateFlowForResult(
+                    info,
+                    any<IntentSenderForResultStarter>(),
+                    any<AppUpdateOptions>(),
+                    any(),
+                )
+            } returns false
+
+            // ----- Act -----
+            val confirmation = dataSource.startUpdate()
+
+            // ----- Assert -----
+            confirmation shouldBe null
         }
     }
 }

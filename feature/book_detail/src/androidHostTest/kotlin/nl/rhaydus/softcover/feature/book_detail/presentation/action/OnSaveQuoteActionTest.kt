@@ -26,6 +26,7 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.domain.model.QuotePosition
 import nl.rhaydus.softcover.core.personal.domain.usecase.AddQuoteUseCase
+import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
 import nl.rhaydus.softcover.core.uibinding.progress.toActionAt
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildQuoteBook
@@ -129,7 +130,7 @@ class OnSaveQuoteActionTest {
     private fun draft(
         text: String = "A line worth keeping",
         positionText: String = "214",
-        progressAdvanceEnabled: Boolean = true,
+        progressAdvanceEnabled: Boolean? = null,
         readAt: LocalDateTime? = null,
     ): QuoteDraft = QuoteDraft(
         tab = QuotePositionTab.PAGE,
@@ -480,6 +481,55 @@ class OnSaveQuoteActionTest {
 
             // ----- Assert -----
             eventChannel.tryReceive().getOrNull().shouldBeInstanceOf<BookDetailEvent.BookMarkedAsReadEvent>()
+        }
+
+        @Test
+        fun `leaves an untouched finishing toggle off when finished books are confirmed`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = buildBookDetailUiState().copy(
+                book = pagedBook(),
+                quoteDraft = draft(positionText = "437"),
+                progressSheet = ProgressSheetState(confirmFinish = true),
+            )
+
+            // ----- Act -----
+            execute(this)
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                recordBookProgressUseCase(
+                    book = any(),
+                    newPage = any(),
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            }
+        }
+
+        @Test
+        fun `finishes the book when the reader turned the toggle on despite the setting`() = runTest {
+            // ----- Arrange -----
+            stateFlow.value = buildBookDetailUiState().copy(
+                book = pagedBook(),
+                quoteDraft = draft(
+                    positionText = "437",
+                    progressAdvanceEnabled = true,
+                ),
+                progressSheet = ProgressSheetState(confirmFinish = true),
+            )
+
+            // ----- Act -----
+            execute(this)
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                recordBookProgressUseCase(
+                    book = any(),
+                    newPage = 437,
+                    newSeconds = any(),
+                    actionAt = any(),
+                )
+            }
         }
 
         @Test

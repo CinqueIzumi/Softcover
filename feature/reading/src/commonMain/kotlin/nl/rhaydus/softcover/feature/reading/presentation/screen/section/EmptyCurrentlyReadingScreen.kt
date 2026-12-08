@@ -28,6 +28,7 @@ import nl.rhaydus.softcover.core.presentation.prefetch.rememberPrefetchingBookCa
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.component.StreakStrip
 import nl.rhaydus.softcover.feature.reading.presentation.component.StreakStripEvent
+import nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel
 import nl.rhaydus.softcover.feature.reading.presentation.state.StreakStripUiModel
 import nl.rhaydus.softcover.feature.reading.presentation.state.TrendingTileUiModel
 
@@ -37,7 +38,7 @@ internal fun EmptyCurrentlyReadingScreen(
     trendingHeader: SectionHeaderUiModel,
     emptyState: EmptyStateUiModel,
     onHold: BookCardSet<Book>,
-    onHoldHeader: SectionHeaderUiModel,
+    onHoldFold: OnHoldFoldUiModel,
     runAction: (ReadingAction) -> Unit,
     trendingBooks: ImmutableList<Book> = persistentListOf(),
     pickUpNext: BookCardSet<Book> = BookCardSet.empty(),
@@ -109,7 +110,7 @@ internal fun EmptyCurrentlyReadingScreen(
             Spacer(modifier = Modifier.height(Spacing.section))
 
             OnHoldSection(
-                header = onHoldHeader,
+                fold = onHoldFold,
                 onHold = onHold,
                 runAction = runAction,
                 onBookClick = onBookClick,

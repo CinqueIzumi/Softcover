@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.feature.widget.presentation.mapper
 
-import android.net.Uri
+import android.graphics.Bitmap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -20,6 +20,7 @@ import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
@@ -54,9 +55,9 @@ internal fun randomPickWidgetModels(
     changes: Flow<Unit>,
     settingsChanges: Flow<RandomPickSettingsChange> = emptyFlow(),
     resolve: suspend (wantToRead: List<Book>, lists: List<BookList>) -> Result<RandomPickResolution>,
-    coverUri: suspend (book: Book, coverHeightDp: Int) -> Uri?,
+    coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
-    artwork: suspend (Book) -> BookArtworkUiModel?,
+    artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
 ): Flow<RandomPickWidgetUiModel> = flow {
     var announced: RandomPickSettingsChange? = null
     var lastSettled: RandomPickWidgetUiModel? = null
@@ -109,7 +110,7 @@ internal fun randomPickWidgetModels(
             val resolved = settled.resolveInto(
                 inputs = inputs,
                 resolve = resolve,
-                coverUri = coverUri,
+                coverBitmap = coverBitmap,
                 coverHeightDp = coverHeightDp,
                 artwork = artwork,
             )
@@ -125,9 +126,9 @@ internal fun randomPickWidgetModels(
 private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
     inputs: RandomPickWidgetInputs,
     resolve: suspend (wantToRead: List<Book>, lists: List<BookList>) -> Result<RandomPickResolution>,
-    coverUri: suspend (book: Book, coverHeightDp: Int) -> Uri?,
+    coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
-    artwork: suspend (Book) -> BookArtworkUiModel?,
+    artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
 ): Boolean {
     if (inputs.isSignedIn.not()) {
         emit(inputs.model(RandomPickWidgetUiModel.Content.SignedOut))
@@ -154,7 +155,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
         is RandomPickResolution.Resolved -> emitResolved(
             inputs = inputs,
             resolution = resolution,
-            coverUri = coverUri,
+            coverBitmap = coverBitmap,
             coverHeightDp = coverHeightDp,
             artwork = artwork,
         )
@@ -166,18 +167,18 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
 private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
     inputs: RandomPickWidgetInputs,
     resolution: RandomPickResolution.Resolved,
-    coverUri: suspend (book: Book, coverHeightDp: Int) -> Uri?,
+    coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
-    artwork: suspend (Book) -> BookArtworkUiModel?,
+    artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
 ) {
     val eyebrow = eyebrowFor(
         source = resolution.source,
         lists = inputs.lists,
     )
 
-    val book = resolution.book
+    val pick = resolution.pick
 
-    if (book == null) {
+    if (pick == null) {
         emit(inputs.model(RandomPickWidgetUiModel.Content.EmptyPool(eyebrow = eyebrow)))
         return
     }
@@ -191,7 +192,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
             inputs.model(
                 picked(
                     eyebrow = eyebrow,
-                    book = book,
+                    pick = pick,
                     cover = RandomPickWidgetUiModel.Cover.Pending,
                     artwork = null,
                     imagesPending = true,
@@ -203,13 +204,13 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
     coverHeightDp.collectLatest { heightDp ->
         coroutineScope {
             val cover = async {
-                coverUri(
-                    book,
+                coverBitmap(
+                    pick,
                     heightDp,
                 )
             }
 
-            val art = async { artwork(book) }
+            val art = async { artwork(pick) }
 
             val ready = withTimeoutOrNull(IMAGE_HIT_WINDOW) { cover.await() to art.await() }
 
@@ -218,7 +219,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
                     inputs.model(
                         picked(
                             eyebrow = eyebrow,
-                            book = book,
+                            pick = pick,
                             cover = RandomPickWidgetUiModel.Cover.Pending,
                             artwork = null,
                             imagesPending = true,
@@ -227,7 +228,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
                 )
             }
 
-            val (uri, resolvedArtwork) = ready ?: (cover.await() to art.await())
+            val (bitmap, resolvedArtwork) = ready ?: (cover.await() to art.await())
 
             shown = true
 
@@ -235,8 +236,8 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
                 inputs.model(
                     picked(
                         eyebrow = eyebrow,
-                        book = book,
-                        cover = uri.toCover(),
+                        pick = pick,
+                        cover = bitmap.toCover(),
                         artwork = resolvedArtwork,
                         imagesPending = false,
                     ),
@@ -253,24 +254,24 @@ private fun RandomPickWidgetInputs.model(content: RandomPickWidgetUiModel.Conten
 
 private fun picked(
     eyebrow: String,
-    book: Book,
+    pick: RandomPickBook,
     cover: RandomPickWidgetUiModel.Cover,
     artwork: BookArtworkUiModel?,
     imagesPending: Boolean,
 ) = RandomPickWidgetUiModel.Content.Picked(
     eyebrow = eyebrow,
-    bookId = book.id,
-    title = book.displayTitle,
-    author = book.authorString,
+    bookId = pick.book.id,
+    title = pick.title,
+    author = pick.author,
     cover = cover,
     artwork = artwork,
     imagesPending = imagesPending,
 )
 
-private fun Uri?.toCover(): RandomPickWidgetUiModel.Cover = if (this == null) {
+private fun Bitmap?.toCover(): RandomPickWidgetUiModel.Cover = if (this == null) {
     RandomPickWidgetUiModel.Cover.Missing
 } else {
-    RandomPickWidgetUiModel.Cover.Loaded(uri = this)
+    RandomPickWidgetUiModel.Cover.Loaded(bitmap = this)
 }
 
 private val IMAGE_HIT_WINDOW = 150.milliseconds

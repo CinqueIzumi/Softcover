@@ -91,4 +91,35 @@ class SettingsRemoteDataSourceImplTest {
             }
         }
     }
+
+    @Nested
+    inner class GetUserIdForAccessToken {
+        @Test
+        fun `asks Hardcover with the given token and returns the id of the account it belongs to`() = runTest {
+            // ----- Arrange -----
+            val queryData = mockk<GetUserIdQuery.Data>()
+
+            val meEntry = GetUserIdQuery.Data.Me(
+                __typename = "users",
+                id = 99,
+            )
+
+            coEvery {
+                apolloClient.safeQuery(
+                    query = any<GetUserIdQuery>(),
+                    accessToken = "hc_at_unsaved",
+                )
+            } returns queryData
+
+            every {
+                queryData.me
+            } returns listOf(meEntry)
+
+            // ----- Act -----
+            val result = dataSource.getUserIdForAccessToken(accessToken = "hc_at_unsaved")
+
+            // ----- Assert -----
+            result shouldBe 99
+        }
+    }
 }

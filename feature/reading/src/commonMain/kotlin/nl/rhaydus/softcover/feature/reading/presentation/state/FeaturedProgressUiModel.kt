@@ -18,6 +18,7 @@ internal data class FeaturedProgressUiModel(
     val pageLead: StatNumberUiModel,
     val pageTail: String?,
     val fraction: Float,
+    val expectedFraction: Float? = null,
     val isLoading: Boolean = false,
 ) {
     companion object {

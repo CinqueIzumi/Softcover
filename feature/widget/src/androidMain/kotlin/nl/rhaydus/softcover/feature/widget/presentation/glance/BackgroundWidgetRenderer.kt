@@ -119,6 +119,8 @@ internal class BackgroundWidgetRenderer(
                             model = model,
                             options = options,
                         )
+
+                        AppLog.i("Pushed ${widget.javaClass.simpleName} $appWidgetId in the background")
                     }
             }
         }.onFailure { error ->

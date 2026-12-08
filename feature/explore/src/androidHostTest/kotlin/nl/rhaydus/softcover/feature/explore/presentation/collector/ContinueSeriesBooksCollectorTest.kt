@@ -12,7 +12,9 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetContinueSeriesBooksUseCase
+import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreLocalVariables
@@ -28,7 +30,7 @@ class ContinueSeriesBooksCollectorTest {
     private lateinit var dependencies: ExploreDependencies
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
-    private lateinit var continueSeriesBooksFlow: MutableSharedFlow<List<Book>>
+    private lateinit var continueSeriesBooksFlow: MutableSharedFlow<List<SeriesSuggestion>>
     private lateinit var allUserBooksFlow: MutableSharedFlow<List<Book>>
 
     @BeforeEach
@@ -97,7 +99,7 @@ class ContinueSeriesBooksCollectorTest {
         @Test
         fun `updates continueSeriesBooks and clears loading flag on success`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val book = stubBook(id = 1)
+            val suggestion = seriesSuggestion(book = stubBook(id = 1))
             val collector = ContinueSeriesBooksCollector()
 
             val job = launch {
@@ -108,11 +110,11 @@ class ContinueSeriesBooksCollectorTest {
             }
 
             // ----- Act -----
-            continueSeriesBooksFlow.emit(listOf(book))
+            continueSeriesBooksFlow.emit(listOf(suggestion))
             allUserBooksFlow.emit(emptyList())
 
             // ----- Assert -----
-            stateFlow.value.continueSeriesBooks shouldBe listOf(book)
+            stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion)
             stateFlow.value.loadingContinueSeriesBooks shouldBe false
             job.cancel()
         }
@@ -145,10 +147,15 @@ class ContinueSeriesBooksCollectorTest {
         }
 
         @Test
-        fun `replaces fetched book with matching user book when ids match`() = runTest(UnconfinedTestDispatcher()) {
+        fun `swaps in the library copy of the book and keeps the suggesting series`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val fetchedBook = stubBook(id = 5)
-            val userBook = stubBook(id = 5)
+            val suggestion = seriesSuggestion(book = stubBook(id = 5))
+
+            val userBook = stubBook(
+                id = 5,
+                title = "Library copy",
+            )
+
             val collector = ContinueSeriesBooksCollector()
 
             val job = launch {
@@ -159,18 +166,18 @@ class ContinueSeriesBooksCollectorTest {
             }
 
             // ----- Act -----
-            continueSeriesBooksFlow.emit(listOf(fetchedBook))
+            continueSeriesBooksFlow.emit(listOf(suggestion))
             allUserBooksFlow.emit(listOf(userBook))
 
             // ----- Assert -----
-            stateFlow.value.continueSeriesBooks shouldBe listOf(userBook)
+            stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion.copy(book = userBook))
             job.cancel()
         }
 
         @Test
         fun `keeps fetched book when no matching user book is found`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val fetchedBook = stubBook(id = 10)
+            val suggestion = seriesSuggestion(book = stubBook(id = 10))
             val userBook = stubBook(id = 99)
             val collector = ContinueSeriesBooksCollector()
 
@@ -182,11 +189,11 @@ class ContinueSeriesBooksCollectorTest {
             }
 
             // ----- Act -----
-            continueSeriesBooksFlow.emit(listOf(fetchedBook))
+            continueSeriesBooksFlow.emit(listOf(suggestion))
             allUserBooksFlow.emit(listOf(userBook))
 
             // ----- Assert -----
-            stateFlow.value.continueSeriesBooks shouldBe listOf(fetchedBook)
+            stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion)
             job.cancel()
         }
     }

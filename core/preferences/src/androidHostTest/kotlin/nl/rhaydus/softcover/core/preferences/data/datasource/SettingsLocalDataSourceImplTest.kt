@@ -7,9 +7,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import nl.rhaydus.softcover.core.domain.model.BottomBarStyle
 import nl.rhaydus.softcover.core.domain.model.ColorPalette
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
@@ -49,7 +47,6 @@ class SettingsLocalDataSourceImplTest {
 
         dataSource = SettingsLocalDataSourceImpl(
             appSettingsDataStore = AppSettingsDataStore(store = dataStore),
-            apiKeyLocalDataSource = mockk(relaxed = true),
         )
     }
 
@@ -298,59 +295,34 @@ class SettingsLocalDataSourceImplTest {
     }
 
     @Nested
-    inner class ReadThroughsBackfilled {
+    inner class QuotesSynced {
         @Test
-        fun `emits false for a fresh store`() = runTest {
+        fun `emits true after markQuotesSynced`() = runTest {
             // ----- Arrange -----
-            persisted.value = AppSettingsEntity()
-
-            // ----- Act -----
-            val flag = dataSource.readThroughsBackfilled.first()
-
-            // ----- Assert -----
-            flag shouldBe false
-        }
-
-        @Test
-        fun `emits true after markReadThroughsBackfilled`() = runTest {
-            // ----- Arrange -----
-            dataSource.readThroughsBackfilled.test {
+            dataSource.quotesSynced.test {
                 awaitItem() shouldBe false
 
                 // ----- Act -----
-                dataSource.markReadThroughsBackfilled()
+                dataSource.markQuotesSynced()
 
                 // ----- Assert -----
                 awaitItem() shouldBe true
             }
-        }
-
-        @Test
-        fun `decodes to false when the stored settings lack the key`() {
-            // ----- Arrange -----
-            val stored = """{"userId":5}"""
-
-            // ----- Act -----
-            val decoded = Json.decodeFromString<AppSettingsEntity>(stored)
-
-            // ----- Assert -----
-            decoded.userId shouldBe 5
-            decoded.readThroughsBackfilled shouldBe false
         }
     }
 
     @Nested
     inner class ResetAllSettings {
         @Test
-        fun `returns the backfilled flag to false`() = runTest {
+        fun `returns the quotes synced flag to false`() = runTest {
             // ----- Arrange -----
-            persisted.value = AppSettingsEntity(readThroughsBackfilled = true)
+            persisted.value = AppSettingsEntity(quotesSynced = true)
 
             // ----- Act -----
             dataSource.resetAllSettings()
 
             // ----- Assert -----
-            dataSource.readThroughsBackfilled.test {
+            dataSource.quotesSynced.test {
                 awaitItem() shouldBe false
             }
         }

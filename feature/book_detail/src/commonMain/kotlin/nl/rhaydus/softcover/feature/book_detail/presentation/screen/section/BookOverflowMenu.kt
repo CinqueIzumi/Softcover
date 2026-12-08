@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.feature.book_detail.presentation.screen.section
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -12,7 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import nl.rhaydus.designsystem.component.DesktopTooltip
+import nl.rhaydus.designsystem.theme.Spacing
+import nl.rhaydus.softcover.core.component.divider.Divider
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.drawableIconResource
@@ -35,19 +39,21 @@ internal fun BookOverflowMenu(
 ) {
     val book = state.book.takeUnless { state.loadingBookDetails }
     val isKnown = book != null
+    val isOnShelf = book != null && book.status != BookStatus.None
+    val hasItems = isKnown && (isOnline || isOnShelf)
 
-    var menuOpen by remember(isKnown) { mutableStateOf(false) }
+    var menuOpen by remember(hasItems) { mutableStateOf(false) }
     val dismiss = { menuOpen = false }
 
     Box {
         DesktopTooltip(text = "More actions") {
             IconButton(
                 onClick = { menuOpen = true },
-                enabled = isKnown,
+                enabled = hasItems,
                 colors = iconColors,
             ) {
                 val moreActionsIcon = drawableIconResource(
-                    icon = SoftcoverIcon.Edit,
+                    icon = SoftcoverIcon.MoreVert,
                     contentDescription = "More actions",
                 )
 
@@ -64,7 +70,7 @@ internal fun BookOverflowMenu(
         ) {
             book?.let {
                 BookOverflowMenuItems(
-                    isOnShelf = it.status != BookStatus.None,
+                    isOnShelf = isOnShelf,
                     hasEditions = it.editions.isNotEmpty(),
                     onRemoveClick = {
                         runAction(OnRemoveBookClickAction(book = it))
@@ -89,27 +95,6 @@ private fun BookOverflowMenuItems(
     isOnline: Boolean,
     dismiss: () -> Unit,
 ) {
-    if (isOnline) {
-        DropdownMenuItem(
-            text = { SoftcoverText(text = "Choose lists") },
-            leadingIcon = {
-                val chooseListsIcon = drawableIconResource(
-                    icon = SoftcoverIcon.BookmarkAdd,
-                    contentDescription = "",
-                )
-
-                Icon(
-                    painter = chooseListsIcon.getIconPainter(),
-                    contentDescription = chooseListsIcon.contentDescription,
-                )
-            },
-            onClick = {
-                dismiss()
-                runAction(OnShowChooseListsSheetAction())
-            },
-        )
-    }
-
     // Switching editions is a preview that works without a user book, so it sits above the
     // on-shelf gate. Marking an edition as owned mutates the user's shelf, so it stays below.
     // Hidden when the book has no known editions (e.g. a freshly added-by-ISBN book) — there
@@ -169,9 +154,32 @@ private fun BookOverflowMenuItems(
                 },
             )
         }
+
+        DropdownMenuItem(
+            text = { SoftcoverText(text = "Choose lists") },
+            leadingIcon = {
+                val chooseListsIcon = drawableIconResource(
+                    icon = SoftcoverIcon.BookmarkAdd,
+                    contentDescription = "",
+                )
+
+                Icon(
+                    painter = chooseListsIcon.getIconPainter(),
+                    contentDescription = chooseListsIcon.contentDescription,
+                )
+            },
+            onClick = {
+                dismiss()
+                runAction(OnShowChooseListsSheetAction())
+            },
+        )
     }
 
     if (isOnShelf.not()) return
+
+    if (isOnline) {
+        Divider(modifier = Modifier.padding(vertical = Spacing.xs))
+    }
 
     if (state.deadline == null) {
         DropdownMenuItem(
@@ -216,7 +224,7 @@ private fun BookOverflowMenuItems(
             text = { SoftcoverText(text = "Clear deadline") },
             leadingIcon = {
                 val clearDeadlineIcon = drawableIconResource(
-                    icon = SoftcoverIcon.Delete,
+                    icon = SoftcoverIcon.EventBusy,
                     contentDescription = "",
                 )
 
@@ -233,6 +241,8 @@ private fun BookOverflowMenuItems(
     }
 
     if (isOnline) {
+        Divider(modifier = Modifier.padding(vertical = Spacing.xs))
+
         DropdownMenuItem(
             text = { SoftcoverText(text = "Remove") },
             leadingIcon = {

@@ -22,8 +22,12 @@ import nl.rhaydus.softcover.GetEditionsByIdsQuery
 import nl.rhaydus.softcover.GetEditionsByIsbnsQuery
 import nl.rhaydus.softcover.GetLatestUnfinishedReadQuery
 import nl.rhaydus.softcover.GetRecentReleaseIdsQuery
+import nl.rhaydus.softcover.GetSimilarBooksQuery
+import nl.rhaydus.softcover.GetSystemVibeBookIdsQuery
 import nl.rhaydus.softcover.GetTrendingBookIdsQuery
 import nl.rhaydus.softcover.GetUpcomingReleaseIdsQuery
+import nl.rhaydus.softcover.GetUserBookIdsByIdsQuery
+import nl.rhaydus.softcover.GetUserBookStateQuery
 import nl.rhaydus.softcover.GetUserBooksQuery
 import nl.rhaydus.softcover.GetUserBooksQuery.Data.Me.User_book.Companion.userBookFragment
 import nl.rhaydus.softcover.InsertUserBookWithStatusMutation
@@ -40,15 +44,26 @@ import nl.rhaydus.softcover.UpdateUserBookRatingMutation
 import nl.rhaydus.softcover.UpdateUserBookReviewMutation
 import nl.rhaydus.softcover.UpdateUserBookStatusMutation
 import nl.rhaydus.softcover.UpdateUserBookStatusMutation.Data.Update_user_book.User_book.Companion.userBookFragment
+import nl.rhaydus.softcover.core.book.data.mapper.parseCachedBookIds
 import nl.rhaydus.softcover.core.book.data.mapper.toBook
 import nl.rhaydus.softcover.core.book.data.mapper.toBookEdition
 import nl.rhaydus.softcover.core.book.data.mapper.toDatePeriod
 import nl.rhaydus.softcover.core.book.data.mapper.toMonths
 import nl.rhaydus.softcover.core.book.data.mapper.toTrendingDuration
+import nl.rhaydus.softcover.core.book.data.mapper.toUserTag
+import nl.rhaydus.softcover.core.book.data.mapper.toVibeSlug
+import nl.rhaydus.softcover.core.book.data.mapper.toVibeType
 import nl.rhaydus.softcover.core.book.domain.model.BookImport
 import nl.rhaydus.softcover.core.book.domain.model.IsbnEditionMatch
+import nl.rhaydus.softcover.core.book.domain.model.ServerUserBookRead
+import nl.rhaydus.softcover.core.book.domain.model.ServerUserBookState
+import nl.rhaydus.softcover.core.book.domain.model.SimilarBookCandidate
+import nl.rhaydus.softcover.core.book.domain.model.SimilarBookSeed
 import nl.rhaydus.softcover.core.book.domain.model.UnfinishedRead
+import nl.rhaydus.softcover.core.book.domain.model.UserBooksSnapshot
+import nl.rhaydus.softcover.core.database.mapper.reviewDocumentFromSlate
 import nl.rhaydus.softcover.core.database.mapper.reviewSlateFromDocument
+import nl.rhaydus.softcover.core.domain.exception.UnexpectedApiException
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookStatus
@@ -56,13 +71,21 @@ import nl.rhaydus.softcover.core.domain.model.JournalEventType
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
+import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
+import nl.rhaydus.softcover.core.domain.model.UserTag
+import nl.rhaydus.softcover.core.domain.model.isBlank
 import nl.rhaydus.softcover.core.domain.util.localDateOf
+import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.network.helper.CountedPage
+import nl.rhaydus.softcover.core.network.helper.fetchAllPagesCounted
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import nl.rhaydus.softcover.core.network.helper.safeQuery
+import nl.rhaydus.softcover.fragment.BookListFragment.Book_series.Companion.bookSeriesFragment
 import nl.rhaydus.softcover.type.DatesReadInput
 import nl.rhaydus.softcover.type.UserBookCreateInput
 import nl.rhaydus.softcover.type.UserBookUpdateInput
@@ -80,6 +103,9 @@ interface BooksRemoteDataSource {
 
     suspend fun fetchLatestUnfinishedRead(userBookId: Int): UnfinishedRead?
 
+    /** Null when the user has no user book for [bookId] on the server. */
+    suspend fun fetchUserBookState(bookId: Int): ServerUserBookState?
+
     suspend fun fetchEditionMatchesForIsbns(isbns: List<String>): Map<String, IsbnEditionMatch>
 
     suspend fun addBookByIsbn(isbn: String): BookImport
@@ -88,6 +114,10 @@ interface BooksRemoteDataSource {
         ids: List<Int>,
         forceNetwork: Boolean = false,
     ): List<Book>
+
+    suspend fun fetchSimilarBookSeed(bookId: Int): SimilarBookSeed
+
+    suspend fun fetchSimilarCandidates(ids: List<Int>): List<SimilarBookCandidate>
 
     suspend fun fetchTrendingBookIds(period: TrendingPeriod): List<Int>
 
@@ -103,6 +133,15 @@ interface BooksRemoteDataSource {
         limit: Int,
     ): List<Int>
 
+    /**
+     * Ids of up to [limit] books from the reader's [vibe], best match first, or `null` when
+     * Hardcover has not generated one yet. Throws when the vibe's id list is malformed.
+     */
+    suspend fun fetchSystemVibeBookIds(
+        vibe: SystemVibe,
+        limit: Int,
+    ): List<Int>?
+
     suspend fun markBookAsWantToRead(
         bookId: Int,
         editionId: Int? = null,
@@ -114,6 +153,11 @@ interface BooksRemoteDataSource {
     ): Book
 
     suspend fun markBookAsPaused(
+        book: Book,
+        editionId: Int? = null,
+    ): Book
+
+    suspend fun markBookAsDidNotFinish(
         book: Book,
         editionId: Int? = null,
     ): Book
@@ -136,7 +180,10 @@ interface BooksRemoteDataSource {
         userId: Int,
         statusIds: Set<Int>? = null,
         userBookIds: Set<Int> = emptySet(),
-    ): List<Book>
+    ): UserBooksSnapshot
+
+    /** Returns the subset of [ids] the signed-in user still has as user books; throws if the lookup fails. */
+    suspend fun fetchExistingUserBookIds(ids: List<Int>): Set<Int>
 
     suspend fun getEditionsByBookId(
         bookId: Int,
@@ -204,6 +251,11 @@ interface BooksRemoteDataSource {
 
 private const val BATCH_ID_LIMIT: Int = 200
 
+// Request-multiplier budget for the library fetch: the page count is the server's row count divided by
+// this. The page is small because each row carries a deep selection and the server's row cap for it is
+// unverified.
+private const val USER_BOOKS_PAGE_SIZE: Int = 50
+
 /** Hardcover's ISBN external-book provider platform — `upsert_book` uses the ISBN as the external id. */
 private const val HARDCOVER_ISBN_PLATFORM_ID: Int = 8
 
@@ -213,6 +265,7 @@ private const val UPSERT_BOOK_STATUS_FETCHING: String = "fetching"
 internal class BooksRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
     private val appDispatchers: AppDispatchers,
+    private val getUserIdUseCase: GetUserIdUseCase,
 ) : BooksRemoteDataSource {
     override suspend fun fetchBookById(id: Int): Book {
         val book = fetchBookByIdRaw(id)
@@ -258,6 +311,27 @@ internal class BooksRemoteDataSourceImpl(
             UnfinishedRead(
                 id = read.id,
                 startedAt = read.started_at,
+            )
+        }
+    }
+
+    override suspend fun fetchUserBookState(bookId: Int): ServerUserBookState? {
+        val result = apolloClient.safeQuery(query = GetUserBookStateQuery(bookId = bookId))
+
+        return result.me.firstOrNull()?.user_books?.firstOrNull()?.let { userBook ->
+            ServerUserBookState(
+                statusCode = userBook.status_id,
+                rating = userBook.rating,
+                reviewDocument = reviewDocumentFromSlate(slate = userBook.review_slate).takeUnless { it.isBlank() },
+                reviewHasSpoilers = userBook.review_has_spoilers,
+                reads = userBook.user_book_reads.map { read ->
+                    ServerUserBookRead(
+                        id = read.id,
+                        progressPages = read.progress_pages,
+                        progressSeconds = read.progress_seconds,
+                        finishedAt = read.finished_at,
+                    )
+                },
             )
         }
     }
@@ -354,6 +428,50 @@ internal class BooksRemoteDataSourceImpl(
         }
     }
 
+    override suspend fun fetchSimilarBookSeed(bookId: Int): SimilarBookSeed {
+        val result = apolloClient.safeQuery(
+            query = GetSimilarBooksQuery(bookId = bookId),
+            fetchPolicy = FetchPolicy.CacheFirst,
+        )
+
+        val raw = result.books.firstOrNull() ?: throw BookNotFoundException(bookId = bookId)
+
+        val sourceSeries = raw.book_series.mapNotNull { it.series }
+
+        return SimilarBookSeed(
+            sourceBookId = bookId,
+            sourceCanonicalId = raw.canonical?.id,
+            rankedIds = raw.cached_similar_book_ids.toBookIds(),
+            excludedSeriesBookIds = sourceSeries.flatMap { series -> series.book_series.map { it.book_id } }.toSet(),
+            sourceSeriesIds = sourceSeries.map { it.id }.toSet(),
+        )
+    }
+
+    // The series ids come from the raw rows because Book.bookSeries keeps only the first series.
+    override suspend fun fetchSimilarCandidates(ids: List<Int>): List<SimilarBookCandidate> {
+        if (ids.isEmpty()) return emptyList()
+
+        return ids.chunked(BATCH_ID_LIMIT).flatMap { chunk ->
+            val result = apolloClient.safeQuery(
+                query = GetBooksByIdsQuery(ids = chunk),
+                fetchPolicy = FetchPolicy.CacheFirst,
+            )
+
+            result.books.mapNotNull { raw ->
+                val detail = raw.booksByIdsBookDetailFragment() ?: return@mapNotNull null
+
+                val book = detail.toBook() ?: return@mapNotNull null
+
+                SimilarBookCandidate(
+                    book = book,
+                    seriesIds = detail.book_series
+                        .mapNotNull { it.bookSeriesFragment()?.series?.id }
+                        .toSet(),
+                )
+            }
+        }
+    }
+
     override suspend fun fetchTrendingBookIds(period: TrendingPeriod): List<Int> = apolloClient
         .safeQuery(query = GetTrendingBookIdsQuery(duration = period.toTrendingDuration()))
         .books_trending
@@ -395,6 +513,30 @@ internal class BooksRemoteDataSourceImpl(
             )
             .books
             .map { it.id }
+    }
+
+    override suspend fun fetchSystemVibeBookIds(
+        vibe: SystemVibe,
+        limit: Int,
+    ): List<Int>? {
+        val userId = getUserIdUseCase().getOrThrow()
+
+        val row = apolloClient
+            .safeQuery(
+                query = GetSystemVibeBookIdsQuery(
+                    userId = userId,
+                    vibeType = vibe.toVibeType(),
+                    slug = vibe.toVibeSlug(),
+                ),
+            )
+            .vibes
+            .firstOrNull()
+            ?: return null
+
+        return parseCachedBookIds(
+            cachedBookIds = row.cached_book_ids,
+            limit = limit,
+        )
     }
 
     override suspend fun getEditionsByBookId(
@@ -463,6 +605,15 @@ internal class BooksRemoteDataSourceImpl(
     ): Book = setStatusOrCreate(
         book = book,
         status = UserBookStatus.PAUSED,
+        editionId = editionId,
+    )
+
+    override suspend fun markBookAsDidNotFinish(
+        book: Book,
+        editionId: Int?,
+    ): Book = setStatusOrCreate(
+        book = book,
+        status = UserBookStatus.DID_NOT_FINISH,
         editionId = editionId,
     )
 
@@ -607,20 +758,68 @@ internal class BooksRemoteDataSourceImpl(
         userId: Int,
         statusIds: Set<Int>?,
         userBookIds: Set<Int>,
-    ): List<Book> = withContext(appDispatchers.io) {
-        val result = apolloClient.safeQuery(
-            query = GetUserBooksQuery(
-                statusIds = Optional.presentIfNotNull(statusIds?.toList()),
-                userBookIds = Optional.present(userBookIds.toList()),
-            ),
+    ): UserBooksSnapshot = withContext(appDispatchers.io) {
+        val userBooks = fetchAllPagesCounted(
+            pageSize = USER_BOOKS_PAGE_SIZE,
+            key = { it.id },
+        ) { limit, offset ->
+            val result = apolloClient.safeQuery(
+                query = GetUserBooksQuery(
+                    userId = userId,
+                    statusIds = Optional.presentIfNotNull(statusIds?.toList()),
+                    userBookIds = Optional.present(userBookIds.toList()),
+                    limit = limit,
+                    offset = offset,
+                ),
+            )
+
+            // A missing `me` must fail the fetch: an empty page would end the loop and read as complete.
+            val me = result.me.firstOrNull() ?: throw Exception("No books were found")
+
+            CountedPage(
+                rows = me.user_books,
+                total = me.total.aggregate?.count ?: 0,
+            )
+        }
+
+        val mapped: List<Pair<Book, GetUserBooksQuery.Data.Me.User_book>> = userBooks.mapNotNull { userBook ->
+            userBook.userBookFragment()?.toBook()?.let { it to userBook }
+        }
+
+        val merged: List<Book> = resolveCanonicalMerges(books = mapped.map { it.first })
+
+        UserBooksSnapshot(
+            books = merged,
+            userTagsByBookId = merged
+                .zip(mapped)
+                .associate { (mergedBook, original) ->
+                    val (originalBook, userBook) = original
+
+                    mergedBook.id to userBook.userTagsFor(wasMerged = mergedBook.id != originalBook.id)
+                },
         )
+    }
 
-        val userBooks = result.me.firstOrNull()?.user_books
-            ?: throw Exception("No books were found")
+    // A merged book shows the canonical book's tags, which is where the user's tagging lives after a merge.
+    private fun GetUserBooksQuery.Data.Me.User_book.userTagsFor(wasMerged: Boolean): List<UserTag> {
+        val canonical = book.canonical
 
-        val mapped = userBooks.mapNotNull { it.userBookFragment()?.toBook() }
+        return if (wasMerged && canonical != null) {
+            canonical.taggings.map { it.toUserTag(tag = it.tag) }
+        } else {
+            book.taggings.map { it.toUserTag(tag = it.tag) }
+        }
+    }
 
-        resolveCanonicalMerges(books = mapped)
+    override suspend fun fetchExistingUserBookIds(ids: List<Int>): Set<Int> = withContext(appDispatchers.io) {
+        ids.chunked(BATCH_ID_LIMIT).flatMapTo(mutableSetOf()) { chunk ->
+            val result = apolloClient.safeQuery(query = GetUserBookIdsByIdsQuery(ids = chunk))
+
+            val userBooks = result.me.firstOrNull()?.user_books
+                ?: throw Exception("No user was found")
+
+            userBooks.map { it.id }
+        }
     }
 
     private suspend fun resolveCanonicalMerges(books: List<Book>): List<Book> {
@@ -648,6 +847,8 @@ internal class BooksRemoteDataSourceImpl(
 
     private fun Book.withCanonicalMetadata(canonical: Book): Book = copy(
         id = canonical.id,
+        editions = editions.map { it.copy(bookId = canonical.id) },
+        defaultEdition = defaultEdition?.copy(bookId = canonical.id),
         canonicalId = null,
         title = canonical.title,
         rating = canonical.rating,
@@ -656,12 +857,24 @@ internal class BooksRemoteDataSourceImpl(
         releaseDate = canonical.releaseDate,
         coverUrl = canonical.coverUrl,
         authors = canonical.authors,
+        nonPrimaryAuthorIds = canonical.nonPrimaryAuthorIds,
         usersCount = canonical.usersCount,
         ratingsCount = canonical.ratingsCount,
         bookSeries = canonical.bookSeries,
         positionsInSeries = canonical.positionsInSeries,
+        seriesMemberships = canonical.seriesMemberships,
         isCompilation = canonical.isCompilation,
     )
+
+    private fun Book.requireProgressTargets(): Pair<UserBook, UserBookRead> {
+        val userBook = userBook
+            ?: throw Exception("Book did not contain a user book")
+
+        val userBookRead = currentRead
+            ?: throw Exception("Book did not contain a user book read")
+
+        return userBook to userBookRead
+    }
 
     override suspend fun updateBookProgress(
         book: Book,
@@ -669,11 +882,7 @@ internal class BooksRemoteDataSourceImpl(
         newSeconds: Int?,
         actionAt: String?,
     ): Book {
-        val userBook = book.userBook
-            ?: throw Exception("Book did not contain a user book")
-
-        val userBookRead =
-            book.currentRead ?: throw Exception("Book did not contain a user book read")
+        val (userBook, userBookRead) = book.requireProgressTargets()
 
         val isAudiobook = newSeconds != null
 
@@ -696,9 +905,15 @@ internal class BooksRemoteDataSourceImpl(
             datesReadInput = dataObject,
         )
 
-        val userBookFragment = apolloClient
+        val result = apolloClient
             .safeMutation(mutation = mutation)
             .update_user_book_read
+
+        result?.error?.let { message ->
+            throw UnexpectedApiException(message = "Progress update rejected: $message")
+        }
+
+        val userBookFragment = result
             ?.user_book_read
             ?.user_book
             ?.userBookFragment()
@@ -794,12 +1009,22 @@ internal class BooksRemoteDataSourceImpl(
             },
         )
 
-        apolloClient.safeMutation(
-            mutation = UpdateReadingProgressMutation(
-                id = userBookReadId,
-                datesReadInput = dataObject,
-            ),
-        )
+        val result = apolloClient
+            .safeMutation(
+                mutation = UpdateReadingProgressMutation(
+                    id = userBookReadId,
+                    datesReadInput = dataObject,
+                ),
+            )
+            .update_user_book_read
+
+        result?.error?.let { message ->
+            throw UnexpectedApiException(message = "Progress update rejected: $message")
+        }
+
+        if (result?.user_book_read == null) {
+            throw UnexpectedApiException(message = "Progress update returned no read")
+        }
     }
 
     override suspend fun replayMarkBookAsRead(
@@ -876,3 +1101,8 @@ internal class BooksRemoteDataSourceImpl(
         )
     }
 }
+
+// jsonb is unmapped, so the ids arrive as whatever the JSON decoder produced.
+private fun Any?.toBookIds(): List<Int> = (this as? List<*>)
+    .orEmpty()
+    .mapNotNull { (it as? Number)?.toInt() ?: (it as? String)?.toIntOrNull() }

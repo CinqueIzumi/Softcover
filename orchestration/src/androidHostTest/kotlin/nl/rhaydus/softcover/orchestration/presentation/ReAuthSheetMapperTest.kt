@@ -12,54 +12,24 @@ class ReAuthSheetMapperTest {
     @Nested
     inner class ToSheetUiModel {
         @Test
-        fun `primary is disabled when apiKey is only whitespace`() {
+        fun `signing in marks the sheet busy`() {
             // ----- Arrange -----
-            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState(apiKey = "   "))
-
-            // ----- Act -----
-            val result = session.toSheetUiModel().shouldNotBeNull()
-
-            // ----- Assert -----
-            result.scaffold.footer?.primary?.enabled shouldBe false
-        }
-
-        @Test
-        fun `primary is enabled when apiKey is not blank`() {
-            // ----- Arrange -----
-            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState(apiKey = "token"))
-
-            // ----- Act -----
-            val result = session.toSheetUiModel().shouldNotBeNull()
-
-            // ----- Assert -----
-            result.scaffold.footer?.primary?.enabled shouldBe true
-        }
-
-        @Test
-        fun `submitting marks the sheet busy and disables the field`() {
-            // ----- Arrange -----
-            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(
-                model = ReAuthState(
-                    apiKey = "token",
-                    isSubmitting = true,
-                ),
-            )
+            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState(isSubmitting = true))
 
             // ----- Act -----
             val result = session.toSheetUiModel().shouldNotBeNull()
 
             // ----- Assert -----
             result.scaffold.busy shouldBe true
-            result.apiKeyField.enabled shouldBe false
         }
 
         @Test
-        fun `apiKey and errorMessage are carried through`() {
+        fun `a sign-in waiting on a browser can be cancelled instead of marking the sheet busy`() {
             // ----- Arrange -----
             val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(
                 model = ReAuthState(
-                    apiKey = "abc",
-                    errorMessage = "bad",
+                    isSubmitting = true,
+                    awaitingBrowser = true,
                 ),
             )
 
@@ -67,7 +37,43 @@ class ReAuthSheetMapperTest {
             val result = session.toSheetUiModel().shouldNotBeNull()
 
             // ----- Assert -----
-            result.apiKeyField.text shouldBe "abc"
+            result.scaffold.busy shouldBe false
+            result.signInCancellable shouldBe true
+        }
+
+        @Test
+        fun `a browser wait left over from another sign-in does not offer a cancel`() {
+            // ----- Arrange -----
+            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState(awaitingBrowser = true))
+
+            // ----- Act -----
+            val result = session.toSheetUiModel().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.signInCancellable shouldBe false
+        }
+
+        @Test
+        fun `an idle sheet is not busy`() {
+            // ----- Arrange -----
+            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState())
+
+            // ----- Act -----
+            val result = session.toSheetUiModel().shouldNotBeNull()
+
+            // ----- Assert -----
+            result.scaffold.busy shouldBe false
+        }
+
+        @Test
+        fun `the error message is carried through`() {
+            // ----- Arrange -----
+            val session = SheetSession.Open<ReAuthState, ReAuthLogOut>(model = ReAuthState(errorMessage = "bad"))
+
+            // ----- Act -----
+            val result = session.toSheetUiModel().shouldNotBeNull()
+
+            // ----- Assert -----
             result.errorMessage shouldBe "bad"
         }
 
