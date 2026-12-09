@@ -1,13 +1,13 @@
 package nl.rhaydus.softcover.feature.widget.presentation.mapper
 
 import nl.rhaydus.softcover.core.component.chip.ChipSet
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCadence
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 
 internal fun sourceChipsFor(
     selected: RandomPickSource,
-    lists: List<BookList>,
+    lists: List<BookListSummary>,
 ): ChipSet<RandomPickSource> {
     val choices = buildList {
         add(WANT_TO_READ_LABEL to RandomPickSource.WantToRead)
@@ -35,7 +35,7 @@ internal fun RandomPickCadence.label(): String = when (this) {
     RandomPickCadence.OnShuffleOnly -> "Only when I shuffle"
 }
 
-internal fun RandomPickSource.label(lists: List<BookList>): String = when (this) {
+internal fun RandomPickSource.label(lists: List<BookListSummary>): String = when (this) {
     RandomPickSource.WantToRead -> WANT_TO_READ_LABEL
     RandomPickSource.Owned -> OWNED_LABEL
     is RandomPickSource.UserList -> lists.firstOrNull { it.id == listId }?.name ?: UNAVAILABLE_LIST_LABEL

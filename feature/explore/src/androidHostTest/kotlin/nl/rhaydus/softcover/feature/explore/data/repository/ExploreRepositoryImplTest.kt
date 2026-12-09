@@ -1,21 +1,16 @@
 package nl.rhaydus.softcover.feature.explore.data.repository
 
-import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesBookEntity
-import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesEntity
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.explore.data.datasource.DismissedContinueSeriesLocalDataSource
 import nl.rhaydus.softcover.feature.explore.data.datasource.SearchLocalDataSource
 import nl.rhaydus.softcover.feature.explore.data.datasource.SearchRemoteDataSource
-import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeries
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import org.junit.jupiter.api.BeforeEach
@@ -56,6 +51,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = genre,
                     limit = limit,
+                    offset = 0,
                 )
             } returns expectedBooks
 
@@ -63,11 +59,13 @@ class ExploreRepositoryImplTest {
             val firstResult = repository.fetchBooksByGenre(
                 genre = genre,
                 limit = limit,
+                offset = 0,
             )
 
             val secondResult = repository.fetchBooksByGenre(
                 genre = genre,
                 limit = limit,
+                offset = 0,
             )
 
             // ----- Assert -----
@@ -78,6 +76,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = genre,
                     limit = limit,
+                    offset = 0,
                 )
             }
         }
@@ -95,6 +94,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = fantasyGenre,
                     limit = limit,
+                    offset = 0,
                 )
             } returns fantasyBooks
 
@@ -102,6 +102,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = horrorGenre,
                     limit = limit,
+                    offset = 0,
                 )
             } returns horrorBooks
 
@@ -109,11 +110,13 @@ class ExploreRepositoryImplTest {
             val fantasyResult = repository.fetchBooksByGenre(
                 genre = fantasyGenre,
                 limit = limit,
+                offset = 0,
             )
 
             val horrorResult = repository.fetchBooksByGenre(
                 genre = horrorGenre,
                 limit = limit,
+                offset = 0,
             )
 
             // ----- Assert -----
@@ -124,6 +127,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = fantasyGenre,
                     limit = limit,
+                    offset = 0,
                 )
             }
 
@@ -131,6 +135,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = horrorGenre,
                     limit = limit,
+                    offset = 0,
                 )
             }
         }
@@ -147,6 +152,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = fantasyGenre,
                     limit = limit,
+                    offset = 0,
                 )
             } returns fantasyBooks
 
@@ -154,6 +160,7 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = horrorGenre,
                     limit = limit,
+                    offset = 0,
                 )
             } throws RuntimeException("boom")
 
@@ -161,18 +168,21 @@ class ExploreRepositoryImplTest {
             repository.fetchBooksByGenre(
                 genre = fantasyGenre,
                 limit = limit,
+                offset = 0,
             )
 
             val horrorFailure = runCatching {
                 repository.fetchBooksByGenre(
                     genre = horrorGenre,
                     limit = limit,
+                    offset = 0,
                 )
             }
 
             val fantasyResult = repository.fetchBooksByGenre(
                 genre = fantasyGenre,
                 limit = limit,
+                offset = 0,
             )
 
             // ----- Assert -----
@@ -183,6 +193,64 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = fantasyGenre,
                     limit = limit,
+                    offset = 0,
+                )
+            }
+        }
+    }
+
+    @Nested
+    inner class FetchBooksByGenrePages {
+        @Test
+        fun `caches each page of a genre on its own`() = runTest {
+            // ----- Arrange -----
+            val firstPage = listOf(stubBook())
+            val secondPage = listOf(stubBook())
+
+            coEvery {
+                searchRemoteDataSource.fetchBooksByGenre(
+                    genre = "Fantasy",
+                    limit = 50,
+                    offset = 0,
+                )
+            } returns firstPage
+
+            coEvery {
+                searchRemoteDataSource.fetchBooksByGenre(
+                    genre = "Fantasy",
+                    limit = 50,
+                    offset = 50,
+                )
+            } returns secondPage
+
+            repository.fetchBooksByGenre(
+                genre = "Fantasy",
+                limit = 50,
+                offset = 0,
+            )
+
+            // ----- Act -----
+            val result = repository.fetchBooksByGenre(
+                genre = "Fantasy",
+                limit = 50,
+                offset = 50,
+            )
+
+            val cachedResult = repository.fetchBooksByGenre(
+                genre = "Fantasy",
+                limit = 50,
+                offset = 50,
+            )
+
+            // ----- Assert -----
+            result shouldBe secondPage
+            cachedResult shouldBe secondPage
+
+            coVerify(exactly = 1) {
+                searchRemoteDataSource.fetchBooksByGenre(
+                    genre = "Fantasy",
+                    limit = 50,
+                    offset = 50,
                 )
             }
         }
@@ -211,12 +279,14 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = "Fantasy",
                     limit = 50,
+                    offset = 0,
                 )
             } returns expectedBooks
 
             repository.fetchBooksByGenre(
                 genre = "Fantasy",
                 limit = 50,
+                offset = 0,
             )
 
             // ----- Act -----
@@ -233,12 +303,14 @@ class ExploreRepositoryImplTest {
                 searchRemoteDataSource.fetchBooksByGenre(
                     genre = "Fantasy",
                     limit = 50,
+                    offset = 0,
                 )
             } returns listOf(stubBook())
 
             repository.fetchBooksByGenre(
                 genre = "Fantasy",
                 limit = 50,
+                offset = 0,
             )
 
             // ----- Act -----
@@ -382,92 +454,6 @@ class ExploreRepositoryImplTest {
                 seriesId = book.seriesId,
                 seriesPosition = book.seriesPosition,
             )
-        }
-    }
-
-    @Nested
-    inner class DismissedContinueSeriesBooks {
-        @Test
-        fun `maps entities from dismissedContinueSeriesLocalDataSource dismissedBooks to domain models`() = runTest {
-            // ----- Arrange -----
-            val entities = listOf(
-                DismissedContinueSeriesBookEntity(
-                    bookId = 1,
-                    bookTitle = "Dune",
-                    coverUrl = "cover.jpg",
-                    authorText = "Frank Herbert",
-                    seriesName = "Dune Saga",
-                    seriesId = 7,
-                    seriesPosition = 2.0,
-                ),
-            )
-
-            every {
-                dismissedContinueSeriesLocalDataSource.dismissedBooks
-            } returns flowOf(entities)
-
-            val freshRepository = ExploreRepositoryImpl(
-                searchRemoteDataSource = searchRemoteDataSource,
-                searchLocalDataSource = searchLocalDataSource,
-                dismissedContinueSeriesLocalDataSource = dismissedContinueSeriesLocalDataSource,
-            )
-
-            // ----- Act & Assert -----
-            freshRepository.dismissedContinueSeriesBooks.test {
-                awaitItem() shouldBe listOf(
-                    DismissedSeriesBook(
-                        bookId = 1,
-                        title = "Dune",
-                        coverUrl = "cover.jpg",
-                        authorText = "Frank Herbert",
-                        seriesName = "Dune Saga",
-                        seriesId = 7,
-                        seriesPosition = 2.0,
-                    ),
-                )
-
-                awaitComplete()
-            }
-        }
-    }
-
-    @Nested
-    inner class DismissedContinueSeriesCollection {
-        @Test
-        fun `maps entities from dismissedContinueSeriesLocalDataSource dismissedSeries to domain models`() = runTest {
-            // ----- Arrange -----
-            val entities = listOf(
-                DismissedContinueSeriesEntity(
-                    seriesId = 10,
-                    seriesName = "Foundation",
-                    coverUrl = "cover.jpg",
-                ),
-            )
-
-            every {
-                dismissedContinueSeriesLocalDataSource.dismissedSeries
-            } returns flowOf(entities)
-
-            val freshRepository = ExploreRepositoryImpl(
-                searchRemoteDataSource = searchRemoteDataSource,
-                searchLocalDataSource = searchLocalDataSource,
-                dismissedContinueSeriesLocalDataSource = dismissedContinueSeriesLocalDataSource,
-            )
-
-            // ----- Act & Assert -----
-            freshRepository.dismissedContinueSeries.test {
-                awaitItem() shouldBe listOf(
-                    DismissedSeries(
-                        seriesId = 10,
-                        seriesName = "Foundation",
-                        coverUrl = "cover.jpg",
-                        authorText = null,
-                        bookCount = null,
-                    ),
-                )
-
-                awaitComplete()
-            }
         }
     }
 }

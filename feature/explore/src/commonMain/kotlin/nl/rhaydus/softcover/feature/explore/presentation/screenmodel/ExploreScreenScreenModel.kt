@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.feature.explore.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsWantToReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
@@ -25,6 +24,7 @@ import nl.rhaydus.softcover.feature.explore.domain.usecase.GetMoodTagsUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetPreviousSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksHasMoreUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveAllSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveSearchQueryUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.SearchByMoodUseCase
@@ -44,7 +44,7 @@ internal class ExploreScreenScreenModel(
     getQueriedBooksHasMoreUseCase: GetQueriedBooksHasMoreUseCase,
     searchForNameUseCase: SearchForNameUseCase,
     clearSearchResultsUseCase: ClearSearchResultsUseCase,
-    getAllUserBooksUseCase: GetAllUserBooksUseCase,
+    observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase,
     removeSearchQueryUseCase: RemoveSearchQueryUseCase,
     removeAllSearchQueriesUseCase: RemoveAllSearchQueriesUseCase,
     markBookAsWantToReadUseCase: MarkBookAsWantToReadUseCase,
@@ -84,7 +84,7 @@ internal class ExploreScreenScreenModel(
         mainDispatcher = appDispatchers.main,
         getPreviousSearchQueriesUseCase = getPreviousSearchQueriesUseCase,
         removeSearchQueryUseCase = removeSearchQueryUseCase,
-        getAllUserBooksUseCase = getAllUserBooksUseCase,
+        observeLibraryCopiesUseCase = observeLibraryCopiesUseCase,
         removeAllSearchQueriesUseCase = removeAllSearchQueriesUseCase,
         markBookAsWantToReadUseCase = markBookAsWantToReadUseCase,
         undoableBookRemover = undoableBookRemover,

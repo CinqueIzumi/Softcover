@@ -21,14 +21,11 @@ internal class ShuffleCallback : ActionCallback, KoinComponent {
         val dependencies = get<RandomPickWidgetDependencies>()
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
 
-        val wantToRead = dependencies.getWantToReadUserBooks().firstOrNull() ?: return
-
-        val lists = dependencies.getAllUserLists().firstOrNull() ?: return
+        val candidates = dependencies.observeRandomPickCandidates().firstOrNull() ?: return
 
         dependencies.shuffleRandomPick(
             appWidgetId = appWidgetId,
-            wantToRead = wantToRead,
-            lists = lists,
+            candidates = candidates,
         ).onSuccess {
             dependencies.repainter.repaint(
                 widget = RandomPickWidget(),

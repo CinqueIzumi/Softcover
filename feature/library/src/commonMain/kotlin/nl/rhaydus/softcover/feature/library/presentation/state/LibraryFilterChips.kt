@@ -4,15 +4,11 @@ import nl.rhaydus.softcover.core.component.chip.ChipSet
 import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 
 /**
- * The Filter sheet's facet chip rows for one tab, mapped by `FilterChipModelsCollector`
- * (`component-contract.md` § 7.2 R9) off [LibraryUiState.filterOptionsByTab]. Mirrors
- * [LibraryFilterOptions]'s facet shape one-for-one, so a facet with no available values is simply an
- * empty [ChipSet] here too.
+ * The Filter sheet's facet chip rows for one tab. Mirrors [LibraryFilterOptions]'s facet shape
+ * one-for-one, so a facet with no available values is simply an empty [ChipSet] here too.
  *
- * None of these chips carry [ChipUiModel.selected] — the Filter sheet holds its own local
- * draft ([LibraryFilters]) rather than committing a `LibraryAction` per tap, so which chip reads
- * selected depends on that ephemeral, composition-local draft rather than on anything in
- * [LibraryUiState]. The render resolves the current selection against [get] and the draft.
+ * None of these chips carry [ChipUiModel.selected]; it is resolved against the open draft in
+ * [LibraryFilterSheetSelection], so a draft edit never recomputes these.
  */
 internal data class LibraryFilterChips(
     val ownershipChips: ChipSet<LibraryFilterValue> = ChipSet(),

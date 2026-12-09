@@ -13,8 +13,8 @@ class RandomPickWidgetModelSourceTest {
     private val source = RandomPickWidgetModelSource(
         context = mockk(relaxed = true),
         environment = mockk(relaxed = true),
-        getWantToReadUserBooks = mockk(relaxed = true),
-        getAllUserLists = mockk(relaxed = true),
+        observeRandomPickCandidates = mockk(relaxed = true),
+        observeRandomPickBook = mockk(relaxed = true),
         resolveRandomPick = mockk(relaxed = true),
         observeRandomPickChanges = mockk(relaxed = true),
         observeRandomPickSettingsChanges = mockk(relaxed = true),

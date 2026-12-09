@@ -1,605 +1,294 @@
 package nl.rhaydus.softcover.feature.library.presentation.state
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.domain.model.Author
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
-import nl.rhaydus.softcover.core.domain.model.UserBook
-import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.domain.model.UserTag
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class LibraryFilterOptionsBuilderTest {
-    private val tagFiction = Tag(
-        id = 1,
-        name = "Fiction",
-        category = TagCategory.GENRE,
-    )
-    private val tagScifi = Tag(
-        id = 2,
-        name = "Sci-Fi",
-        category = TagCategory.GENRE,
+    private fun facets(
+        tags: List<Tag> = emptyList(),
+        userTags: List<UserTag> = emptyList(),
+        formats: List<String> = emptyList(),
+        releaseYears: List<Int> = emptyList(),
+        readYears: List<Int> = emptyList(),
+        hasOwned: Boolean = false,
+        maxRating: Double = 0.0,
+    ) = ShelfFacets(
+        tags = tags,
+        userTags = userTags,
+        formats = formats,
+        releaseYears = releaseYears,
+        readYears = readYears,
+        hasOwned = hasOwned,
+        maxRating = maxRating,
+        hasInProgress = false,
+        hasFinished = false,
+        hasDeadline = false,
     )
 
-    private val userCozy = UserTag(
-        name = "cozy",
-        category = TagCategory.MOOD,
+    private fun tag(
+        id: Int,
+        name: String,
+        count: Int,
+        category: TagCategory = TagCategory.GENRE,
+    ) = Tag(
+        id = id,
+        name = name,
+        category = category,
+        count = count,
     )
-    private val userSlow = UserTag(
-        name = "slow",
-        category = TagCategory.MOOD,
+
+    private fun userTag(
+        name: String,
+        count: Int,
+        category: TagCategory = TagCategory.MOOD,
+    ) = UserTag(
+        name = name,
+        category = category,
+        count = count,
     )
 
     @Nested
-    inner class BuildBookFilterOptions {
+    inner class CommunityTags {
         @Test
-        fun `lists each community tag once with the number of books carrying it`() {
+        fun `sorts by count descending`() {
             // ----- Arrange -----
-            val book1 = buildBook(
-                id = 1,
-                tags = listOf(tagScifi, tagFiction),
-            )
-
-            val book2 = buildBook(
-                id = 2,
-                tags = listOf(tagFiction),
+            val shelfFacets = facets(
+                tags = listOf(
+                    tag(
+                        id = 1,
+                        name = "Fiction",
+                        count = 1,
+                    ),
+                    tag(
+                        id = 2,
+                        name = "Sci-Fi",
+                        count = 5,
+                    ),
+                    tag(
+                        id = 3,
+                        name = "Horror",
+                        count = 3,
+                    ),
+                ),
             )
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book1, book2))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
             result.hardcoverTags.map { it.key.id to it.count } shouldBe listOf(
-                tagFiction.id to 2,
-                tagScifi.id to 1,
+                2 to 5,
+                3 to 3,
+                1 to 1,
             )
         }
 
         @Test
-        fun `returns distinct non-blank formats sorted alphabetically`() {
+        fun `breaks count ties by lowercase name`() {
             // ----- Arrange -----
-            val book1 = buildBook(
-                id = 1,
-                editions = listOf(
-                    buildEdition(
+            val shelfFacets = facets(
+                tags = listOf(
+                    tag(
                         id = 1,
-                        format = "paperback",
+                        name = "zombies",
+                        count = 2,
                     ),
-                    buildEdition(
+                    tag(
                         id = 2,
-                        format = "ebook",
+                        name = "Adventure",
+                        count = 2,
                     ),
-                ),
-            )
-
-            val book2 = buildBook(
-                id = 2,
-                editions = listOf(
-                    buildEdition(
+                    tag(
                         id = 3,
-                        format = "paperback",
+                        name = "mystery",
+                        count = 2,
                     ),
                 ),
             )
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book1, book2))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.formats shouldBe listOf("ebook", "paperback")
+            result.hardcoverTags.map { it.key.name } shouldBe listOf("Adventure", "mystery", "zombies")
         }
 
         @Test
-        fun `excludes blank formats`() {
+        fun `keeps each tag's id, name, category and count on its option`() {
             // ----- Arrange -----
-            val book = buildBook(
-                id = 1,
-                editions = listOf(
-                    buildEdition(
-                        id = 1,
-                        format = "",
-                    ),
-                    buildEdition(
-                        id = 2,
-                        format = "hardcover",
+            val shelfFacets = facets(
+                tags = listOf(
+                    tag(
+                        id = 9,
+                        name = "Cozy",
+                        count = 4,
+                        category = TagCategory.MOOD,
                     ),
                 ),
             )
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.formats shouldBe listOf("hardcover")
+            result.hardcoverTags shouldBe listOf(
+                LibraryTagOption(
+                    key = HardcoverTagKey(
+                        id = 9,
+                        name = "Cozy",
+                    ),
+                    category = TagCategory.MOOD,
+                    count = 4,
+                ),
+            )
         }
 
         @Test
-        fun `returns distinct positive release years sorted descending`() {
+        fun `no tags yield no options`() {
             // ----- Arrange -----
-            val book1 = buildBook(
-                id = 1,
-                releaseYear = 2019,
-            )
-
-            val book2 = buildBook(
-                id = 2,
-                releaseYear = 2021,
-            )
-
-            val book3 = buildBook(
-                id = 3,
-                releaseYear = 2019,
-            )
+            val shelfFacets = facets()
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book1, book2, book3))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.releaseYears shouldBe listOf(2021, 2019)
+            result.hardcoverTags shouldBe emptyList()
+            result.yourTags shouldBe emptyList()
         }
+    }
 
+    @Nested
+    inner class YourTags {
         @Test
-        fun `excludes release years that are zero or negative`() {
+        fun `sorts by count descending then lowercase name, keyed by category and name`() {
             // ----- Arrange -----
-            val book1 = buildBook(
-                id = 1,
-                releaseYear = 2021,
-            )
-
-            val book2 = buildBook(
-                id = 2,
-                releaseYear = -1,
-            )
-
-            val book3 = buildBook(
-                id = 3,
-                releaseYear = 0,
-            )
-
-            // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book1, book2, book3))
-
-            // ----- Assert -----
-            result.releaseYears shouldBe listOf(2021)
-        }
-
-        @Test
-        fun `supportsOwnedFilter is true when a book has an owned edition`() {
-            // ----- Arrange -----
-            val book = buildBook(
-                id = 1,
-                editions = listOf(
-                    buildEdition(
-                        id = 1,
-                        owned = true,
+            val shelfFacets = facets(
+                userTags = listOf(
+                    userTag(
+                        name = "slow",
+                        count = 1,
+                    ),
+                    userTag(
+                        name = "Cozy",
+                        count = 3,
+                    ),
+                    userTag(
+                        name = "bleak",
+                        count = 3,
                     ),
                 ),
             )
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.supportsOwnedFilter shouldBe true
-        }
-
-        @Test
-        fun `supportsOwnedFilter is false when no book has an owned edition`() {
-            // ----- Arrange -----
-            val book = buildBook(
-                id = 1,
-                editions = listOf(
-                    buildEdition(
-                        id = 1,
-                        owned = false,
-                    ),
+            result.yourTags.map { it.key } shouldBe listOf(
+                UserTagKey(
+                    category = TagCategory.MOOD,
+                    name = "bleak",
+                ),
+                UserTagKey(
+                    category = TagCategory.MOOD,
+                    name = "Cozy",
+                ),
+                UserTagKey(
+                    category = TagCategory.MOOD,
+                    name = "slow",
                 ),
             )
-
-            // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
-
-            // ----- Assert -----
-            result.supportsOwnedFilter shouldBe false
         }
+    }
 
+    @Nested
+    inner class RatingBuckets {
         @Test
-        fun `ratingBuckets only contains buckets at or below max rating`() {
+        fun `keeps only the buckets at or below the max rating`() {
             // ----- Arrange -----
-            val book = buildBook(
-                id = 1,
-                rating = 4.0,
-            )
+            val shelfFacets = facets(maxRating = 4.2)
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
             result.ratingBuckets shouldBe listOf(4.0, 3.5, 3.0)
         }
 
         @Test
-        fun `ratingBuckets is empty when no book has a positive rating`() {
+        fun `a max rating exactly on a bucket includes that bucket`() {
             // ----- Arrange -----
-            val book = buildBook(
-                id = 1,
-                rating = 0.0,
-            )
+            val shelfFacets = facets(maxRating = 4.5)
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
+            val result = shelfFacets.toFilterOptions()
+
+            // ----- Assert -----
+            result.ratingBuckets shouldBe listOf(4.5, 4.0, 3.5, 3.0)
+        }
+
+        @Test
+        fun `a max rating below the lowest bucket yields none`() {
+            // ----- Arrange -----
+            val shelfFacets = facets(maxRating = 2.9)
+
+            // ----- Act -----
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
             result.ratingBuckets shouldBe emptyList()
         }
 
         @Test
-        fun `lists community tags of every category`() {
+        fun `a zero max rating yields none`() {
             // ----- Arrange -----
-            val tagMood = Tag(
-                id = 3,
-                name = "Hopeful",
-                category = TagCategory.MOOD,
-            )
-
-            val tagWarning = Tag(
-                id = 4,
-                name = "Violence",
-                category = TagCategory.CONTENT_WARNING,
-            )
-
-            val book = buildBook(
-                id = 1,
-                tags = listOf(tagFiction, tagMood, tagWarning),
-            )
+            val shelfFacets = facets(maxRating = 0.0)
 
             // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.hardcoverTags.map { it.category }.toSet() shouldBe setOf(
-                TagCategory.GENRE,
-                TagCategory.MOOD,
-                TagCategory.CONTENT_WARNING,
-            )
-        }
-
-        @Test
-        fun `counts the user's own tags per book and leaves books without any out`() {
-            // ----- Arrange -----
-            val book1 = buildBook(id = 1)
-            val book2 = buildBook(id = 2)
-            val book3 = buildBook(id = 3)
-
-            val userTags = mapOf(
-                1 to listOf(userCozy, userSlow),
-                2 to listOf(userCozy),
-            )
-
-            // ----- Act -----
-            val result = buildBookFilterOptions(
-                books = listOf(book1, book2, book3),
-                userTagsByBookId = userTags,
-            )
-
-            // ----- Assert -----
-            result.yourTags.map { it.key.name to it.count } shouldBe listOf(
-                "cozy" to 2,
-                "slow" to 1,
-            )
-        }
-
-        @Test
-        fun `offers no Yours options when no book has own tags`() {
-            // ----- Arrange -----
-            val book = buildBook(id = 1)
-
-            // ----- Act -----
-            val result = buildBookFilterOptions(books = listOf(book))
-
-            // ----- Assert -----
-            result.yourTags shouldBe emptyList()
-        }
-
-        @Nested
-        inner class ReadYears {
-            @Test
-            fun `is empty when isReadTab is false even though books have finishedYear`() {
-                // ----- Arrange -----
-                val book = buildBook(
-                    id = 1,
-                    finishedYear = 2021,
-                )
-
-                // ----- Act -----
-                val result = buildBookFilterOptions(
-                    books = listOf(book),
-                    isReadTab = false,
-                )
-
-                // ----- Assert -----
-                result.readYears shouldBe emptyList()
-            }
-
-            @Test
-            fun `is empty when isReadTab is true but no book has a finishedYear`() {
-                // ----- Arrange -----
-                val book = buildBook(
-                    id = 1,
-                    finishedYear = null,
-                )
-
-                // ----- Act -----
-                val result = buildBookFilterOptions(
-                    books = listOf(book),
-                    isReadTab = true,
-                )
-
-                // ----- Assert -----
-                result.readYears shouldBe emptyList()
-            }
-
-            @Test
-            fun `returns distinct finishedYears sorted descending when isReadTab is true`() {
-                // ----- Arrange -----
-                val book1 = buildBook(
-                    id = 1,
-                    finishedYear = 2019,
-                )
-
-                val book2 = buildBook(
-                    id = 2,
-                    finishedYear = 2021,
-                )
-
-                val book3 = buildBook(
-                    id = 3,
-                    finishedYear = 2019,
-                )
-
-                // ----- Act -----
-                val result = buildBookFilterOptions(
-                    books = listOf(book1, book2, book3),
-                    isReadTab = true,
-                )
-
-                // ----- Assert -----
-                result.readYears shouldBe listOf(2021, 2019)
-            }
+            result.ratingBuckets shouldBe emptyList()
         }
     }
 
     @Nested
-    inner class BuildEditionFilterOptions {
+    inner class PassThrough {
         @Test
-        fun `community tags sourced from parent books via bookByBookId`() {
+        fun `supportsOwnedFilter mirrors hasOwned`() {
             // ----- Arrange -----
-            val edition = buildEdition(
-                id = 1,
-                bookId = 10,
-            )
-
-            val book = buildBook(
-                id = 10,
-                tags = listOf(tagFiction),
-            )
+            val ownedFacets = facets(hasOwned = true)
+            val notOwnedFacets = facets(hasOwned = false)
 
             // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition),
-                bookByBookId = mapOf(10 to book),
-            )
+            val owned = ownedFacets.toFilterOptions()
+            val notOwned = notOwnedFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.hardcoverTags.map { it.key.id } shouldBe listOf(tagFiction.id)
+            owned.supportsOwnedFilter shouldBe true
+            notOwned.supportsOwnedFilter shouldBe false
         }
 
         @Test
-        fun `counts a parent book once when several of its editions are on the tab`() {
+        fun `formats, release years and read years are passed through in the facets' order`() {
             // ----- Arrange -----
-            val edition1 = buildEdition(
-                id = 1,
-                bookId = 10,
-            )
-
-            val edition2 = buildEdition(
-                id = 2,
-                bookId = 10,
-            )
-
-            val book = buildBook(
-                id = 10,
-                tags = listOf(tagFiction),
+            val shelfFacets = facets(
+                formats = listOf("ebook", "audiobook"),
+                releaseYears = listOf(2024, 1999),
+                readYears = listOf(2023, 2021),
             )
 
             // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition1, edition2),
-                bookByBookId = mapOf(10 to book),
-                userTagsByBookId = mapOf(10 to listOf(userCozy)),
-            )
+            val result = shelfFacets.toFilterOptions()
 
             // ----- Assert -----
-            result.hardcoverTags.single().count shouldBe 1
-            result.yourTags.single().count shouldBe 1
-        }
-
-        @Test
-        fun `own tags are resolved through the edition's parent book id`() {
-            // ----- Arrange -----
-            val edition = buildEdition(
-                id = 1,
-                bookId = 10,
-            )
-
-            val book = buildBook(id = 10)
-
-            // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition),
-                bookByBookId = mapOf(10 to book),
-                userTagsByBookId = mapOf(10 to listOf(userSlow)),
-            )
-
-            // ----- Assert -----
-            result.yourTags.map { it.key.name } shouldBe listOf("slow")
-        }
-
-        @Test
-        fun `formats sourced from editions themselves`() {
-            // ----- Arrange -----
-            val edition1 = buildEdition(
-                id = 1,
-                bookId = 10,
-                format = "ebook",
-            )
-
-            val edition2 = buildEdition(
-                id = 2,
-                bookId = 10,
-                format = "audiobook",
-            )
-
-            // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition1, edition2),
-                bookByBookId = emptyMap(),
-            )
-
-            // ----- Assert -----
-            result.formats shouldBe listOf("audiobook", "ebook")
-        }
-
-        @Test
-        fun `supportsOwnedFilter is true when any edition is owned`() {
-            // ----- Arrange -----
-            val edition = buildEdition(
-                id = 1,
-                owned = true,
-            )
-
-            // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition),
-                bookByBookId = emptyMap(),
-            )
-
-            // ----- Assert -----
-            result.supportsOwnedFilter shouldBe true
-        }
-
-        @Test
-        fun `release years sourced from parent books when present`() {
-            // ----- Arrange -----
-            val edition = buildEdition(
-                id = 1,
-                bookId = 10,
-            )
-
-            val book = buildBook(
-                id = 10,
-                releaseYear = 2022,
-            )
-
-            // ----- Act -----
-            val result = buildEditionFilterOptions(
-                editions = listOf(edition),
-                bookByBookId = mapOf(10 to book),
-            )
-
-            // ----- Assert -----
-            result.releaseYears shouldBe listOf(2022)
+            result.formats shouldBe listOf("ebook", "audiobook")
+            result.releaseYears shouldBe listOf(2024, 1999)
+            result.readYears shouldBe listOf(2023, 2021)
         }
     }
-
-    private fun buildBook(
-        id: Int,
-        tags: List<Tag> = emptyList(),
-        editions: List<BookEdition> = listOf(
-            buildEdition(
-                id = id,
-                bookId = id,
-            ),
-        ),
-        releaseYear: Int = 2020,
-        rating: Double = 0.0,
-        finishedYear: Int? = null,
-    ): Book = Book(
-        id = id,
-        title = "Book $id",
-        editions = editions,
-        defaultEdition = editions.firstOrNull(),
-        rating = rating,
-        description = "",
-        releaseYear = releaseYear,
-        coverUrl = "",
-        authors = listOf(
-            Author(
-                id = id,
-                name = "Author $id",
-            ),
-        ),
-        usersCount = 0,
-        ratingsCount = 0,
-        bookSeries = null,
-        positionsInSeries = emptyList(),
-        isCompilation = false,
-        tags = tags,
-        userBook = finishedYear?.let {
-            UserBook(
-                id = id,
-                status = BookStatus.Read,
-                dateAdded = "2020-01-01",
-                createdAt = null,
-                privacySettingId = 1,
-                reviewHasSpoilers = false,
-                editionId = null,
-                lastReadDate = null,
-                rating = null,
-                referrerUserId = null,
-                reviewedAt = null,
-                updatedAt = null,
-                journals = emptyList(),
-                reads = listOf(
-                    UserBookRead(
-                        id = id,
-                        currentPage = null,
-                        currentSeconds = null,
-                        progress = 1f,
-                        startedAt = null,
-                        finishedAt = "$it-06-15",
-                        finishedAtPrecision = null,
-                        editionPages = null,
-                    ),
-                ),
-            )
-        },
-    )
-
-    private fun buildEdition(
-        id: Int,
-        bookId: Int = id,
-        format: String = "",
-        owned: Boolean = false,
-    ): BookEdition = BookEdition(
-        id = id,
-        canonicalId = null,
-        bookId = bookId,
-        publisher = null,
-        title = "Edition $id",
-        url = null,
-        localImagePath = null,
-        isbn10 = null,
-        isbn13 = null,
-        pages = null,
-        audioSeconds = null,
-        authors = emptyList(),
-        releaseYear = 2020,
-        format = format,
-        owned = owned,
-    )
 }

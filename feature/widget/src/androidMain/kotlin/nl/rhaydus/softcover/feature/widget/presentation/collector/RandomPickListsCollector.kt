@@ -13,7 +13,7 @@ internal class RandomPickListsCollector : RandomPickSettingsCollector {
         scope: ActionScope<RandomPickSettingsUiState, RandomPickSettingsEvent, RandomPickSettingsLocalVariables>,
         dependencies: RandomPickSettingsDependencies,
     ) {
-        dependencies.getAllUserLists().collectLatest { lists ->
+        dependencies.observeListSummaries().collectLatest { lists ->
             scope.setLocalVariables { it.copy(lists = lists) }
 
             scope.setState {

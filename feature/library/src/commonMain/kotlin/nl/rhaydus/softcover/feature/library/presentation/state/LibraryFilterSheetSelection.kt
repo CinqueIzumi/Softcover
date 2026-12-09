@@ -8,12 +8,10 @@ import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 
 /**
- * The Filter sheet's facet chip rows for the open draft, mapped by `FilterDraftChipsCollector`
- * (`component-contract.md` § 7.2 R9) off [LibraryFilterChips], [LibraryFilterOptions] and
- * [LibraryFilterDraft] — each chip's [ChipUiModel.selected] resolved against the draft, the tag
- * sections as one [TagSourceSummary] per source.
+ * The Filter sheet's facet chip rows for the open draft, each chip's [ChipUiModel.selected]
+ * resolved against the draft and the tag sections as one [TagSourceSummary] per source.
  * [resultCount] and [clearAllEnabled] ride along so the footer never derives them from the draft in
- * composition either. The `show*` flags and [isEmpty] carry the section visibility and empty-state
+ * composition. The `show*` flags and [isEmpty] carry the section visibility and empty-state
  * decision; a source with no tags on the shelf has a null summary.
  */
 internal data class LibraryFilterSheetSelection(
@@ -40,10 +38,8 @@ internal data class LibraryFilterSheetSelection(
 )
 
 /**
- * Pure, dispatcher-friendly builder resolving [chips] against [draft] (`component-contract.md`
- * § 7.2 R9) — kept top-level, like [buildLibraryFilterChips], so `FilterDraftChipsCollector` can call
- * it on `Dispatchers.Default`. [resultCount] is passed in rather than computed here since it needs
- * [libraryPreviewCount]'s wider state slice (search query, sort, editions).
+ * Pure builder resolving [chips] against [draft]. [resultCount] is passed in because the count comes
+ * from the shelf query, which this builder does not see.
  */
 internal fun buildLibraryFilterSheetSelection(
     chips: LibraryFilterChips,

@@ -4,7 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 
 /**
  * The single place pages are credited to days, so the day, month and per-book views cannot disagree.
@@ -16,8 +16,8 @@ import nl.rhaydus.softcover.core.domain.model.Book
  */
 internal fun attributePages(
     updates: List<ProgressUpdate>,
-    readBooks: List<Book>,
-    didNotFinishBooks: List<Book>,
+    readBooks: List<ReadHistory>,
+    didNotFinishBooks: List<ReadHistory>,
     timeZone: TimeZone,
 ): List<AttributedPages> {
     val fromUpdates = updates.map { update ->
@@ -32,15 +32,15 @@ internal fun attributePages(
     val updatesByBook = updates.groupBy { it.bookId }
 
     val finishRemainders = readBooks.mapNotNull { book ->
-        val finishDate = book.userBook?.finishDate ?: return@mapNotNull null
+        val finishDate = book.finishDate ?: return@mapNotNull null
 
         val endPage = book.statsPages()
 
         AttributedPages(
             date = finishDate,
-            bookId = book.id,
+            bookId = book.bookId,
             pages = endPage - lastPositionOnOrBefore(
-                updates = updatesByBook[book.id].orEmpty(),
+                updates = updatesByBook[book.bookId].orEmpty(),
                 date = finishDate,
                 timeZone = timeZone,
             ),
@@ -49,15 +49,15 @@ internal fun attributePages(
     }
 
     val stopRemainders = didNotFinishBooks.mapNotNull { book ->
-        val stopDate = book.userBook?.stopDate ?: return@mapNotNull null
+        val stopDate = book.stopDate ?: return@mapNotNull null
 
         val stopPage = book.toStopPoint().page ?: return@mapNotNull null
 
         AttributedPages(
             date = stopDate,
-            bookId = book.id,
+            bookId = book.bookId,
             pages = stopPage - lastPositionOnOrBefore(
-                updates = updatesByBook[book.id].orEmpty(),
+                updates = updatesByBook[book.bookId].orEmpty(),
                 date = stopDate,
                 timeZone = timeZone,
             ),

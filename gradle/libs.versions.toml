@@ -40,6 +40,7 @@ koinVersion = "3.5.3"
 # Multiplatform koin-compose is versioned separately from koin core; 1.1.x targets Koin 3.5.x.
 koinComposeMultiplatform = "1.1.2"
 roomVersion = "2.7.2"
+paging = "3.5.3"
 splashVersion = "1.0.1"
 jUnitVersion = "5.11.4"
 junitPlatform = "1.11.4"
@@ -144,6 +145,9 @@ koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koinV
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "roomVersion" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "roomVersion" }
 room-gradlePlugin = { group = "androidx.room", name = "room-gradle-plugin", version.ref = "roomVersion" }
+room-paging = { group = "androidx.room", name = "room-paging", version.ref = "roomVersion" }
+paging-common = { group = "androidx.paging", name = "paging-common", version.ref = "paging" }
+paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 material-components = { group = "com.google.android.material", name = "material", version.ref = "materialComponentsVersion" }
 androidx-splash = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashVersion" }
 junit-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "jUnitVersion" }

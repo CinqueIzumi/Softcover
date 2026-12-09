@@ -22,16 +22,18 @@ import nl.rhaydus.softcover.core.component.sidebar.SidebarUiModel
 import nl.rhaydus.softcover.core.component.state.EmptyStateUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookDeadline
-import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.LibrarySortSettings
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.SortDirection
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.core.uibinding.session.ConfirmedPause
@@ -46,6 +48,7 @@ internal data class LibraryUiState(
         LibraryTab.All,
         LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING),
     ),
+    val listSummaries: ImmutableList<BookListSummary> = persistentListOf(),
     val tabsLoaded: Boolean = false,
     val selectedTabId: String = LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING).id,
 
@@ -61,23 +64,6 @@ internal data class LibraryUiState(
     ),
 
     val emptyStatesByTab: ImmutableMap<String, EmptyStateUiModel> = emptyStatesFor(visibleTabs),
-    val booksByTab: ImmutableMap<String, ImmutableList<Book>> = persistentMapOf(),
-    val editionsByTab: ImmutableMap<String, ImmutableList<BookEdition>> = persistentMapOf(),
-
-    /**
-     * Custom-list `list_books.created_at` keyed by tab id, then edition id. Populated by
-     * [BookListsCollector] so the DATE_ADDED edition sort can resolve a real timestamp instead
-     * of leaning on the data layer's input order — which only happens to be date-added DESC for
-     * non-ranked lists and gets shuffled by position-first ordering on ranked lists.
-     */
-    val addedAtByTab: ImmutableMap<String, ImmutableMap<Int, String?>> = persistentMapOf(),
-
-    /**
-     * Parent [Book] lookup for editions rendered in custom-list tabs. Populated by
-     * [BookListsCollector] so book-level facets (tags, rating, release year) can resolve
-     * even when the surface only renders [BookEdition]s.
-     */
-    val bookByBookId: ImmutableMap<Int, Book> = persistentMapOf(),
 
     val isLoading: Boolean = true,
     val gridLayout: LibraryGridLayout = LibraryGridLayout.GRID_TWO_COLUMNS,
@@ -149,12 +135,7 @@ internal data class LibraryUiState(
         selection = null,
     ),
 
-    /**
-     * Filter picker options per tab, precomputed off the main thread by `FilterOptionsCollector`
-     * so opening the sheet is O(1) on the UI thread. Tabs whose books haven't been collected yet
-     * are absent from this map; the lookup falls back to an empty [LibraryFilterOptions].
-     */
-    val filterOptionsByTab: ImmutableMap<String, LibraryFilterOptions> = persistentMapOf(),
+    val facetsByTab: ImmutableMap<String, ShelfFacets> = persistentMapOf(),
 
     val filterChipsByTab: ImmutableMap<String, LibraryFilterChips> = persistentMapOf(),
 
@@ -170,23 +151,9 @@ internal data class LibraryUiState(
     val selectionPills: LibrarySelectionPills = LibrarySelectionPills.of(bulkActionInProgress = false),
 
     /**
-     * Search + filter-chip results per tab for book shelves (year-finished narrowing lives inside
-     * [LibraryFilters.readYear]), precomputed off the main thread by [DisplayListsCollector] so
-     * composition just does a map lookup on every frame.
+     * Tab-level stats (count + pages) keyed by tab id; a tab absent here has none yet.
      */
-    val displayBooksByTab: ImmutableMap<String, ImmutableList<Book>> = persistentMapOf(),
-
-    /**
-     * Search + sort + filter results per tab for custom-list (edition) shelves, precomputed off
-     * the main thread by [DisplayListsCollector].
-     */
-    val displayEditionsByTab: ImmutableMap<String, ImmutableList<BookEdition>> = persistentMapOf(),
-
-    /**
-     * Tab-level stats (count + pages) keyed by tab id, precomputed off the main thread by
-     * [DisplayListsCollector].
-     */
-    val tabStatsByTab: ImmutableMap<String, LibraryTabStats> = persistentMapOf(),
+    val tabStatsByTab: ImmutableMap<String, ShelfStats> = persistentMapOf(),
 
     /**
      * Masthead copy per visible tab, mapped by `MastheadCollector` off each tab's stats and
@@ -207,11 +174,6 @@ internal data class LibraryUiState(
     /** The masthead's trailing refresh action, mapped by `MastheadCollector` off [isLoading]. */
     val mastheadRefresh: MastheadRefreshUiModel = mastheadRefreshFor(isLoading = true),
 
-    val deadlines: ImmutableMap<Int, BookDeadline> = persistentMapOf(),
-
-    /** The user's own tags by book id, observed by `UserTagsCollector`; books with none are absent. */
-    val userTagsByBookId: ImmutableMap<Int, List<UserTag>> = persistentMapOf(),
-
     val dateStyle: DateStyle = DateStyle.DAY_MONTH_YEAR,
 
     val searchQuery: String = "",
@@ -227,12 +189,6 @@ internal data class LibraryUiState(
 
     val selectionCount: StatNumberUiModel = selectionCountOf(count = 0),
 
-    val bookCardsByTab: ImmutableMap<String, LibraryTabCards<Book>> = persistentMapOf(),
-
-    /** Edition cards per custom-list tab id in the order the tab shows them; same shape as [bookCardsByTab]. */
-    val editionCardsByTab: ImmutableMap<String, LibraryTabCards<BookEdition>> = persistentMapOf(),
-
-    /** Stand-in cards in [gridLayout], rendered by a tab with no entry in [bookCardsByTab] or [editionCardsByTab] yet. */
     val loadingCards: LibraryTabCards<Nothing> = LibraryTabCards(
         layout = gridLayout,
         set = BookCardSet.standIns(gridLayout.standInCards()),
@@ -260,13 +216,6 @@ internal data class LibraryUiState(
     val endSessionPauseBookIds: ImmutableSet<Int> = persistentSetOf(),
 
     val endSessionPauseSheet: SheetSession<SheetScaffoldUiModel, ConfirmedPause> = SheetSession.Closed,
-
-    /**
-     * The user's full set of custom lists (unfiltered by the enabled-tabs setting), populated by
-     * [BookListsCollector] so the bulk "Add to list" sheet can offer every list the user owns —
-     * not just the ones surfaced as Library tabs.
-     */
-    val customLists: ImmutableList<BookList> = persistentListOf(),
 
     /** List ids whose bulk add/remove mutation is in flight; rows render a spinner instead of the indicator. */
     val listsBeingMutated: ImmutableSet<Int> = persistentSetOf(),
@@ -297,18 +246,45 @@ internal data class LibraryUiState(
     fun filtersFor(tabId: String): LibraryFilters =
         filtersByTab[tabId] ?: LibraryFilters()
 
-    /**
-     * Filter picker options for [tabId]. Reads from the precomputed [filterOptionsByTab] map —
-     * if the collector has not produced options for this tab yet (cold start, or the tab's books
-     * just landed and the worker hasn't caught up), returns an empty [LibraryFilterOptions] so the
-     * picker can show its empty-facet message instead of stalling the UI thread.
-     */
     fun availableFilterOptionsFor(tabId: String): LibraryFilterOptions =
-        filterOptionsByTab[tabId] ?: LibraryFilterOptions()
+        facetsByTab[tabId]?.toFilterOptions() ?: LibraryFilterOptions()
+
+    private fun allShelf(): BookShelf.All? {
+        if (tabsLoaded.not()) return null
+
+        return BookShelf.All(
+            statuses = visibleTabs.filterIsInstance<LibraryTab.Status>().mapTo(mutableSetOf()) { it.status },
+            listIds = visibleTabs.filterIsInstance<LibraryTab.CustomList>().mapTo(mutableSetOf()) { it.listId },
+        )
+    }
+
+    fun shelfSourceFor(tabId: String): ShelfSource? = when (val tab = visibleTabs.firstOrNull { it.id == tabId }) {
+        null -> null
+        is LibraryTab.All -> allShelf()?.let(ShelfSource::Books)
+        is LibraryTab.Status -> ShelfSource.Books(shelf = BookShelf.Status(status = tab.status))
+        is LibraryTab.CustomList -> ShelfSource.CustomList(listId = tab.listId)
+    }
+
+    fun shelfRequestFor(
+        tabId: String,
+        filters: LibraryFilters = filtersFor(tabId = tabId),
+    ): ShelfRequest? = shelfSourceFor(tabId = tabId)?.let { source ->
+        ShelfRequest(
+            source = source,
+            query = ShelfQuery(
+                sort = LibrarySortSettings(
+                    mode = sortModeFor(tabId = tabId),
+                    direction = sortDirectionFor(tabId = tabId),
+                ),
+                search = searchQuery,
+                filters = filters.toShelfFilters(),
+            ),
+        )
+    }
 
     /**
-     * Filter sheet chip models for [tabId]. Falls back to an empty [LibraryFilterChips] for the same
-     * cold-start/not-yet-collected reasons as [availableFilterOptionsFor].
+     * Filter sheet chip models for [tabId]; an empty [LibraryFilterChips] before the tab's facets
+     * have been collected.
      */
     fun filterChipsFor(tabId: String): LibraryFilterChips =
         filterChipsByTab[tabId] ?: LibraryFilterChips()
@@ -322,49 +298,12 @@ internal data class LibraryUiState(
     fun filterPillFor(tabId: String): PillButtonUiModel =
         filterPillByTab[tabId] ?: inactiveFilterPill
 
-    /**
-     * Books to render for [tabId], precomputed by [DisplayListsCollector] and served as an O(1)
-     * map lookup. Returns `null` when the source list hasn't been collected yet **or** the
-     * collector hasn't produced the display list for it yet (so callers can distinguish "still
-     * preparing" from "loaded but empty"); returns an empty list only when filters narrowed a
-     * computed list to nothing. Callers that already hold the raw source list fall back to it for
-     * the one-frame window between raw data landing and the display list being computed.
-     */
-    fun displayBooksFor(tabId: String): List<Book>? =
-        if (tabId in booksByTab) displayBooksByTab[tabId] else null
-
-    /**
-     * Editions to render for [tabId] (custom lists only), precomputed by [DisplayListsCollector]
-     * and served as an O(1) map lookup. Returns `null` when the source list hasn't been collected
-     * yet **or** the collector hasn't produced the display list for it yet; returns an empty list
-     * only when filters narrowed a computed list to nothing.
-     */
-    fun displayEditionsFor(tabId: String): List<BookEdition>? =
-        if (tabId in editionsByTab) displayEditionsByTab[tabId] else null
-
-    fun tabStatsFor(tabId: String): LibraryTabStats = tabStatsByTab[tabId] ?: LibraryTabStats(
+    fun tabStatsFor(tabId: String): ShelfStats = tabStatsByTab[tabId] ?: ShelfStats(
         itemCount = 0,
         totalPages = 0,
     )
 
     fun mastheadFor(tabId: String?): PageMastheadUiModel = tabId?.let(mastheads::get) ?: fallbackMasthead
-
-    /**
-     * Resolves [bookIds] (defaulting to the current [selectedBookIds]) to the underlying [Book]
-     * domain models so action handlers can hand them to use cases that operate on [Book] rather than
-     * just id. Looks across every collected shelf list plus the custom-list parent lookup so a
-     * selection survives a tab being recomputed mid-flight. A non-default [bookIds] backs the desktop
-     * per-book context menu, which acts on a single book without first entering selection mode.
-     */
-    fun resolveSelectedBooks(bookIds: Set<Int> = selectedBookIds): List<Book> {
-        if (bookIds.isEmpty()) return emptyList()
-
-        val byId: Map<Int, Book> = booksByTab.values.asSequence()
-            .flatten()
-            .associateBy { it.id } + bookByBookId
-
-        return bookIds.mapNotNull { byId[it] }
-    }
 }
 
 /** The only writer of [LibraryUiState.selectedBookIds]; keeps [LibraryUiState.selectionCount] in the same transition. */

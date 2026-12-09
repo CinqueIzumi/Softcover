@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.deadlines.data.datasource.BookDeadlineLocalDataSource
-import nl.rhaydus.softcover.core.deadlines.data.mapper.toDomain
 import nl.rhaydus.softcover.core.deadlines.data.mapper.toEntity
 import nl.rhaydus.softcover.core.deadlines.domain.repository.BookDeadlineRepository
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
@@ -16,10 +16,10 @@ internal class BookDeadlineRepositoryImpl(
     private val localDataSource: BookDeadlineLocalDataSource,
 ) : BookDeadlineRepository {
     override fun observe(bookId: Int): Flow<BookDeadline?> =
-        localDataSource.observe(bookId = bookId).map { it?.toDomain() }
+        localDataSource.observe(bookId = bookId).map { it?.toModel() }
 
     override fun observeAll(): Flow<List<BookDeadline>> =
-        localDataSource.observeAll().map { list -> list.map { it.toDomain() } }
+        localDataSource.observeAll().map { list -> list.map { it.toModel() } }
 
     override suspend fun setDeadline(
         bookId: Int,

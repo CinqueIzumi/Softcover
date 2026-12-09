@@ -4,8 +4,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
@@ -32,15 +32,9 @@ internal class ContinueSeriesBooksCollector : ExploreCollector {
                 emit(emptyList())
             }
 
-        combine(
-            continueSeriesFlow,
-            dependencies.getAllUserBooksUseCase(),
-        ) { suggestions, allUserBooks ->
-            suggestions.map { suggestion ->
-                val libraryBook = allUserBooks.find { it.id == suggestion.book.id } ?: return@map suggestion
-
-                suggestion.copy(book = libraryBook)
-            }
+        continueSeriesFlow.flatMapLatest { suggestions ->
+            dependencies.observeLibraryCopiesUseCase(books = suggestions.map { it.book })
+                .map { books -> suggestions.zip(books) { suggestion, book -> suggestion.copy(book = book) } }
         }.collectLatest { suggestions ->
             scope.setState {
                 it.copy(

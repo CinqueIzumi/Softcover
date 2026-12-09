@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.database.dao.RecommendersDao
 import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.NewRecommenderLink
+import nl.rhaydus.softcover.core.database.model.RecommenderCountRow
 import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 import nl.rhaydus.softcover.core.domain.model.recommenderNameKey
 
@@ -13,6 +14,8 @@ internal interface RecommendersLocalDataSource {
     fun observe(id: Long): Flow<RecommenderEntity?>
 
     fun observeAllBookRecommendations(): Flow<List<BookRecommendationEntity>>
+
+    fun observeLibraryRecommendationCounts(): Flow<List<RecommenderCountRow>>
 
     fun observeForBook(bookId: Int): Flow<List<BookRecommendationEntity>>
 
@@ -46,6 +49,9 @@ internal class RecommendersLocalDataSourceImpl(
 
     override fun observeAllBookRecommendations(): Flow<List<BookRecommendationEntity>> =
         dao.observeAllBookRecommendations()
+
+    override fun observeLibraryRecommendationCounts(): Flow<List<RecommenderCountRow>> =
+        dao.observeLibraryRecommendationCounts()
 
     override fun observeForBook(bookId: Int): Flow<List<BookRecommendationEntity>> = dao.observeForBook(bookId = bookId)
 

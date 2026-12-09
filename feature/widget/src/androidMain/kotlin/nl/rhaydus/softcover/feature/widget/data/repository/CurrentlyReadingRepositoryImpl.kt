@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import nl.rhaydus.softcover.feature.widget.data.mapper.toSelectedBookId
 import nl.rhaydus.softcover.feature.widget.data.mapper.writeSelectedBookId
 import nl.rhaydus.softcover.feature.widget.domain.repository.CurrentlyReadingRepository
-import nl.rhaydus.softcover.feature.widget.domain.util.nextBookId
 
 internal class CurrentlyReadingRepositoryImpl(private val context: Context) : CurrentlyReadingRepository {
     override val selectionChanges = MutableSharedFlow<Int>(
@@ -24,20 +23,15 @@ internal class CurrentlyReadingRepositoryImpl(private val context: Context) : Cu
         glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId),
     ).toSelectedBookId()
 
-    override suspend fun cycleSelectedBook(
+    override suspend fun updateSelectedBookId(
         appWidgetId: Int,
-        orderedBookIds: List<Int>,
-        step: Int,
+        transform: suspend (storedBookId: Int?) -> Int?,
     ) {
         updateAppWidgetState(
             context = context,
             glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId),
         ) { preferences ->
-            nextBookId(
-                storedBookId = preferences.toSelectedBookId(),
-                orderedBookIds = orderedBookIds,
-                step = step,
-            )?.let { preferences.writeSelectedBookId(it) }
+            transform(preferences.toSelectedBookId())?.let { preferences.writeSelectedBookId(it) }
         }
 
         selectionChanges.tryEmit(appWidgetId)

@@ -27,7 +27,7 @@ internal class CoverModelsCollector : ReadingCollector {
         scope.state
             .map {
                 CoverModelsSnapshot(
-                    featuredBook = it.books.firstOrNull(),
+                    featuredBook = it.featured?.book,
                     trendingBook = it.trendingBooks.firstOrNull(),
                     verdictBook = it.verdictPromptBook,
                 )

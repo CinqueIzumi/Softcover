@@ -26,7 +26,7 @@ internal fun ReadingFeaturedSection(
         backdropCover = state.featuredBackdropCover,
         heroCover = state.featuredCover,
         progress = state.visibleFeaturedProgress,
-        deadlineCoverOverlay = state.deadlineCoverOverlays[featured.id],
+        deadlineCoverOverlay = state.featuredDeadlineCoverOverlay,
         deadlineSummary = state.visibleFeaturedDeadlineSummary,
         mutationFailed = featured.id in state.failedMutationBookIds,
         paceForecast = state.featuredBookPace,

@@ -1,159 +1,164 @@
 package nl.rhaydus.softcover.feature.explore.presentation.screen
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntSize
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCard
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
-import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
+import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.bookcard.lazyKey
-import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEventHandler
 import nl.rhaydus.softcover.core.component.header.SectionHeader
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.text.SoftcoverText
-import nl.rhaydus.softcover.core.component.transition.ExitingItems
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.editorialTypography
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.tabularFigures
 import nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction
 import nl.rhaydus.softcover.feature.explore.presentation.model.HiddenGroupHeaderUiModel
+import nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard
 import nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsUiState
 
 /**
- * The Hidden-suggestions body, shared by the mobile [HiddenSuggestionsScreen] page and the desktop
- * standalone layout. An intro line opens the surface (the screen's title lives in the top bar, matching
- * the sibling Appearance / Library-tabs settings pages), then three hairline-separated groups — "Hidden
- * books" / "Hidden series" / "Hidden recommendations" — each list their rows with a per-item warm "Restore" affordance; a group is
- * omitted entirely when its list is empty. It does not render the all-empty state
- * ([HiddenSuggestionsUiState.isEmpty]): the screen layouts show that outside the scroll, where it can
- * centre. The caller supplies the scroll / width [modifier].
+ * The Hidden-suggestions body as items of the caller's [androidx.compose.foundation.lazy.LazyColumn]: an
+ * intro line, then the "Hidden books", "Hidden series" and "Hidden recommendations" groups, each omitted
+ * entirely when its count is zero. The all-empty state ([HiddenSuggestionsUiState.isEmpty]) is not
+ * rendered here; the screen layouts show it outside the list, where it can centre.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun HiddenSuggestionsContent(
+internal fun LazyListScope.hiddenSuggestionsContent(
     state: HiddenSuggestionsUiState,
+    books: LazyPagingItems<HiddenSuggestionCard>,
+    series: LazyPagingItems<HiddenSuggestionCard>,
+    recommendations: LazyPagingItems<HiddenSuggestionCard>,
     runAction: (HiddenSuggestionsAction) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-
-    Column(modifier = modifier) {
-        SoftcoverText(
-            text = state.intro,
-            isLoading = state.isLoading,
-            standIn = state.intro,
-            style = MaterialTheme.editorialTypography.body,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(modifier = Modifier.height(Spacing.xxxl))
-
-        val hasBooksGroup = state.isLoadingBooks || state.hiddenBooks.isEmpty.not()
-        val hasSeriesGroup = state.isLoadingSeries || state.hiddenSeries.isEmpty.not()
-        val hasRecommendationsGroup = state.isLoadingRecommendations || state.hiddenRecommendations.isEmpty.not()
-
-        AnimatedVisibility(
-            visible = hasBooksGroup,
-            enter = fadeIn(animationSpec = effectsSpec) + expandVertically(animationSpec = spatialSpec),
-            exit = fadeOut(animationSpec = effectsSpec) + shrinkVertically(animationSpec = spatialSpec),
-        ) {
-            Column {
-                HiddenGroupSection(
-                    header = state.hiddenBooksGroupHeader,
-                    set = state.hiddenBooks,
-                    isLoading = state.isLoadingBooks,
-                    runAction = runAction,
-                )
-
-                if (hasSeriesGroup || hasRecommendationsGroup) {
-                    Spacer(modifier = Modifier.height(Spacing.section))
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = hasSeriesGroup,
-            enter = fadeIn(animationSpec = effectsSpec) + expandVertically(animationSpec = spatialSpec),
-            exit = fadeOut(animationSpec = effectsSpec) + shrinkVertically(animationSpec = spatialSpec),
-        ) {
-            Column {
-                HiddenGroupSection(
-                    header = state.hiddenSeriesGroupHeader,
-                    set = state.hiddenSeries,
-                    isLoading = state.isLoadingSeries,
-                    runAction = runAction,
-                )
-
-                if (hasRecommendationsGroup) {
-                    Spacer(modifier = Modifier.height(Spacing.section))
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = hasRecommendationsGroup,
-            enter = fadeIn(animationSpec = effectsSpec) + expandVertically(animationSpec = spatialSpec),
-            exit = fadeOut(animationSpec = effectsSpec) + shrinkVertically(animationSpec = spatialSpec),
-        ) {
-            HiddenGroupSection(
-                header = state.hiddenRecommendationsGroupHeader,
-                set = state.hiddenRecommendations,
-                isLoading = state.isLoadingRecommendations,
-                runAction = runAction,
+    item(
+        key = "intro",
+        contentType = "intro",
+    ) {
+        Column {
+            SoftcoverText(
+                text = state.intro,
+                isLoading = state.isLoading,
+                standIn = state.intro,
+                style = MaterialTheme.editorialTypography.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            Spacer(modifier = Modifier.height(Spacing.xxxl))
         }
+    }
+
+    val hasBooksGroup = state.isLoadingBooks || (state.hiddenBooksCount ?: 0) > 0
+    val hasSeriesGroup = state.isLoadingSeries || (state.hiddenSeriesCount ?: 0) > 0
+    val hasRecommendationsGroup = state.isLoadingRecommendations || (state.hiddenRecommendationsCount ?: 0) > 0
+
+    if (hasBooksGroup) {
+        hiddenGroup(
+            groupKey = "books",
+            header = state.hiddenBooksGroupHeader,
+            isLoading = state.isLoadingBooks,
+            standIns = state.bookStandIns,
+            pages = books,
+            hasNextGroup = hasSeriesGroup || hasRecommendationsGroup,
+            runAction = runAction,
+        )
+    }
+
+    if (hasSeriesGroup) {
+        hiddenGroup(
+            groupKey = "series",
+            header = state.hiddenSeriesGroupHeader,
+            isLoading = state.isLoadingSeries,
+            standIns = state.seriesStandIns,
+            pages = series,
+            hasNextGroup = hasRecommendationsGroup,
+            runAction = runAction,
+        )
+    }
+
+    if (hasRecommendationsGroup) {
+        hiddenGroup(
+            groupKey = "recommendations",
+            header = state.hiddenRecommendationsGroupHeader,
+            isLoading = state.isLoadingRecommendations,
+            standIns = state.bookStandIns,
+            pages = recommendations,
+            hasNextGroup = false,
+            runAction = runAction,
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun HiddenGroupSection(
+@Suppress("LongParameterList")
+private fun LazyListScope.hiddenGroup(
+    groupKey: String,
     header: HiddenGroupHeaderUiModel,
-    set: BookCardSet<HiddenSuggestionsAction>,
     isLoading: Boolean,
+    standIns: ImmutableList<BookCardUiModel>,
+    pages: LazyPagingItems<HiddenSuggestionCard>,
+    hasNextGroup: Boolean,
     runAction: (HiddenSuggestionsAction) -> Unit,
 ) {
-    val onEvent = rememberBookCardEventHandler(
-        set = set,
-    ) { event, action ->
-        if (event is BookCardEvent.Clicked) {
-            runAction(action)
+    item(
+        key = "$groupKey:header",
+        contentType = "header",
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HiddenSuggestionsGroupHeader(
+                model = header,
+                isLoading = isLoading,
+            )
+
+            Spacer(modifier = Modifier.height(Spacing.xs))
         }
     }
 
-    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        HiddenSuggestionsGroupHeader(
-            model = header,
-            isLoading = isLoading,
-        )
-
-        Spacer(modifier = Modifier.height(Spacing.xs))
-
-        ExitingItems(
-            items = set.cards,
-            keyOf = { it.key.lazyKey },
-            animatesExit = { it.isLoading.not() },
-            exit = fadeOut(animationSpec = effectsSpec) + shrinkVertically(animationSpec = spatialSpec),
-        ) { card, _ ->
+    if (isLoading) {
+        items(
+            count = standIns.size,
+            key = { index -> "$groupKey:standIn:$index" },
+            contentType = { "card" },
+        ) { index ->
             BookCard(
-                model = card,
-                onEvent = onEvent,
+                model = standIns[index],
+                onEvent = {},
             )
+        }
+    } else {
+        items(
+            count = pages.itemCount,
+            key = { index ->
+                pages.peek(index)?.let { "$groupKey:${it.model.key.lazyKey}" } ?: "$groupKey:row:$index"
+            },
+            contentType = { "card" },
+        ) { index ->
+            val card = pages[index]
+
+            BookCard(
+                model = card?.model ?: standIns[index % standIns.size],
+                onEvent = { event ->
+                    if (card != null && event is BookCardEvent.Clicked) {
+                        runAction(card.restore)
+                    }
+                },
+                modifier = Modifier.animateItem(fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            )
+        }
+    }
+
+    if (hasNextGroup) {
+        item(
+            key = "$groupKey:gap",
+            contentType = "gap",
+        ) {
+            Spacer(modifier = Modifier.height(Spacing.section))
         }
     }
 }

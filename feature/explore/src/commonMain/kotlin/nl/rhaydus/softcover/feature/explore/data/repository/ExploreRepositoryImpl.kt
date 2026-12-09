@@ -1,5 +1,7 @@
 package nl.rhaydus.softcover.feature.explore.data.repository
 
+import androidx.paging.PagingData
+import androidx.paging.map
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -10,6 +12,7 @@ import nl.rhaydus.softcover.feature.explore.data.datasource.SearchLocalDataSourc
 import nl.rhaydus.softcover.feature.explore.data.datasource.SearchRemoteDataSource
 import nl.rhaydus.softcover.feature.explore.data.mapper.toDomain
 import nl.rhaydus.softcover.feature.explore.data.mapper.toEntity
+import nl.rhaydus.softcover.feature.explore.data.model.GenrePage
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeries
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
@@ -32,7 +35,7 @@ internal class ExploreRepositoryImpl(
     // shared cache because the values are unrelated and only the genre one is keyed.
     private val featuredUpcomingReleaseCache = SessionValueCache<Unit, Book?>()
     private val moodTagsCache = SessionValueCache<Unit, List<MoodTag>>()
-    private val booksByGenreCache = SessionValueCache<String, List<Book>>()
+    private val booksByGenreCache = SessionValueCache<GenrePage, List<Book>>()
 
     override val previousSearchQueries: Flow<List<String>> =
         searchLocalDataSource.previousSearchQueries
@@ -41,18 +44,34 @@ internal class ExploreRepositoryImpl(
 
     override val queriedBooksHasMore: Flow<Boolean> = searchRemoteDataSource.queriedBooksHasMore
 
-    override val dismissedContinueSeriesIds: Flow<List<Int>> =
-        dismissedContinueSeriesLocalDataSource.dismissedSeriesIds
+    override val dismissedContinueSeriesBooks: Flow<PagingData<DismissedSeriesBook>> =
+        dismissedContinueSeriesLocalDataSource.dismissedBooks.map { page -> page.map { it.toDomain() } }
 
-    override val dismissedContinueSeriesBooks: Flow<List<DismissedSeriesBook>> =
-        dismissedContinueSeriesLocalDataSource.dismissedBooks.map { entities ->
-            entities.map { it.toDomain() }
+    override val dismissedContinueSeries: Flow<PagingData<DismissedSeries>> =
+        dismissedContinueSeriesLocalDataSource.dismissedSeries.map { page -> page.map { it.toDomain() } }
+
+    override val dismissedContinueSeriesBooksCount: Flow<Int> =
+        dismissedContinueSeriesLocalDataSource.dismissedBooksCount
+
+    override val dismissedContinueSeriesCount: Flow<Int> =
+        dismissedContinueSeriesLocalDataSource.dismissedSeriesCount
+
+    override fun observeContinueSeriesSeeds(limit: Int): Flow<List<SeriesContinuationSeed>> =
+        dismissedContinueSeriesLocalDataSource.observeContinueSeriesSeeds(limit = limit).map { rows ->
+            rows.map { it.toDomain() }
         }
 
-    override val dismissedContinueSeries: Flow<List<DismissedSeries>> =
-        dismissedContinueSeriesLocalDataSource.dismissedSeries.map { entities ->
-            entities.map { it.toDomain() }
-        }
+    override fun observeDismissedContinueSeriesBookIdsAmong(bookIds: Collection<Int>): Flow<Set<Int>> =
+        dismissedContinueSeriesLocalDataSource.observeDismissedBookIdsAmong(bookIds = bookIds)
+
+    override fun observeDismissedContinueSeriesIdsAmong(seriesIds: Collection<Int>): Flow<Set<Int>> =
+        dismissedContinueSeriesLocalDataSource.observeDismissedSeriesIdsAmong(seriesIds = seriesIds)
+
+    override suspend fun getDismissedContinueSeriesBooksMissingMetadata(limit: Int): List<DismissedSeriesBook> =
+        dismissedContinueSeriesLocalDataSource.getBooksMissingMetadata(limit = limit).map { it.toDomain() }
+
+    override suspend fun getDismissedContinueSeriesMissingMetadata(limit: Int): List<DismissedSeries> =
+        dismissedContinueSeriesLocalDataSource.getSeriesMissingMetadata(limit = limit).map { it.toDomain() }
 
     override suspend fun fetchNextInSeries(
         seriesId: Int,
@@ -86,14 +105,26 @@ internal class ExploreRepositoryImpl(
     override suspend fun fetchBooksByGenre(
         genre: String,
         limit: Int,
-    ): List<Book> = booksByGenreCache.getOrPut(key = genre) {
+        offset: Int,
+    ): List<Book> = booksByGenreCache.getOrPut(
+        key = GenrePage(
+            genre = genre,
+            offset = offset,
+        ),
+    ) {
         searchRemoteDataSource.fetchBooksByGenre(
             genre = genre,
             limit = limit,
+            offset = offset,
         )
     }
 
-    override suspend fun peekBooksByGenre(genre: String): List<Book>? = booksByGenreCache.peek(key = genre)
+    override suspend fun peekBooksByGenre(genre: String): List<Book>? = booksByGenreCache.peek(
+        key = GenrePage(
+            genre = genre,
+            offset = 0,
+        ),
+    )
 
     override suspend fun fetchMoodTags(): List<MoodTag> = moodTagsCache.getOrPut {
         searchRemoteDataSource.fetchMoodTags(limit = MOOD_TAGS_LIMIT)

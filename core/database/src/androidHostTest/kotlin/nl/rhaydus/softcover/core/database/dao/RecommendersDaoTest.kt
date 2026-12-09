@@ -12,9 +12,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
+import nl.rhaydus.softcover.core.database.fullScans
 import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.NewRecommenderLink
+import nl.rhaydus.softcover.core.database.model.RecommenderCountRow
 import nl.rhaydus.softcover.core.database.model.RecommenderEntity
+import nl.rhaydus.softcover.core.database.queryPlan
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -511,4 +514,100 @@ class RecommendersDaoTest {
             dao.observeAllBookRecommendations().first().shouldBeEmpty()
         }
     }
+
+    @Nested
+    inner class LibraryRecommendationCounts {
+        @Test
+        fun `counts each recommender's shelved or listed books only`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val bookDao = database.bookDao()
+
+            bookDao.insertShelvedBook(
+                id = 1,
+                statusCode = 1,
+            )
+
+            bookDao.insertListEntry(
+                listBookId = 100,
+                listId = 10,
+                bookId = 2,
+            )
+
+            bookDao.insertListEntry(
+                listBookId = 101,
+                listId = 11,
+                bookId = 2,
+            )
+
+            val sam = dao.insert(
+                RecommenderEntity(
+                    name = "Sam",
+                    nameKey = "sam",
+                    note = null,
+                ),
+            )
+
+            val alex = dao.insert(
+                RecommenderEntity(
+                    name = "Alex",
+                    nameKey = "alex",
+                    note = null,
+                ),
+            )
+
+            dao.insertAllBookRecommendations(
+                listOf(
+                    BookRecommendationEntity(
+                        bookId = 1,
+                        recommenderId = sam,
+                        note = null,
+                    ),
+                    BookRecommendationEntity(
+                        bookId = 2,
+                        recommenderId = sam,
+                        note = null,
+                    ),
+                    BookRecommendationEntity(
+                        bookId = 3,
+                        recommenderId = sam,
+                        note = null,
+                    ),
+                    BookRecommendationEntity(
+                        bookId = 3,
+                        recommenderId = alex,
+                        note = null,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val counts = dao.observeLibraryRecommendationCounts().first()
+
+            // ----- Assert -----
+            counts shouldContainExactlyInAnyOrder listOf(
+                RecommenderCountRow(
+                    recommenderId = sam,
+                    bookCount = 2,
+                ),
+            )
+        }
+
+        @Test
+        fun `looks each book up in the library by index`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val sql = """
+                SELECT recommenderId, COUNT(*) AS bookCount FROM book_recommendations AS r
+                WHERE EXISTS(SELECT 1 FROM user_books AS u WHERE u.bookId = r.bookId)
+                OR EXISTS(SELECT 1 FROM list_books AS l WHERE l.bookId = r.bookId)
+                GROUP BY recommenderId
+            """
+
+            // ----- Act -----
+            val scans = database.queryPlan(sql = sql).fullScans()
+
+            // ----- Assert -----
+            scans.shouldBeEmpty()
+        }
+    }
 }
+

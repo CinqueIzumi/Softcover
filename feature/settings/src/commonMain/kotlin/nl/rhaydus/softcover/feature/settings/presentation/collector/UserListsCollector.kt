@@ -14,7 +14,7 @@ internal class UserListsCollector : LibraryVisibilityCollector {
         scope: ActionScope<LibraryVisibilitySettingsUiState, LibraryVisibilitySettingsEvent, LibraryVisibilitySettingsLocalVariables>,
         dependencies: LibraryVisibilitySettingsDependencies,
     ) {
-        dependencies.getAllUserListsUseCase().collectLatest { lists ->
+        dependencies.observeListSummariesUseCase().collectLatest { lists ->
             scope.setState { state ->
                 state
                     .copy(availableLists = lists.sortedBy { list -> list.name.lowercase() }.toImmutableList())

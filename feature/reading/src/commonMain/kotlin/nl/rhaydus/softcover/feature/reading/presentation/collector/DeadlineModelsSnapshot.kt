@@ -1,9 +1,8 @@
 package nl.rhaydus.softcover.feature.reading.presentation.collector
 
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.DateStyle
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 
 /**
  * The state slices every Reading deadline UI model is derived from.
@@ -13,9 +12,7 @@ import nl.rhaydus.softcover.core.domain.model.DateStyle
  * [dismissedPlanTodayByBook].
  */
 internal data class DeadlineModelsSnapshot(
-    val featuredBook: Book?,
-    val books: List<Book>,
-    val deadlines: Map<Int, BookDeadline>,
+    val featured: ShelfBook?,
     val dateStyle: DateStyle,
     val dismissedPlanTodayByBook: Map<Int, String>,
     val today: LocalDate,

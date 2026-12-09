@@ -9,8 +9,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +26,7 @@ import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -35,6 +34,8 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnBulkMoveShelfActionTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var markBookAsReadUseCase: MarkBookAsReadUseCase
     private lateinit var markBookAsReadingUseCase: MarkBookAsReadingUseCase
     private lateinit var markBookAsWantToReadUseCase: MarkBookAsWantToReadUseCase
@@ -42,8 +43,6 @@ class OnBulkMoveShelfActionTest {
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var eventChannel: Channel<LibraryEvent>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
-
-    private val tabKey = "status-3"
 
     @BeforeEach
     fun setUp() {
@@ -89,6 +88,8 @@ class OnBulkMoveShelfActionTest {
     )
 
     private fun stubDependencies(): LibraryDependencies = mockk<LibraryDependencies>(relaxed = true).also { mock ->
+        mock.stubBooksByIds { libraryBooks }
+
         every {
             mock.markBookAsReadUseCase
         } returns markBookAsReadUseCase
@@ -114,10 +115,11 @@ class OnBulkMoveShelfActionTest {
             val selectedBook = buildBook(id = 1)
             val unselectedBook = buildBook(id = 2)
 
+            libraryBooks = listOf(selectedBook, unselectedBook)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(selectedBook, unselectedBook)),
                 isBulkMoveMenuExpanded = true,
             )
 
@@ -151,9 +153,10 @@ class OnBulkMoveShelfActionTest {
             val selectedBook2 = buildBook(id = 2)
             val explicitBook = buildBook(id = 99)
 
+            libraryBooks = listOf(selectedBook1, selectedBook2, explicitBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(selectedBook1, selectedBook2, explicitBook)),
             )
 
             coEvery {
@@ -180,9 +183,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -206,9 +210,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -232,9 +237,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -259,10 +265,11 @@ class OnBulkMoveShelfActionTest {
             val sessionBook = buildBook(id = 1)
             val otherBook = buildBook(id = 2)
 
+            libraryBooks = listOf(sessionBook, otherBook)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(sessionBook, otherBook)),
                 activeSessionBookId = 1,
                 isBulkMoveMenuExpanded = true,
             )
@@ -287,8 +294,9 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val sessionBook = buildBook(id = 1)
 
+            libraryBooks = listOf(sessionBook)
+
             stateFlow.value = LibraryUiState(
-                booksByTab = persistentMapOf(tabKey to persistentListOf(sessionBook)),
                 activeSessionBookId = 1,
             )
 
@@ -316,9 +324,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val sessionBook = buildBook(id = 1)
 
+            libraryBooks = listOf(sessionBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(sessionBook)),
                 activeSessionBookId = 1,
             )
 
@@ -343,10 +352,11 @@ class OnBulkMoveShelfActionTest {
             val failingBook = buildBook(id = 1)
             val okBook = buildBook(id = 2)
 
+            libraryBooks = listOf(failingBook, okBook)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(failingBook, okBook)),
             )
 
             coEvery {
@@ -403,9 +413,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -429,9 +440,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -455,9 +467,10 @@ class OnBulkMoveShelfActionTest {
             val failingBook = buildBook(id = 1)
             val okBook = buildBook(id = 2)
 
+            libraryBooks = listOf(failingBook, okBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(failingBook, okBook)),
             )
 
             coEvery {
@@ -489,10 +502,11 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 isBulkRemoveSheetRequested = true,
                 isChooseListsSheetRequested = true,
             )
@@ -517,9 +531,10 @@ class OnBulkMoveShelfActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 isChooseListsSheetRequested = true,
             )
 

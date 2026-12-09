@@ -10,8 +10,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +25,7 @@ import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDepe
 import nl.rhaydus.softcover.feature.library.presentation.state.CreateList
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -34,12 +33,13 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnBulkAddToNewListActionTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var addBookToListUseCase: AddBookToListUseCase
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var eventChannel: Channel<LibraryEvent>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
 
-    private val tabKey = "status-3"
     private val listId = 10
     private val listName = "Cozy Mysteries"
 
@@ -114,6 +114,8 @@ class OnBulkAddToNewListActionTest {
         every {
             mock.addBookToListUseCase
         } returns addBookToListUseCase
+
+        mock.stubBooksByIds { libraryBooks }
     }
 
     @Nested
@@ -123,7 +125,6 @@ class OnBulkAddToNewListActionTest {
             // ----- Arrange -----
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(),
-                booksByTab = persistentMapOf(),
             )
 
             val action = OnBulkAddToNewListAction(
@@ -156,14 +157,15 @@ class OnBulkAddToNewListActionTest {
         }
 
         @Test
-        fun `adds each selected book to a list missing from customLists, requests the sheet and shows no snackbar`() = runTest {
+        fun `adds each selected book to a list missing from listSummaries, requests the sheet and shows no snackbar`() = runTest {
             // ----- Arrange -----
             val firstBook = buildBook(id = 1)
             val secondBook = buildBook(id = 2)
 
+            libraryBooks = listOf(firstBook, secondBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(firstBook, secondBook)),
             )
 
             coEvery {
@@ -220,9 +222,10 @@ class OnBulkAddToNewListActionTest {
                 pending = CreateList,
             )
 
+            libraryBooks = listOf(buildBook(id = 1))
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(buildBook(id = 1))),
                 chooseListsSheet = closing,
             )
 
@@ -253,9 +256,10 @@ class OnBulkAddToNewListActionTest {
         @Test
         fun `requests the chooser before the writes land so the rows show their in-flight state`() = runTest {
             // ----- Arrange -----
+            libraryBooks = listOf(buildBook(id = 1))
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(buildBook(id = 1))),
             )
 
             var requestedDuringWrite: Boolean? = null
@@ -298,9 +302,10 @@ class OnBulkAddToNewListActionTest {
                 edition = null,
             )
 
+            libraryBooks = listOf(editionlessBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(editionlessBook)),
             )
 
             val action = OnBulkAddToNewListAction(
@@ -337,9 +342,10 @@ class OnBulkAddToNewListActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -376,9 +382,10 @@ class OnBulkAddToNewListActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {
@@ -407,9 +414,10 @@ class OnBulkAddToNewListActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
             )
 
             coEvery {

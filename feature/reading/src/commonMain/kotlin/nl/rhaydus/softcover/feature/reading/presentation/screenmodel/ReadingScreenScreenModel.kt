@@ -1,17 +1,19 @@
 package nl.rhaydus.softcover.feature.reading.presentation.screenmodel
 
+import androidx.paging.PagingData
 import cafe.adriel.voyager.core.model.screenModelScope
+import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetWantToReadUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressPageUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressSummaryUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.SaveBookVerdictUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.UpdateBookProgressUseCase
-import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadlinesUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
@@ -29,24 +31,25 @@ import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheet
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.collector.ReadingCollector
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 import nl.rhaydus.toad.ToadScreenModel
 
 internal class ReadingScreenScreenModel(
-    getCurrentlyReadingBooksUseCase: GetCurrentlyReadingUserBooksUseCase,
+    observeInProgressBooksUseCase: ObserveInProgressBooksUseCase,
+    observeInProgressSummaryUseCase: ObserveInProgressSummaryUseCase,
+    observeInProgressPageUseCase: ObserveInProgressPageUseCase,
     updateBookProgressUseCase: UpdateBookProgressUseCase,
     markBookAsReadUseCase: MarkBookAsReadUseCase,
     saveBookVerdictUseCase: SaveBookVerdictUseCase,
     refreshLibraryUseCase: RefreshLibraryUseCase,
     recordBookProgressUseCase: RecordBookProgressUseCase,
-    observeAllBookDeadlinesUseCase: ObserveAllBookDeadlinesUseCase,
     observeCurrentDateUseCase: ObserveCurrentDateUseCase,
     getDateStyleAsFlowUseCase: GetDateStyleAsFlowUseCase,
     observePlanTodayDismissalsUseCase: ObservePlanTodayDismissalsUseCase,
     dismissPlanTodayUseCase: DismissPlanTodayUseCase,
     getWantToReadUserBooksUseCase: GetWantToReadUserBooksUseCase,
-    getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
     observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase,
     setOnHoldFoldedUseCase: SetOnHoldFoldedUseCase,
     observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,
@@ -69,19 +72,19 @@ internal class ReadingScreenScreenModel(
         coroutineScope = screenModelScope,
         mainDispatcher = appDispatchers.main,
         activeSessionController = activeSessionController,
-        getCurrentlyReadingBooksUseCase = getCurrentlyReadingBooksUseCase,
+        observeInProgressBooksUseCase = observeInProgressBooksUseCase,
+        observeInProgressSummaryUseCase = observeInProgressSummaryUseCase,
+        observeInProgressPageUseCase = observeInProgressPageUseCase,
         updateBookProgressUseCase = updateBookProgressUseCase,
         markBookAsReadUseCase = markBookAsReadUseCase,
         saveBookVerdictUseCase = saveBookVerdictUseCase,
         refreshLibraryUseCase = refreshLibraryUseCase,
         recordBookProgressUseCase = recordBookProgressUseCase,
-        observeAllBookDeadlinesUseCase = observeAllBookDeadlinesUseCase,
         observeCurrentDateUseCase = observeCurrentDateUseCase,
         getDateStyleAsFlowUseCase = getDateStyleAsFlowUseCase,
         observePlanTodayDismissalsUseCase = observePlanTodayDismissalsUseCase,
         dismissPlanTodayUseCase = dismissPlanTodayUseCase,
         getWantToReadUserBooksUseCase = getWantToReadUserBooksUseCase,
-        getPausedUserBooksUseCase = getPausedUserBooksUseCase,
         observeOnHoldFoldedUseCase = observeOnHoldFoldedUseCase,
         setOnHoldFoldedUseCase = setOnHoldFoldedUseCase,
         observeTrendingBooksUseCase = observeTrendingBooksUseCase,
@@ -93,6 +96,10 @@ internal class ReadingScreenScreenModel(
         observeReadingJournalHistoryUseCase = observeReadingJournalHistoryUseCase,
         syncReadingJournalUseCase = syncReadingJournalUseCase,
     )
+
+    val alsoReadingPages: Flow<PagingData<ReadingBookCard>> = dependencies.alsoReadingCardPages(state = state)
+
+    val onHoldPages: Flow<PagingData<ReadingBookCard>> = dependencies.onHoldCardPages()
 
     init {
         startInitializers()

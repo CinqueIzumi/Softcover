@@ -41,7 +41,7 @@ private fun nl.rhaydus.softcover.feature.reading.presentation.component.StreakSt
     - row: STABLE (class with no mutable properties)
 
 @Composable
-private fun nl.rhaydus.softcover.feature.reading.presentation.screen.PreviewReadingScreenLayout(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun nl.rhaydus.softcover.feature.reading.presentation.screen.PreviewReadingScreenLayout(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>, books: kotlin.collections.List<nl.rhaydus.softcover.core.domain.model.Book>, deadlines: kotlin.collections.Map<kotlin.Int, nl.rhaydus.softcover.core.domain.model.BookDeadline>): kotlin.Unit
   skippable: false
   restartable: true
   params:
@@ -49,6 +49,8 @@ private fun nl.rhaydus.softcover.feature.reading.presentation.screen.PreviewRead
     - runAction: STABLE (function type)
     - onBookClick: STABLE (function type)
     - onNavigateToSearch: STABLE (function type)
+    - books: RUNTIME (requires runtime check)
+    - deadlines: RUNTIME (requires runtime check)
 
 @Composable
 public fun nl.rhaydus.softcover.feature.reading.presentation.screen.ReadingScreen.Content(): kotlin.Unit
@@ -87,11 +89,14 @@ private fun nl.rhaydus.softcover.feature.reading.presentation.screen.ReadingScre
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.ReadingScreenLayout(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, controller: nl.rhaydus.softcover.feature.reading.presentation.screen.MarkAsReadController, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.ReadingScreenLayout(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, alsoReadingPages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, onHoldPages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, nightstandBooks: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.domain.model.Book>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, controller: nl.rhaydus.softcover.feature.reading.presentation.screen.MarkAsReadController, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: false
   restartable: true
   params:
     - state: UNSTABLE (has mutable properties or unstable members)
+    - alsoReadingPages: UNSTABLE (has mutable properties or unstable members)
+    - onHoldPages: UNSTABLE (has mutable properties or unstable members)
+    - nightstandBooks: STABLE (known stable type)
     - runAction: STABLE (function type)
     - controller: STABLE (marked @Stable or @Immutable)
     - onBookClick: STABLE (function type)
@@ -161,14 +166,15 @@ internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.Al
     - model: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.EmptyCurrentlyReadingScreen(pickUpNextHeader: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, trendingHeader: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, emptyState: nl.rhaydus.softcover.core.component.state.EmptyStateUiModel, onHold: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>, onHoldFold: nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, trendingBooks: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.domain.model.Book>, pickUpNext: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>, trendingTile: nl.rhaydus.softcover.feature.reading.presentation.state.TrendingTileUiModel?, streakEnabled: kotlin.Boolean, streakStrip: nl.rhaydus.softcover.feature.reading.presentation.state.StreakStripUiModel, onExpandStreak: kotlin.Function0<kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>): kotlin.Unit
-  skippable: true
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.EmptyCurrentlyReadingScreen(pickUpNextHeader: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, trendingHeader: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, emptyState: nl.rhaydus.softcover.core.component.state.EmptyStateUiModel, onHoldPages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, onHoldCount: kotlin.Int, onHoldFold: nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, trendingBooks: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.domain.model.Book>, pickUpNext: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>, trendingTile: nl.rhaydus.softcover.feature.reading.presentation.state.TrendingTileUiModel?, streakEnabled: kotlin.Boolean, streakStrip: nl.rhaydus.softcover.feature.reading.presentation.state.StreakStripUiModel, onExpandStreak: kotlin.Function0<kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onNavigateToSearch: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: false
   restartable: true
   params:
     - pickUpNextHeader: STABLE (marked @Stable or @Immutable)
     - trendingHeader: STABLE (marked @Stable or @Immutable)
     - emptyState: STABLE (marked @Stable or @Immutable)
-    - onHold: STABLE (marked @Stable or @Immutable)
+    - onHoldPages: UNSTABLE (has mutable properties or unstable members)
+    - onHoldCount: STABLE (primitive type)
     - onHoldFold: STABLE (marked @Stable or @Immutable)
     - runAction: STABLE (function type)
     - trendingBooks: STABLE (known stable type)
@@ -265,23 +271,12 @@ private fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.OnH
     - visible: STABLE (primitive type)
 
 @Composable
-private fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.OnHoldFoldRow(model: nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.OnHoldFoldRow(model: nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel, onClick: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - model: STABLE (marked @Stable or @Immutable)
     - onClick: STABLE (function type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.OnHoldSection(fold: nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel, onHold: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - fold: STABLE (marked @Stable or @Immutable)
-    - onHold: STABLE (marked @Stable or @Immutable)
-    - runAction: STABLE (function type)
-    - onBookClick: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.PickUpNextSection(cards: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel>, header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, onEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
@@ -293,11 +288,14 @@ internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.Pi
     - onEvent: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingBooksColumn(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, controller: nl.rhaydus.softcover.feature.reading.presentation.screen.MarkAsReadController, listState: androidx.compose.foundation.lazy.LazyListState, contentPadding: androidx.compose.foundation.layout.PaddingValues, modifier: androidx.compose.ui.Modifier, header: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingBooksColumn(state: nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState, alsoReadingPages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, onHoldPages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, nightstandBooks: kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.domain.model.Book>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, controller: nl.rhaydus.softcover.feature.reading.presentation.screen.MarkAsReadController, listState: androidx.compose.foundation.lazy.LazyListState, contentPadding: androidx.compose.foundation.layout.PaddingValues, modifier: androidx.compose.ui.Modifier, header: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>): kotlin.Unit
   skippable: false
   restartable: true
   params:
     - state: UNSTABLE (has mutable properties or unstable members)
+    - alsoReadingPages: UNSTABLE (has mutable properties or unstable members)
+    - onHoldPages: UNSTABLE (has mutable properties or unstable members)
+    - nightstandBooks: STABLE (known stable type)
     - runAction: STABLE (function type)
     - onBookClick: STABLE (function type)
     - controller: STABLE (marked @Stable or @Immutable)
@@ -344,6 +342,36 @@ internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.Tr
     - model: STABLE (marked @Stable or @Immutable)
     - header: STABLE (marked @Stable or @Immutable)
     - onClick: STABLE (function type)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberAlsoReadingShelf(pages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>, isLoading: kotlin.Boolean): nl.rhaydus.softcover.feature.reading.presentation.screen.section.AlsoReadingShelf
+  skippable: false
+  restartable: true
+  params:
+    - pages: UNSTABLE (has mutable properties or unstable members)
+    - isLoading: STABLE (primitive type)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberLoadedCardSet(pages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>): nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>
+  skippable: false
+  restartable: true
+  params:
+    - pages: UNSTABLE (has mutable properties or unstable members)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberLoadedCards(pages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>): kotlin.collections.List<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>
+  skippable: false
+  restartable: true
+  params:
+    - pages: UNSTABLE (has mutable properties or unstable members)
+
+@Composable
+internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberNightstandBooks(featured: nl.rhaydus.softcover.core.domain.model.ShelfBook?, alsoReading: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard>): kotlinx.collections.immutable.ImmutableList<nl.rhaydus.softcover.core.domain.model.Book>
+  skippable: false
+  restartable: true
+  params:
+    - featured: UNSTABLE (has mutable properties or unstable members)
+    - alsoReading: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
 internal fun nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberOnHoldCardEventHandler(onHold: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.core.domain.model.Book>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>): kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>

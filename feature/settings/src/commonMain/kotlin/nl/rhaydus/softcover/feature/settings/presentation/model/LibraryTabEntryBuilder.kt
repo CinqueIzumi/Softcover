@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.feature.settings.presentation.model
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.core.presentation.model.inLibraryTabOrder
@@ -18,7 +18,7 @@ private val defaultStatusOrder: List<UserBookStatus> = listOf(
 internal fun buildLibraryTabEntries(
     statusCounts: Map<Int, Int>,
     totalCount: Int,
-    availableLists: List<BookList>,
+    availableLists: List<BookListSummary>,
     draftEnabledStatusCodes: Set<Int>,
     draftEnabledListIds: Set<Int>,
     draftTabOrder: List<String>,
@@ -48,7 +48,7 @@ internal fun buildLibraryTabEntries(
             LibraryTabEntry.CustomList(
                 listId = list.id,
                 listName = list.name,
-                listCount = list.books.size,
+                listCount = list.bookCount,
                 listVisibilityToggle = libraryVisibilityToggleFor(
                     label = list.name,
                     visible = list.id in draftEnabledListIds,

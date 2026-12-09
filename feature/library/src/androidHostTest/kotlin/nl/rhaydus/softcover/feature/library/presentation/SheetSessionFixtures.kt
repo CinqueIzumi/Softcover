@@ -41,7 +41,8 @@ internal fun openBulkRemoveSession(
 
 internal fun chooseListsModel(selectedBookIds: Set<Int> = setOf(1)): ChooseListsUiModel = ChooseListsSnapshot(
     selectedBookIds = selectedBookIds,
-    customLists = emptyList(),
+    listSummaries = emptyList(),
+    listEntries = emptyList(),
     listsBeingMutated = emptySet(),
     jacketBooks = emptyList(),
     tabOrder = emptyList(),

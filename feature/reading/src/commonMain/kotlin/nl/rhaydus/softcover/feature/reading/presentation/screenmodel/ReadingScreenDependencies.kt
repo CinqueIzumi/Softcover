@@ -2,16 +2,16 @@ package nl.rhaydus.softcover.feature.reading.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetWantToReadUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressPageUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressSummaryUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.SaveBookVerdictUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.UpdateBookProgressUseCase
-import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadlinesUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
@@ -29,19 +29,19 @@ import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheet
 import nl.rhaydus.toad.ActionDependencies
 
 internal data class ReadingScreenDependencies(
-    val getCurrentlyReadingBooksUseCase: GetCurrentlyReadingUserBooksUseCase,
+    val observeInProgressBooksUseCase: ObserveInProgressBooksUseCase,
+    val observeInProgressSummaryUseCase: ObserveInProgressSummaryUseCase,
+    val observeInProgressPageUseCase: ObserveInProgressPageUseCase,
     val updateBookProgressUseCase: UpdateBookProgressUseCase,
     val markBookAsReadUseCase: MarkBookAsReadUseCase,
     val saveBookVerdictUseCase: SaveBookVerdictUseCase,
     val refreshLibraryUseCase: RefreshLibraryUseCase,
     val recordBookProgressUseCase: RecordBookProgressUseCase,
-    val observeAllBookDeadlinesUseCase: ObserveAllBookDeadlinesUseCase,
     val observeCurrentDateUseCase: ObserveCurrentDateUseCase,
     val getDateStyleAsFlowUseCase: GetDateStyleAsFlowUseCase,
     val observePlanTodayDismissalsUseCase: ObservePlanTodayDismissalsUseCase,
     val dismissPlanTodayUseCase: DismissPlanTodayUseCase,
     val getWantToReadUserBooksUseCase: GetWantToReadUserBooksUseCase,
-    val getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
     val observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase,
     val setOnHoldFoldedUseCase: SetOnHoldFoldedUseCase,
     val observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,

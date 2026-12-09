@@ -3,9 +3,9 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
 import nl.rhaydus.softcover.core.domain.model.PricePaid
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.profile.domain.model.SourceSpend
 import nl.rhaydus.softcover.core.profile.domain.model.SpendSource
 import org.junit.jupiter.api.Nested
@@ -33,7 +33,7 @@ class SpendStatsMapperTest {
         @Test
         fun `no books yields no currencies`() {
             // ----- Arrange -----
-            val books = emptyList<Book>()
+            val books = emptyList<StatsBook>()
 
             // ----- Act -----
             val result = books.toSpendStats(emptyMap())
@@ -45,7 +45,7 @@ class SpendStatsMapperTest {
         @Test
         fun `books without a copy or a price count but add no spend`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1), readBook(id = 2), readBook(id = 3))
+            val books = listOf(readStatsBook(id = 1), readStatsBook(id = 2), readStatsBook(id = 3))
 
             val copies = mapOf(
                 copy(
@@ -69,7 +69,7 @@ class SpendStatsMapperTest {
         @Test
         fun `a copy for a book outside the list is ignored`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1))
+            val books = listOf(readStatsBook(id = 1))
 
             val copies = mapOf(
                 copy(
@@ -92,7 +92,7 @@ class SpendStatsMapperTest {
         @Test
         fun `each currency keeps its own total, count and median, ordered by code`() {
             // ----- Arrange -----
-            val books = (1..5).map { readBook(id = it) }
+            val books = (1..5).map { readStatsBook(id = it) }
 
             val copies = mapOf(
                 copy(
@@ -136,7 +136,7 @@ class SpendStatsMapperTest {
         @Test
         fun `buckets by source, orders them by spend and files custom text under somewhere else`() {
             // ----- Arrange -----
-            val books = (1..5).map { readBook(id = it) }
+            val books = (1..5).map { readStatsBook(id = it) }
 
             val copies = mapOf(
                 copy(
@@ -197,7 +197,7 @@ class SpendStatsMapperTest {
         @Test
         fun `a free book still counts as priced`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1))
+            val books = listOf(readStatsBook(id = 1))
 
             val copies = mapOf(
                 copy(

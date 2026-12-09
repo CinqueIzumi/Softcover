@@ -5,14 +5,16 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.glance.LocalContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transform
 import nl.rhaydus.common.AppLog
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveCurrentlyReadingSpotUseCase
 import nl.rhaydus.softcover.core.presentation.navigation.TabDestination
 import nl.rhaydus.softcover.feature.widget.domain.usecase.GetSelectedBookIdUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveSelectedBookChangesUseCase
@@ -26,10 +28,11 @@ import nl.rhaydus.softcover.feature.widget.presentation.util.providerMinSize
 import nl.rhaydus.softcover.feature.widget.presentation.util.reportedWidgetSizes
 import nl.rhaydus.softcover.feature.widget.presentation.util.tallestCoverHeightDp
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class CurrentlyReadingWidgetModelSource(
     context: Context,
     private val environment: WidgetEnvironment,
-    private val getCurrentlyReadingUserBooks: GetCurrentlyReadingUserBooksUseCase,
+    private val observeCurrentlyReadingSpot: ObserveCurrentlyReadingSpotUseCase,
     private val getSelectedBookId: GetSelectedBookIdUseCase,
     private val observeSelectedBookChanges: ObserveSelectedBookChangesUseCase,
 ) : WidgetModelSource<CurrentlyReadingWidgetUiModel> {
@@ -73,8 +76,7 @@ internal class CurrentlyReadingWidgetModelSource(
         return currentlyReadingWidgetModels(
             isSignedIn = environment.isSignedIn(),
             themeConfiguration = environment.getThemeConfiguration(),
-            shelf = getCurrentlyReadingUserBooks(),
-            selectedBookId = selectedBookId,
+            shelfSpot = selectedBookId.flatMapLatest { id -> observeCurrentlyReadingSpot(preferredBookId = id) },
             coverBitmap = images::coverBitmap,
             coverHeightDp = reportedSizes
                 .map { sizes ->

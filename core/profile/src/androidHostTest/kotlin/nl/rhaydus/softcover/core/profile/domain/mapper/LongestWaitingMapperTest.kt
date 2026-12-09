@@ -2,10 +2,14 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
+import nl.rhaydus.softcover.core.profile.domain.model.LongestWaiting
+import nl.rhaydus.softcover.core.profile.domain.model.WaitingBook
+import nl.rhaydus.softcover.core.profile.domain.model.WaitingCandidates
+import nl.rhaydus.softcover.core.profile.domain.model.WaitingSince
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -15,32 +19,21 @@ class LongestWaitingMapperTest {
         status: BookStatus = BookStatus.WantToRead,
         added: String = "2026-01-01",
         reads: List<UserBookRead> = emptyList(),
-    ): Book {
-        val base = readBook(
-            id = id,
-            reads = reads,
-        )
-
-        return base.copy(
-            userBook = base.userBook?.copy(
-                status = status,
-                dateAdded = added,
-            ),
-        )
-    }
+    ): ReadHistory = readHistory(
+        bookId = id,
+        status = status,
+        dateAdded = added,
+        reads = reads,
+    )
 
     private fun owned(
         bookId: Int,
         addedAt: String?,
-        book: Book? = null,
-        listBookId: Int = bookId * 10,
-    ): ListBook = ListBook(
-        listBookId = listBookId,
+    ): ListEntry = ListEntry(
         listId = 1,
         bookId = bookId,
         editionId = 0,
         addedAt = addedAt,
-        book = book,
     )
 
     private fun day(
@@ -58,7 +51,7 @@ class LongestWaitingMapperTest {
         @Test
         fun `only Want to read books qualify and the oldest wins`() {
             // ----- Arrange -----
-            val books = listOf(
+            val histories = listOf(
                 library(
                     id = 1,
                     status = BookStatus.Read,
@@ -75,13 +68,13 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = emptyList(),
+            val result = toWaitingCandidates(
+                histories = histories,
+                ownedEntries = emptyList(),
             )
 
             // ----- Assert -----
-            listOf(result.onList?.book?.id, result.onList?.since) shouldBe listOf(
+            listOf(result.onList?.bookId, result.onList?.since) shouldBe listOf(
                 3,
                 day(
                     2023,
@@ -94,7 +87,7 @@ class LongestWaitingMapperTest {
         @Test
         fun `since is the later of the added date and the latest read date`() {
             // ----- Arrange -----
-            val books = listOf(
+            val histories = listOf(
                 library(
                     id = 1,
                     added = "2024-01-01",
@@ -109,9 +102,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = emptyList(),
+            val result = toWaitingCandidates(
+                histories = histories,
+                ownedEntries = emptyList(),
             )
 
             // ----- Assert -----
@@ -125,7 +118,7 @@ class LongestWaitingMapperTest {
         @Test
         fun `a read from before the book was added does not move since earlier`() {
             // ----- Arrange -----
-            val books = listOf(
+            val histories = listOf(
                 library(
                     id = 1,
                     added = "2024-06-01",
@@ -140,9 +133,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = emptyList(),
+            val result = toWaitingCandidates(
+                histories = histories,
+                ownedEntries = emptyList(),
             )
 
             // ----- Assert -----
@@ -156,7 +149,7 @@ class LongestWaitingMapperTest {
         @Test
         fun `a tie goes to the lower book id`() {
             // ----- Arrange -----
-            val books = listOf(
+            val histories = listOf(
                 library(
                     id = 9,
                     added = "2024-05-01",
@@ -168,19 +161,19 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = emptyList(),
+            val result = toWaitingCandidates(
+                histories = histories,
+                ownedEntries = emptyList(),
             )
 
             // ----- Assert -----
-            result.onList?.book?.id shouldBe 4
+            result.onList?.bookId shouldBe 4
         }
 
         @Test
         fun `no Want to read book leaves it empty`() {
             // ----- Arrange -----
-            val books = listOf(
+            val histories = listOf(
                 library(
                     id = 1,
                     status = BookStatus.Read,
@@ -188,9 +181,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = emptyList(),
+            val result = toWaitingCandidates(
+                histories = histories,
+                ownedEntries = emptyList(),
             )
 
             // ----- Assert -----
@@ -204,7 +197,7 @@ class LongestWaitingMapperTest {
         fun `an owned book that is Reading, Paused or Did not finish is not waiting`() {
             listOf(BookStatus.Reading, BookStatus.Paused, BookStatus.DidNotFinish).forEach { status ->
                 // ----- Arrange -----
-                val books = listOf(
+                val histories = listOf(
                     library(
                         id = 1,
                         status = status,
@@ -219,9 +212,9 @@ class LongestWaitingMapperTest {
                 )
 
                 // ----- Act -----
-                val result = toLongestWaiting(
-                    books = books,
-                    ownedListBooks = rows,
+                val result = toWaitingCandidates(
+                    histories = histories,
+                    ownedEntries = rows,
                 )
 
                 // ----- Assert -----
@@ -232,35 +225,25 @@ class LongestWaitingMapperTest {
         @Test
         fun `since is the earliest parseable Owned date across editions`() {
             // ----- Arrange -----
-            val books = listOf(
-                library(
-                    id = 1,
-                    status = BookStatus.Read,
-                ).let { it.copy(userBook = null) },
-            )
-
             val rows = listOf(
                 owned(
                     bookId = 1,
                     addedAt = "2026-06-15T11:52:00.854855",
-                    listBookId = 1,
                 ),
                 owned(
                     bookId = 1,
                     addedAt = "2025-02-03",
-                    listBookId = 2,
                 ),
                 owned(
                     bookId = 1,
                     addedAt = "2027-01-01T10:00:00+02:00",
-                    listBookId = 3,
                 ),
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = books,
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -278,25 +261,22 @@ class LongestWaitingMapperTest {
                 owned(
                     bookId = 1,
                     addedAt = "2026-06-15T11:52:00.854855",
-                    book = library(id = 1).copy(userBook = null),
                 ),
                 owned(
                     bookId = 2,
                     addedAt = "2026-06-16",
-                    book = library(id = 2).copy(userBook = null),
                 ),
                 owned(
                     bookId = 3,
                     addedAt = "2026-06-17T23:30:00+02:00",
-                    book = library(id = 3).copy(userBook = null),
                 ),
             )
 
             // ----- Act -----
             val sinceByBook = (1..3).map { id ->
-                toLongestWaiting(
-                    books = emptyList(),
-                    ownedListBooks = rows.filter { it.bookId == id },
+                toWaitingCandidates(
+                    histories = emptyList(),
+                    ownedEntries = rows.filter { it.bookId == id },
                 ).onShelf?.since
             }
 
@@ -323,33 +303,25 @@ class LongestWaitingMapperTest {
         @Test
         fun `unparseable and null dates are skipped`() {
             // ----- Arrange -----
-            val book = library(id = 1).copy(userBook = null)
-
             val rows = listOf(
                 owned(
                     bookId = 1,
                     addedAt = "garbage",
-                    book = book,
-                    listBookId = 1,
                 ),
                 owned(
                     bookId = 1,
                     addedAt = null,
-                    book = book,
-                    listBookId = 2,
                 ),
                 owned(
                     bookId = 1,
                     addedAt = "2025-02-03",
-                    book = book,
-                    listBookId = 3,
                 ),
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -367,14 +339,13 @@ class LongestWaitingMapperTest {
                 owned(
                     bookId = 1,
                     addedAt = null,
-                    book = library(id = 1).copy(userBook = null),
                 ),
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -397,9 +368,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = listOf(started),
-                ownedListBooks = listOf(
+            val result = toWaitingCandidates(
+                histories = listOf(started),
+                ownedEntries = listOf(
                     owned(
                         bookId = 1,
                         addedAt = "2020-01-01",
@@ -426,9 +397,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = listOf(finished),
-                ownedListBooks = listOf(
+            val result = toWaitingCandidates(
+                histories = listOf(finished),
+                ownedEntries = listOf(
                     owned(
                         bookId = 1,
                         addedAt = "2020-01-01",
@@ -455,9 +426,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = listOf(wanted, other),
-                ownedListBooks = listOf(
+            val result = toWaitingCandidates(
+                histories = listOf(wanted, other),
+                ownedEntries = listOf(
                     owned(
                         bookId = 1,
                         addedAt = "2018-01-01",
@@ -470,48 +441,7 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Assert -----
-            listOf(result.onList?.book?.id, result.onShelf?.book?.id) shouldBe listOf(1, 2)
-        }
-
-        @Test
-        fun `a book outside the library falls back to the list book`() {
-            // ----- Arrange -----
-            val listed = library(id = 7).copy(userBook = null)
-
-            // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = listOf(
-                    owned(
-                        bookId = 7,
-                        addedAt = "2021-04-04",
-                        book = listed,
-                    ),
-                ),
-            )
-
-            // ----- Assert -----
-            result.onShelf?.book shouldBe listed
-        }
-
-        @Test
-        fun `a row with no library book and no list book is skipped`() {
-            // ----- Arrange -----
-            val rows = listOf(
-                owned(
-                    bookId = 7,
-                    addedAt = "2021-04-04",
-                ),
-            )
-
-            // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
-            )
-
-            // ----- Assert -----
-            result.onShelf shouldBe null
+            listOf(result.onList?.bookId, result.onShelf?.bookId) shouldBe listOf(1, 2)
         }
 
         @Test
@@ -521,28 +451,25 @@ class LongestWaitingMapperTest {
                 owned(
                     bookId = 9,
                     addedAt = "2020-01-01",
-                    book = library(id = 9).copy(userBook = null),
                 ),
                 owned(
                     bookId = 4,
                     addedAt = "2020-01-01T08:00:00.000000",
-                    book = library(id = 4).copy(userBook = null),
                 ),
                 owned(
                     bookId = 2,
                     addedAt = "2021-01-01",
-                    book = library(id = 2).copy(userBook = null),
                 ),
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
-            result.onShelf?.book?.id shouldBe 4
+            result.onShelf?.bookId shouldBe 4
         }
     }
 
@@ -563,9 +490,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -587,9 +514,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -611,9 +538,9 @@ class LongestWaitingMapperTest {
             )
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
@@ -623,16 +550,64 @@ class LongestWaitingMapperTest {
         @Test
         fun `is false when there are no Owned rows`() {
             // ----- Arrange -----
-            val rows = emptyList<ListBook>()
+            val rows = emptyList<ListEntry>()
 
             // ----- Act -----
-            val result = toLongestWaiting(
-                books = emptyList(),
-                ownedListBooks = rows,
+            val result = toWaitingCandidates(
+                histories = emptyList(),
+                ownedEntries = rows,
             )
 
             // ----- Assert -----
             result.hasUndatedOwned shouldBe false
+        }
+    }
+
+    @Nested
+    inner class ToLongestWaiting {
+        @Test
+        fun `each candidate takes its loaded book and one not loaded is left empty`() {
+            // ----- Arrange -----
+            val candidates = WaitingCandidates(
+                onList = WaitingSince(
+                    bookId = 1,
+                    since = day(
+                        2025,
+                        2,
+                        3,
+                    ),
+                ),
+                onShelf = WaitingSince(
+                    bookId = 2,
+                    since = day(
+                        2024,
+                        1,
+                        1,
+                    ),
+                ),
+                ownedListId = 5,
+                hasUndatedOwned = true,
+            )
+
+            val loaded = readBook(id = 1)
+
+            // ----- Act -----
+            val result = candidates.toLongestWaiting(books = listOf(loaded))
+
+            // ----- Assert -----
+            result shouldBe LongestWaiting(
+                onList = WaitingBook(
+                    book = loaded,
+                    since = day(
+                        2025,
+                        2,
+                        3,
+                    ),
+                ),
+                onShelf = null,
+                ownedListId = 5,
+                hasUndatedOwned = true,
+            )
         }
     }
 }

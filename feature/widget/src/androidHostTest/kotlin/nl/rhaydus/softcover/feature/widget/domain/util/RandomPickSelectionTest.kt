@@ -1,20 +1,22 @@
 package nl.rhaydus.softcover.feature.widget.domain.util
 
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.ListBook
-import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
+import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCadence
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCandidates
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickPool
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickState
@@ -31,44 +33,44 @@ class RandomPickSelectionTest {
     }
     private val amsterdam = TimeZone.of("Europe/Amsterdam")
 
-    private fun book(
-        id: Int,
-        status: BookStatus = BookStatus.None,
-    ): Book = mockk<Book> {
-        every {
-            this@mockk.id
-        } returns id
-
-        every {
-            this@mockk.status
-        } returns status
-    }
-
-    private fun pick(id: Int): RandomPickBook = RandomPickBook(
-        book = book(id),
-        listEdition = null,
-    )
-
     private fun list(
         id: Int,
         slug: String = "list-$id",
-        books: List<Book> = emptyList(),
-        shownEditions: Map<Int, BookEdition> = emptyMap(),
-    ): BookList = BookList(
+    ): BookListSummary = BookListSummary(
         id = id,
         name = "List $id",
         slug = slug,
-        books = books.map {
-            ListBook(
-                listBookId = it.id,
-                listId = id,
-                bookId = it.id,
-                editionId = 0,
-                book = it,
-                shownEdition = shownEditions[it.id],
-            )
-        },
+        ranked = false,
+        bookCount = 0,
     )
+
+    private fun candidates(
+        lists: List<BookListSummary> = emptyList(),
+        wantToRead: PoolSummary = PoolSummary.Empty,
+        unreadOnLists: Map<Int, PoolSummary> = emptyMap(),
+    ): RandomPickCandidates = RandomPickCandidates(
+        lists = lists,
+        wantToRead = wantToRead,
+        unreadOnLists = unreadOnLists,
+    )
+
+    private fun summary(size: Int): PoolSummary = PoolSummary(
+        size = size,
+        idSum = size.toLong(),
+    )
+
+    private class SetPool(ids: Set<Int>) : RandomPickPool {
+        private val sorted = ids.sorted()
+
+        override val size: Int = sorted.size
+
+        override suspend fun contains(bookId: Int): Boolean = bookId in sorted
+
+        override suspend fun bookIdAt(
+            offset: Int,
+            excludedBookId: Int?,
+        ): Int? = sorted.filter { it != excludedBookId }.getOrNull(offset)
+    }
 
     private fun at(
         day: Int,
@@ -83,334 +85,159 @@ class RandomPickSelectionTest {
     ).toInstant(amsterdam)
 
     @Nested
-    inner class IsSourceAvailable {
-        @Test
-        fun `want to read is always available`() {
-            // ----- Arrange -----
-            val lists = emptyList<BookList>()
+    inner class PoolFor {
+        private val booksRepository: BooksRepository = mockk()
+        private val listsRepository: ListsRepository = mockk()
 
-            // ----- Act -----
-            val result = isSourceAvailable(
-                source = RandomPickSource.WantToRead,
-                lists = lists,
-            )
-
-            // ----- Assert -----
-            result shouldBe true
-        }
+        private fun RandomPickCandidates.pool(source: RandomPickSource): RandomPickPool? = poolFor(
+            source = source,
+            booksRepository = booksRepository,
+            listsRepository = listsRepository,
+        )
 
         @Test
-        fun `owned is available only when an owned list exists`() {
+        fun `want to read draws from the want to read shelf`() = runTest {
             // ----- Arrange -----
-            val withOwned = listOf(
-                list(
-                    id = 1,
-                    slug = "owned",
-                ),
+            val candidates = candidates(
+                wantToRead = summary(size = 2),
+                unreadOnLists = mapOf(1 to summary(size = 5)),
             )
 
-            val withoutOwned = listOf(list(id = 2))
-
-            // ----- Act -----
-            val present = isSourceAvailable(
-                source = RandomPickSource.Owned,
-                lists = withOwned,
-            )
-
-            val absent = isSourceAvailable(
-                source = RandomPickSource.Owned,
-                lists = withoutOwned,
-            )
-
-            // ----- Assert -----
-            present shouldBe true
-            absent shouldBe false
-        }
-
-        @Test
-        fun `a user list is available only while it is stored`() {
-            // ----- Arrange -----
-            val lists = listOf(list(1))
-
-            // ----- Act -----
-            val stored = isSourceAvailable(
-                source = RandomPickSource.UserList(listId = 1),
-                lists = lists,
-            )
-
-            val missing = isSourceAvailable(
-                source = RandomPickSource.UserList(listId = 99),
-                lists = lists,
-            )
-
-            // ----- Assert -----
-            stored shouldBe true
-            missing shouldBe false
-        }
-    }
-
-    @Nested
-    inner class BuildPool {
-        @Test
-        fun `want to read returns the shelf`() {
-            // ----- Arrange -----
-            val shelf = (1..2).map { book(it) }
-
-            // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.WantToRead,
-                wantToRead = shelf,
-                lists = emptyList(),
-            )
-
-            // ----- Assert -----
-            result.map { it.book.id } shouldContainExactly listOf(1, 2)
-        }
-
-        @Test
-        fun `owned uses the owned list`() {
-            // ----- Arrange -----
-            val lists = listOf(
-                list(
-                    id = 1,
-                    books = listOf(book(10)),
-                ),
-                list(
-                    id = 2,
-                    slug = "owned",
-                    books = listOf(book(20)),
-                ),
-            )
-
-            // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.Owned,
-                wantToRead = listOf(book(99)),
-                lists = lists,
-            )
-
-            // ----- Assert -----
-            result.map { it.book.id } shouldContainExactly listOf(20)
-        }
-
-        @Test
-        fun `a user list source uses that list`() {
-            // ----- Arrange -----
-            val lists = listOf(
-                list(
-                    id = 1,
-                    books = listOf(book(10)),
-                ),
-                list(
-                    id = 2,
-                    books = listOf(book(20)),
-                ),
-            )
-
-            // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.UserList(listId = 2),
-                wantToRead = listOf(book(99)),
-                lists = lists,
-            )
-
-            // ----- Assert -----
-            result.map { it.book.id } shouldContainExactly listOf(20)
-        }
-
-        @Test
-        fun `owned and list pools keep only want to read and unshelved books`() {
-            // ----- Arrange -----
-            val books = listOf(
-                book(
-                    id = 1,
-                    status = BookStatus.None,
-                ),
-                book(
-                    id = 2,
+            coEvery {
+                booksRepository.getStatusPoolBookIdAt(
                     status = BookStatus.WantToRead,
-                ),
-                book(
-                    id = 3,
-                    status = BookStatus.Paused,
-                ),
-                book(
-                    id = 4,
-                    status = BookStatus.DidNotFinish,
-                ),
-                book(
-                    id = 5,
-                    status = BookStatus.Read,
-                ),
-                book(
-                    id = 6,
-                    status = BookStatus.Reading,
-                ),
-            )
-
-            val lists = listOf(
-                list(
-                    id = 1,
-                    slug = "owned",
-                    books = books,
-                ),
-                list(
-                    id = 2,
-                    books = books,
-                ),
-            )
+                    offset = 1,
+                    excludedBookId = null,
+                )
+            } returns 7
 
             // ----- Act -----
-            val owned = buildPool(
-                source = RandomPickSource.Owned,
-                wantToRead = emptyList(),
-                lists = lists,
-            )
-
-            val userList = buildPool(
-                source = RandomPickSource.UserList(listId = 2),
-                wantToRead = emptyList(),
-                lists = lists,
-            )
+            val pool = candidates.pool(source = RandomPickSource.WantToRead).shouldNotBeNull()
 
             // ----- Assert -----
-            owned.map { it.book.id } shouldContainExactly listOf(1, 2)
-            userList.map { it.book.id } shouldContainExactly listOf(1, 2)
+            pool.size shouldBe 2
+
+            pool.bookIdAt(
+                offset = 1,
+                excludedBookId = null,
+            ) shouldBe 7
         }
 
         @Test
-        fun `books are de-duplicated by id`() {
+        fun `owned draws from the owned list's unread books`() = runTest {
             // ----- Arrange -----
-            val lists = listOf(
-                list(
-                    id = 1,
-                    books = listOf(1, 1, 2).map { book(it) },
+            val candidates = candidates(
+                lists = listOf(
+                    list(id = 1),
+                    list(
+                        id = 2,
+                        slug = "owned",
+                    ),
+                ),
+                wantToRead = summary(size = 9),
+                unreadOnLists = mapOf(
+                    1 to summary(size = 1),
+                    2 to summary(size = 3),
                 ),
             )
 
+            coEvery {
+                listsRepository.getListPoolBookIdAt(
+                    listId = 2,
+                    statuses = UNREAD_STATUSES,
+                    offset = 0,
+                    excludedBookId = 5,
+                )
+            } returns 20
+
             // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.UserList(listId = 1),
-                wantToRead = emptyList(),
-                lists = lists,
-            )
+            val pool = candidates.pool(source = RandomPickSource.Owned).shouldNotBeNull()
 
             // ----- Assert -----
-            result.map { it.book.id } shouldContainExactly listOf(1, 2)
+            pool.size shouldBe 3
+
+            pool.bookIdAt(
+                offset = 0,
+                excludedBookId = 5,
+            ) shouldBe 20
         }
 
         @Test
-        fun `a user list pool carries each entry's shown edition as its list edition`() {
+        fun `a user list draws from that list's unread books`() = runTest {
             // ----- Arrange -----
-            val firstEdition = mockk<BookEdition>()
-
-            val lists = listOf(
-                list(
-                    id = 1,
-                    books = listOf(book(10), book(11)),
-                    shownEditions = mapOf(10 to firstEdition),
+            val candidates = candidates(
+                lists = listOf(
+                    list(id = 1),
+                    list(id = 2),
                 ),
+                unreadOnLists = mapOf(2 to summary(size = 4)),
             )
+
+            coEvery {
+                listsRepository.isInListPool(
+                    listId = 2,
+                    bookId = 20,
+                    statuses = UNREAD_STATUSES,
+                )
+            } returns true
 
             // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.UserList(listId = 1),
-                wantToRead = emptyList(),
-                lists = lists,
-            )
+            val pool = candidates.pool(source = RandomPickSource.UserList(listId = 2)).shouldNotBeNull()
 
             // ----- Assert -----
-            result.map { it.listEdition } shouldContainExactly listOf(firstEdition, null)
+            pool.size shouldBe 4
+            pool.contains(bookId = 20) shouldBe true
         }
 
         @Test
-        fun `an owned pool carries each entry's shown edition as its list edition`() {
+        fun `a list with no unread books gives an empty pool`() {
             // ----- Arrange -----
-            val ownedEdition = mockk<BookEdition>()
-
-            val lists = listOf(
-                list(
-                    id = 1,
-                    slug = "owned",
-                    books = listOf(book(10)),
-                    shownEditions = mapOf(10 to ownedEdition),
-                ),
-            )
+            val candidates = candidates(lists = listOf(list(id = 1)))
 
             // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.Owned,
-                wantToRead = emptyList(),
-                lists = lists,
-            )
+            val pool = candidates.pool(source = RandomPickSource.UserList(listId = 1))
 
             // ----- Assert -----
-            result.map { it.listEdition } shouldContainExactly listOf(ownedEdition)
+            pool.shouldNotBeNull().size shouldBe 0
         }
 
         @Test
-        fun `want to read picks have no list edition`() {
+        fun `a missing list gives no pool instead of the want to read shelf`() {
             // ----- Arrange -----
-            val shelf = listOf(book(1))
+            val candidates = candidates(wantToRead = summary(size = 7))
 
             // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.WantToRead,
-                wantToRead = shelf,
-                lists = emptyList(),
-            )
+            val pool = candidates.pool(source = RandomPickSource.UserList(listId = 99))
 
             // ----- Assert -----
-            result.map { it.listEdition } shouldContainExactly listOf(null)
+            pool.shouldBeNull()
         }
 
         @Test
-        fun `a missing list gives an empty pool instead of the want to read shelf`() {
+        fun `owned without an owned list gives no pool`() {
             // ----- Arrange -----
-            val shelf = listOf(book(7))
-
-            // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.UserList(listId = 99),
-                wantToRead = shelf,
-                lists = emptyList(),
-            )
-
-            // ----- Assert -----
-            result shouldBe emptyList()
-        }
-
-        @Test
-        fun `owned without an owned list gives an empty pool`() {
-            // ----- Arrange -----
-            val lists = listOf(
-                list(
-                    id = 1,
-                    books = listOf(book(10)),
-                ),
+            val candidates = candidates(
+                lists = listOf(list(id = 1)),
+                unreadOnLists = mapOf(1 to summary(size = 1)),
             )
 
             // ----- Act -----
-            val result = buildPool(
-                source = RandomPickSource.Owned,
-                wantToRead = listOf(book(99)),
-                lists = lists,
-            )
+            val pool = candidates.pool(source = RandomPickSource.Owned)
 
             // ----- Assert -----
-            result shouldBe emptyList()
+            pool.shouldBeNull()
         }
     }
 
     @Nested
     inner class ResolvePick {
-        private val pool = (1..2).map { pick(it) }
+        private val pool: RandomPickPool = SetPool(setOf(1, 2))
 
-        private fun resolve(
+        private suspend fun resolve(
             state: RandomPickState,
             cadence: RandomPickCadence,
             now: Instant,
-            pool: List<RandomPickBook> = this.pool,
+            pool: RandomPickPool = this.pool,
         ): RandomPickState = resolvePick(
             state = state,
             cadence = cadence,
@@ -421,7 +248,7 @@ class RandomPickSelectionTest {
         )
 
         @Test
-        fun `daily keeps the pick until local midnight`() {
+        fun `daily keeps the pick until local midnight`() = runTest {
             // ----- Arrange -----
             val state = RandomPickState(
                 pickedBookId = 2,
@@ -447,7 +274,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `daily re-picks after local midnight`() {
+        fun `daily re-picks after local midnight`() = runTest {
             // ----- Arrange -----
             val state = RandomPickState(
                 pickedBookId = 2,
@@ -478,7 +305,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `weekly keeps the pick just before seven days`() {
+        fun `weekly keeps the pick just before seven days`() = runTest {
             // ----- Arrange -----
             val pickedAt = at(
                 day = 1,
@@ -502,7 +329,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `weekly re-picks at seven days`() {
+        fun `weekly re-picks at seven days`() = runTest {
             // ----- Arrange -----
             val pickedAt = at(
                 day = 1,
@@ -531,7 +358,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `on shuffle only never expires`() {
+        fun `on shuffle only never expires`() = runTest {
             // ----- Arrange -----
             val pickedAt = at(
                 day = 1,
@@ -555,7 +382,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `re-picks when the picked book left the pool`() {
+        fun `re-picks when the picked book left the pool`() = runTest {
             // ----- Arrange -----
             val now = at(
                 day = 10,
@@ -585,7 +412,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `picks when nothing was picked yet`() {
+        fun `picks when nothing was picked yet`() = runTest {
             // ----- Arrange -----
             val now = at(
                 day = 10,
@@ -607,7 +434,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `a re-pick excludes the current book when the pool has more than one`() {
+        fun `a re-pick excludes the current book when the pool has more than one`() = runTest {
             // ----- Arrange -----
             val state = RandomPickState(
                 pickedBookId = 1,
@@ -632,7 +459,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `an empty pool gives no pick`() {
+        fun `an empty pool gives no pick`() = runTest {
             // ----- Arrange -----
             val state = RandomPickState(
                 pickedBookId = 1,
@@ -650,7 +477,7 @@ class RandomPickSelectionTest {
                     day = 10,
                     hour = 10,
                 ),
-                pool = emptyList(),
+                pool = SetPool(emptySet()),
             )
 
             // ----- Assert -----
@@ -661,7 +488,7 @@ class RandomPickSelectionTest {
     @Nested
     inner class ShufflePick {
         @Test
-        fun `always changes the pick when the pool has more than one book`() {
+        fun `always changes the pick when the pool has more than one book`() = runTest {
             // ----- Arrange -----
             val now = at(
                 day = 10,
@@ -676,7 +503,7 @@ class RandomPickSelectionTest {
             // ----- Act -----
             val result = shufflePick(
                 state = state,
-                pool = (1..3).map { pick(it) },
+                pool = SetPool((1..3).toSet()),
                 now = now,
                 random = firstCandidate,
             )
@@ -689,7 +516,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `a single book pool returns that book again`() {
+        fun `a single book pool returns that book again`() = runTest {
             // ----- Arrange -----
             val now = at(
                 day = 10,
@@ -704,7 +531,7 @@ class RandomPickSelectionTest {
             // ----- Act -----
             val result = shufflePick(
                 state = state,
-                pool = listOf(pick(1)),
+                pool = SetPool(setOf(1)),
                 now = now,
                 random = firstCandidate,
             )
@@ -717,7 +544,7 @@ class RandomPickSelectionTest {
         }
 
         @Test
-        fun `an empty pool gives no pick`() {
+        fun `an empty pool gives no pick`() = runTest {
             // ----- Arrange -----
             val state = RandomPickState(
                 pickedBookId = 1,
@@ -727,7 +554,7 @@ class RandomPickSelectionTest {
             // ----- Act -----
             val result = shufflePick(
                 state = state,
-                pool = emptyList(),
+                pool = SetPool(emptySet()),
                 now = at(
                     day = 10,
                     hour = 10,

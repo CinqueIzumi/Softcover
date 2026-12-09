@@ -12,13 +12,11 @@ internal data class ArrangeSheetSnapshot(
         fun from(state: LibraryUiState): ArrangeSheetSnapshot {
             val tabId = state.selectedTabId
 
-            val resultCount = state.displayEditionsFor(tabId = tabId)?.size
-                ?: state.displayBooksFor(tabId = tabId)?.size
-                ?: state.tabStatsFor(tabId = tabId).itemCount
+            val resultCount = state.tabStatsFor(tabId = tabId).itemCount
 
             val gridLayout = state.arrangeDraft?.gridLayout
 
-            val unrankedList = state.customLists.firstOrNull { list ->
+            val unrankedList = state.listSummaries.firstOrNull { list ->
                 LibraryTab.CustomList.idFor(listId = list.id) == tabId && list.ranked.not()
             }
 

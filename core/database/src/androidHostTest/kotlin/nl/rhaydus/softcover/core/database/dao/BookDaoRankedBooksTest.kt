@@ -128,10 +128,10 @@ class BookDaoRankedBooksTest {
     private suspend fun rankedIds(listKey: String = WEEK): List<Int> =
         dao.observeRankedBooks(listKey = listKey).first().map { it.book.id }
 
-    private suspend fun libraryIds(): List<Int> = dao.observeBooks().first().map { it.book.id }
+    private suspend fun libraryIds(): List<Int> = dao.observeLibraryBookIdsAmong(bookIds = listOf(1, 2)).first()
 
     @Nested
-    inner class ObserveBooks {
+    inner class ObserveLibraryBookIdsAmong {
         @Test
         fun `excludes books referenced only by a ranked list`() = runTest(testDispatcher) {
             // ----- Arrange -----

@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.StopPoint
 import kotlin.math.roundToInt
 
@@ -11,8 +11,8 @@ private const val PERCENT = 100.0
  * is unknown. The page falls back to the read's progress percentage of its edition's page count, then
  * of [statsPages]; the fraction prefers the progress percentage over the page.
  */
-internal fun Book.toStopPoint(): StopPoint {
-    val read = userBook?.readHistory?.firstOrNull()
+internal fun ReadHistory.toStopPoint(): StopPoint {
+    val read = readsNewestFirst.firstOrNull()
 
     if (read == null || read.isFinished) {
         return StopPoint(

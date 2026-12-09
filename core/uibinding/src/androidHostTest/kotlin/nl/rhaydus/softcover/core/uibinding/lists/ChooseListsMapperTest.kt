@@ -14,11 +14,12 @@ import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 import nl.rhaydus.softcover.core.component.cover.CoverUiModel
 import nl.rhaydus.softcover.core.component.cover.CoverVariant
 import nl.rhaydus.softcover.core.component.header.HeaderTextSegment
+import nl.rhaydus.softcover.core.component.lists.ChooseListsUiModel
 import nl.rhaydus.softcover.core.component.lists.ListMembership
 import nl.rhaydus.softcover.core.component.sheet.SheetHeaderTrailing
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -29,29 +30,59 @@ class ChooseListsMapperTest {
         variant = CoverVariant.StackedJacket,
     )
 
-    private fun listBook(
-        bookId: Int,
-        listId: Int,
-    ): ListBook = ListBook(
-        listBookId = bookId,
-        listId = listId,
-        bookId = bookId,
-        editionId = 1,
+    private data class ListFixture(
+        val summary: BookListSummary,
+        val entries: List<ListEntry>,
     )
 
     private fun bookList(
         id: Int,
         bookIds: List<Int>,
-    ): BookList = BookList(
-        id = id,
-        name = "List $id",
-        slug = "list-$id",
-        books = bookIds.map {
-            listBook(
-                bookId = it,
+        slug: String = "list-$id",
+    ): ListFixture = ListFixture(
+        summary = BookListSummary(
+            id = id,
+            name = "List $id",
+            slug = slug,
+            ranked = false,
+            bookCount = bookIds.size,
+        ),
+        entries = bookIds.map { bookId ->
+            ListEntry(
                 listId = id,
+                bookId = bookId,
+                editionId = 1,
+                addedAt = null,
             )
         },
+    )
+
+    private fun List<ListFixture>.mapSingle(
+        bookId: Int,
+        bookTitle: String,
+        cover: CoverUiModel,
+        listsBeingMutated: Set<Int>,
+        previous: ChooseListsUiModel?,
+    ): ChooseListsUiModel = map { it.summary }.toChooseListsUiModel(
+        entries = flatMap { it.entries },
+        bookId = bookId,
+        bookTitle = bookTitle,
+        cover = cover,
+        listsBeingMutated = listsBeingMutated,
+        previous = previous,
+    )
+
+    private fun List<ListFixture>.mapBulk(
+        bookIds: Set<Int>,
+        covers: List<CoverUiModel>,
+        listsBeingMutated: Set<Int>,
+        previous: ChooseListsUiModel?,
+    ): ChooseListsUiModel = map { it.summary }.toBulkChooseListsUiModel(
+        entries = flatMap { it.entries },
+        bookIds = bookIds,
+        covers = covers,
+        listsBeingMutated = listsBeingMutated,
+        previous = previous,
     )
 
     @Nested
@@ -69,7 +100,7 @@ class ChooseListsMapperTest {
             val cover = coverUiModel()
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = cover,
@@ -99,7 +130,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -122,7 +153,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -145,7 +176,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -171,7 +202,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(1, 2, 3),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -193,7 +224,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(1, 2, 3),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -215,7 +246,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(1, 2, 3),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -240,7 +271,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -262,7 +293,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -284,7 +315,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -309,7 +340,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -331,7 +362,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -353,7 +384,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(0, 1, 2, 3, 4),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -382,7 +413,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = emptySet(),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -409,7 +440,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(1),
                 covers = covers,
                 listsBeingMutated = emptySet(),
@@ -438,7 +469,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toBulkChooseListsUiModel(
+            val result = lists.mapBulk(
                 bookIds = setOf(1),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -463,7 +494,7 @@ class ChooseListsMapperTest {
             val covers = List(2) { coverUiModel() }
 
             // ----- Act -----
-            val result = emptyList<BookList>().toBulkChooseListsUiModel(
+            val result = emptyList<ListFixture>().mapBulk(
                 bookIds = setOf(1, 2),
                 covers = covers,
                 listsBeingMutated = emptySet(),
@@ -486,7 +517,7 @@ class ChooseListsMapperTest {
             val listsBeingMutated = emptySet<Int>()
 
             // ----- Act -----
-            val result = emptyList<BookList>().toBulkChooseListsUiModel(
+            val result = emptyList<ListFixture>().mapBulk(
                 bookIds = bookIds,
                 covers = covers,
                 listsBeingMutated = listsBeingMutated,
@@ -508,7 +539,7 @@ class ChooseListsMapperTest {
     @Nested
     inner class BulkCopy {
         private fun descriptionOf(count: Int): String {
-            val result = emptyList<BookList>().toBulkChooseListsUiModel(
+            val result = emptyList<ListFixture>().mapBulk(
                 bookIds = (1..count).toSet(),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -530,7 +561,7 @@ class ChooseListsMapperTest {
             val listsBeingMutated = emptySet<Int>()
 
             // ----- Act -----
-            val result = emptyList<BookList>().toBulkChooseListsUiModel(
+            val result = emptyList<ListFixture>().mapBulk(
                 bookIds = bookIds,
                 covers = covers,
                 listsBeingMutated = listsBeingMutated,
@@ -553,7 +584,7 @@ class ChooseListsMapperTest {
                 ),
             )
 
-            return lists.toBulkChooseListsUiModel(
+            return lists.mapBulk(
                 bookIds = (1..selectedCount).toSet(),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -628,7 +659,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -652,7 +683,7 @@ class ChooseListsMapperTest {
                     id = 1,
                     bookIds = emptyList(),
                 ),
-            ).toChooseListsUiModel(
+            ).mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -668,7 +699,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = after.toChooseListsUiModel(
+            val result = after.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -689,7 +720,7 @@ class ChooseListsMapperTest {
                     id = 1,
                     bookIds = emptyList(),
                 ),
-            ).toBulkChooseListsUiModel(
+            ).mapBulk(
                 bookIds = setOf(1, 2),
                 covers = emptyList(),
                 listsBeingMutated = emptySet(),
@@ -704,7 +735,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = halfWritten.toBulkChooseListsUiModel(
+            val result = halfWritten.mapBulk(
                 bookIds = setOf(1, 2),
                 covers = emptyList(),
                 listsBeingMutated = setOf(1),
@@ -736,7 +767,7 @@ class ChooseListsMapperTest {
                     id = 2,
                     bookIds = emptyList(),
                 ),
-            ).toChooseListsUiModel(
+            ).mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -745,7 +776,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -767,7 +798,7 @@ class ChooseListsMapperTest {
                     id = 1,
                     bookIds = emptyList(),
                 ),
-            ).toChooseListsUiModel(
+            ).mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -783,7 +814,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = finished.toChooseListsUiModel(
+            val result = finished.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -818,7 +849,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -833,10 +864,10 @@ class ChooseListsMapperTest {
         @Test
         fun `rows is empty for an empty receiver`() {
             // ----- Arrange -----
-            val lists = emptyList<BookList>()
+            val lists = emptyList<ListFixture>()
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -858,7 +889,8 @@ class ChooseListsMapperTest {
                 bookList(
                     id = 1,
                     bookIds = emptyList(),
-                ).copy(slug = "owned"),
+                    slug = "owned",
+                ),
                 bookList(
                     id = 2,
                     bookIds = emptyList(),
@@ -866,7 +898,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -892,7 +924,7 @@ class ChooseListsMapperTest {
             )
 
             // ----- Act -----
-            val result = lists.toChooseListsUiModel(
+            val result = lists.mapSingle(
                 bookId = 42,
                 bookTitle = "Piranesi",
                 cover = coverUiModel(),
@@ -916,7 +948,7 @@ class ChooseListsMapperTest {
                 id = listId,
                 bookIds = listBookIds,
             ),
-        ).toBulkChooseListsUiModel(
+        ).mapBulk(
             bookIds = selection,
             covers = emptyList(),
             listsBeingMutated = emptySet(),
@@ -1006,6 +1038,45 @@ class ChooseListsMapperTest {
 
             // ----- Assert -----
             chip.interaction shouldBe ChipInteraction.Inert
+        }
+    }
+
+    @Nested
+    inner class SummaryCount {
+        @Test
+        fun `the caption counts the whole list while membership reads only the entries in play`() {
+            // ----- Arrange -----
+            val lists = listOf(
+                ListFixture(
+                    summary = BookListSummary(
+                        id = 1,
+                        name = "List 1",
+                        slug = "list-1",
+                        ranked = false,
+                        bookCount = 12,
+                    ),
+                    entries = listOf(
+                        ListEntry(
+                            listId = 1,
+                            bookId = 1,
+                            editionId = 1,
+                            addedAt = null,
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = lists.mapBulk(
+                bookIds = setOf(1, 2),
+                covers = emptyList(),
+                listsBeingMutated = emptySet(),
+                previous = null,
+            )
+
+            // ----- Assert -----
+            result.rows.single().caption shouldBe "12 BOOKS · 1 OF 2 HERE"
+            result.rows.single().membership shouldBe ListMembership.PARTIAL
         }
     }
 }

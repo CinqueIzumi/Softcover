@@ -12,7 +12,7 @@ class StopPointMapperTest {
         @Test
         fun `is unknown when the newest read is finished`() {
             // ----- Arrange -----
-            val book = readBook(
+            val book = readRow(
                 id = 1,
                 pages = 300,
                 reads = listOf(
@@ -41,7 +41,7 @@ class StopPointMapperTest {
         @Test
         fun `is unknown when the book has no reads`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 300,
                 read = null,
@@ -60,7 +60,7 @@ class StopPointMapperTest {
         @Test
         fun `reads the newest read, not an older unfinished one`() {
             // ----- Arrange -----
-            val book = readBook(
+            val book = readRow(
                 id = 1,
                 pages = 300,
                 reads = listOf(
@@ -85,7 +85,7 @@ class StopPointMapperTest {
         @Test
         fun `takes the page from the current page and the fraction from the page over the book pages`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 400,
                 read = unfinishedRead(
@@ -107,7 +107,7 @@ class StopPointMapperTest {
         @Test
         fun `derives the page from progress and the edition pages of the read`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 999,
                 read = unfinishedRead(
@@ -130,7 +130,7 @@ class StopPointMapperTest {
         @Test
         fun `falls back to the book pages when the read has no edition pages`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 300,
                 read = unfinishedRead(
@@ -149,7 +149,7 @@ class StopPointMapperTest {
         @Test
         fun `rounds a derived page to the nearest page`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 read = unfinishedRead(
                     id = 1,
@@ -168,7 +168,7 @@ class StopPointMapperTest {
         @Test
         fun `prefers the current page for the page and progress for the fraction`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 200,
                 read = unfinishedRead(
@@ -205,7 +205,7 @@ class StopPointMapperTest {
 
             // ----- Act -----
             val result = progresses.map { progress ->
-                dnfBook(
+                dnfRow(
                     id = 1,
                     pages = 100,
                     read = unfinishedRead(
@@ -232,7 +232,7 @@ class StopPointMapperTest {
         @Test
         fun `keeps the page but has no fraction when progress is zero and the page count is unknown`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 read = unfinishedRead(
                     id = 1,
@@ -253,7 +253,7 @@ class StopPointMapperTest {
         @Test
         fun `keeps the fraction but has no page when progress is set and the page count is unknown`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 read = unfinishedRead(
                     id = 1,
@@ -274,7 +274,7 @@ class StopPointMapperTest {
         @Test
         fun `is unknown when there is neither progress nor a current page`() {
             // ----- Arrange -----
-            val book = dnfBook(
+            val book = dnfRow(
                 id = 1,
                 pages = 300,
                 read = unfinishedRead(id = 1),
@@ -293,7 +293,7 @@ class StopPointMapperTest {
         @Test
         fun `clamps the fraction to the whole book`() {
             // ----- Arrange -----
-            val overProgress = dnfBook(
+            val overProgress = dnfRow(
                 id = 1,
                 pages = 100,
                 read = unfinishedRead(
@@ -302,7 +302,7 @@ class StopPointMapperTest {
                 ),
             )
 
-            val pastLastPage = dnfBook(
+            val pastLastPage = dnfRow(
                 id = 2,
                 pages = 400,
                 read = unfinishedRead(

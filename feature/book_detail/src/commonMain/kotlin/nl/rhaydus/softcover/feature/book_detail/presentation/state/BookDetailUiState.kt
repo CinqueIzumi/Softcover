@@ -46,9 +46,10 @@ import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DateStyle
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingPaceForecast
@@ -345,7 +346,8 @@ internal data class BookDetailUiState(
     val showChooseListsSheet: Boolean = false,
 
     val createListPending: Boolean = false,
-    val userLists: ImmutableList<BookList> = persistentListOf(),
+    val listSummaries: ImmutableList<BookListSummary> = persistentListOf(),
+    val listEntries: ImmutableList<ListEntry> = persistentListOf(),
     val listsBeingMutated: ImmutableSet<Int> = persistentSetOf(),
 
     val chooseListsSheet: ChooseListsUiModel? = null,
@@ -476,10 +478,13 @@ internal data class BookDetailUiState(
      * (e.g. a scanned, un-shelved edition the user owns shows the owned badge and "Unmark as owned").
      */
     val ownedEditionIds: Set<Int>
-        get() = userLists.firstOrNull { it.isOwned }
-            ?.books
-            ?.mapTo(mutableSetOf()) { it.editionId }
-            .orEmpty()
+        get() {
+            val ownedListId = listSummaries.firstOrNull { it.isOwned }?.id ?: return emptySet()
+
+            return listEntries
+                .filter { it.listId == ownedListId }
+                .mapTo(mutableSetOf()) { it.editionId }
+        }
 
     fun isEditionOwned(edition: BookEdition?): Boolean = edition != null && edition.id in ownedEditionIds
 

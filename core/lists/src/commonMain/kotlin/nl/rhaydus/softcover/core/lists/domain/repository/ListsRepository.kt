@@ -1,13 +1,58 @@
 package nl.rhaydus.softcover.core.lists.domain.repository
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.lists.domain.model.ListsRefreshResult
 
 interface ListsRepository {
-    val allUserLists: Flow<List<BookList>>
+    fun observeListSummaries(): Flow<List<BookListSummary>>
+
+    fun observeListPage(
+        listId: Int,
+        query: ShelfQuery,
+    ): Flow<PagingData<ListBook>>
+
+    fun observeListStats(
+        listId: Int,
+        query: ShelfQuery,
+    ): Flow<ShelfStats>
+
+    fun observeListFacets(listId: Int): Flow<ShelfFacets>
+
+    fun observeListEntriesForBooks(bookIds: Set<Int>): Flow<List<ListEntry>>
+
+    fun observeListPoolSummaries(statuses: Set<BookStatus>): Flow<Map<Int, PoolSummary>>
+
+    suspend fun isInListPool(
+        listId: Int,
+        bookId: Int,
+        statuses: Set<BookStatus>,
+    ): Boolean
+
+    suspend fun getListPoolBookIdAt(
+        listId: Int,
+        statuses: Set<BookStatus>,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int?
+
+    fun observeListEntries(listId: Int): Flow<List<ListEntry>>
+
+    fun observeListBook(
+        listId: Int,
+        bookId: Int,
+    ): Flow<ListBook?>
 
     /**
      * Never queued: creating a list needs the server's id, so this throws when Hardcover is

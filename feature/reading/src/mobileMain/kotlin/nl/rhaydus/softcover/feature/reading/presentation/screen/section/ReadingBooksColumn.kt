@@ -4,28 +4,24 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import nl.rhaydus.designsystem.component.rememberLazyItemMutationAnimator
-import nl.rhaydus.softcover.core.component.bookcard.BookCard
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
-import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
-import nl.rhaydus.softcover.core.component.bookcard.bookCardHandOver
-import nl.rhaydus.softcover.core.component.bookcard.lazyKey
-import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEntryCoordinator
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.screen.MarkAsReadController
-import nl.rhaydus.softcover.feature.reading.presentation.screen.markAsReadSlide
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReadingBooksColumn(
     state: ReadingScreenUiState,
+    alsoReadingPages: LazyPagingItems<ReadingBookCard>,
+    onHoldPages: LazyPagingItems<ReadingBookCard>,
+    nightstandBooks: ImmutableList<Book>,
     runAction: (ReadingAction) -> Unit,
     onBookClick: (Book) -> Unit,
     controller: MarkAsReadController,
@@ -34,27 +30,27 @@ internal fun ReadingBooksColumn(
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit,
 ) {
-    val animator = rememberLazyItemMutationAnimator(
-        keys = remember(state.visibleAlsoReading) {
-            state.visibleAlsoReading.cards.filterNot(BookCardUiModel::isLoading).map { it.key.lazyKey }
-        },
-    )
-
-    val entry = rememberBookCardEntryCoordinator(
-        cards = state.visibleAlsoReading.cards,
-        key = "reading:rest",
+    val alsoReading = rememberAlsoReadingShelf(
+        pages = alsoReadingPages,
+        isLoading = state.isLoading,
     )
 
     val onStartSession = rememberSessionStarter(
-        books = state.books,
+        books = nightstandBooks,
         runAction = runAction,
     )
 
-    val onCardEvent = rememberReadingCardEventHandler(
-        alsoReading = state.visibleAlsoReading,
+    val onAlsoReadingEvent = rememberReadingCardEventHandler(
+        alsoReading = alsoReading.cardSet,
         runAction = runAction,
         onBookClick = onBookClick,
         onStartSession = onStartSession,
+    )
+
+    val onOnHoldEvent = rememberOnHoldCardEventHandler(
+        onHold = rememberLoadedCardSet(pages = onHoldPages),
+        runAction = runAction,
+        onBookClick = onBookClick,
     )
 
     LazyColumn(
@@ -76,44 +72,22 @@ internal fun ReadingBooksColumn(
             )
         }
 
-        if (state.visibleAlsoReading.isEmpty.not()) {
-            item(key = "also-reading-label") {
-                AlsoReadingHeader(model = state.visibleAlsoReadingHeader)
-            }
-
-            itemsIndexed(
-                state.visibleAlsoReading.cards,
-                key = { _, card -> card.key.lazyKey },
-            ) { index, card ->
-                val bookId = (card.key as? BookCardKey.Book)?.bookId ?: return@itemsIndexed
-
-                BookCard(
-                    model = card,
-                    onEvent = onCardEvent,
-                    modifier = Modifier.bookCardHandOver(
-                        scope = this,
-                        card = card,
-                        animator = animator,
-                        coordinator = entry,
-                        index = index,
-                    )
-                        .markAsReadSlide(
-                            controller,
-                            bookId,
-                        ),
-                )
-            }
+        if (state.hasAlsoReading) {
+            alsoReadingItems(
+                header = state.visibleAlsoReadingHeader,
+                shelf = alsoReading,
+                controller = controller,
+                onCardEvent = onAlsoReadingEvent,
+            )
         }
 
-        if (state.onHold.isEmpty.not()) {
-            item(key = "on-hold") {
-                OnHoldSection(
-                    fold = state.onHoldFold,
-                    onHold = state.onHold,
-                    runAction = runAction,
-                    onBookClick = onBookClick,
-                )
-            }
+        if (state.hasOnHold) {
+            onHoldItems(
+                fold = state.onHoldFold,
+                pages = onHoldPages,
+                runAction = runAction,
+                onCardEvent = onOnHoldEvent,
+            )
         }
     }
 }

@@ -1,10 +1,12 @@
 package nl.rhaydus.softcover.core.database.dao
 
 import android.content.Context
+import androidx.paging.PagingSource
 import androidx.room.Room
 import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -37,10 +39,18 @@ class HiddenRecommendationDaoTest {
         database.close()
     }
 
+    private suspend fun <T : Any> PagingSource<Int, T>.loadAll(): List<T> = load(
+        PagingSource.LoadParams.Refresh(
+            key = null,
+            loadSize = 100,
+            placeholdersEnabled = false,
+        ),
+    ).shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, T>>().data
+
     @Nested
     inner class Hide {
         @Test
-        fun `a hidden book shows up in the observed flow with its metadata`() = runTest(testDispatcher) {
+        fun `a hidden book is paged back with its metadata`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val entity = HiddenRecommendationEntity(
                 bookId = 7,
@@ -53,9 +63,7 @@ class HiddenRecommendationDaoTest {
             dao.hide(entity)
 
             // ----- Assert -----
-            dao.observeHiddenRecommendations().test {
-                awaitItem() shouldBe listOf(entity)
-            }
+            dao.hiddenRecommendationsPagingSource().loadAll() shouldBe listOf(entity)
         }
     }
 
@@ -71,9 +79,7 @@ class HiddenRecommendationDaoTest {
             dao.restore(bookId = 1)
 
             // ----- Assert -----
-            dao.observeHiddenRecommendations().test {
-                awaitItem().map { it.bookId } shouldContainExactly listOf(2)
-            }
+            dao.hiddenRecommendationsPagingSource().loadAll().map { it.bookId } shouldContainExactly listOf(2)
         }
     }
 
@@ -89,8 +95,71 @@ class HiddenRecommendationDaoTest {
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            dao.observeHiddenRecommendations().test {
-                awaitItem() shouldBe emptyList()
+            dao.hiddenRecommendationsPagingSource().loadAll() shouldBe emptyList()
+        }
+    }
+
+    @Nested
+    inner class HiddenBookIdsAmong {
+        @Test
+        fun `returns only the given ids that are hidden`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            listOf(7, 8).forEach { bookId ->
+                dao.hide(HiddenRecommendationEntity(bookId = bookId))
+            }
+
+            // ----- Act & Assert -----
+            dao.observeHiddenBookIdsAmong(bookIds = listOf(7, 9)).test {
+                awaitItem() shouldContainExactly listOf(7)
+            }
+        }
+    }
+
+    @Nested
+    inner class HiddenRecommendationsPagingSource {
+        @Test
+        fun `pages hidden books in book id order`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            listOf(9, 2, 5).forEach { bookId ->
+                dao.hide(HiddenRecommendationEntity(bookId = bookId))
+            }
+
+            // ----- Act -----
+            val rows = dao.hiddenRecommendationsPagingSource().loadAll()
+
+            // ----- Assert -----
+            rows.map { it.bookId } shouldContainExactly listOf(2, 5, 9)
+        }
+    }
+
+    @Nested
+    inner class ObserveHiddenRecommendationsCount {
+        @Test
+        fun `counts every hidden book`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            listOf(1, 2, 3).forEach { bookId ->
+                dao.hide(HiddenRecommendationEntity(bookId = bookId))
+            }
+
+            // ----- Act & Assert -----
+            dao.observeHiddenRecommendationsCount().test {
+                awaitItem() shouldBe 3
+            }
+        }
+
+        @Test
+        fun `drops when a book is restored`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            listOf(1, 2).forEach { bookId ->
+                dao.hide(HiddenRecommendationEntity(bookId = bookId))
+            }
+
+            // ----- Act -----
+            dao.restore(bookId = 1)
+
+            // ----- Assert -----
+            dao.observeHiddenRecommendationsCount().test {
+                awaitItem() shouldBe 1
             }
         }
     }

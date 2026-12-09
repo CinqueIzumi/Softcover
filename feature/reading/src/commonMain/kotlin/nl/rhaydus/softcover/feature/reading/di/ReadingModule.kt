@@ -1,7 +1,6 @@
 package nl.rhaydus.softcover.feature.reading.di
 
 import nl.rhaydus.softcover.core.book.di.bookModule
-import nl.rhaydus.softcover.core.deadlines.di.deadlinesModule
 import nl.rhaydus.softcover.core.domain.di.currentDateModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.notification.di.notificationModule
@@ -11,7 +10,6 @@ import nl.rhaydus.softcover.core.presentation.di.presentationModule
 import nl.rhaydus.softcover.core.profile.di.profileModule
 import nl.rhaydus.softcover.core.progresssheet.di.progressSheetModule
 import nl.rhaydus.softcover.feature.reading.presentation.collector.BookCardModelsCollector
-import nl.rhaydus.softcover.feature.reading.presentation.collector.BookDeadlinesCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.CoverModelsCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.CurrentlyReadingBooksCollector
 import nl.rhaydus.softcover.feature.reading.presentation.collector.DateStyleCollector
@@ -39,7 +37,6 @@ val readingModule = module {
         currentDateModule,
         dispatcherModule,
         bookModule,
-        deadlinesModule,
         personalModule,
         preferencesModule,
         profileModule,
@@ -50,19 +47,19 @@ val readingModule = module {
 
     factory {
         ReadingScreenScreenModel(
-            getCurrentlyReadingBooksUseCase = get(),
+            observeInProgressBooksUseCase = get(),
+            observeInProgressSummaryUseCase = get(),
+            observeInProgressPageUseCase = get(),
             updateBookProgressUseCase = get(),
             markBookAsReadUseCase = get(),
             saveBookVerdictUseCase = get(),
             refreshLibraryUseCase = get(),
             recordBookProgressUseCase = get(),
-            observeAllBookDeadlinesUseCase = get(),
             observeCurrentDateUseCase = get(),
             getDateStyleAsFlowUseCase = get(),
             observePlanTodayDismissalsUseCase = get(),
             dismissPlanTodayUseCase = get(),
             getWantToReadUserBooksUseCase = get(),
-            getPausedUserBooksUseCase = get(),
             observeOnHoldFoldedUseCase = get(),
             setOnHoldFoldedUseCase = get(),
             observeTrendingBooksUseCase = get(),
@@ -87,7 +84,6 @@ val readingModule = module {
     factory { FeaturedBookCollector() } bind ReadingCollector::class
     factory { DeadlineModelsCollector() } bind ReadingCollector::class
     factory { BookCardModelsCollector() } bind ReadingCollector::class
-    factory { BookDeadlinesCollector() } bind ReadingCollector::class
     factory { DateStyleCollector() } bind ReadingCollector::class
     factory { PlanTodayDismissalsCollector() } bind ReadingCollector::class
     factory { WantToReadCollector() } bind ReadingCollector::class

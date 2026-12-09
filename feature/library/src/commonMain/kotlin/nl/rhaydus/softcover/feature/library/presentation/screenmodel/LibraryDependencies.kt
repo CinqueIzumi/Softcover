@@ -2,19 +2,23 @@ package nl.rhaydus.softcover.feature.library.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import nl.rhaydus.softcover.core.book.domain.usecase.GetSortedAllUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetSortedBooksByStatusUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadingUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsWantToReadUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUserTagsByBookUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveBooksByIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfFacetsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfPageUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfStatsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.PauseBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ReorderShelfBooksUseCase
-import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveAllBookDeadlinesUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.HideRecommendedBookUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListEntriesForBooksUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListFacetsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListPageUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListStatsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RefreshRecommendedFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
@@ -36,20 +40,24 @@ import nl.rhaydus.softcover.core.presentation.session.ActiveSessionController
 import nl.rhaydus.toad.ActionDependencies
 
 internal class LibraryDependencies(
-    val getSortedAllUserBooksUseCase: GetSortedAllUserBooksUseCase,
-    val getSortedBooksByStatusUseCase: GetSortedBooksByStatusUseCase,
     val refreshLibraryUseCase: RefreshLibraryUseCase,
-    val getAllUserListsUseCase: GetAllUserListsUseCase,
     val getLibraryGridLayoutAsFlowUseCase: GetLibraryGridLayoutAsFlowUseCase,
     val setLibraryGridLayoutUseCase: SetLibraryGridLayoutUseCase,
     val getLibrarySortSettingsAsFlowUseCase: GetLibrarySortSettingsAsFlowUseCase,
     val setLibrarySortUseCase: SetLibrarySortUseCase,
-    val observeUserTagsByBookUseCase: ObserveUserTagsByBookUseCase,
-    val observeAllBookDeadlinesUseCase: ObserveAllBookDeadlinesUseCase,
     val getDateStyleAsFlowUseCase: GetDateStyleAsFlowUseCase,
     val getEnabledStatusCodesAsFlowUseCase: GetEnabledStatusCodesAsFlowUseCase,
     val getEnabledListIdsAsFlowUseCase: GetEnabledListIdsAsFlowUseCase,
     val getLibraryTabOrderAsFlowUseCase: GetLibraryTabOrderAsFlowUseCase,
+    val observeListSummariesUseCase: ObserveListSummariesUseCase,
+    val observeListEntriesForBooksUseCase: ObserveListEntriesForBooksUseCase,
+    val observeShelfStatsUseCase: ObserveShelfStatsUseCase,
+    val observeShelfFacetsUseCase: ObserveShelfFacetsUseCase,
+    val observeShelfPageUseCase: ObserveShelfPageUseCase,
+    val observeBooksByIdsUseCase: ObserveBooksByIdsUseCase,
+    val observeListStatsUseCase: ObserveListStatsUseCase,
+    val observeListFacetsUseCase: ObserveListFacetsUseCase,
+    val observeListPageUseCase: ObserveListPageUseCase,
     val getShelfSwipeEnabledAsFlowUseCase: GetShelfSwipeEnabledAsFlowUseCase,
     val markBookAsReadUseCase: MarkBookAsReadUseCase,
     val markBookAsReadingUseCase: MarkBookAsReadingUseCase,

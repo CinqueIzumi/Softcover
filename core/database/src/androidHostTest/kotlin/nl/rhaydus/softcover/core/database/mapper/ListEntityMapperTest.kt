@@ -10,9 +10,8 @@ import nl.rhaydus.softcover.core.database.model.BookEditionView
 import nl.rhaydus.softcover.core.database.model.BookEditionWithAuthors
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
-import nl.rhaydus.softcover.core.database.model.BookListEntity
-import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
+import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
 import nl.rhaydus.softcover.core.database.model.ListBookFull
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
@@ -23,6 +22,7 @@ import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.ListBook
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
+import nl.rhaydus.softcover.core.domain.model.TagCategory
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -225,34 +225,12 @@ class ListEntityMapperTest {
         listBook: ListBookEntity = stubListBookEntity(),
         book: BookFullEntity? = stubBookFullEntity(),
         edition: BookEditionWithAuthors? = stubBookEditionWithAuthors(),
+        userTags: List<BookUserTagEntity> = emptyList(),
     ): ListBookFull = ListBookFull(
         listBook = listBook,
         book = book,
         edition = edition,
-    )
-
-    private fun stubBookListEntity(
-        id: Int = 20,
-        name: String = "My List",
-        slug: String = "my-list",
-        ranked: Boolean = false,
-        privacySettingId: Int = PrivacySetting.PUBLIC.code,
-        signature: String? = null,
-    ): BookListEntity = BookListEntity(
-        id = id,
-        name = name,
-        slug = slug,
-        ranked = ranked,
-        privacySettingId = privacySettingId,
-        signature = signature,
-    )
-
-    private fun stubBookListWithBooks(
-        bookList: BookListEntity = stubBookListEntity(),
-        listBooks: List<ListBookFull> = emptyList(),
-    ): BookListWithBooks = BookListWithBooks(
-        bookList = bookList,
-        listBooks = listBooks,
+        userTags = userTags,
     )
     // endregion
     // =========================================================
@@ -355,6 +333,36 @@ class ListEntityMapperTest {
             // ----- Assert -----
             result.book shouldBe null
             result.listBookId shouldBe 42
+        }
+
+        @Test
+        fun `carries the book's user tags in category order`() {
+            // ----- Arrange -----
+            val listBookFull = stubListBookFull(
+                userTags = listOf(
+                    BookUserTagEntity(
+                        bookId = 1,
+                        category = TagCategory.OTHER.name,
+                        name = "reread",
+                        spoiler = false,
+                    ),
+                    BookUserTagEntity(
+                        bookId = 1,
+                        category = TagCategory.MOOD.name,
+                        name = "cozy",
+                        spoiler = false,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val result = listBookFull.toModel(isOwnedList = false)
+
+            // ----- Assert -----
+            result.userTags.map { it.name } shouldBe listOf(
+                "cozy",
+                "reread",
+            )
         }
 
         @Test
@@ -652,315 +660,6 @@ class ListEntityMapperTest {
             // ----- Assert -----
             result.edition?.id shouldBe topLevelEditionId
             result.editionId shouldBe topLevelEditionId
-        }
-    }
-
-    @Nested
-    inner class BookListWithBooksToModel {
-        @Test
-        fun `sorts list books by addedAt descending`() {
-            // ----- Arrange -----
-            val older = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 1,
-                    addedAt = "2024-01-01",
-                ),
-            )
-
-            val newer = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 2,
-                    addedAt = "2024-06-01",
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(listBooks = listOf(older, newer))
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 2
-            result.books[1].listBookId shouldBe 1
-        }
-
-        @Test
-        fun `places null addedAt entries last`() {
-            // ----- Arrange -----
-            val withDate = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 1,
-                    addedAt = "2024-01-01",
-                ),
-            )
-
-            val nullDate = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 2,
-                    addedAt = null,
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(listBooks = listOf(nullDate, withDate))
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 1
-            result.books[1].listBookId shouldBe 2
-        }
-
-        @Test
-        fun `uses listBookId descending as tiebreaker when addedAt values are equal`() {
-            // ----- Arrange -----
-            val lowerIdEntry = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 10,
-                    addedAt = "2024-03-01",
-                ),
-            )
-
-            val higherIdEntry = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 20,
-                    addedAt = "2024-03-01",
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(listBooks = listOf(lowerIdEntry, higherIdEntry))
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 20
-            result.books[1].listBookId shouldBe 10
-        }
-
-        @Test
-        fun `drops list entries whose book or edition relation is null`() {
-            // ----- Arrange -----
-            val fullyHydrated = stubListBookFull(
-                listBook = stubListBookEntity(listBookId = 1),
-            )
-
-            val nullBook = stubListBookFull(
-                listBook = stubListBookEntity(listBookId = 2),
-                book = null,
-            )
-
-            val nullEdition = stubListBookFull(
-                listBook = stubListBookEntity(listBookId = 3),
-                edition = null,
-            )
-
-            val wrapper = stubBookListWithBooks(
-                listBooks = listOf(fullyHydrated, nullBook, nullEdition),
-            )
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books.size shouldBe 1
-            result.books[0].listBookId shouldBe 1
-        }
-
-        @Test
-        fun `positioned books come before unpositioned ones regardless of addedAt`() {
-            // ----- Arrange -----
-            val unpositioned = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 1,
-                    addedAt = "2024-12-01",
-                ),
-            )
-
-            val positioned = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 2,
-                    position = 0,
-                    addedAt = "2023-01-01",
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(listBooks = listOf(unpositioned, positioned))
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 2
-            result.books[1].listBookId shouldBe 1
-        }
-
-        @Test
-        fun `multiple positioned books are ordered by ascending position`() {
-            // ----- Arrange -----
-            val pos2 = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 10,
-                    position = 2,
-                ),
-            )
-
-            val pos0 = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 11,
-                    position = 0,
-                ),
-            )
-
-            val pos1 = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 12,
-                    position = 1,
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(listBooks = listOf(pos2, pos0, pos1))
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 11
-            result.books[1].listBookId shouldBe 12
-            result.books[2].listBookId shouldBe 10
-        }
-
-        @Test
-        fun `unpositioned books fall back to addedAt descending after all positioned books`() {
-            // ----- Arrange -----
-            val positioned = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 1,
-                    position = 0,
-                    addedAt = "2023-01-01",
-                ),
-            )
-
-            val newerUnpositioned = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 2,
-                    addedAt = "2024-06-01",
-                ),
-            )
-
-            val olderUnpositioned = stubListBookFull(
-                listBook = stubListBookEntity(
-                    listBookId = 3,
-                    addedAt = "2023-03-01",
-                ),
-            )
-
-            val wrapper = stubBookListWithBooks(
-                listBooks = listOf(olderUnpositioned, newerUnpositioned, positioned),
-            )
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].listBookId shouldBe 1
-            result.books[1].listBookId shouldBe 2
-            result.books[2].listBookId shouldBe 3
-        }
-
-        @Test
-        fun `preserves list_books edition_id for owned slug even when userBook edition differs`() {
-            // ----- Arrange -----
-            val topLevelEditionId = 10
-            val userBookEditionId = 55
-
-            val topLevelEditionEntity = stubBookEditionEntity(
-                id = topLevelEditionId,
-                bookId = 1,
-            )
-
-            val topLevelEditionView = stubBookEditionView(
-                entity = topLevelEditionEntity,
-                isOwned = false,
-            )
-
-            val topLevelEditionWithAuthors = stubBookEditionWithAuthors(editionView = topLevelEditionView)
-
-            val userBookEditionEntity = stubBookEditionEntity(
-                id = userBookEditionId,
-                bookId = 1,
-            )
-
-            val userBookEditionView = stubBookEditionView(
-                entity = userBookEditionEntity,
-                isOwned = false,
-            )
-
-            val userBookEditionWithAuthors = stubBookEditionWithAuthors(editionView = userBookEditionView)
-
-            val userBookEntity = stubUserBookEntity(editionId = userBookEditionId)
-            val userBookWithJournals = stubUserBookWithJournals(userBook = userBookEntity)
-
-            val bookEntity = stubBookEntity(
-                id = 1,
-                defaultEditionId = userBookEditionId,
-            )
-
-            val bookFullEntity = stubBookFullEntity(
-                book = bookEntity,
-                editions = listOf(topLevelEditionWithAuthors, userBookEditionWithAuthors),
-                userBookWithJournals = userBookWithJournals,
-            )
-
-            val listBookEntity = stubListBookEntity(
-                bookId = 1,
-                editionId = topLevelEditionId,
-            )
-
-            val listBookFull = stubListBookFull(
-                listBook = listBookEntity,
-                book = bookFullEntity,
-                edition = topLevelEditionWithAuthors,
-            )
-
-            val bookListEntity = stubBookListEntity(slug = "owned")
-
-            val wrapper = stubBookListWithBooks(
-                bookList = bookListEntity,
-                listBooks = listOf(listBookFull),
-            )
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.books[0].editionId shouldBe topLevelEditionId
-        }
-
-        @Test
-        fun `reads PRIVATE privacy from entity's privacySettingId`() {
-            // ----- Arrange -----
-            val bookListEntity = stubBookListEntity(privacySettingId = PrivacySetting.PRIVATE.code)
-            val wrapper = stubBookListWithBooks(bookList = bookListEntity)
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.privacy shouldBe PrivacySetting.PRIVATE
-        }
-
-        @Test
-        fun `degrades unknown privacySettingId to PUBLIC`() {
-            // ----- Arrange -----
-            val bookListEntity = stubBookListEntity(privacySettingId = -1)
-            val wrapper = stubBookListWithBooks(bookList = bookListEntity)
-
-            // ----- Act -----
-            val result = wrapper.toModel()
-
-            // ----- Assert -----
-            result.privacy shouldBe PrivacySetting.PUBLIC
         }
     }
 }

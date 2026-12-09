@@ -4,7 +4,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
@@ -29,13 +28,13 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         exploreRepository = mockk(relaxed = true)
         booksRepository = mockk(relaxed = true)
 
-        every {
-            exploreRepository.dismissedContinueSeriesBooks
-        } returns flowOf(emptyList())
+        coEvery {
+            exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+        } returns emptyList()
 
-        every {
-            exploreRepository.dismissedContinueSeries
-        } returns flowOf(emptyList())
+        coEvery {
+            exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+        } returns emptyList()
 
         useCase = EnrichDismissedContinueSeriesMetadataUseCase(
             exploreRepository = exploreRepository,
@@ -71,6 +70,26 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         bookCount = bookCount,
     )
 
+    private fun stubLocalLibrary(vararg books: Book) {
+        coEvery {
+            booksRepository.getShelvedBookIdInSeries(seriesId = any())
+        } answers {
+            val seriesId = firstArg<Int>()
+
+            books.firstOrNull { book ->
+                book.seriesMemberships.any { membership -> membership.series.id == seriesId }
+            }?.id
+        }
+
+        every {
+            booksRepository.observeBooksByIds(ids = any())
+        } answers {
+            val ids = firstArg<List<Int>>()
+
+            flowOf(books.filter { book -> book.id in ids })
+        }
+    }
+
     private fun bookInSeries(
         id: Int,
         seriesId: Int,
@@ -101,38 +120,20 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `does nothing when no book or series rows need enrichment`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(
-                listOf(
-                    dismissedBook(
-                        bookId = 1,
-                        title = "Already enriched",
-                        seriesId = 10,
-                        seriesPosition = 1.0,
-                    ),
-                ),
-            )
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns emptyList()
 
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 10,
-                        seriesName = "Already enriched",
-                        authorText = "Some Author",
-                        bookCount = 5,
-                    ),
-                ),
-            )
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns emptyList()
 
             // ----- Act -----
             useCase()
 
             // ----- Assert -----
             coVerify(exactly = 0) { booksRepository.fetchBookById(any()) }
-            verify(exactly = 0) { booksRepository.books }
+            coVerify(exactly = 0) { booksRepository.getShelvedBookIdInSeries(any()) }
 
             coVerify(exactly = 0) {
                 exploreRepository.fetchNextInSeries(
@@ -153,95 +154,6 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 )
             }
         }
-
-        @Test
-        fun `only rows with null metadata are resolved, already-populated rows are skipped`() = runTest {
-            // ----- Arrange -----
-            val needsEnrichment = dismissedBook(
-                bookId = 1,
-                title = null,
-            )
-
-            val alreadyEnriched = dismissedBook(
-                bookId = 2,
-                title = "Foundation",
-                seriesId = 20,
-                seriesPosition = 3.0,
-            )
-
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(listOf(needsEnrichment, alreadyEnriched))
-
-            val fetched = bookInSeries(
-                id = 1,
-                seriesId = 100,
-            )
-
-            coEvery {
-                booksRepository.fetchBookById(id = 1)
-            } returns fetched
-
-            // ----- Act -----
-            useCase()
-
-            // ----- Assert -----
-            coVerify(exactly = 1) { booksRepository.fetchBookById(id = 1) }
-            coVerify(exactly = 0) { booksRepository.fetchBookById(id = 2) }
-        }
-
-        @Test
-        fun `a series row with a seriesName but null authorText or bookCount is still resolved`() = runTest {
-            // ----- Arrange -----
-            val needsEnrichment = dismissedSeries(
-                seriesId = 10,
-                seriesName = "Foundation",
-                authorText = null,
-                bookCount = null,
-            )
-
-            val alreadyEnriched = dismissedSeries(
-                seriesId = 20,
-                seriesName = "Dune Saga",
-                authorText = "Frank Herbert",
-                bookCount = 6,
-            )
-
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(listOf(needsEnrichment, alreadyEnriched))
-
-            val seed = bookInSeries(
-                id = 1,
-                seriesId = 10,
-                seriesName = "Foundation",
-            )
-
-            every {
-                booksRepository.books
-            } returns flowOf(listOf(seed))
-
-            // ----- Act -----
-            useCase()
-
-            // ----- Assert -----
-            coVerify {
-                exploreRepository.dismissContinueSeries(
-                    seriesId = 10,
-                    seriesName = "Foundation",
-                    coverUrl = seed.coverUrl,
-                    authorText = seed.authorString,
-                    bookCount = seed.bookSeries?.amountOfBooks,
-                )
-            }
-
-            coVerify(exactly = 0) {
-                exploreRepository.fetchNextInSeries(
-                    seriesId = 20,
-                    afterPosition = any(),
-                )
-            }
-        }
     }
 
     @Nested
@@ -249,14 +161,12 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `resolves a book row via booksRepository fetchBookById and writes metadata back`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(
-                listOf(
-                    dismissedBook(
-                        bookId = 42,
-                        title = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedBook(
+                    bookId = 42,
+                    title = null,
                 ),
             )
 
@@ -308,16 +218,14 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `re-enriches a row that has a title but is still missing a series position`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(
-                listOf(
-                    dismissedBook(
-                        bookId = 77,
-                        title = "Already Has Title",
-                        seriesId = null,
-                        seriesPosition = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedBook(
+                    bookId = 77,
+                    title = "Already Has Title",
+                    seriesId = null,
+                    seriesPosition = null,
                 ),
             )
 
@@ -402,15 +310,13 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `a book row keeps the series it was dismissed from`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(
-                listOf(
-                    dismissedBook(
-                        bookId = 5,
-                        title = "The Calculus Affair",
-                        seriesId = 20,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedBook(
+                    bookId = 5,
+                    title = "The Calculus Affair",
+                    seriesId = 20,
                 ),
             )
 
@@ -440,19 +346,15 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `a series row takes its name and count from the matching membership`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 20,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedSeries(
+                    seriesId = 20,
                 ),
             )
 
-            every {
-                booksRepository.books
-            } returns flowOf(listOf(bookInBothSeries))
+            stubLocalLibrary(bookInBothSeries)
 
             // ----- Act -----
             useCase()
@@ -473,16 +375,14 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
     @Nested
     inner class SeriesResolution {
         @Test
-        fun `resolves a series row from booksRepository books matching bookSeries id`() = runTest {
+        fun `resolves a series row from the local book in that series`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 100,
-                        seriesName = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedSeries(
+                    seriesId = 100,
+                    seriesName = null,
                 ),
             )
 
@@ -498,9 +398,10 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 seriesName = "Unrelated",
             )
 
-            every {
-                booksRepository.books
-            } returns flowOf(listOf(unrelatedBook, localBook))
+            stubLocalLibrary(
+                unrelatedBook,
+                localBook,
+            )
 
             // ----- Act -----
             useCase()
@@ -527,20 +428,16 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `falls back to exploreRepository fetchNextInSeries when no local book matches the series`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 200,
-                        seriesName = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedSeries(
+                    seriesId = 200,
+                    seriesName = null,
                 ),
             )
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             val seed = bookInSeries(
                 id = 3,
@@ -573,20 +470,16 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `leaves the series unenriched when the fetched seed has no bookSeries name`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 300,
-                        seriesName = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedSeries(
+                    seriesId = 300,
+                    seriesName = null,
                 ),
             )
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             val seed = PreviewData.baseBook.copy(
                 id = 4,
@@ -620,20 +513,16 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
         @Test
         fun `does not write back when neither a local book nor fetchNextInSeries resolves a seed`() = runTest {
             // ----- Arrange -----
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(
-                listOf(
-                    dismissedSeries(
-                        seriesId = 400,
-                        seriesName = null,
-                    ),
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(
+                dismissedSeries(
+                    seriesId = 400,
+                    seriesName = null,
                 ),
             )
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             coEvery {
                 exploreRepository.fetchNextInSeries(
@@ -673,9 +562,9 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 title = null,
             )
 
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(listOf(failingBook, succeedingBook))
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns listOf(failingBook, succeedingBook)
 
             coEvery {
                 booksRepository.fetchBookById(id = 1)
@@ -728,13 +617,11 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 seriesName = null,
             )
 
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(listOf(failingSeries, succeedingSeries))
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns listOf(failingSeries, succeedingSeries)
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             coEvery {
                 exploreRepository.fetchNextInSeries(
@@ -801,17 +688,15 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 )
             }
 
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(books)
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns books
 
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(series)
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns series
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             books.forEach { book ->
                 coEvery {
@@ -874,17 +759,15 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
                 )
             }
 
-            every {
-                exploreRepository.dismissedContinueSeriesBooks
-            } returns flowOf(books)
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(limit = any())
+            } returns books
 
-            every {
-                exploreRepository.dismissedContinueSeries
-            } returns flowOf(series)
+            coEvery {
+                exploreRepository.getDismissedContinueSeriesMissingMetadata(limit = any())
+            } returns series
 
-            every {
-                booksRepository.books
-            } returns flowOf(emptyList())
+            stubLocalLibrary()
 
             books.forEach { book ->
                 coEvery {

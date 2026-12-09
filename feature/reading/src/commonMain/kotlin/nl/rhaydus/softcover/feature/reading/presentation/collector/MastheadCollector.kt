@@ -16,7 +16,7 @@ import nl.rhaydus.toad.ActionScope
 /**
  * Builds both Reading mastheads — the desktop [PageMastheadSize.Regular] one and the mobile
  * [PageMastheadSize.Compact] one sharing space with pull-to-refresh — and the desktop refresh action's
- * label and enabled state, from [ReadingScreenUiState.books] and [ReadingScreenUiState.isRefreshing].
+ * label and enabled state, from [ReadingScreenUiState.readingSummary] and [ReadingScreenUiState.isRefreshing].
  */
 internal class MastheadCollector : ReadingCollector {
     override suspend fun onLaunch(
@@ -26,8 +26,8 @@ internal class MastheadCollector : ReadingCollector {
         scope.state
             .map {
                 MastheadSnapshot(
-                    bookCount = it.books.size,
-                    averageProgress = it.books.averageProgress(),
+                    bookCount = it.readingSummary.bookCount,
+                    averageProgress = it.readingSummary.averageProgress,
                     isRefreshing = it.isRefreshing,
                     hasLoadedBooks = it.hasLoadedBooks,
                 )

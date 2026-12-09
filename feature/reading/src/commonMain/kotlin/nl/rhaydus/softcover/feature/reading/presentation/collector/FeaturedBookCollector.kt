@@ -3,7 +3,6 @@ package nl.rhaydus.softcover.feature.reading.presentation.collector
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toDeadlineProgress
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedBookUiModel
@@ -24,13 +23,12 @@ internal class FeaturedBookCollector : ReadingCollector {
         dependencies: ReadingScreenDependencies,
     ) {
         scope.state
-            .map {
-                val featuredBook: Book? = it.books.firstOrNull()
-
-                featuredBook to featuredBook?.let { book -> it.deadlines[book.id] }
-            }
+            .map { it.featured }
             .distinctUntilChanged()
-            .collectLatest { (featuredBook, deadline) ->
+            .collectLatest { featured ->
+                val featuredBook = featured?.book
+                val deadline = featured?.deadline
+
                 val progress = featuredBook
                     ?.toFeaturedProgress(
                         expectedFraction = featuredBook.toDeadlineProgress(deadline)?.expectedFraction,

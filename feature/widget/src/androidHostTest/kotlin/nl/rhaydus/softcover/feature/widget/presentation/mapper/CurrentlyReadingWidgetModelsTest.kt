@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.feature.widget.presentation.model.BookArtworkUiModel
@@ -44,12 +45,6 @@ class CurrentlyReadingWidgetModelsTest {
         washPrimary = mockk<Bitmap>(),
         washTertiary = mockk<Bitmap>(),
     )
-    private val books = listOf(
-        book(1),
-        book(2),
-        book(3),
-    )
-
     private fun book(
         id: Int,
         percent: Float = 0f,
@@ -79,10 +74,19 @@ class CurrentlyReadingWidgetModelsTest {
         }
     }
 
+    private fun spot(
+        book: Book,
+        position: Int = 0,
+        count: Int = 1,
+    ) = ShelfSpot(
+        book = book,
+        position = position,
+        count = count,
+    )
+
     private fun models(
         isSignedIn: Boolean = true,
-        shelf: Flow<List<Book>>,
-        selectedBookId: Flow<Int?> = flowOf(null),
+        shelfSpot: Flow<ShelfSpot?>,
         coverHeightDp: Flow<Int> = flowOf(200),
         barWidthsDp: Flow<Set<Int>> = flowOf(setOf(100)),
         coverBitmap: suspend (Book, Int) -> Bitmap? = { book, heightDp ->
@@ -93,8 +97,7 @@ class CurrentlyReadingWidgetModelsTest {
     ): Flow<CurrentlyReadingWidgetUiModel> = currentlyReadingWidgetModels(
         isSignedIn = flowOf(isSignedIn),
         themeConfiguration = flowOf(ThemeConfiguration()),
-        shelf = shelf,
-        selectedBookId = selectedBookId,
+        shelfSpot = shelfSpot,
         coverBitmap = coverBitmap,
         coverHeightDp = coverHeightDp,
         barWidthsDp = barWidthsDp,
@@ -122,7 +125,7 @@ class CurrentlyReadingWidgetModelsTest {
             // ----- Arrange -----
             val flow = models(
                 isSignedIn = false,
-                shelf = flowOf(listOf(book(1))),
+                shelfSpot = flowOf(spot(book(1))),
             )
 
             // ----- Act -----
@@ -136,7 +139,7 @@ class CurrentlyReadingWidgetModelsTest {
         @Test
         fun `signed in with an empty shelf shows the empty content`() = runTest {
             // ----- Arrange -----
-            val flow = models(shelf = flowOf(emptyList()))
+            val flow = models(shelfSpot = flowOf(null))
 
             // ----- Act -----
             flow.test {
@@ -149,7 +152,7 @@ class CurrentlyReadingWidgetModelsTest {
         @Test
         fun `a single book shows an eyebrow without a position and cannot cycle`() = runTest {
             // ----- Arrange -----
-            val flow = models(shelf = flowOf(listOf(book(1))))
+            val flow = models(shelfSpot = flowOf(spot(book(1))))
 
             // ----- Act -----
             flow.test {
@@ -162,28 +165,16 @@ class CurrentlyReadingWidgetModelsTest {
         }
 
         @Test
-        fun `several books show the position of the first book by default and can cycle`() = runTest {
-            // ----- Arrange -----
-            val flow = models(shelf = flowOf(books))
-
-            // ----- Act -----
-            flow.test {
-                // ----- Assert -----
-                val reading = awaitItem().reading()
-                reading.title shouldBe "Title 1"
-                reading.author shouldBe "Author 1"
-                reading.eyebrow shouldBe "READING · 1/3"
-                reading.canCycle shouldBe true
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-        @Test
-        fun `the shown book follows the selected book id`() = runTest {
+        fun `several books show the shown book's place on the shelf and can cycle`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = flowOf(3),
+                shelfSpot = flowOf(
+                    spot(
+                        book = book(3),
+                        position = 2,
+                        count = 3,
+                    ),
+                ),
             )
 
             // ----- Act -----
@@ -191,48 +182,9 @@ class CurrentlyReadingWidgetModelsTest {
                 // ----- Assert -----
                 val reading = awaitItem().reading()
                 reading.title shouldBe "Title 3"
+                reading.author shouldBe "Author 3"
                 reading.eyebrow shouldBe "READING · 3/3"
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-        @Test
-        fun `a selected book that left the shelf falls back to the first book`() = runTest {
-            // ----- Arrange -----
-            val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = flowOf(99),
-            )
-
-            // ----- Act -----
-            flow.test {
-                // ----- Assert -----
-                awaitItem().reading().title shouldBe "Title 1"
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-        @Test
-        fun `reordering the shelf keeps the selected book shown`() = runTest {
-            // ----- Arrange -----
-            val shelf = MutableStateFlow(books)
-
-            val flow = models(
-                shelf = shelf,
-                selectedBookId = flowOf(2),
-            )
-
-            flow.test {
-                awaitItem()
-                awaitItem()
-
-                // ----- Act -----
-                shelf.value = books.reversed()
-
-                // ----- Assert -----
-                val reading = awaitItem().reading()
-                reading.title shouldBe "Title 2"
-                reading.eyebrow shouldBe "READING · 2/3"
+                reading.canCycle shouldBe true
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -244,8 +196,8 @@ class CurrentlyReadingWidgetModelsTest {
         fun `the first emission has text with the images pending`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(
-                    listOf(
+                shelfSpot = flowOf(
+                    spot(
                         book(
                             id = 1,
                             percent = 40f,
@@ -272,7 +224,7 @@ class CurrentlyReadingWidgetModelsTest {
         fun `the stage after a book without a cover or artwork no longer has its images pending`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(listOf(book(1))),
+                shelfSpot = flowOf(spot(book(1))),
                 coverBitmap = { _, _ -> null },
             )
 
@@ -293,8 +245,13 @@ class CurrentlyReadingWidgetModelsTest {
         fun `the second emission carries the stored bitmaps for the shown book`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = flowOf(2),
+                shelfSpot = flowOf(
+                    spot(
+                        book = book(2),
+                        position = 1,
+                        count = 3,
+                    ),
+                ),
                 barWidthsDp = flowOf(setOf(90, 140)),
             )
 
@@ -327,8 +284,13 @@ class CurrentlyReadingWidgetModelsTest {
         fun `images are requested for the shown book only`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = flowOf(2),
+                shelfSpot = flowOf(
+                    spot(
+                        book = book(2),
+                        position = 1,
+                        count = 3,
+                    ),
+                ),
             )
 
             // ----- Act -----
@@ -346,19 +308,14 @@ class CurrentlyReadingWidgetModelsTest {
         fun `progress is rendered from the shown book percentage once per requested width`() = runTest {
             // ----- Arrange -----
             val flow = models(
-                shelf = flowOf(
-                    listOf(
-                        book(
-                            id = 1,
-                            percent = 10f,
-                        ),
+                shelfSpot = flowOf(
+                    spot(
                         book(
                             id = 2,
                             percent = 50f,
                         ),
                     ),
                 ),
-                selectedBookId = flowOf(2),
                 barWidthsDp = flowOf(setOf(90, 140, 200)),
             )
 
@@ -384,8 +341,7 @@ class CurrentlyReadingWidgetModelsTest {
             val flow = currentlyReadingWidgetModels(
                 isSignedIn = flowOf(true),
                 themeConfiguration = flowOf(ThemeConfiguration()),
-                shelf = flowOf(listOf(book(1))),
-                selectedBookId = flowOf(null),
+                shelfSpot = flowOf(spot(book(1))),
                 coverBitmap = { _, _ -> null },
                 coverHeightDp = flowOf(200),
                 barWidthsDp = flowOf(setOf(90, 140)),
@@ -407,8 +363,8 @@ class CurrentlyReadingWidgetModelsTest {
         @Test
         fun `a progress change for the shown book renders its bar again`() = runTest {
             // ----- Arrange -----
-            val shelf = MutableStateFlow(
-                listOf(
+            val shelfSpot = MutableStateFlow<ShelfSpot?>(
+                spot(
                     book(
                         id = 1,
                         percent = 10f,
@@ -416,14 +372,14 @@ class CurrentlyReadingWidgetModelsTest {
                 ),
             )
 
-            val flow = models(shelf = shelf)
+            val flow = models(shelfSpot = shelfSpot)
 
             flow.test {
                 awaitItem()
                 awaitItem()
 
                 // ----- Act -----
-                shelf.value = listOf(
+                shelfSpot.value = spot(
                     book(
                         id = 1,
                         percent = 20f,
@@ -443,11 +399,10 @@ class CurrentlyReadingWidgetModelsTest {
         fun `selecting another book while images are pending drops the stale images`() = runTest {
             // ----- Arrange -----
             val gate = CompletableDeferred<Bitmap?>()
-            val selected = MutableStateFlow<Int?>(1)
+            val shelfSpot = MutableStateFlow<ShelfSpot?>(spot(book(1)))
 
             val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = selected,
+                shelfSpot = shelfSpot,
                 coverBitmap = { book, _ -> if (book.id == 1) gate.await() else coverBitmap },
             )
 
@@ -455,7 +410,7 @@ class CurrentlyReadingWidgetModelsTest {
                 awaitItem().reading().title shouldBe "Title 1"
 
                 // ----- Act -----
-                selected.value = 2
+                shelfSpot.value = spot(book(2))
                 gate.complete(coverBitmap)
 
                 // ----- Assert -----
@@ -473,7 +428,7 @@ class CurrentlyReadingWidgetModelsTest {
             val widths = MutableStateFlow(setOf(90))
 
             val flow = models(
-                shelf = flowOf(books),
+                shelfSpot = flowOf(spot(book(1))),
                 barWidthsDp = widths,
             )
 
@@ -496,8 +451,13 @@ class CurrentlyReadingWidgetModelsTest {
             val widths = MutableStateFlow(setOf(90))
 
             val flow = models(
-                shelf = flowOf(books),
-                selectedBookId = flowOf(2),
+                shelfSpot = flowOf(
+                    spot(
+                        book = book(2),
+                        position = 1,
+                        count = 3,
+                    ),
+                ),
                 barWidthsDp = widths,
             )
 
@@ -524,7 +484,7 @@ class CurrentlyReadingWidgetModelsTest {
             val heights = MutableStateFlow(200)
 
             val flow = models(
-                shelf = flowOf(books),
+                shelfSpot = flowOf(spot(book(1))),
                 coverHeightDp = heights,
             )
 

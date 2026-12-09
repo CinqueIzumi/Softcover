@@ -37,10 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.designsystem.theme.StandardPreview
@@ -48,8 +52,8 @@ import nl.rhaydus.softcover.core.component.sheet.modelOrNull
 import nl.rhaydus.softcover.core.designsystem.presentation.theme.SoftcoverTheme
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.core.presentation.util.TabReselectScrollToTopEffect
 import nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction
 import nl.rhaydus.softcover.feature.library.presentation.action.OnRefreshAction
@@ -67,6 +71,8 @@ import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibraryS
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibrarySelectionHeader
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibrarySheets
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.MastheadHeader
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab as LibraryContentTab
 
@@ -83,6 +89,8 @@ internal actual fun LibraryScreenLayout(
     onEditionClick: (BookEdition) -> Unit,
     onTabLongPress: () -> Unit,
     gridStateFor: (String) -> LazyGridState,
+    bookPagesFor: (String) -> Flow<PagingData<LibraryBookCard>>,
+    editionPagesFor: (String) -> Flow<PagingData<LibraryEditionCard>>,
     topAppBarState: TopAppBarState,
 ) {
     val tabs = state.visibleTabs
@@ -286,6 +294,7 @@ internal actual fun LibraryScreenLayout(
                     when (val tab = tabs.getOrNull(page)) {
                         is LibraryContentTab.CustomList -> EditionList(
                             tab = tab,
+                            pages = editionPagesFor(tab.id).collectAsLazyPagingItems(),
                             state = state,
                             gridState = gridStateFor(tab.id),
                             onEditionClick = onEditionClick,
@@ -296,6 +305,7 @@ internal actual fun LibraryScreenLayout(
                         is LibraryContentTab.Status,
                         -> BookList(
                             tab = tab,
+                            pages = bookPagesFor(tab.id).collectAsLazyPagingItems(),
                             state = state,
                             gridState = gridStateFor(tab.id),
                             onBookClick = onBookClick,
@@ -335,19 +345,14 @@ private fun LibraryScreenPreview() {
                     LibraryContentTab.Status.of(UserBookStatus.CURRENTLY_READING),
                     LibraryContentTab.Status.of(UserBookStatus.WANT_TO_READ),
                 ),
-                booksByTab = persistentMapOf(
-                    "status-1" to persistentListOf(
-                        PreviewData.baseBook.copy(title = "Last to Leave the room"),
-                        PreviewData.baseBook.copy(title = "Futility"),
-                        PreviewData.baseBook.copy(title = "We call them witches"),
-                    ),
-                ),
             ),
             runAction = {},
             onBookClick = {},
             onEditionClick = {},
             onTabLongPress = {},
             gridStateFor = { LazyGridState() },
+            bookPagesFor = { emptyFlow() },
+            editionPagesFor = { emptyFlow() },
             topAppBarState = rememberTopAppBarState(),
         )
     }
@@ -363,7 +368,12 @@ private fun LibraryEmptyScreenPreview() {
                     LibraryContentTab.All,
                     LibraryContentTab.Status.of(UserBookStatus.WANT_TO_READ),
                 ),
-                booksByTab = persistentMapOf("status-1" to persistentListOf()),
+                tabStatsByTab = persistentMapOf(
+                    "status-1" to ShelfStats(
+                        itemCount = 0,
+                        totalPages = 0,
+                    ),
+                ),
                 isLoading = false,
             ),
             runAction = {},
@@ -371,6 +381,8 @@ private fun LibraryEmptyScreenPreview() {
             onEditionClick = {},
             onTabLongPress = {},
             gridStateFor = { LazyGridState() },
+            bookPagesFor = { emptyFlow() },
+            editionPagesFor = { emptyFlow() },
             topAppBarState = rememberTopAppBarState(),
         )
     }

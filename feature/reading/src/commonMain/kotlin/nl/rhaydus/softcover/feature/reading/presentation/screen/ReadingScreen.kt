@@ -6,11 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.haptics.FeedbackEvent
@@ -25,7 +28,9 @@ import nl.rhaydus.softcover.core.presentation.prefetch.LocalBookDetailPrefetcher
 import nl.rhaydus.softcover.core.presentation.prefetch.rememberBookDetailPrefetcher
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberNightstandBooks
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenScreenModel
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 import org.koin.compose.koinInject
 
@@ -43,8 +48,16 @@ object ReadingScreen : Screen {
 
         val haptics = LocalHaptics.current
 
+        val alsoReadingPages = screenModel.alsoReadingPages.collectAsLazyPagingItems()
+        val onHoldPages = screenModel.onHoldPages.collectAsLazyPagingItems()
+
+        val nightstandBooks = rememberNightstandBooks(
+            featured = state.featured,
+            alsoReading = alsoReadingPages,
+        )
+
         val controller = rememberMarkAsReadController(
-            books = state.books,
+            books = nightstandBooks,
             runAction = screenModel::runAction,
         )
 
@@ -66,6 +79,9 @@ object ReadingScreen : Screen {
         CompositionLocalProvider(LocalBookDetailPrefetcher provides prefetcher) {
             ReadingScreenLayout(
                 state = state,
+                alsoReadingPages = alsoReadingPages,
+                onHoldPages = onHoldPages,
+                nightstandBooks = nightstandBooks,
                 runAction = screenModel::runAction,
                 controller = controller,
                 onBookClick = {
@@ -97,6 +113,9 @@ object ReadingScreen : Screen {
 @Composable
 internal expect fun ReadingScreenLayout(
     state: ReadingScreenUiState,
+    alsoReadingPages: LazyPagingItems<ReadingBookCard>,
+    onHoldPages: LazyPagingItems<ReadingBookCard>,
+    nightstandBooks: ImmutableList<Book>,
     runAction: (ReadingAction) -> Unit,
     controller: MarkAsReadController,
     onBookClick: (Book) -> Unit,

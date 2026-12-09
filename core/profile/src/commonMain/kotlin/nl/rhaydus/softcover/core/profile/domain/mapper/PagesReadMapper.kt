@@ -27,13 +27,13 @@ internal fun toPagesRead(
     ).filter { it.date in range }
 
     val finishedIds = inputs.readBooks
-        .filter { it.userBook?.finishDate.isIn(range) }
-        .map { it.id }
+        .filter { it.finishDate.isIn(range) }
+        .map { it.bookId }
         .toSet()
 
     val stoppedIds = inputs.didNotFinishBooks
-        .filter { it.userBook?.stopDate.isIn(range) }
-        .map { it.id }
+        .filter { it.stopDate.isIn(range) }
+        .map { it.bookId }
         .toSet()
 
     val total = credits.sumOf { it.pages }

@@ -88,7 +88,7 @@ val profileModule = module {
 
     factory {
         ObserveDidNotFinishStatsUseCase(
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
             observeUserTagsByBookUseCase = get(),
             observeAllDidNotFinishReasonsUseCase = get(),
             appDispatchers = get(),
@@ -97,22 +97,22 @@ val profileModule = module {
 
     factory {
         ObserveReadingListStatsUseCase(
-            getAllUserBooksUseCase = get(),
+            booksRepository = get(),
             appDispatchers = get(),
         )
     }
 
     factory {
         ObserveLongestWaitingUseCase(
-            getAllUserBooksUseCase = get(),
-            getAllUserListsUseCase = get(),
+            booksRepository = get(),
+            listsRepository = get(),
             appDispatchers = get(),
         )
     }
 
     factory {
         ObserveReadingStatsUseCase(
-            getReadUserBooksUseCase = get(),
+            booksRepository = get(),
             observeUserTagsByBookUseCase = get(),
             appDispatchers = get(),
         )
@@ -120,20 +120,14 @@ val profileModule = module {
 
     factory {
         FillReaderEditionLanguagesUseCase(
-            getCurrentlyReadingUserBooksUseCase = get(),
-            getPausedUserBooksUseCase = get(),
-            getReadUserBooksUseCase = get(),
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
             fillEditionLanguagesUseCase = get(),
         )
     }
 
     factory {
         ObserveDiversityStatsUseCase(
-            getCurrentlyReadingUserBooksUseCase = get(),
-            getPausedUserBooksUseCase = get(),
-            getReadUserBooksUseCase = get(),
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
             observeProgressUpdatesUseCase = get(),
             observeAllBookTraitsUseCase = get(),
             observeAllBookCopiesUseCase = get(),
@@ -144,10 +138,7 @@ val profileModule = module {
 
     factory {
         ObserveHowYouReadStatsUseCase(
-            getCurrentlyReadingUserBooksUseCase = get(),
-            getPausedUserBooksUseCase = get(),
-            getReadUserBooksUseCase = get(),
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
             observeProgressUpdatesUseCase = get(),
             observeAllBookTraitsUseCase = get(),
             observeAllBookMoodsUseCase = get(),
@@ -158,7 +149,7 @@ val profileModule = module {
 
     factory {
         ObserveRatingsAgainstTraitsUseCase(
-            getReadUserBooksUseCase = get(),
+            booksRepository = get(),
             observeAllBookTraitsUseCase = get(),
             observeAllBookMoodsUseCase = get(),
             appDispatchers = get(),
@@ -169,14 +160,14 @@ val profileModule = module {
         ObserveRecommenderPageUseCase(
             observeRecommenderUseCase = get(),
             observeRecommenderBookRecommendationsUseCase = get(),
-            getAllUserBooksUseCase = get(),
+            booksRepository = get(),
             appDispatchers = get(),
         )
     }
 
     factory {
         ObserveRecommenderStandingsUseCase(
-            getAllUserBooksUseCase = get(),
+            booksRepository = get(),
             observeAllBookRecommendationsUseCase = get(),
             observeRecommendersUseCase = get(),
             appDispatchers = get(),
@@ -185,7 +176,7 @@ val profileModule = module {
 
     factory {
         ObserveRecommendersInRangeUseCase(
-            getAllUserBooksUseCase = get(),
+            booksRepository = get(),
             observeProgressUpdatesUseCase = get(),
             observeAllBookRecommendationsUseCase = get(),
             observeRecommendersUseCase = get(),
@@ -196,10 +187,7 @@ val profileModule = module {
 
     factory {
         ObserveSpendStatsUseCase(
-            getCurrentlyReadingUserBooksUseCase = get(),
-            getPausedUserBooksUseCase = get(),
-            getReadUserBooksUseCase = get(),
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
             observeProgressUpdatesUseCase = get(),
             observeAllBookCopiesUseCase = get(),
             appDispatchers = get(),
@@ -209,8 +197,9 @@ val profileModule = module {
 
     factory {
         ObserveWrittenStatsUseCase(
-            getAllUserBooksUseCase = get(),
-            observeAllQuotesUseCase = get(),
+            booksRepository = get(),
+            observeQuoteTallyUseCase = get(),
+            observeMostQuotedShelvedBookUseCase = get(),
             timeZone = get(),
             appDispatchers = get(),
         )
@@ -218,7 +207,7 @@ val profileModule = module {
 
     factory {
         ObserveTimeToFinishUseCase(
-            getAllUserBooksUseCase = get(),
+            booksRepository = get(),
             appDispatchers = get(),
         )
     }
@@ -234,8 +223,7 @@ val profileModule = module {
     factory {
         ObservePageCreditInputsUseCase(
             observeProgressUpdatesUseCase = get(),
-            getReadUserBooksUseCase = get(),
-            getDidNotFinishUserBooksUseCase = get(),
+            booksRepository = get(),
         )
     }
 

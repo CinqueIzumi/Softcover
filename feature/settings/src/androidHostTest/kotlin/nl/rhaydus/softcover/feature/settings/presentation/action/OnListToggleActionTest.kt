@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.feature.settings.presentation.event.LibraryVisibilitySettingsEvent
 import nl.rhaydus.softcover.feature.settings.presentation.model.LibraryTabEntry
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.LibraryVisibilitySettingsDependencies
@@ -62,19 +62,13 @@ class OnListToggleActionTest {
     private fun stubBookList(
         id: Int,
         name: String,
-    ): BookList = mockk {
-        every {
-            this@mockk.id
-        } returns id
-
-        every {
-            this@mockk.name
-        } returns name
-
-        every {
-            this@mockk.books
-        } returns emptyList()
-    }
+    ) = BookListSummary(
+        id = id,
+        name = name,
+        slug = "list-$id",
+        ranked = false,
+        bookCount = 0,
+    )
 
     @Nested
     inner class Execute {

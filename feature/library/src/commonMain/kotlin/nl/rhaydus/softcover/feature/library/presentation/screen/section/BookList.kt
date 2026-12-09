@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.paging.compose.LazyPagingItems
 import nl.rhaydus.designsystem.component.DesktopContextMenu
 import nl.rhaydus.designsystem.component.DesktopContextMenuItem
 import nl.rhaydus.designsystem.component.rememberLazyItemMutationAnimator
@@ -28,10 +28,10 @@ import nl.rhaydus.designsystem.modifier.platformModifierClick
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCard
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
 import nl.rhaydus.softcover.core.component.bookcard.bookCardHandOver
 import nl.rhaydus.softcover.core.component.bookcard.lazyKey
 import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEntryCoordinator
+import nl.rhaydus.softcover.core.component.bookcard.toBookCardSet
 import nl.rhaydus.softcover.core.component.haptics.rememberReorderHaptics
 import nl.rhaydus.softcover.core.component.reorder.reorderLift
 import nl.rhaydus.softcover.core.component.state.EmptyState
@@ -46,6 +46,7 @@ import nl.rhaydus.softcover.feature.library.presentation.action.OnEnterSelection
 import nl.rhaydus.softcover.feature.library.presentation.action.OnReorderShelfBooksAction
 import nl.rhaydus.softcover.feature.library.presentation.action.OnSelectBookRangeAction
 import nl.rhaydus.softcover.feature.library.presentation.action.OnToggleBookSelectionAction
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.RecommendedRailPlacement
 import nl.rhaydus.softcover.feature.library.presentation.state.bookReorderStatusFor
@@ -57,14 +58,13 @@ import nl.rhaydus.softcover.core.presentation.model.LibraryTab as LibraryContent
 internal fun BookList(
     tab: LibraryContentTab,
     state: LibraryUiState,
+    pages: LazyPagingItems<LibraryBookCard>,
     gridState: LazyGridState,
     onBookClick: (Book) -> Unit,
     runAction: (LibraryAction) -> Unit,
     columnsOverride: GridCells? = null,
 ) {
-    val rawBooks = state.booksByTab[tab.id]
-
-    if (rawBooks != null && rawBooks.isEmpty() && state.isLoading.not()) {
+    if (state.tabStatsByTab[tab.id]?.itemCount == 0 && state.isLoading.not()) {
         val emptyState = state.emptyStatesByTab[tab.id]
 
         val recommendedRail = state.recommendedRailByTab[tab.id]?.takeIf {
@@ -103,24 +103,29 @@ internal fun BookList(
         return
     }
 
-    val tabCards = state.bookCardsByTab[tab.id] ?: state.loadingCards
+    val snapshot = pages.itemSnapshotList
 
-    val cardSet = tabCards.set
-    val cards = cardSet.cards
+    val loaded = remember(snapshot) { snapshot.items }
 
-    // Books arrive pre-sorted from the DAO via SQL ORDER BY; DisplayListsCollector applies the
-    // search + Read-tab year filter off the main thread, and BookCardModelsCollector builds the
-    // cards from that result. The cards carry the order and their own books, so a card's event or
-    // menu resolves to the book it was built from even while the live lists are ahead of the cards.
-    val visibleKeys = remember(cards) { cards.map { it.key.lazyKey } }
+    val isShowingStandIns = pages.itemCount == 0
 
-    val bookIdByLazyKey = remember(cards) {
-        cards.mapNotNull { card ->
-            (card.key as? BookCardKey.Book)?.takeUnless { card.isLoading }?.let { card.key.lazyKey to it.bookId }
-        }.toMap()
+    val standIns = state.loadingCards.set.cards
+
+    val visibleKeys = remember(snapshot, standIns) {
+        if (snapshot.isEmpty()) {
+            standIns.map { it.key.lazyKey }
+        } else {
+            snapshot.mapIndexed { index, item -> item?.model?.key?.lazyKey ?: placeholderKey(index = index) }
+        }
     }
 
-    val isShowingStandIns = remember(cards) { cards.any { it.isLoading } }
+    val cardSet = remember(loaded) { loaded.map { it.model to it }.toBookCardSet() }
+
+    val cardsByLazyKey = remember(loaded) { loaded.associateBy { it.model.key.lazyKey } }
+
+    val bookIdByLazyKey = remember(loaded) { loaded.associate { it.model.key.lazyKey to it.book.id } }
+
+    val layout = loaded.firstOrNull()?.layout ?: state.loadingCards.layout
 
     val sortMode = state.sortModeFor(tabId = tab.id)
     val selectionMode = state.selectionMode
@@ -133,9 +138,8 @@ internal fun BookList(
     // MANUAL sort renders display-only unless the user has explicitly entered rearrange mode. The
     // saved order stays visible with normal tap/long-press and no handles, so scrolling can't
     // nudge it. The grid is the SAME node either way — items only gain a drag handle and drop
-    // their tap targets — so toggling rearrange never disposes and recomposes the grid, which is
-    // what flashed every cover (each `AsyncImage` remounting and reloading) on the old
-    // swap-between-two-grids path.
+    // their tap targets — so toggling rearrange never disposes and recomposes the grid, which
+    // would flash every cover (each `AsyncImage` remounting and reloading).
     val reorderStatus: UserBookStatus? = bookReorderStatusFor(
         tab = tab,
         sortMode = sortMode,
@@ -145,12 +149,12 @@ internal fun BookList(
 
     val isRearranging = reorderStatus != null && isShowingStandIns.not()
 
-    val realKeys = remember(cards) { cards.filterNot { it.isLoading }.map { it.key.lazyKey } }
+    val realKeys = remember(loaded) { loaded.map { it.model.key.lazyKey } }
 
     val animator = rememberLazyItemMutationAnimator(keys = realKeys)
 
     val entry = rememberBookCardEntryCoordinator(
-        cards = cards,
+        cards = if (isShowingStandIns) standIns else cardSet.cards,
         key = "library:books:${tab.id}",
     )
 
@@ -170,7 +174,9 @@ internal fun BookList(
     val onCardEvent = rememberPrefetchingBookCardEventHandler(
         set = cardSet,
         prefetchEnabled = selectionMode.not(),
-    ) { event, book ->
+    ) { event, libraryCard ->
+        val book = libraryCard.book
+
         when (event) {
             is BookCardEvent.Clicked -> if (selectionMode) {
                 runAction(OnToggleBookSelectionAction(bookId = book.id))
@@ -206,10 +212,7 @@ internal fun BookList(
         }
     }
 
-    // Highest visual index touched during the current drag — defines the prefix the user is
-    // re-arranging. Books beyond this index are NOT persisted, so a shallow drag at the top of
-    // the shelf leaves the rest in its natural order (and newcomers from the API still slot in
-    // just below the prefix).
+    val minTouchedIndex = remember { mutableIntStateOf(-1) }
     val maxTouchedIndex = remember { mutableIntStateOf(-1) }
 
     // Built for every tab so the grid node is stable across the rearrange toggle. The reorder
@@ -228,6 +231,21 @@ internal fun BookList(
 
         reorderHaptics.moved(toIndex)
 
+        val current = minTouchedIndex.intValue
+
+        minTouchedIndex.intValue = if (current == -1) {
+            minOf(
+                fromIndex,
+                toIndex,
+            )
+        } else {
+            minOf(
+                current,
+                fromIndex,
+                toIndex,
+            )
+        }
+
         maxTouchedIndex.intValue = maxOf(
             maxTouchedIndex.intValue,
             fromIndex,
@@ -235,36 +253,65 @@ internal fun BookList(
         )
     }
 
-    // Display mode renders the canonical list directly (byte-identical to before); only while
-    // rearranging do we render the live shadow the drag mutates. At the toggle the two are equal
+    // Display mode renders the canonical list directly; only while rearranging do we render the
+    // live shadow the drag mutates. At the toggle the two are equal
     // (same ids, same order), so swapping the source keeps every key stable — the grid node and
     // every cover persist, no remount.
     val renderKeys = if (isRearranging) orderedKeys else visibleKeys
 
-    val cardsByLazyKey = remember(cards) { cards.associateBy { it.key.lazyKey } }
-
-    val renderCards = if (isRearranging) orderedKeys.mapNotNull { cardsByLazyKey[it] } else cards
-
     LayoutGrid(
-        layout = tabCards.layout,
+        layout = layout,
         gridState = gridState,
         columnsOverride = columnsOverride,
     ) {
-        itemsIndexed(
-            renderCards,
-            key = { _, card -> card.key.lazyKey },
-            contentType = { _, _ -> "book" },
-        ) { index, card ->
+        items(
+            count = renderKeys.size,
+            key = { index -> renderKeys[index] },
+            contentType = { "book" },
+        ) { index ->
             val gridItemScope = this
 
-            val bookId = (card.key as? BookCardKey.Book)?.bookId ?: return@itemsIndexed
+            val itemKey = renderKeys[index]
 
-            ReorderableItem(state = reorderableState, key = card.key.lazyKey) { isDragging ->
+            val libraryCard = when {
+                isShowingStandIns -> null
+                isRearranging -> cardsByLazyKey[itemKey]
+                else -> pages[index]
+            }
+
+            if (libraryCard == null) {
+                ReorderableItem(
+                    state = reorderableState,
+                    key = itemKey,
+                    enabled = false,
+                ) {
+                    BookCard(
+                        model = standIns[index % standIns.size],
+                        onEvent = onCardEvent,
+                        modifier = Modifier.bookCardHandOver(
+                            scope = gridItemScope,
+                            card = standIns[index % standIns.size],
+                            animator = animator,
+                            coordinator = entry,
+                            index = index,
+                        ),
+                    )
+                }
+
+                return@items
+            }
+
+            val card = libraryCard.model
+
+            val bookId = libraryCard.book.id
+
+            ReorderableItem(state = reorderableState, key = itemKey) { isDragging ->
                 // Built unconditionally so the per-item composable structure is identical in and
                 // out of rearrange mode — only the drag-handle slot is swapped below (a parameter
                 // value, not a composable call), so the cover is never remounted (no flash).
                 val handleModifier = Modifier.draggableHandle(
                     onDragStarted = {
+                        minTouchedIndex.intValue = -1
                         maxTouchedIndex.intValue = -1
 
                         reorderHaptics.lift()
@@ -272,18 +319,31 @@ internal fun BookList(
                     onDragStopped = {
                         reorderHaptics.drop()
 
-                        val touchedDepth = maxTouchedIndex.intValue
+                        val min = minTouchedIndex.intValue
+                        val max = maxTouchedIndex.intValue
 
-                        if (reorderStatus != null && touchedDepth >= 0 && touchedDepth < orderedKeys.size) {
-                            runAction(
-                                OnReorderShelfBooksAction(
-                                    status = reorderStatus,
-                                    prefixOrderedBookIds = orderedKeys
-                                        .take(touchedDepth + 1)
-                                        .mapNotNull(bookIdByLazyKey::get),
-                                ),
-                            )
+                        if (reorderStatus == null || min < 0 || max < 0 || max >= orderedKeys.size) {
+                            return@draggableHandle
                         }
+
+                        val orderedBookIds = orderedKeys
+                            .subList(
+                                min,
+                                max + 1,
+                            )
+                            .mapNotNull(bookIdByLazyKey::get)
+
+                        if (orderedBookIds.size != max - min + 1) {
+                            return@draggableHandle
+                        }
+
+                        runAction(
+                            OnReorderShelfBooksAction(
+                                tabId = tab.id,
+                                startPosition = min,
+                                orderedBookIds = orderedBookIds,
+                            ),
+                        )
                     },
                 )
 
@@ -324,15 +384,15 @@ internal fun BookList(
 
                 // Desktop right-click menu (empty in rearrange mode → pass-through, and a no-op on
                 // touch where selection is reached via long-press instead).
-                val contextMenuItems = if (isRearranging || isShowingStandIns) {
+                val contextMenuItems = if (isRearranging) {
                     emptyList()
                 } else {
                     libraryBookContextMenu(
-                        isRead = tabCards.menuByBookId[bookId]?.isRead == true,
-                        isPaused = tabCards.menuByBookId[bookId]?.isPaused == true,
+                        isRead = libraryCard.menu.isRead,
+                        isPaused = libraryCard.menu.isPaused,
                         selectionMode = selectionMode,
                         isSelected = isSelected,
-                        onOpen = { cardSet[card.key]?.let(onBookClick) },
+                        onOpen = { onBookClick(libraryCard.book) },
                         onSelect = onCtrlClick,
                         onToggleSelection = {
                             haptics.select()
@@ -386,7 +446,7 @@ internal fun BookList(
                     index = index,
                 )
 
-                val entryModifier = if (isRearranging || isShowingStandIns) {
+                val entryModifier = if (isRearranging) {
                     baseModifier
                 } else {
                     baseModifier.platformModifierClick(

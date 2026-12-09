@@ -6,12 +6,13 @@ import io.mockk.mockk
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreLocalVariables
@@ -22,19 +23,17 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class QueriedBooksCollectorTest {
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase
     private lateinit var getQueriedBooksUseCase: GetQueriedBooksUseCase
     private lateinit var dependencies: ExploreDependencies
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
-    private lateinit var allUserBooksFlow: MutableSharedFlow<List<Book>>
     private lateinit var queriedBooksFlow: MutableSharedFlow<List<Book>>
 
     @BeforeEach
     fun setUp() {
-        allUserBooksFlow = MutableSharedFlow()
         queriedBooksFlow = MutableSharedFlow()
-        getAllUserBooksUseCase = mockk()
+        observeLibraryCopiesUseCase = mockk()
         getQueriedBooksUseCase = mockk()
         stateFlow = MutableStateFlow(ExploreScreenUiState())
 
@@ -45,8 +44,8 @@ class QueriedBooksCollectorTest {
         )
 
         every {
-            getAllUserBooksUseCase()
-        } returns allUserBooksFlow
+            observeLibraryCopiesUseCase(books = any())
+        } answers { flowOf(firstArg()) }
 
         every {
             getQueriedBooksUseCase()
@@ -54,8 +53,8 @@ class QueriedBooksCollectorTest {
 
         dependencies = mockk<ExploreDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
+                mock.observeLibraryCopiesUseCase
+            } returns observeLibraryCopiesUseCase
 
             every {
                 mock.getQueriedBooksUseCase
@@ -72,11 +71,16 @@ class QueriedBooksCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `merges multiple books replacing matched entries and keeping unmatched ones`() = runTest(UnconfinedTestDispatcher()) {
+        fun `shows the library copies of the fetched books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val fetchedBook1 = stubBook(id = 1)
             val fetchedBook2 = stubBook(id = 2)
             val userBook1 = stubBook(id = 1)
+
+            every {
+                observeLibraryCopiesUseCase(books = listOf(fetchedBook1, fetchedBook2))
+            } returns flowOf(listOf(userBook1, fetchedBook2))
+
             val collector = QueriedBooksCollector()
 
             val job = launch {
@@ -87,21 +91,18 @@ class QueriedBooksCollectorTest {
             }
 
             // ----- Act -----
-            allUserBooksFlow.emit(listOf(userBook1))
             queriedBooksFlow.emit(listOf(fetchedBook1, fetchedBook2))
 
             // ----- Assert -----
-            val result = stateFlow.value.queriedBooks
-            result[0] shouldBe userBook1
-            result[1] shouldBe fetchedBook2
+            stateFlow.value.queriedBooks shouldBe listOf(userBook1, fetchedBook2)
             job.cancel()
         }
 
         @Test
-        fun `responds to latest value when one flow re-emits`() = runTest(UnconfinedTestDispatcher()) {
+        fun `follows a new set of fetched books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val fetchedBook = stubBook(id = 3)
-            val updatedUserBook = stubBook(id = 3)
+            val firstBook = stubBook(id = 3)
+            val secondBook = stubBook(id = 4)
             val collector = QueriedBooksCollector()
 
             val job = launch {
@@ -111,14 +112,13 @@ class QueriedBooksCollectorTest {
                 )
             }
 
-            allUserBooksFlow.emit(emptyList())
-            queriedBooksFlow.emit(listOf(fetchedBook))
+            queriedBooksFlow.emit(listOf(firstBook))
 
             // ----- Act -----
-            allUserBooksFlow.emit(listOf(updatedUserBook))
+            queriedBooksFlow.emit(listOf(secondBook))
 
             // ----- Assert -----
-            stateFlow.value.queriedBooks shouldBe listOf(updatedUserBook)
+            stateFlow.value.queriedBooks shouldBe listOf(secondBook)
             job.cancel()
         }
     }

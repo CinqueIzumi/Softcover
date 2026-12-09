@@ -2,28 +2,29 @@ package nl.rhaydus.softcover.feature.library.presentation.screen.section
 
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.paging.compose.LazyPagingItems
 import nl.rhaydus.designsystem.component.rememberLazyItemMutationAnimator
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCard
 import nl.rhaydus.softcover.core.component.bookcard.BookCardEvent
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
 import nl.rhaydus.softcover.core.component.bookcard.bookCardHandOver
 import nl.rhaydus.softcover.core.component.bookcard.lazyKey
 import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEntryCoordinator
 import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEventHandler
+import nl.rhaydus.softcover.core.component.bookcard.toBookCardSet
 import nl.rhaydus.softcover.core.component.haptics.rememberReorderHaptics
 import nl.rhaydus.softcover.core.component.reorder.reorderLift
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.presentation.prefetch.LocalBookDetailPrefetcher
 import nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction
 import nl.rhaydus.softcover.feature.library.presentation.action.OnReorderListBooksAction
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.isEditionListRearranging
 import sh.calvin.reorderable.ReorderableItem
@@ -34,14 +35,13 @@ import nl.rhaydus.softcover.core.presentation.model.LibraryTab as LibraryContent
 internal fun EditionList(
     tab: LibraryContentTab.CustomList,
     state: LibraryUiState,
+    pages: LazyPagingItems<LibraryEditionCard>,
     gridState: LazyGridState,
     onEditionClick: (BookEdition) -> Unit,
     runAction: (LibraryAction) -> Unit,
     columnsOverride: GridCells? = null,
 ) {
-    val rawEditions = state.editionsByTab[tab.id]
-
-    if (rawEditions != null && rawEditions.isEmpty() && state.isLoading.not()) {
+    if (state.tabStatsByTab[tab.id]?.itemCount == 0 && state.isLoading.not()) {
         state.emptyStatesByTab[tab.id]?.let { emptyState ->
             ScrollableEmptyState(model = emptyState)
         }
@@ -49,44 +49,50 @@ internal fun EditionList(
         return
     }
 
-    val tabCards = state.editionCardsByTab[tab.id] ?: state.loadingCards
+    val snapshot = pages.itemSnapshotList
 
-    val cardSet = tabCards.set
-    val cards = cardSet.cards
+    val loaded = remember(snapshot) { snapshot.items }
 
-    // Custom-list editions still sort in memory — the dataset is small (dozens, not
-    // thousands) so the sort is cheap and the SQL-sort refactor is books-only.
-    // BookCardModelsCollector builds the cards from the searched/sorted list. The cards carry the
-    // order and their own editions, so a card's event resolves to the edition it was built from
-    // even while the live lists are ahead of the cards.
-    val visibleKeys = remember(cards) { cards.map { it.key.lazyKey } }
+    val isShowingStandIns = pages.itemCount == 0
 
-    val editionIdByLazyKey = remember(cards) {
-        cards.mapNotNull { card ->
-            (card.key as? BookCardKey.Edition)?.let { card.key.lazyKey to it.editionId }
-        }.toMap()
+    val standIns = state.loadingCards.set.cards
+
+    val visibleKeys = remember(snapshot, standIns) {
+        if (snapshot.isEmpty()) {
+            standIns.map { it.key.lazyKey }
+        } else {
+            snapshot.mapIndexed { index, item -> item?.model?.key?.lazyKey ?: placeholderKey(index = index) }
+        }
     }
+
+    val cardSet = remember(loaded) { loaded.map { it.model to it }.toBookCardSet() }
+
+    val cardsByLazyKey = remember(loaded) { loaded.associateBy { it.model.key.lazyKey } }
+
+    val listBookIdByLazyKey = remember(loaded) { loaded.associate { it.model.key.lazyKey to it.listBookId } }
+
+    val layout = loaded.firstOrNull()?.layout ?: state.loadingCards.layout
 
     val sortMode = state.sortModeFor(tabId = tab.id)
 
-    val isRanked = state.customLists.firstOrNull { it.id == tab.listId }?.ranked == true
+    val isRanked = state.listSummaries.firstOrNull { it.id == tab.listId }?.ranked == true
 
     // ORDER sort renders display-only until the user enters rearrange mode. The grid is the
     // SAME node either way — items only gain a drag handle and drop their tap target — so
-    // toggling rearrange never disposes and recomposes the grid, which is what flashed every
-    // cover (each `AsyncImage` remounting and reloading) on the old swap-between-two-grids path.
+    // toggling rearrange never disposes and recomposes the grid, which would flash every cover
+    // (each `AsyncImage` remounting and reloading).
     val isRearranging = isEditionListRearranging(
         sortMode = sortMode,
         isRanked = isRanked,
         isRearranging = state.isRearranging,
-    ) && cards.none { it.isLoading }
+    ) && isShowingStandIns.not()
 
-    val realKeys = remember(cards) { cards.filterNot { it.isLoading }.map { it.key.lazyKey } }
+    val realKeys = remember(loaded) { loaded.map { it.model.key.lazyKey } }
 
     val animator = rememberLazyItemMutationAnimator(keys = realKeys)
 
     val entry = rememberBookCardEntryCoordinator(
-        cards = cards,
+        cards = if (isShowingStandIns) standIns else cardSet.cards,
         key = "library:editions:${tab.id}",
     )
 
@@ -95,7 +101,7 @@ internal fun EditionList(
         sortMode = sortMode,
         sortDirection = state.sortDirectionFor(tabId = tab.id),
         filters = state.filtersFor(tabId = tab.id),
-        visibleItemsKey = visibleKeys.firstOrNull()?.let(editionIdByLazyKey::get) ?: 0,
+        visibleItemsKey = visibleKeys.firstOrNull()?.let(cardsByLazyKey::get)?.edition?.id ?: 0,
         gridState = gridState,
     )
 
@@ -118,7 +124,9 @@ internal fun EditionList(
     // One handler for the whole grid; the cards route their events here by key.
     val onCardEvent = rememberBookCardEventHandler(
         set = cardSet,
-    ) { event, edition ->
+    ) { event, libraryCard ->
+        val edition = libraryCard.edition
+
         when (event) {
             is BookCardEvent.Clicked -> onEditionClick(edition)
 
@@ -131,22 +139,6 @@ internal fun EditionList(
             is BookCardEvent.ShakeEnded,
             -> Unit
         }
-    }
-
-    // Lookup from editionId → listBookId, drawn from the canonical `customLists` snapshot
-    // for this tab. `editionsByTab` only carries `BookEdition`s, so without this map we'd
-    // have no way to identify which `list_books` row each card represents.
-    val listBookIdByEditionId: Map<Int, Int> = remember(
-        state.customLists,
-        tab.listId,
-    ) {
-        state.customLists.firstOrNull { it.id == tab.listId }
-            ?.books
-            ?.mapNotNull { listBook ->
-                listBook.shownEdition?.let { shown -> shown.id to listBook.listBookId }
-            }
-            ?.toMap()
-            .orEmpty()
     }
 
     val minTouchedIndex = remember { mutableIntStateOf(-1) }
@@ -196,23 +188,35 @@ internal fun EditionList(
     // Display mode renders the canonical cards directly; only while rearranging do we render the
     // live shadow the drag mutates. At the toggle the two are equal, so the source swap keeps
     // every key stable — the grid node and every cover persist, no remount (no flash).
-    val cardsByLazyKey = remember(cards) { cards.associateBy { it.key.lazyKey } }
-
-    val renderCards = if (isRearranging) orderedKeys.mapNotNull { cardsByLazyKey[it] } else cards
+    val renderKeys = if (isRearranging) orderedKeys else visibleKeys
 
     LayoutGrid(
-        layout = tabCards.layout,
+        layout = layout,
         gridState = gridState,
         columnsOverride = columnsOverride,
     ) {
-        itemsIndexed(
-            renderCards,
-            key = { _, card -> card.key.lazyKey },
-            contentType = { _, _ -> "edition" },
-        ) { index, card ->
+        items(
+            count = renderKeys.size,
+            key = { index -> renderKeys[index] },
+            contentType = { "edition" },
+        ) { index ->
             val gridItemScope = this
 
-            ReorderableItem(state = reorderableState, key = card.key.lazyKey) { isDragging ->
+            val itemKey = renderKeys[index]
+
+            val libraryCard = when {
+                isShowingStandIns -> null
+                isRearranging -> cardsByLazyKey[itemKey]
+                else -> pages[index]
+            }
+
+            val card = libraryCard?.model ?: standIns[index % standIns.size]
+
+            ReorderableItem(
+                state = reorderableState,
+                key = itemKey,
+                enabled = libraryCard != null,
+            ) { isDragging ->
                 // Built unconditionally so the per-item composable structure is identical whether
                 // or not rearranging — only the drag-handle slot is toggled below, so the cover is
                 // never remounted (no flash).
@@ -238,11 +242,11 @@ internal fun EditionList(
                                 min,
                                 max + 1,
                             )
-                            .mapNotNull { key -> editionIdByLazyKey[key]?.let(listBookIdByEditionId::get) }
+                            .mapNotNull(listBookIdByLazyKey::get)
 
                         if (orderedListBookIds.size != max - min + 1) {
-                            // A list_books row was missing for one of the dragged
-                            // editions — bail rather than write a partial range.
+                            // An unloaded placeholder row sits in the dragged range and has no
+                            // list_books id — bail rather than write a partial range.
                             return@draggableHandle
                         }
 

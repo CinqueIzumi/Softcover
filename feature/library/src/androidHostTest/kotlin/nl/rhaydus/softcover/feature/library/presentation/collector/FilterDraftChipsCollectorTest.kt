@@ -4,26 +4,28 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
+import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
+import nl.rhaydus.softcover.core.domain.model.UserTag
+import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
-import nl.rhaydus.softcover.feature.library.presentation.state.HardcoverTagKey
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterDraft
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterOptions
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilters
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTagOption
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.TagSectionDraft
-import nl.rhaydus.softcover.feature.library.presentation.state.UserTagKey
 import nl.rhaydus.softcover.feature.library.presentation.state.filterSheetScaffoldFor
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
@@ -36,6 +38,22 @@ class FilterDraftChipsCollectorTest {
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
 
     private val testDispatcher = UnconfinedTestDispatcher()
+
+    private fun facets(
+        tags: List<Tag> = emptyList(),
+        userTags: List<UserTag> = emptyList(),
+    ) = ShelfFacets(
+        tags = tags,
+        userTags = userTags,
+        formats = emptyList(),
+        releaseYears = emptyList(),
+        readYears = emptyList(),
+        hasOwned = false,
+        maxRating = 0.0,
+        hasInProgress = false,
+        hasFinished = false,
+        hasDeadline = false,
+    )
 
     @BeforeEach
     fun setUp() {
@@ -59,6 +77,20 @@ class FilterDraftChipsCollectorTest {
         @Test
         fun `filterSheet footer follows the selection's result count and clear-all state`() = runTest(testDispatcher) {
             // ----- Arrange -----
+            val tabId = LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING).id
+
+            every {
+                dependencies.observeShelfStatsUseCase(
+                    any(),
+                    any(),
+                )
+            } returns flowOf(
+                ShelfStats(
+                    itemCount = 5,
+                    totalPages = 900,
+                ),
+            )
+
             val collector = FilterDraftChipsCollector()
 
             val job = launch {
@@ -71,15 +103,14 @@ class FilterDraftChipsCollectorTest {
             // ----- Act -----
             stateFlow.value = LibraryUiState(
                 filterDraft = LibraryFilterDraft(
-                    tabId = "all",
+                    tabId = tabId,
                     filters = LibraryFilters(formats = persistentSetOf("ebook")),
                 ),
-                booksByTab = persistentMapOf("all" to persistentListOf()),
             )
 
             // ----- Assert -----
             stateFlow.value.filterSheet.scaffold shouldBe filterSheetScaffoldFor(
-                resultCount = 0,
+                resultCount = 5,
                 filtersActive = true,
             )
 
@@ -118,21 +149,15 @@ class FilterDraftChipsCollectorTest {
         @Test
         fun `editing a section's search recomputes which tags its rows list`() = runTest(testDispatcher) {
             // ----- Arrange -----
-            val options = LibraryFilterOptions(
-                yourTags = persistentListOf(
-                    LibraryTagOption(
-                        key = UserTagKey(
-                            category = TagCategory.MOOD,
-                            name = "cozy",
-                        ),
+            val shelfFacets = facets(
+                userTags = listOf(
+                    UserTag(
+                        name = "cozy",
                         category = TagCategory.MOOD,
                         count = 2,
                     ),
-                    LibraryTagOption(
-                        key = UserTagKey(
-                            category = TagCategory.GENRE,
-                            name = "fantasy",
-                        ),
+                    UserTag(
+                        name = "fantasy",
                         category = TagCategory.GENRE,
                         count = 1,
                     ),
@@ -150,7 +175,7 @@ class FilterDraftChipsCollectorTest {
 
             stateFlow.value = LibraryUiState(
                 filterDraft = LibraryFilterDraft(tabId = "all"),
-                filterOptionsByTab = persistentMapOf("all" to options),
+                facetsByTab = persistentMapOf("all" to shelfFacets),
             )
 
             // ----- Act -----
@@ -169,23 +194,18 @@ class FilterDraftChipsCollectorTest {
         @Test
         fun `the built search field carries each source's own search text from the draft`() = runTest(testDispatcher) {
             // ----- Arrange -----
-            val options = LibraryFilterOptions(
-                yourTags = persistentListOf(
-                    LibraryTagOption(
-                        key = UserTagKey(
-                            category = TagCategory.MOOD,
-                            name = "cozy",
-                        ),
+            val shelfFacets = facets(
+                userTags = listOf(
+                    UserTag(
+                        name = "cozy",
                         category = TagCategory.MOOD,
                         count = 2,
                     ),
                 ),
-                hardcoverTags = persistentListOf(
-                    LibraryTagOption(
-                        key = HardcoverTagKey(
-                            id = 1,
-                            name = "magic",
-                        ),
+                tags = listOf(
+                    Tag(
+                        id = 1,
+                        name = "magic",
                         category = TagCategory.GENRE,
                         count = 3,
                     ),
@@ -207,7 +227,7 @@ class FilterDraftChipsCollectorTest {
                     tabId = "all",
                     yourTagsSection = TagSectionDraft(search = "coz"),
                 ),
-                filterOptionsByTab = persistentMapOf("all" to options),
+                facetsByTab = persistentMapOf("all" to shelfFacets),
             )
 
             // ----- Assert -----

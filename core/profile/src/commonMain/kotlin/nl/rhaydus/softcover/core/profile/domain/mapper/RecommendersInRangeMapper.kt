@@ -2,23 +2,23 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.RecommenderStanding
 import nl.rhaydus.softcover.core.profile.domain.model.RecommendersInRange
 
 internal fun toRecommendersInRange(
-    books: List<Book>,
+    histories: List<ReadHistory>,
     updates: List<ProgressUpdate>,
     recommendations: List<BookRecommendation>,
     recommenders: List<Recommender>,
     range: StatsRange,
     timeZone: TimeZone,
 ): RecommendersInRange {
-    val inLibrary = books.filter { it.status != BookStatus.None }
+    val inLibrary = histories.filter { it.status != BookStatus.None }
 
     val readIds = inLibrary
         .readInRange(
@@ -26,23 +26,23 @@ internal fun toRecommendersInRange(
             updates = updates,
             timeZone = timeZone,
         )
-        .map { it.id }
+        .map { it.bookId }
         .toSet()
 
     val inScope = inLibrary
-        .distinctBy { it.id }
-        .filter { book ->
-            book.id in readIds || book.addedOnOrNull()?.let { it in range } == true
+        .distinctBy { it.bookId }
+        .filter { history ->
+            history.bookId in readIds || history.addedOnOrNull()?.let { it in range } == true
         }
 
-    val scopeIds = inScope.map { it.id }.toSet()
+    val shelf = inScope.associateBy { it.bookId }
 
     val recommenderIds = recommenders.map { it.id }.toSet()
 
-    val libraryIds = inLibrary.map { it.id }.toSet()
+    val libraryIds = inLibrary.map { it.bookId }.toSet()
 
     val picksByRecommender = recommendations
-        .filter { it.bookId in scopeIds }
+        .filter { it.bookId in shelf }
         .groupBy { it.recommenderId }
 
     val people = recommenders
@@ -51,7 +51,7 @@ internal fun toRecommendersInRange(
 
             RecommenderStanding(
                 recommender = recommender,
-                record = picks.toLibraryPicks(books = inScope).toRecommenderRecord(),
+                record = picks.toRecommenderRecord(shelf = shelf),
             )
         }
         .sortedMostRecommendedFirst()

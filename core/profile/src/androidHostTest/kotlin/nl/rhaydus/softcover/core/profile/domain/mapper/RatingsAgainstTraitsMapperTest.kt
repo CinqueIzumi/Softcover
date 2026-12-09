@@ -2,12 +2,12 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodWord
 import nl.rhaydus.softcover.core.domain.model.Pace
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.BookKind
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsAgainstTraits
@@ -34,13 +34,13 @@ class RatingsAgainstTraitsMapperTest {
         id: Int,
         rating: Double?,
         finishedAt: String? = "2026-03-01",
-    ): Book = readBook(
+    ): StatsBook = readStatsBook(
         id = id,
         finishedAt = finishedAt,
         rating = rating,
     )
 
-    private fun List<Book>.toRatings(
+    private fun List<StatsBook>.toRatings(
         range: StatsRange = bounded,
         traitsByBookId: Map<Int, BookTraits> = emptyMap(),
         moodsByBookId: Map<Int, List<BookMood>> = emptyMap(),

@@ -5,7 +5,6 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
-import kotlinx.coroutines.flow.firstOrNull
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.feature.widget.presentation.glance.CurrentlyReadingWidget
 import nl.rhaydus.softcover.feature.widget.presentation.glance.CurrentlyReadingWidgetDependencies
@@ -23,11 +22,8 @@ internal class CycleBookCallback : ActionCallback, KoinComponent {
         val dependencies = get<CurrentlyReadingWidgetDependencies>()
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
 
-        val books = dependencies.getCurrentlyReadingUserBooks().firstOrNull() ?: return
-
         dependencies.cycleSelectedBook(
             appWidgetId = appWidgetId,
-            orderedBookIds = books.map { it.id },
             step = step,
         ).onSuccess {
             dependencies.repainter.repaint(

@@ -12,9 +12,6 @@ internal data class TagSelection<K : TagKey>(
     val isEmpty: Boolean
         get() = included.isEmpty() && excluded.isEmpty()
 
-    fun matches(carried: Set<K>): Boolean =
-        included.all { it in carried } && excluded.none { it in carried }
-
     fun entries(): List<Pair<K, TagDirection>> =
         included.map { it to TagDirection.INCLUDE } + excluded.map { it to TagDirection.EXCLUDE }
 

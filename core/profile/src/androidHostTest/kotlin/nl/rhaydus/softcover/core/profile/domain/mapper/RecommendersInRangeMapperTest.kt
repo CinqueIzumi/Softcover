@@ -3,9 +3,9 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import org.junit.jupiter.api.Nested
@@ -30,19 +30,19 @@ class RecommendersInRangeMapperTest {
         status: BookStatus,
         finishedAt: String? = null,
         dateAdded: String = "2020-01-01",
-    ): Book {
-        val base = readBook(
-            id = id,
-            finishedAt = finishedAt,
-        )
-
-        return base.copy(
-            userBook = base.userBook?.copy(
-                status = status,
-                dateAdded = dateAdded,
-            ),
-        )
-    }
+    ): ReadHistory = readHistory(
+        bookId = id,
+        status = status,
+        dateAdded = dateAdded,
+        reads = listOfNotNull(
+            finishedAt?.let {
+                finishedRead(
+                    id = id,
+                    finishedAt = it,
+                )
+            },
+        ),
+    )
 
     private fun person(
         id: Long,
@@ -63,11 +63,11 @@ class RecommendersInRangeMapperTest {
     )
 
     private fun map(
-        books: List<Book>,
+        books: List<ReadHistory>,
         recommendations: List<BookRecommendation>,
         recommenders: List<Recommender>,
     ) = toRecommendersInRange(
-        books = books,
+        histories = books,
         updates = emptyList(),
         recommendations = recommendations,
         recommenders = recommenders,

@@ -1,11 +1,11 @@
 package nl.rhaydus.softcover.feature.widget.domain.repository
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickPool
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickState
 
 internal interface RandomPickRepository {
@@ -29,13 +29,11 @@ internal interface RandomPickRepository {
 
     suspend fun resolve(
         appWidgetId: Int,
-        wantToRead: List<Book>,
-        lists: List<BookList>,
+        poolFor: (RandomPickSource) -> RandomPickPool?,
     ): RandomPickResolution
 
     suspend fun shuffle(
         appWidgetId: Int,
-        wantToRead: List<Book>,
-        lists: List<BookList>,
+        poolFor: (RandomPickSource) -> RandomPickPool?,
     )
 }

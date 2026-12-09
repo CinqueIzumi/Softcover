@@ -111,7 +111,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 76,
+    version = 77,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1638,6 +1638,15 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_76_77 = object : Migration(76, 77) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_reading_journals_userBookId_event_actionAt` " +
+                        "ON `reading_journals` (`userBookId`, `event`, `actionAt`)",
+                )
+            }
+        }
+
         private val MIGRATION_75_76 = object : Migration(75, 76) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1922,6 +1931,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_73_74,
             MIGRATION_74_75,
             MIGRATION_75_76,
+            MIGRATION_76_77,
         )
     }
 }

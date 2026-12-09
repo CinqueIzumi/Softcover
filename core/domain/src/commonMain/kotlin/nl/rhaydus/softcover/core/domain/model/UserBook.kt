@@ -23,10 +23,7 @@ data class UserBook(
 ) {
     /** Newest first. Placeholders sort ahead of server reads because they are always created after them. */
     val readHistory: List<UserBookRead>
-        get() = reads.sortedWith(
-            compareByDescending<UserBookRead> { it.isPlaceholder }
-                .thenByDescending { it.id },
-        )
+        get() = reads.newestFirst()
 
     val finishedReadCount: Int
         get() = reads.count { it.isFinished }
@@ -43,7 +40,7 @@ data class UserBook(
             BookStatus.Reading, BookStatus.Paused -> readHistory.firstOrNull { it.isFinished.not() }
                 ?: readHistory.firstOrNull()
 
-            BookStatus.Read -> newestFinishedRead() ?: readHistory.firstOrNull()
+            BookStatus.Read -> reads.newestFinishedOrNull() ?: readHistory.firstOrNull()
 
             BookStatus.DidNotFinish -> readHistory.firstOrNull()
 
@@ -55,10 +52,10 @@ data class UserBook(
      * the book was shelved as read, which for a backlog added in bulk is not when it was read.
      */
     val finishDate: LocalDate?
-        get() = listOfNotNull(
-            newestFinishedRead()?.finishedAt?.toLocalDateOrNull(),
-            lastReadDate?.toLocalDateOrNull(),
-        ).maxOrNull()
+        get() = finishDateOf(
+            reads = reads,
+            lastReadDate = lastReadDate,
+        )
 
     /**
      * The local date of the newest Did not finish journal entry, read in the system time zone; null when
@@ -79,14 +76,4 @@ data class UserBook(
 
         return style.formatter.format(date)
     }
-
-    private fun newestFinishedRead(): UserBookRead? = reads
-        .filter { it.isFinished }
-        .maxWithOrNull(
-            compareBy<UserBookRead> { it.finishedAt }
-                .thenBy { it.isPlaceholder }
-                .thenBy { it.id },
-        )
-
-    private fun String.toLocalDateOrNull(): LocalDate? = runCatching { LocalDate.parse(this) }.getOrNull()
 }

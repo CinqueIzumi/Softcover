@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.core.database.mapper
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.BookAuthorRow
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
@@ -10,10 +11,14 @@ import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipFull
 import nl.rhaydus.softcover.core.database.model.BookTagFull
+import nl.rhaydus.softcover.core.database.model.BookTagRow
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.ReadHistoryRow
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
+import nl.rhaydus.softcover.core.database.model.StatsBookRow
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
+import nl.rhaydus.softcover.core.database.model.UserBookReviewRow
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
@@ -21,13 +26,16 @@ import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DatePrecision
 import nl.rhaydus.softcover.core.domain.model.Gender
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
 import nl.rhaydus.softcover.core.domain.model.SeriesMembership
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
+import nl.rhaydus.softcover.core.domain.model.UserBookReview
 
 private fun String?.toLocalDateOrNull(): LocalDate? {
     val raw = this?.trim().orEmpty()
@@ -307,6 +315,68 @@ fun BookSeriesMembershipFull.toModel(): SeriesMembership? {
     return SeriesMembership(
         series = series.toModel(),
         positions = membership.positions.toPositions(),
+    )
+}
+
+fun ReadHistoryRow.toModel(): ReadHistory = ReadHistory(
+    bookId = bookId,
+    status = BookStatus.getFromCode(code = statusCode),
+    dateAdded = dateAdded,
+    pages = pages,
+    rating = rating,
+    lastReadDate = lastReadDate,
+    stoppedAt = stoppedAt,
+    reads = reads
+        .sortedBy { it.id }
+        .map { it.toModel() },
+)
+
+/** Joins each history with its book's row, primary authors and tags; a history without a row is left out. */
+fun statsBooksOf(
+    histories: List<ReadHistory>,
+    rows: List<StatsBookRow>,
+    authors: List<BookAuthorRow>,
+    tags: List<BookTagRow>,
+): List<StatsBook> {
+    val rowsByBookId = rows.associateBy { it.bookId }
+
+    val authorsByBookId = authors.groupBy(
+        { it.bookId },
+        { it.author.toModel() },
+    )
+
+    val tagsByBookId = tags.groupBy(
+        { it.bookId },
+        {
+            Tag(
+                id = it.tagId,
+                name = it.name,
+                category = TagCategory.fromName(it.category),
+                count = it.count,
+            )
+        },
+    )
+
+    return histories.mapNotNull { history ->
+        val row = rowsByBookId[history.bookId] ?: return@mapNotNull null
+
+        StatsBook(
+            history = history,
+            title = row.title,
+            releaseYear = row.releaseYear,
+            primaryAuthors = authorsByBookId[history.bookId].orEmpty(),
+            genres = tagsByBookId[history.bookId].orEmpty(),
+            readingFormat = ReadingFormat.fromId(row.readingFormatId),
+            language = row.language,
+        )
+    }
+}
+
+fun UserBookReviewRow.toModelOrNull(): UserBookReview? = reviewDocumentFromJson(json = reviewSlateJson)?.let { review ->
+    UserBookReview(
+        bookId = bookId,
+        review = review,
+        reviewedAt = reviewedAt,
     )
 }
 // endregion

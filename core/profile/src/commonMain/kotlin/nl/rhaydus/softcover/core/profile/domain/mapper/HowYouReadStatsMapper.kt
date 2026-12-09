@@ -2,9 +2,9 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.BookTraits
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.HowYouReadStats
 import nl.rhaydus.softcover.core.profile.domain.model.MoodProfile
@@ -14,7 +14,7 @@ import nl.rhaydus.softcover.core.profile.domain.model.PlotCharacterSplit
 
 private const val TOP_MOOD_COUNT = 5
 
-internal fun List<Book>.toHowYouReadStats(
+internal fun List<StatsBook>.toHowYouReadStats(
     range: StatsRange,
     updates: List<ProgressUpdate>,
     traitsByBookId: Map<Int, BookTraits>,
@@ -27,8 +27,8 @@ internal fun List<Book>.toHowYouReadStats(
         timeZone = timeZone,
     )
 
-    val traits = counted.mapNotNull { traitsByBookId[it.id] }
-    val moods = counted.map { moodsByBookId[it.id].orEmpty() }.filter { it.isNotEmpty() }
+    val traits = counted.mapNotNull { traitsByBookId[it.bookId] }
+    val moods = counted.map { moodsByBookId[it.bookId].orEmpty() }.filter { it.isNotEmpty() }
 
     return HowYouReadStats(
         plotCharacter = traits.mapNotNull { it.plotCharacterBalance }.toPlotCharacterSplit(),

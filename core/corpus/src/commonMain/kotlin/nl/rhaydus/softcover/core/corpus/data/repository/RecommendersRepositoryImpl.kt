@@ -31,6 +31,11 @@ internal class RecommendersRepositoryImpl(
     override fun observeAllBookRecommendations(): Flow<List<BookRecommendation>> =
         localDataSource.observeAllBookRecommendations().map { entities -> entities.map { it.toDomain() } }
 
+    override fun observeLibraryRecommendationCounts(): Flow<Map<Long, Int>> =
+        localDataSource.observeLibraryRecommendationCounts().map { rows ->
+            rows.associate { it.recommenderId to it.bookCount }
+        }
+
     override fun observeForBook(bookId: Int): Flow<List<BookRecommendation>> =
         localDataSource.observeForBook(bookId = bookId).map { entities -> entities.map { it.toDomain() } }
 

@@ -14,7 +14,7 @@ class CurrentlyReadingWidgetModelSourceTest {
     private val source = CurrentlyReadingWidgetModelSource(
         context = mockk(relaxed = true),
         environment = mockk(relaxed = true),
-        getCurrentlyReadingUserBooks = mockk(relaxed = true),
+        observeCurrentlyReadingSpot = mockk(relaxed = true),
         getSelectedBookId = mockk(relaxed = true),
         observeSelectedBookChanges = mockk(relaxed = true),
     )

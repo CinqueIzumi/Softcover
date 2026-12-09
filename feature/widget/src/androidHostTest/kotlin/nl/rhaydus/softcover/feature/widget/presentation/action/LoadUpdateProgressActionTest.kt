@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.NO_USER_ID
+import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
 import nl.rhaydus.softcover.feature.widget.presentation.event.UpdateProgressEvent
 import nl.rhaydus.softcover.feature.widget.presentation.screenmodel.UpdateProgressDependencies
@@ -45,6 +46,12 @@ class LoadUpdateProgressActionTest {
         } returns id
     }
 
+    private fun spotOf(book: Book) = ShelfSpot(
+        book = book,
+        position = 0,
+        count = 1,
+    )
+
     @Nested
     inner class Execute {
         @Test
@@ -55,8 +62,8 @@ class LoadUpdateProgressActionTest {
             } returns flowOf(NO_USER_ID)
 
             every {
-                dependencies.getCurrentlyReadingUserBooks()
-            } returns flowOf(listOf(stubBook(id = 7)))
+                dependencies.observeCurrentlyReadingSpot(preferredBookId = 7)
+            } returns flowOf(spotOf(stubBook(id = 7)))
 
             // ----- Act -----
             LoadUpdateProgressAction(bookId = 7).execute(
@@ -77,8 +84,8 @@ class LoadUpdateProgressActionTest {
             } returns flowOf(1)
 
             every {
-                dependencies.getCurrentlyReadingUserBooks()
-            } returns flowOf(listOf(stubBook(id = 8)))
+                dependencies.observeCurrentlyReadingSpot(preferredBookId = 7)
+            } returns flowOf(spotOf(stubBook(id = 8)))
 
             // ----- Act -----
             LoadUpdateProgressAction(bookId = 7).execute(
@@ -101,8 +108,8 @@ class LoadUpdateProgressActionTest {
             } returns flowOf(1)
 
             every {
-                dependencies.getCurrentlyReadingUserBooks()
-            } returns flowOf(listOf(stubBook(id = 8), book))
+                dependencies.observeCurrentlyReadingSpot(preferredBookId = 7)
+            } returns flowOf(spotOf(book))
 
             // ----- Act -----
             LoadUpdateProgressAction(bookId = 7).execute(
@@ -136,8 +143,8 @@ class LoadUpdateProgressActionTest {
             } returns flowOf(1)
 
             every {
-                dependencies.getCurrentlyReadingUserBooks()
-            } returns flowOf(listOf(stubBook(id = 7)))
+                dependencies.observeCurrentlyReadingSpot(preferredBookId = 7)
+            } returns flowOf(spotOf(stubBook(id = 7)))
 
             // ----- Act -----
             LoadUpdateProgressAction(bookId = 7).execute(

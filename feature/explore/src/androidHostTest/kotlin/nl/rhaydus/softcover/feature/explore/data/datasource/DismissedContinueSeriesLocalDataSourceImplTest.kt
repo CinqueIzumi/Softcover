@@ -1,9 +1,7 @@
 package nl.rhaydus.softcover.feature.explore.data.datasource
 
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.dao.DismissedContinueSeriesDao
 import nl.rhaydus.softcover.core.database.model.DismissedContinueSeriesEntity
@@ -18,18 +16,6 @@ class DismissedContinueSeriesLocalDataSourceImplTest {
     @BeforeEach
     fun setUp() {
         dao = mockk(relaxed = true)
-
-        every {
-            dao.observeDismissedSeriesIds()
-        } returns flowOf(emptyList())
-
-        every {
-            dao.observeDismissedBooks()
-        } returns flowOf(emptyList())
-
-        every {
-            dao.observeDismissedSeries()
-        } returns flowOf(emptyList())
 
         dataSource = DismissedContinueSeriesLocalDataSourceImpl(dao = dao)
     }

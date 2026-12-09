@@ -1,9 +1,9 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.MoodWord
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.RatingsAgainstTraits
 import nl.rhaydus.softcover.core.profile.domain.model.TraitRating
@@ -13,23 +13,23 @@ import kotlin.math.roundToInt
 private const val MIN_GROUP_SIZE = 3
 private const val HALF_STAR_TO_TENTHS = 10
 
-internal fun List<Book>.toRatingsAgainstTraits(
+internal fun List<StatsBook>.toRatingsAgainstTraits(
     range: StatsRange,
     traitsByBookId: Map<Int, BookTraits>,
     moodsByBookId: Map<Int, List<BookMood>>,
 ): RatingsAgainstTraits {
-    val rated = distinctBy { it.id }
+    val rated = distinctBy { it.bookId }
         .filter { it.isFinishedIn(range) }
-        .mapNotNull { book -> book.userBook?.rating?.let { book to it } }
+        .mapNotNull { book -> book.history.rating?.let { book to it } }
 
     val normalisedMoods = rated
-        .map { (book, _) -> moodsByBookId[book.id].orEmpty() }
+        .map { (book, _) -> moodsByBookId[book.bookId].orEmpty() }
         .normaliseMoodWords()
 
     val ratedBooks = rated.mapIndexed { index, (book, rating) ->
         RatedBook(
             rating = rating,
-            traits = traitsByBookId[book.id],
+            traits = traitsByBookId[book.bookId],
             moodWords = normalisedMoods[index].map { it.word }.distinct(),
         )
     }

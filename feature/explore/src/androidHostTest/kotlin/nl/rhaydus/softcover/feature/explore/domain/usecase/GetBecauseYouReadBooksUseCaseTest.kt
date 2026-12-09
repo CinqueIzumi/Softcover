@@ -11,11 +11,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.Tag
-import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveOwnedBookIdsUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetBecauseYouReadGenreAsFlowUseCase
 import nl.rhaydus.softcover.feature.explore.domain.model.BecauseYouReadRecommendation
@@ -27,6 +26,8 @@ import org.junit.jupiter.api.Test
 // The use case's own GENRE_BOOKS_DISPLAY_LIMIT (private to that file) - duplicated here only to
 // assert the overfetch limit passed to fetchBooksByGenre is comfortably past it.
 private const val DISPLAY_LIMIT = 12
+
+private const val PAGE_SIZE = DISPLAY_LIMIT * 3
 
 class GetBecauseYouReadBooksUseCaseTest {
     private lateinit var booksRepository: BooksRepository
@@ -46,8 +47,12 @@ class GetBecauseYouReadBooksUseCaseTest {
 
         // Nothing owned by default - tests that care about exclusion set ownedBookIds.
         every {
-            observeOwnedBookIds()
-        } returns ownedBookIds
+            observeOwnedBookIds(ids = any())
+        } answers {
+            val ids = firstArg<Collection<Int>>().toSet()
+
+            ownedBookIds.map { owned -> owned intersect ids }
+        }
 
         // No override by default - existing tests exercise the auto-derived genre.
         every {
@@ -67,39 +72,10 @@ class GetBecauseYouReadBooksUseCaseTest {
         )
     }
 
-    private fun stubBook(
-        id: Int,
-        genreTags: List<String> = emptyList(),
-    ): Book = mockk {
+    private fun stubBook(id: Int): Book = mockk {
         every {
             this@mockk.id
         } returns id
-
-        // buildGenreOptions() reads every allUserBooks entry's tags - stub it so books passed
-        // through booksRepository.books don't need every test to know about that internal.
-        every {
-            this@mockk.tags
-        } returns genreTags.map { name ->
-            Tag(
-                id = 0,
-                name = name,
-                category = TagCategory.GENRE,
-            )
-        }
-    }
-
-    // Stands in for a user whose library has [count] books tagged with [genre] - buildGenreOptions()
-    // ranks by how many books carry each genre tag, so this is how the default-genre derivation
-    // sees a genre as "most-read".
-    private fun booksTaggedWithGenre(
-        genre: String,
-        count: Int,
-        startId: Int = 0,
-    ): List<Book> = (0 until count).map { offset ->
-        stubBook(
-            id = startId + offset,
-            genreTags = listOf(genre),
-        )
     }
 
     // A cache-missing genre emits a loading placeholder before the fetched result.
@@ -121,8 +97,8 @@ class GetBecauseYouReadBooksUseCaseTest {
         fun `emits null when no book carries a genre tag`() = runTest {
             // ----- Arrange -----
             every {
-                booksRepository.books
-            } returns flowOf(listOf(stubBook(id = 1)))
+                booksRepository.observeTopGenres(limit = any())
+            } returns flowOf(emptyList())
 
             // ----- Act -----
             val result = useCase().first { recommendation -> recommendation?.loading != true }
@@ -135,18 +111,16 @@ class GetBecauseYouReadBooksUseCaseTest {
         fun `degrades to an empty book list instead of throwing when fetchBooksByGenre fails`() = runTest {
             // ----- Arrange -----
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } throws RuntimeException("network error")
 
@@ -164,18 +138,16 @@ class GetBecauseYouReadBooksUseCaseTest {
             // Overfetching gives the client-side exclusion of owned/listed books (see the other
             // tests below) enough candidates left to still fill a full rail.
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -187,32 +159,25 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = match { it > DISPLAY_LIMIT },
+                    offset = 0,
                 )
             }
         }
 
         @Test
-        fun `derives the genre from the highest-count genre slice`() = runTest {
+        fun `defaults to the library's top genre`() = runTest {
             // ----- Arrange -----
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 3,
-                    startId = 0,
-                ) +
-                    booksTaggedWithGenre(
-                        genre = "Horror",
-                        count = 10,
-                        startId = 100,
-                    ),
+                listOf("Horror", "Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -224,6 +189,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Horror",
                     limit = any(),
+                    offset = any(),
                 )
             }
         }
@@ -231,16 +197,13 @@ class GetBecauseYouReadBooksUseCaseTest {
         @Test
         fun `excludes a fetched book already on one of the user's shelves`() = runTest {
             // ----- Arrange -----
-            val shelvedBook = stubBook(
-                id = 10,
-                genreTags = listOf("Romance"),
-            )
+            val shelvedBook = stubBook(id = 10)
 
             val unshelvedBook = stubBook(id = 11)
 
             every {
-                booksRepository.books
-            } returns flowOf(listOf(shelvedBook))
+                booksRepository.observeTopGenres(limit = any())
+            } returns flowOf(listOf("Romance"))
 
             ownedBookIds.value = setOf(10)
 
@@ -248,6 +211,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(shelvedBook, unshelvedBook)
 
@@ -265,13 +229,9 @@ class GetBecauseYouReadBooksUseCaseTest {
             val unlistedBook = stubBook(id = 21)
 
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 1,
-                    startId = 100,
-                ),
+                listOf("Romance"),
             )
 
             ownedBookIds.value = setOf(20)
@@ -280,6 +240,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(listedBook, unlistedBook)
 
@@ -294,12 +255,9 @@ class GetBecauseYouReadBooksUseCaseTest {
         fun `prefers the persisted genre choice over the derived default`() = runTest {
             // ----- Arrange -----
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             every {
@@ -310,6 +268,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -321,6 +280,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Sci-Fi",
                     limit = any(),
+                    offset = any(),
                 )
             }
         }
@@ -331,18 +291,16 @@ class GetBecauseYouReadBooksUseCaseTest {
             val fetchedBooks = (0 until 15).map { offset -> stubBook(id = 1_000 + offset) }
 
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns fetchedBooks
 
@@ -358,22 +316,19 @@ class GetBecauseYouReadBooksUseCaseTest {
             // ----- Arrange -----
             val fetchedBook = stubBook(id = 50)
 
-            val booksFlow = MutableStateFlow(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                    startId = 0,
-                ),
+            val genresFlow = MutableStateFlow(
+                listOf("Romance"),
             )
 
             every {
-                booksRepository.books
-            } returns booksFlow
+                booksRepository.observeTopGenres(limit = any())
+            } returns genresFlow
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(fetchedBook)
 
@@ -401,18 +356,16 @@ class GetBecauseYouReadBooksUseCaseTest {
             val listedBook = stubBook(id = 60)
 
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(listedBook)
 
@@ -440,22 +393,19 @@ class GetBecauseYouReadBooksUseCaseTest {
             val romanceBook = stubBook(id = 1)
             val horrorBook = stubBook(id = 2)
 
-            val booksFlow = MutableStateFlow(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                    startId = 10,
-                ),
+            val genresFlow = MutableStateFlow(
+                listOf("Romance"),
             )
 
             every {
-                booksRepository.books
-            } returns booksFlow
+                booksRepository.observeTopGenres(limit = any())
+            } returns genresFlow
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } throws RuntimeException("network error")
 
@@ -463,6 +413,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Horror",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(horrorBook)
 
@@ -476,11 +427,7 @@ class GetBecauseYouReadBooksUseCaseTest {
 
                 recommendation.books shouldBe emptyList()
 
-                booksFlow.value = booksTaggedWithGenre(
-                    genre = "Horror",
-                    count = 9,
-                    startId = 100,
-                )
+                genresFlow.value = listOf("Horror")
 
                 recommendation = awaitItem()
 
@@ -492,14 +439,11 @@ class GetBecauseYouReadBooksUseCaseTest {
                     exploreRepository.fetchBooksByGenre(
                         genre = "Romance",
                         limit = any(),
+                        offset = any(),
                     )
                 } returns listOf(romanceBook)
 
-                booksFlow.value = booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                    startId = 10,
-                )
+                genresFlow.value = listOf("Romance")
 
                 recommendation = awaitItem()
 
@@ -516,6 +460,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             }
         }
@@ -526,47 +471,19 @@ class GetBecauseYouReadBooksUseCaseTest {
     @Nested
     inner class GenreOptions {
         @Test
-        fun `returns only the top five genres by frequency when more than five exist`() = runTest {
+        fun `offers the library's top genres as the genre options`() = runTest {
             // ----- Arrange -----
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "A",
-                    count = 7,
-                    startId = 0,
-                ) +
-                    booksTaggedWithGenre(
-                        genre = "B",
-                        count = 6,
-                        startId = 10,
-                    ) +
-                    booksTaggedWithGenre(
-                        genre = "C",
-                        count = 5,
-                        startId = 20,
-                    ) +
-                    booksTaggedWithGenre(
-                        genre = "D",
-                        count = 4,
-                        startId = 30,
-                    ) +
-                    booksTaggedWithGenre(
-                        genre = "E",
-                        count = 3,
-                        startId = 40,
-                    ) +
-                    booksTaggedWithGenre(
-                        genre = "F",
-                        count = 2,
-                        startId = 50,
-                    ),
+                listOf("A", "B", "C", "D", "E"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = any(),
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -575,38 +492,6 @@ class GetBecauseYouReadBooksUseCaseTest {
 
             // ----- Assert -----
             result?.genreOptions shouldBe listOf("A", "B", "C", "D", "E")
-        }
-
-        @Test
-        fun `breaks ties between equally-frequent genres alphabetically`() = runTest {
-            // ----- Arrange -----
-            every {
-                booksRepository.books
-            } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Zeta",
-                    count = 2,
-                    startId = 0,
-                ) +
-                    booksTaggedWithGenre(
-                        genre = "Alpha",
-                        count = 2,
-                        startId = 10,
-                    ),
-            )
-
-            coEvery {
-                exploreRepository.fetchBooksByGenre(
-                    genre = any(),
-                    limit = any(),
-                )
-            } returns emptyList()
-
-            // ----- Act -----
-            val result = useCase().first { recommendation -> recommendation?.loading != true }
-
-            // ----- Assert -----
-            result?.genreOptions shouldBe listOf("Alpha", "Zeta")
         }
     }
 
@@ -623,18 +508,16 @@ class GetBecauseYouReadBooksUseCaseTest {
             val fetchGate = CompletableDeferred<Unit>()
 
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } coAnswers {
                 fetchGate.await()
@@ -666,12 +549,9 @@ class GetBecauseYouReadBooksUseCaseTest {
             val cachedBook = stubBook(id = 100)
 
             every {
-                booksRepository.books
+                booksRepository.observeTopGenres(limit = any())
             } returns flowOf(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                ),
+                listOf("Romance"),
             )
 
             coEvery {
@@ -682,6 +562,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(cachedBook)
 
@@ -702,22 +583,19 @@ class GetBecauseYouReadBooksUseCaseTest {
             // ----- Arrange -----
             val horrorBook = stubBook(id = 2)
 
-            val booksFlow = MutableStateFlow(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                    startId = 10,
-                ),
+            val genresFlow = MutableStateFlow(
+                listOf("Romance"),
             )
 
             every {
-                booksRepository.books
-            } returns booksFlow
+                booksRepository.observeTopGenres(limit = any())
+            } returns genresFlow
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -729,6 +607,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Horror",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(horrorBook)
 
@@ -736,11 +615,7 @@ class GetBecauseYouReadBooksUseCaseTest {
             useCase().test {
                 awaitSettled()?.genre shouldBe "Romance"
 
-                booksFlow.value = booksTaggedWithGenre(
-                    genre = "Horror",
-                    count = 9,
-                    startId = 100,
-                )
+                genresFlow.value = listOf("Horror")
 
                 val horrorEmissions = mutableListOf<BecauseYouReadRecommendation>()
                 var item = awaitItem()
@@ -764,22 +639,19 @@ class GetBecauseYouReadBooksUseCaseTest {
             // ----- Arrange -----
             val horrorBook = stubBook(id = 2)
 
-            val booksFlow = MutableStateFlow(
-                booksTaggedWithGenre(
-                    genre = "Romance",
-                    count = 5,
-                    startId = 10,
-                ),
+            val genresFlow = MutableStateFlow(
+                listOf("Romance"),
             )
 
             every {
-                booksRepository.books
-            } returns booksFlow
+                booksRepository.observeTopGenres(limit = any())
+            } returns genresFlow
 
             coEvery {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Romance",
                     limit = any(),
+                    offset = any(),
                 )
             } returns emptyList()
 
@@ -787,6 +659,7 @@ class GetBecauseYouReadBooksUseCaseTest {
                 exploreRepository.fetchBooksByGenre(
                     genre = "Horror",
                     limit = any(),
+                    offset = any(),
                 )
             } returns listOf(horrorBook)
 
@@ -794,11 +667,7 @@ class GetBecauseYouReadBooksUseCaseTest {
             useCase().test {
                 awaitSettled()?.genre shouldBe "Romance"
 
-                booksFlow.value = booksTaggedWithGenre(
-                    genre = "Horror",
-                    count = 9,
-                    startId = 100,
-                )
+                genresFlow.value = listOf("Horror")
 
                 // Same clobber window as the reactive-genre test above - keep reading until the
                 // NEW genre's loading placeholder (not a stale re-emission of the old genre) shows up.
@@ -819,6 +688,117 @@ class GetBecauseYouReadBooksUseCaseTest {
                 settled.books shouldBe listOf(horrorBook)
 
                 cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    // ----- Paging -----
+
+    @Nested
+    inner class Paging {
+        private fun page(
+            firstId: Int,
+            size: Int = PAGE_SIZE,
+        ): List<Book> = (firstId until firstId + size).map { id -> stubBook(id = id) }
+
+        private fun stubPage(
+            offset: Int,
+            books: List<Book>,
+        ) {
+            coEvery {
+                exploreRepository.fetchBooksByGenre(
+                    genre = "Romance",
+                    limit = PAGE_SIZE,
+                    offset = offset,
+                )
+            } returns books
+        }
+
+        @BeforeEach
+        fun setUpGenre() {
+            every {
+                booksRepository.observeTopGenres(limit = any())
+            } returns flowOf(
+                listOf("Romance"),
+            )
+        }
+
+        @Test
+        fun `fills the rail from the second page when the first page is all owned`() = runTest {
+            // ----- Arrange -----
+            val firstPage = page(firstId = 1)
+
+            val secondPage = page(
+                firstId = 100,
+                size = DISPLAY_LIMIT,
+            )
+
+            ownedBookIds.value = firstPage.map { it.id }.toSet()
+
+            stubPage(
+                offset = 0,
+                books = firstPage,
+            )
+
+            stubPage(
+                offset = PAGE_SIZE,
+                books = secondPage,
+            )
+
+            // ----- Act -----
+            val result = useCase().first { recommendation -> recommendation?.loading != true }
+
+            // ----- Assert -----
+            result?.books shouldBe secondPage
+        }
+
+        @Test
+        fun `fetches no further page once the first page holds a full rail of unowned books`() = runTest {
+            // ----- Arrange -----
+            stubPage(
+                offset = 0,
+                books = page(firstId = 1),
+            )
+
+            // ----- Act -----
+            useCase().first { recommendation -> recommendation?.loading != true }
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                exploreRepository.fetchBooksByGenre(
+                    genre = any(),
+                    limit = any(),
+                    offset = PAGE_SIZE,
+                )
+            }
+        }
+
+        @Test
+        fun `stops after three pages even when every fetched book is owned`() = runTest {
+            // ----- Arrange -----
+            val pages = (0 until 4).map { index -> page(firstId = 1 + index * PAGE_SIZE) }
+
+            ownedBookIds.value = pages.flatten().map { it.id }.toSet()
+
+            pages.forEachIndexed { index, books ->
+                stubPage(
+                    offset = index * PAGE_SIZE,
+                    books = books,
+                )
+            }
+
+            // ----- Act -----
+            val result = useCase().first { recommendation -> recommendation?.loading != true }
+
+            // ----- Assert -----
+            result?.books shouldBe emptyList()
+
+            coVerify(exactly = 0) {
+                exploreRepository.fetchBooksByGenre(
+                    genre = any(),
+                    limit = any(),
+                    offset = 3 * PAGE_SIZE,
+                )
             }
         }
     }

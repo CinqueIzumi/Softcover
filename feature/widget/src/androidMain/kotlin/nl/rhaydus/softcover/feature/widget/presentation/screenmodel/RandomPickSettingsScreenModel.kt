@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.feature.widget.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.GetRandomPickSettingsUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.SaveRandomPickSettingsUseCase
@@ -19,7 +19,7 @@ internal class RandomPickSettingsScreenModel(
     saveRandomPickSettings: SaveRandomPickSettingsUseCase,
     repainter: WidgetRepainter,
     getThemeConfiguration: GetThemeConfigurationUseCase,
-    getAllUserLists: GetAllUserListsUseCase,
+    observeListSummaries: ObserveListSummariesUseCase,
     appDispatchers: AppDispatchers,
     flows: List<RandomPickSettingsCollector>,
 ) : ToadScreenModel<
@@ -38,7 +38,7 @@ internal class RandomPickSettingsScreenModel(
         saveRandomPickSettings = saveRandomPickSettings,
         repainter = repainter,
         getThemeConfiguration = getThemeConfiguration,
-        getAllUserLists = getAllUserLists,
+        observeListSummaries = observeListSummaries,
         mainDispatcher = appDispatchers.main,
         coroutineScope = screenModelScope,
     )

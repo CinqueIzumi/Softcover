@@ -13,6 +13,8 @@ kotlin {
             implementation(project(":core:domain"))
             implementation(project(":core:book"))
             implementation(project(":core:lists"))
+            implementation(libs.paging.common)
+            implementation(libs.paging.compose)
             implementation(project(":core:deadlines"))
             implementation(project(":core:preferences"))
             implementation(project(":core:component"))

@@ -3,7 +3,6 @@ package nl.rhaydus.softcover.feature.explore.presentation.screenmodel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsWantToReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
@@ -26,6 +25,7 @@ import nl.rhaydus.softcover.feature.explore.domain.usecase.GetMoodTagsUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetPreviousSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksHasMoreUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveAllSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveSearchQueryUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.SearchByMoodUseCase
@@ -42,7 +42,7 @@ internal data class ExploreDependencies(
     val clearSearchResultsUseCase: ClearSearchResultsUseCase,
     val removeSearchQueryUseCase: RemoveSearchQueryUseCase,
     val removeAllSearchQueriesUseCase: RemoveAllSearchQueriesUseCase,
-    val getAllUserBooksUseCase: GetAllUserBooksUseCase,
+    val observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase,
     val markBookAsWantToReadUseCase: MarkBookAsWantToReadUseCase,
     val undoableBookRemover: UndoableBookRemover,
     val observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,

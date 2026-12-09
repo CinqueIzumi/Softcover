@@ -10,14 +10,15 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.component.cover.CoverSource
 import nl.rhaydus.softcover.core.component.lists.ListMembership
 import nl.rhaydus.softcover.core.component.sheet.SheetHeaderTrailing
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryTabOrderAsFlowUseCase
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
@@ -61,23 +62,26 @@ class ChooseListsCollectorTest {
         } returns getTabOrder
     }
 
-    private fun buildList(
+    private fun summary(
         id: Int,
         name: String,
         slug: String,
-        bookId: Int,
-    ) = BookList(
+    ) = BookListSummary(
         id = id,
         name = name,
         slug = slug,
-        books = listOf(
-            ListBook(
-                listBookId = id,
-                listId = id,
-                bookId = bookId,
-                editionId = 1,
-            ),
-        ),
+        ranked = false,
+        bookCount = 1,
+    )
+
+    private fun entry(
+        listId: Int,
+        bookId: Int,
+    ) = ListEntry(
+        listId = listId,
+        bookId = bookId,
+        editionId = 1,
+        addedAt = null,
     )
 
     @Nested
@@ -108,17 +112,19 @@ class ChooseListsCollectorTest {
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(
-                book = book,
-                userLists = persistentListOf(
-                    buildList(
-                        id = 2,
-                        name = "Winter reading",
-                        slug = "winter-reading",
-                        bookId = book.id,
+            stateFlow.update {
+                it.copy(
+                    listSummaries = persistentListOf(
+                        summary(
+                            id = 2,
+                            name = "Winter reading",
+                            slug = "winter-reading",
+                        ),
                     ),
-                ),
-            )
+                )
+            }
+
+            stateFlow.value = stateFlow.value.copy(book = book)
 
             // ----- Assert -----
             val trailing = stateFlow.value.chooseListsSheet?.scaffold?.header?.trailing
@@ -137,18 +143,16 @@ class ChooseListsCollectorTest {
             // ----- Arrange -----
             val book = PreviewData.baseBook
 
-            val ownedList = buildList(
+            val ownedList = summary(
                 id = 1,
                 name = "Owned",
                 slug = "owned",
-                bookId = book.id,
             )
 
-            val customList = buildList(
+            val customList = summary(
                 id = 2,
                 name = "Winter reading",
                 slug = "winter-reading",
-                bookId = book.id,
             )
 
             val collector = ChooseListsCollector()
@@ -161,10 +165,8 @@ class ChooseListsCollectorTest {
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(
-                book = book,
-                userLists = persistentListOf(ownedList, customList),
-            )
+            stateFlow.update { it.copy(listSummaries = persistentListOf(ownedList, customList)) }
+            stateFlow.value = stateFlow.value.copy(book = book)
 
             // ----- Assert -----
             val rowIds = stateFlow.value.chooseListsSheet?.rows.orEmpty().map { it.listId }
@@ -177,11 +179,10 @@ class ChooseListsCollectorTest {
         @Test
         fun `chooseListsSheet stays null while book has not loaded`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val customList = buildList(
+            val customList = summary(
                 id = 2,
                 name = "Winter reading",
                 slug = "winter-reading",
-                bookId = 1,
             )
 
             val collector = ChooseListsCollector()
@@ -194,7 +195,7 @@ class ChooseListsCollectorTest {
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(userLists = persistentListOf(customList))
+            stateFlow.update { it.copy(listSummaries = persistentListOf(customList)) }
 
             // ----- Assert -----
             stateFlow.value.chooseListsSheet shouldBe null
@@ -206,11 +207,10 @@ class ChooseListsCollectorTest {
             // ----- Arrange -----
             val book = PreviewData.baseBook
 
-            val customList = buildList(
+            val customList = summary(
                 id = 2,
                 name = "Winter reading",
                 slug = "winter-reading",
-                bookId = book.id,
             )
 
             val collector = ChooseListsCollector()
@@ -222,10 +222,8 @@ class ChooseListsCollectorTest {
                 )
             }
 
-            stateFlow.value = stateFlow.value.copy(
-                book = book,
-                userLists = persistentListOf(customList),
-            )
+            stateFlow.update { it.copy(listSummaries = persistentListOf(customList)) }
+            stateFlow.value = stateFlow.value.copy(book = book)
 
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(listsBeingMutated = persistentSetOf(customList.id))
@@ -240,14 +238,11 @@ class ChooseListsCollectorTest {
             // ----- Arrange -----
             val book = PreviewData.baseBook
 
-            val onList = buildList(
+            val list = summary(
                 id = 2,
                 name = "Winter reading",
                 slug = "winter-reading",
-                bookId = book.id,
             )
-
-            val offList = onList.copy(books = emptyList())
 
             val collector = ChooseListsCollector()
 
@@ -258,20 +253,82 @@ class ChooseListsCollectorTest {
                 )
             }
 
-            stateFlow.value = stateFlow.value.copy(
-                book = book,
-                userLists = persistentListOf(onList),
-            )
+            stateFlow.update { it.copy(listSummaries = persistentListOf(list)) }
 
-            stateFlow.value = stateFlow.value.copy(listsBeingMutated = persistentSetOf(onList.id))
+            stateFlow.update {
+                it.copy(
+                    listEntries = persistentListOf(
+                        entry(
+                            listId = list.id,
+                            bookId = book.id,
+                        ),
+                    ),
+                )
+            }
+
+            stateFlow.value = stateFlow.value.copy(book = book)
+            stateFlow.value = stateFlow.value.copy(listsBeingMutated = persistentSetOf(list.id))
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(userLists = persistentListOf(offList))
+            stateFlow.update { it.copy(listEntries = persistentListOf()) }
 
             // ----- Assert -----
-            val row = stateFlow.value.chooseListsSheet?.rows?.first { it.listId == onList.id }.shouldNotBeNull()
+            val row = stateFlow.value.chooseListsSheet?.rows?.first { it.listId == list.id }.shouldNotBeNull()
             row.isPending shouldBe true
             row.membership shouldBe ListMembership.ALL
+            job.cancel()
+        }
+
+        @Test
+        fun `a row is on the list only when this book has an entry on it`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val book = PreviewData.baseBook
+
+            val holdsThisBook = summary(
+                id = 2,
+                name = "Winter reading",
+                slug = "winter-reading",
+            )
+
+            val holdsAnotherBook = summary(
+                id = 3,
+                name = "Summer reading",
+                slug = "summer-reading",
+            )
+
+            val job = launch {
+                ChooseListsCollector().onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Act -----
+            stateFlow.update { it.copy(listSummaries = persistentListOf(holdsThisBook, holdsAnotherBook)) }
+
+            stateFlow.update {
+                it.copy(
+                    listEntries = persistentListOf(
+                        entry(
+                            listId = holdsThisBook.id,
+                            bookId = book.id,
+                        ),
+                        entry(
+                            listId = holdsAnotherBook.id,
+                            bookId = book.id + 1,
+                        ),
+                    ),
+                )
+            }
+
+            stateFlow.value = stateFlow.value.copy(book = book)
+
+            // ----- Assert -----
+            stateFlow.value.chooseListsSheet?.rows.orEmpty().associate { it.listId to it.membership } shouldBe mapOf(
+                holdsThisBook.id to ListMembership.ALL,
+                holdsAnotherBook.id to ListMembership.NONE,
+            )
+
             job.cancel()
         }
     }
@@ -282,8 +339,18 @@ class ChooseListsCollectorTest {
         fun `a tab order change re-emits the rows in the new order`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val book = PreviewData.baseBook
-            val apple = buildList(id = 2, name = "Apple", slug = "apple", bookId = book.id)
-            val zebra = buildList(id = 1, name = "Zebra", slug = "zebra", bookId = book.id)
+
+            val apple = summary(
+                id = 2,
+                name = "Apple",
+                slug = "apple",
+            )
+
+            val zebra = summary(
+                id = 1,
+                name = "Zebra",
+                slug = "zebra",
+            )
 
             val job = launch {
                 ChooseListsCollector().onLaunch(
@@ -292,10 +359,8 @@ class ChooseListsCollectorTest {
                 )
             }
 
-            stateFlow.value = stateFlow.value.copy(
-                book = book,
-                userLists = persistentListOf(zebra, apple),
-            )
+            stateFlow.update { it.copy(listSummaries = persistentListOf(zebra, apple)) }
+            stateFlow.value = stateFlow.value.copy(book = book)
 
             // ----- Act -----
             tabOrderFlow.value = listOf("list-1")

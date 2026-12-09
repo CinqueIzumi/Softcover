@@ -1,9 +1,9 @@
 package nl.rhaydus.softcover.feature.reading.presentation.collector
 
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
@@ -15,19 +15,27 @@ internal class CurrentlyReadingBooksCollector : ReadingCollector {
         scope: ActionScope<ReadingScreenUiState, ReadingScreenEvent, ReadingLocalVariables>,
         dependencies: ReadingScreenDependencies,
     ) {
-        dependencies.getCurrentlyReadingBooksUseCase().collectLatest { books: List<Book> ->
-            val restCount = books.drop(1).size
+        combine(
+            dependencies.observeInProgressBooksUseCase(
+                status = UserBookStatus.CURRENTLY_READING,
+                limit = 1,
+            ),
+            dependencies.observeInProgressSummaryUseCase(status = UserBookStatus.CURRENTLY_READING),
+        ) { featured, summary -> featured.firstOrNull() to summary }
+            .collectLatest { (featured, summary) ->
+                val restCount = (summary.bookCount - 1).coerceAtLeast(0)
 
-            scope.setState {
-                it.copy(
-                    books = books.toImmutableList(),
-                    hasLoadedBooks = true,
-                    alsoReadingHeader = SectionHeaderUiModel.Section(
-                        eyebrow = if (restCount == 1) "One more book" else "$restCount more books",
-                        headline = "Also on your nightstand",
-                    ),
-                )
+                scope.setState {
+                    it.copy(
+                        featured = featured,
+                        readingSummary = summary,
+                        hasLoadedBooks = true,
+                        alsoReadingHeader = SectionHeaderUiModel.Section(
+                            eyebrow = if (restCount == 1) "One more book" else "$restCount more books",
+                            headline = "Also on your nightstand",
+                        ),
+                    )
+                }
             }
-        }
     }
 }

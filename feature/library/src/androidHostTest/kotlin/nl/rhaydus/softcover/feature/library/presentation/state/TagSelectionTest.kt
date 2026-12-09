@@ -116,32 +116,6 @@ class TagSelectionTest {
     }
 
     @Nested
-    inner class Matches {
-        @Test
-        fun `an empty selection matches any carried tags`() {
-            // ----- Arrange -----
-            val selection = TagSelection<HardcoverTagKey>()
-
-            // ----- Act & Assert -----
-            selection.matches(carried = setOf(fiction)) shouldBe true
-        }
-
-        @Test
-        fun `requires every included tag and none of the excluded ones`() {
-            // ----- Arrange -----
-            val selection = TagSelection(
-                included = persistentSetOf(fiction),
-                excluded = persistentSetOf(scifi),
-            )
-
-            // ----- Act & Assert -----
-            selection.matches(carried = setOf(fiction)) shouldBe true
-            selection.matches(carried = setOf(fiction, scifi)) shouldBe false
-            selection.matches(carried = emptySet()) shouldBe false
-        }
-    }
-
-    @Nested
     inner class Entries {
         @Test
         fun `lists included tags first and tags each with its direction`() {

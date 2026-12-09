@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.core.book.data.mapper
 
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.SaveTagsMutation
-import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
+import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
 import org.junit.jupiter.api.Nested
@@ -87,27 +87,10 @@ class UserTagMapperTest {
             )
 
             // ----- Act -----
-            val result = tag.toEntity(bookId = 5).toUserTag()
+            val result = tag.toEntity(bookId = 5).toModel()
 
             // ----- Assert -----
             result shouldBe tag.copy(count = 0)
-        }
-
-        @Test
-        fun `a row with an unknown category name falls back to other`() {
-            // ----- Arrange -----
-            val entity = BookUserTagEntity(
-                bookId = 5,
-                category = "REMOVED_CATEGORY",
-                name = "Legacy",
-                spoiler = false,
-            )
-
-            // ----- Act -----
-            val result = entity.toUserTag()
-
-            // ----- Assert -----
-            result.category shouldBe TagCategory.OTHER
         }
     }
 }

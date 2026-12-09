@@ -12,33 +12,27 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookCopiesUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookTraitsUseCase
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.CharacterTrait
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.TraitAnswer
-import nl.rhaydus.softcover.core.profile.domain.mapper.dnfBook
-import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.dnfStatsBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.readStatsBook
 import nl.rhaydus.softcover.core.profile.domain.model.CharacterBreakdown
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ObserveDiversityStatsUseCaseTest {
-    private lateinit var getCurrentlyReadingUserBooksUseCase: GetCurrentlyReadingUserBooksUseCase
-    private lateinit var getPausedUserBooksUseCase: GetPausedUserBooksUseCase
-    private lateinit var getReadUserBooksUseCase: GetReadUserBooksUseCase
-    private lateinit var getDidNotFinishUserBooksUseCase: GetDidNotFinishUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var observeProgressUpdatesUseCase: ObserveProgressUpdatesUseCase
     private lateinit var observeAllBookTraitsUseCase: ObserveAllBookTraitsUseCase
     private lateinit var observeAllBookCopiesUseCase: ObserveAllBookCopiesUseCase
@@ -47,29 +41,14 @@ class ObserveDiversityStatsUseCaseTest {
 
     @BeforeEach
     fun setUp() {
-        getCurrentlyReadingUserBooksUseCase = mockk()
-        getPausedUserBooksUseCase = mockk()
-        getReadUserBooksUseCase = mockk()
-        getDidNotFinishUserBooksUseCase = mockk()
+        booksRepository = mockk()
         observeProgressUpdatesUseCase = mockk()
         observeAllBookTraitsUseCase = mockk()
         observeAllBookCopiesUseCase = mockk()
 
         every {
-            getCurrentlyReadingUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getPausedUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getReadUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getDidNotFinishUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
+            booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
+        } returns flowOf(emptyList())
 
         every {
             observeProgressUpdatesUseCase()
@@ -86,10 +65,7 @@ class ObserveDiversityStatsUseCaseTest {
         dispatcher = StandardTestDispatcher()
 
         useCase = ObserveDiversityStatsUseCase(
-            getCurrentlyReadingUserBooksUseCase = getCurrentlyReadingUserBooksUseCase,
-            getPausedUserBooksUseCase = getPausedUserBooksUseCase,
-            getReadUserBooksUseCase = getReadUserBooksUseCase,
-            getDidNotFinishUserBooksUseCase = getDidNotFinishUserBooksUseCase,
+            booksRepository = booksRepository,
             observeProgressUpdatesUseCase = observeProgressUpdatesUseCase,
             observeAllBookTraitsUseCase = observeAllBookTraitsUseCase,
             observeAllBookCopiesUseCase = observeAllBookCopiesUseCase,
@@ -108,20 +84,21 @@ class ObserveDiversityStatsUseCaseTest {
         fun `merges the reading, paused, read and did not finish books`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getCurrentlyReadingUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 1)))
-
-            every {
-                getPausedUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 2)))
-
-            every {
-                getReadUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 3)))
-
-            every {
-                getDidNotFinishUserBooksUseCase()
-            } returns flowOf(listOf(dnfBook(id = 4)))
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
+            } returns flowOf(
+                listOf(
+                    readStatsBook(
+                        id = 1,
+                        status = BookStatus.Reading,
+                    ),
+                    readStatsBook(
+                        id = 2,
+                        status = BookStatus.Paused,
+                    ),
+                    readStatsBook(id = 3),
+                    dnfStatsBook(id = 4),
+                ),
+            )
 
             // ----- Act & Assert -----
             useCase(StatsRange.Unbounded).test {
@@ -134,10 +111,10 @@ class ObserveDiversityStatsUseCaseTest {
         fun `re-emits with the new character counts when the traits change`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
             } returns flowOf(
                 listOf(
-                    readBook(
+                    readStatsBook(
                         id = 1,
                         finishedAt = "2026-01-01",
                     ),
@@ -173,10 +150,10 @@ class ObserveDiversityStatsUseCaseTest {
         fun `re-emits with the new acquisition counts when the copies change`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
             } returns flowOf(
                 listOf(
-                    readBook(
+                    readStatsBook(
                         id = 1,
                         finishedAt = "2026-01-01",
                     ),

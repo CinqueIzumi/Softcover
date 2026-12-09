@@ -4,12 +4,17 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel
 import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
 import nl.rhaydus.softcover.core.component.bookcard.toBookCardSet
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.LibrarySortSettings
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
@@ -31,16 +36,20 @@ internal class RecommendedRailCollector : LibraryCollector {
         scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>,
         dependencies: LibraryDependencies,
     ) {
-        scope.state
-            .map { state ->
-                RecommendedRailSnapshot(
-                    wantToReadCount = state.wantToReadCount(),
-                    recommendedBooks = state.recommendedBooks,
-                    loadingRecommendedBooks = state.loadingRecommendedBooks,
-                    selectionMode = state.selectionMode,
-                    isRearranging = state.isRearranging,
-                )
-            }
+        val wantToReadShelfSize = dependencies.observeShelfStatsUseCase(
+            shelf = BookShelf.Status(status = UserBookStatus.WANT_TO_READ),
+            query = ShelfQuery(sort = LibrarySortSettings.defaultFor(mode = LibrarySortMode.DATE_ADDED)),
+        ).map { it.itemCount }
+
+        combine(scope.state, wantToReadShelfSize) { state, shelfSize ->
+            RecommendedRailSnapshot(
+                wantToReadCount = state.wantToReadCount(shelfSize = shelfSize),
+                recommendedBooks = state.recommendedBooks,
+                loadingRecommendedBooks = state.loadingRecommendedBooks,
+                selectionMode = state.selectionMode,
+                isRearranging = state.isRearranging,
+            )
+        }
             .distinctUntilChanged()
             .collectLatest { snapshot ->
                 scope.setState {
@@ -50,12 +59,10 @@ internal class RecommendedRailCollector : LibraryCollector {
     }
 }
 
-private fun LibraryUiState.wantToReadCount(): Int? {
+private fun LibraryUiState.wantToReadCount(shelfSize: Int): Int? {
     if (visibleTabs.any { it.id == WANT_TO_READ_TAB_ID }.not()) return null
 
-    val books = booksByTab[WANT_TO_READ_TAB_ID] ?: return null
-
-    return books.size.takeUnless { books.isEmpty() && isLoading }
+    return shelfSize.takeUnless { it == 0 && isLoading }
 }
 
 private fun RecommendedRailSnapshot.toRails(): ImmutableMap<String, LibraryRecommendedRail> {

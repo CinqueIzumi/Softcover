@@ -7,11 +7,15 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import kotlinx.coroutines.launch
+import nl.rhaydus.softcover.core.domain.cache.NetworkCacheCleaner
+import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.notification.NotificationChannelInitializer
 import nl.rhaydus.softcover.di.appModule
 import nl.rhaydus.softcover.di.debugRoutesModule
 import nl.rhaydus.softcover.orchestration.di.initKoin
 import nl.rhaydus.softcover.orchestration.di.startAppServices
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 
 internal class SoftCoverApp : Application(), SingletonImageLoader.Factory {
@@ -64,6 +68,9 @@ internal class SoftCoverApp : Application(), SingletonImageLoader.Factory {
 
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             SingletonImageLoader.get(this).memoryCache?.clear()
+
+            val networkCacheCleaner = get<NetworkCacheCleaner>()
+            get<ApplicationScope>().scope.launch { networkCacheCleaner.clearAll() }
         }
     }
 

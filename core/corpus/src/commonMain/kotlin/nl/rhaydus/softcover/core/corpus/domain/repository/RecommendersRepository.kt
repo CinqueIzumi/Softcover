@@ -13,6 +13,8 @@ interface RecommendersRepository {
 
     fun observeAllBookRecommendations(): Flow<List<BookRecommendation>>
 
+    fun observeLibraryRecommendationCounts(): Flow<Map<Long, Int>>
+
     fun observeForBook(bookId: Int): Flow<List<BookRecommendation>>
 
     fun observeForRecommender(id: Long): Flow<List<BookRecommendation>>

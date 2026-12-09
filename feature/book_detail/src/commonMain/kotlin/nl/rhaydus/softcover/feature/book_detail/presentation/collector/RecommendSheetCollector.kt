@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.component.sheet.openOrUpdate
 import nl.rhaydus.softcover.core.component.sheet.requestClose
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
-import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.recommendationCounts
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.toRecommendSheet
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLocalVariables
@@ -22,11 +21,7 @@ internal class RecommendSheetCollector : BookDetailCollector {
         combine(
             scope.state.map { it.book?.title to it.recommendSheet.draft },
             dependencies.observeRecommendersUseCase(),
-            combine(
-                dependencies.observeAllBookRecommendationsUseCase(),
-                dependencies.getAllUserBooksUseCase().map { books -> books.map { it.id }.toSet() },
-                ::recommendationCounts,
-            ),
+            dependencies.observeLibraryRecommendationCountsUseCase(),
         ) { (title, draft), recommenders, counts ->
             RecommendSheetSnapshot(
                 bookTitle = title,

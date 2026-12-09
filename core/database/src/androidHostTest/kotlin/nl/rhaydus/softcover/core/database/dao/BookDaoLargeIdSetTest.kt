@@ -9,7 +9,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.model.BookEntity
+import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.domain.model.BookEdition
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -145,6 +147,82 @@ class BookDaoLargeIdSetTest {
 
             // ----- Act -----
             val result = dao.getExistingBookIds(bookIds = emptyList())
+
+            // ----- Assert -----
+            result shouldBe emptyList()
+        }
+    }
+
+    @Nested
+    inner class GetBooksByUserBookIds {
+        private suspend fun insertUserBook(
+            id: Int,
+            bookId: Int,
+        ) {
+            dao.insertUserBook(
+                userBook = UserBookEntity(
+                    id = id,
+                    bookId = bookId,
+                    statusCode = BookStatus.Read.code,
+                    dateAdded = "2024-01-01",
+                    privacySettingId = 1,
+                    reviewHasSpoilers = false,
+                    editionId = null,
+                    lastReadDate = null,
+                    rating = null,
+                    referrerUserId = null,
+                    reviewedAt = null,
+                    updatedAt = null,
+                    createdAt = null,
+                ),
+            )
+        }
+
+        @Test
+        fun `loads only the books whose user book is asked for, among 40,000 ids`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            insertBook(id = 1)
+            insertBook(id = 2)
+            insertBook(id = 3)
+
+            insertUserBook(
+                id = 10,
+                bookId = 1,
+            )
+
+            insertUserBook(
+                id = 39_999,
+                bookId = 2,
+            )
+
+            insertUserBook(
+                id = 40_001,
+                bookId = 3,
+            )
+
+            // ----- Act -----
+            val result = dao.getBooksByUserBookIds(userBookIds = manyIds)
+
+            // ----- Assert -----
+            result.map { it.userBookWithJournals?.userBook?.id } shouldContainExactlyInAnyOrder listOf(
+                10,
+                39_999,
+            )
+        }
+
+        @Test
+        fun `skips a book id that is not a user-book id`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            insertBook(id = 1)
+            insertBook(id = 2)
+
+            insertUserBook(
+                id = 20,
+                bookId = 2,
+            )
+
+            // ----- Act -----
+            val result = dao.getBooksByUserBookIds(userBookIds = listOf(1))
 
             // ----- Assert -----
             result shouldBe emptyList()
