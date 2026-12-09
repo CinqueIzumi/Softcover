@@ -13,6 +13,14 @@ A few honest caveats:
 
 ---
 
+## 3.3.1: Fresh picks
+
+Explore recommends from more of your reading, and opens on phones with less memory to spare.
+
+- **Recommendations from day one.** Your recommendations are ready without first visiting Discover on Hardcover.
+- **Two kinds of picks.** Explore shows the books picked for you next to the ones based on what you've read lately.
+- **Lighter Explore.** Explore no longer runs out of memory on phones with less of it.
+
 ## 3.4.0: Passages, logs & the calendar
 
 - **Quick-add a quote** while you're reading, and a **Notes & Highlights** inbox you can search across every quote you've saved.
