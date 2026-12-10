@@ -56,6 +56,7 @@ import nl.rhaydus.softcover.core.database.model.ShelfTagCountRow
 import nl.rhaydus.softcover.core.database.model.ShelfUserTagCountRow
 import nl.rhaydus.softcover.core.database.model.StatsBookRow
 import nl.rhaydus.softcover.core.database.model.StatusCountRow
+import nl.rhaydus.softcover.core.database.model.SystemVibeEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
@@ -1267,6 +1268,15 @@ interface BookDao {
     @Query("SELECT awaitingGeneration FROM ranked_list_meta WHERE listKey = :listKey")
     suspend fun getRankedListAwaitingGeneration(listKey: String): Boolean?
 
+    @Upsert
+    suspend fun upsertSystemVibe(vibe: SystemVibeEntity)
+
+    @Query("SELECT * FROM system_vibes WHERE listKey = :listKey")
+    fun observeSystemVibe(listKey: String): Flow<SystemVibeEntity?>
+
+    @Query("DELETE FROM system_vibes")
+    suspend fun deleteAllSystemVibes()
+
     @Transaction
     @Query(
         """
@@ -1557,6 +1567,7 @@ interface BookDao {
         deleteAllProgressHistory()
         deleteAllRankedBooks()
         deleteAllRankedListMeta()
+        deleteAllSystemVibes()
         deleteAllBookUserTags()
 
         deleteAllUserBooks()

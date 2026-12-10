@@ -73,6 +73,7 @@ import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -536,13 +537,19 @@ internal class BooksRemoteDataSourceImpl(
             .firstOrNull()
             ?: return SystemVibeRanking.Missing
 
-        if (row.books_generated_at == null) return SystemVibeRanking.Generating
+        val details = SystemVibeDetails(
+            title = row.title,
+            description = row.description,
+        )
+
+        if (row.books_generated_at == null) return SystemVibeRanking.Generating(details = details)
 
         return SystemVibeRanking.Ready(
             bookIds = parseCachedBookIds(
                 cachedBookIds = row.cached_book_ids,
                 limit = limit,
             ),
+            details = details,
         )
     }
 

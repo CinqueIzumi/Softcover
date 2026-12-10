@@ -25,7 +25,8 @@ internal class OnRecommendedMenuDismissedAction : ExploreAction {
 
         if (pending == null) return
 
-        val book = scope.currentState.recommendedBooks.find { it.id == pending.bookId } ?: return
+        val book = (scope.currentState.topPicksBooks + scope.currentState.recommendedBooks)
+            .find { it.id == pending.bookId } ?: return
 
         OnHideRecommendedBookAction(book = book.toHiddenRecommendation()).execute(
             dependencies = dependencies,

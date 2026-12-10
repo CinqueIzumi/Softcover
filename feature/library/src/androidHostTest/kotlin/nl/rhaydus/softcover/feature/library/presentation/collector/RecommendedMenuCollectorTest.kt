@@ -14,19 +14,20 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.isOpen
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
-import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.recommendedBook
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
-import nl.rhaydus.softcover.feature.library.presentation.state.toRecommendedHeader
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class RecommendedMenuCollectorTest {
-    private val header = SystemVibe.Recommendations.toRecommendedHeader(isLoading = false)
+    private val header = SectionHeaderUiModel.Section(
+        eyebrow = "Recommendations",
+        headline = "Books picked for you based on your reading history.",
+    )
 
     private fun scopeFor(stateFlow: MutableStateFlow<LibraryUiState>) = ActionScope(
         stateFlow = stateFlow,
@@ -65,7 +66,7 @@ class RecommendedMenuCollectorTest {
                 .shouldNotBeNull().section
 
             // ----- Assert -----
-            section.eyebrow shouldBe "Not on your shelf yet"
+            section.eyebrow shouldBe "Recommendations"
             section.headlineText shouldBe "Dune"
             job.cancel()
         }

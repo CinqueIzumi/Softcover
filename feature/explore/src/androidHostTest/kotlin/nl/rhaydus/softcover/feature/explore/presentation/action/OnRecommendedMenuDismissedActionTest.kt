@@ -83,6 +83,7 @@ class OnRecommendedMenuDismissedActionTest {
     private fun pend(
         bookId: Int,
         books: List<Book>,
+        topPicksBooks: List<Book> = emptyList(),
     ) {
         val menu = recommendedMenuSheetFor(
             book = PreviewData.baseBook,
@@ -90,6 +91,7 @@ class OnRecommendedMenuDismissedActionTest {
         )
 
         stateFlow.value = stateFlow.value.copy(
+            topPicksBooks = topPicksBooks.toImmutableList(),
             recommendedBooks = books.toImmutableList(),
             recommendedMenuBookId = bookId,
             recommendedMenu = SheetSession.Open(
@@ -134,6 +136,34 @@ class OnRecommendedMenuDismissedActionTest {
                         title = "The Tombs of Atuan",
                         coverUrl = "https://covers.test/3.jpg",
                         authorText = "Ursula K. Le Guin, Someone Else",
+                    ),
+                )
+            }
+        }
+
+        @Test
+        fun `hides a pending book from the Top Picks rail`() = runTest {
+            // ----- Arrange -----
+            pend(
+                bookId = 3,
+                books = emptyList(),
+                topPicksBooks = listOf(book()),
+            )
+
+            // ----- Act -----
+            OnRecommendedMenuDismissedAction().execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            coVerify {
+                hideRecommendedBookUseCase(
+                    book = HiddenRecommendation(
+                        bookId = 3,
+                        title = "The Tombs of Atuan",
+                        coverUrl = "https://covers.test/3.jpg",
+                        authorText = null,
                     ),
                 )
             }

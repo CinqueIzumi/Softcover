@@ -50,6 +50,7 @@ import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -564,6 +565,9 @@ internal class BooksRepositoryImpl(
     override fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean> =
         booksLocalDataSource.observeSystemVibeAwaitingGeneration(vibe = vibe)
 
+    override fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?> =
+        booksLocalDataSource.observeSystemVibeDetails(vibe = vibe)
+
     override suspend fun refreshSystemVibeBooks(
         vibe: SystemVibe,
         maxAge: Duration,
@@ -596,28 +600,44 @@ internal class BooksRepositoryImpl(
     }
 
     private suspend fun fetchSystemVibeBookIds(vibe: SystemVibe): List<Int>? {
+        val ranking = fetchSystemVibeRanking(vibe = vibe)
+
+        if (ranking != SystemVibeRanking.Missing) return ranking.readyBookIds()
+
+        return ensureSystemVibesMutex.withLock {
+            val recheckedRanking = fetchSystemVibeRanking(vibe = vibe)
+
+            if (recheckedRanking != SystemVibeRanking.Missing) return@withLock recheckedRanking.readyBookIds()
+
+            booksRemoteDataSource.ensureSystemVibes()
+
+            fetchSystemVibeRanking(vibe = vibe).readyBookIds()
+        }
+    }
+
+    private suspend fun fetchSystemVibeRanking(vibe: SystemVibe): SystemVibeRanking {
         val ranking = booksRemoteDataSource.fetchSystemVibeRanking(
             vibe = vibe,
             limit = RECOMMENDED_BOOKS_LIMIT,
         )
 
-        if (ranking != SystemVibeRanking.Missing) return ranking.readyBookIds()
-
-        return ensureSystemVibesMutex.withLock {
-            val recheckedRanking = booksRemoteDataSource.fetchSystemVibeRanking(
+        ranking.details()?.let { details ->
+            booksLocalDataSource.saveSystemVibeDetails(
                 vibe = vibe,
-                limit = RECOMMENDED_BOOKS_LIMIT,
+                details = details,
             )
-
-            if (recheckedRanking == SystemVibeRanking.Missing) {
-                booksRemoteDataSource.ensureSystemVibes()
-            }
-
-            recheckedRanking.readyBookIds()
         }
+
+        return ranking
     }
 
     private fun SystemVibeRanking.readyBookIds(): List<Int>? = (this as? SystemVibeRanking.Ready)?.bookIds
+
+    private fun SystemVibeRanking.details(): SystemVibeDetails? = when (this) {
+        SystemVibeRanking.Missing -> null
+        is SystemVibeRanking.Generating -> details
+        is SystemVibeRanking.Ready -> details
+    }
 
     override fun observeUpcomingBooks(window: UpcomingWindow): Flow<List<Book>> =
         booksLocalDataSource.observeUpcomingBooks(window = window)

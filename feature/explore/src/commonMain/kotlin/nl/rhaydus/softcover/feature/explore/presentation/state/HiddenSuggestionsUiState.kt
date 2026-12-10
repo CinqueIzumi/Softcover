@@ -35,7 +35,7 @@ internal data class HiddenSuggestionsUiState(
             isLoading = true,
         ),
         count = "0",
-        subline = "Hidden from Recommended for you and Top picks. Tap Restore to bring one back.",
+        subline = "Hidden from Top Picks and Recommendations. Tap Restore to bring one back.",
     ),
     val emptyState: EmptyStateUiModel = EmptyStateUiModel(
         title = "Nothing hidden",

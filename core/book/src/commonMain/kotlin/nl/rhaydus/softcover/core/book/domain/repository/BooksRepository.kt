@@ -22,6 +22,7 @@ import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -211,6 +212,9 @@ interface BooksRepository {
     fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
 
     fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean>
+
+    /** Emits `null` until a refresh has stored Hardcover's details for [vibe]. */
+    fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?>
 
     /**
      * Checks the ranked ids only when the last completed fetch is older than [maxAge]. The books are

@@ -23,7 +23,6 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.presentation.prefetch.rememberPrefetchingBookCardEventHandler
 import nl.rhaydus.softcover.feature.explore.presentation.action.ExploreAction
 import nl.rhaydus.softcover.feature.explore.presentation.action.OnRecommendedMenuOpenAction
-import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_RECOMMENDED
 
 @Composable
 internal fun RecommendedSection(
@@ -31,6 +30,7 @@ internal fun RecommendedSection(
     set: BookCardSet<Book>,
     visible: Boolean,
     railVisible: Boolean,
+    coverSurface: String,
     onBookClick: (Book, String?) -> Unit,
     runAction: (ExploreAction) -> Unit,
     trailingGap: Dp,
@@ -42,7 +42,7 @@ internal fun RecommendedSection(
         when (event) {
             is BookCardEvent.Clicked -> onBookClick(
                 book,
-                SURFACE_RECOMMENDED,
+                coverSurface,
             )
 
             is BookCardEvent.MenuClicked -> {

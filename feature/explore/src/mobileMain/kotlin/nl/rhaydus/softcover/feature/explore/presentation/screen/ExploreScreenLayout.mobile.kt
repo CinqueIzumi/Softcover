@@ -223,15 +223,15 @@ private fun List<Book>.toPreviewTrendingSet(): BookCardSet<Book> = map { book ->
     ) to book
 }.toBookCardSet()
 
-private fun List<Book>.toPreviewRecommendedSet(): BookCardSet<Book> = map { book ->
+private fun List<Book>.toPreviewRecommendedSet(surface: String): BookCardSet<Book> = map { book ->
     book.toBylineColumnCard(
         cover = book.toCoverUiModel(
             variant = CoverVariant.Raised,
             shareTransition = true,
-            transitionSurface = SURFACE_RECOMMENDED,
+            transitionSurface = surface,
         ),
         coverBadge = null,
-        transitionSurface = SURFACE_RECOMMENDED,
+        transitionSurface = surface,
     ) to book
 }.toBookCardSet()
 
@@ -264,8 +264,15 @@ private fun previewMockState() = ExploreScreenUiState(
     trendingBooks = ExploreMockData.trending.toImmutableList(),
     trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
     loadingTrendingBooks = false,
+    topPicksBooks = ExploreMockData.recommended.toImmutableList(),
+    topPicks = ExploreRail.TOP_PICKS.toRailModel(
+        set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_TOP_PICKS),
+    ),
+    loadingTopPicksBooks = false,
     recommendedBooks = ExploreMockData.recommended.toImmutableList(),
-    recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+    recommended = ExploreRail.RECOMMENDED.toRailModel(
+        set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_RECOMMENDED),
+    ),
     loadingRecommendedBooks = false,
     continueSeriesBooks = ExploreMockData.continueSeries.toImmutableList(),
     loadingContinueSeriesBooks = false,
@@ -301,8 +308,15 @@ private fun EmptyFirstLaunchExploreScreenPreview() {
                 trendingBooks = ExploreMockData.trending.toImmutableList(),
                 trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
                 loadingTrendingBooks = false,
+                topPicksBooks = ExploreMockData.recommended.toImmutableList(),
+                topPicks = ExploreRail.TOP_PICKS.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_TOP_PICKS),
+                ),
+                loadingTopPicksBooks = false,
                 recommendedBooks = ExploreMockData.recommended.toImmutableList(),
-                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_RECOMMENDED),
+                ),
                 loadingRecommendedBooks = false,
                 continueSeriesBooks = persistentListOf(),
                 loadingContinueSeriesBooks = false,
@@ -327,8 +341,15 @@ private fun LoadingTrendingExploreScreenPreview() {
             state = ExploreScreenUiState(
                 trendingBooks = persistentListOf(),
                 loadingTrendingBooks = true,
+                topPicksBooks = ExploreMockData.recommended.toImmutableList(),
+                topPicks = ExploreRail.TOP_PICKS.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_TOP_PICKS),
+                ),
+                loadingTopPicksBooks = false,
                 recommendedBooks = ExploreMockData.recommended.toImmutableList(),
-                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_RECOMMENDED),
+                ),
                 loadingRecommendedBooks = false,
                 continueSeriesBooks = ExploreMockData.continueSeries.toImmutableList(),
                 loadingContinueSeriesBooks = false,
@@ -357,8 +378,15 @@ private fun LoadingContinueSeriesExploreScreenPreview() {
                 trendingBooks = ExploreMockData.trending.toImmutableList(),
                 trending = ExploreRail.TRENDING.toRailModel(set = ExploreMockData.trending.toPreviewTrendingSet()),
                 loadingTrendingBooks = false,
+                topPicksBooks = ExploreMockData.recommended.toImmutableList(),
+                topPicks = ExploreRail.TOP_PICKS.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_TOP_PICKS),
+                ),
+                loadingTopPicksBooks = false,
                 recommendedBooks = ExploreMockData.recommended.toImmutableList(),
-                recommended = ExploreRail.RECOMMENDED.toRailModel(set = ExploreMockData.recommended.toPreviewRecommendedSet()),
+                recommended = ExploreRail.RECOMMENDED.toRailModel(
+                    set = ExploreMockData.recommended.toPreviewRecommendedSet(surface = SURFACE_RECOMMENDED),
+                ),
                 loadingRecommendedBooks = false,
                 continueSeriesBooks = persistentListOf(),
                 loadingContinueSeriesBooks = true,

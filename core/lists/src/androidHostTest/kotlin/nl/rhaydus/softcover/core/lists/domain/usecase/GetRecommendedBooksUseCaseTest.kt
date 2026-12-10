@@ -84,6 +84,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(5, 1, 9)
             }
@@ -99,6 +100,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(1, 3)
             }
@@ -117,6 +119,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 val resultIds = awaitItem().map { it.idOf() }
 
@@ -136,6 +139,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(1, 2, 3)
 
@@ -157,6 +161,22 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 3,
+                excludedBookIds = emptySet(),
+            ).test {
+                awaitItem().map { it.idOf() } shouldBe listOf(1, 3, 4)
+            }
+        }
+
+        @Test
+        fun `drops excluded books and the next ranked book fills the limit`() = runTest {
+            // ----- Arrange -----
+            recommendedFlow.value = listOf(1, 2, 3, 4).map(::recommended)
+
+            // ----- Act & Assert -----
+            useCase(
+                vibe = SystemVibe.Recommendations,
+                limit = 3,
+                excludedBookIds = setOf(2),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(1, 3, 4)
             }
@@ -171,6 +191,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(1, 2, 3)
 
@@ -193,6 +214,7 @@ class GetRecommendedBooksUseCaseTest {
             useCase(
                 vibe = SystemVibe.Recommendations,
                 limit = 25,
+                excludedBookIds = emptySet(),
             ).test {
                 awaitItem().map { it.idOf() } shouldBe listOf(4, 3)
             }
