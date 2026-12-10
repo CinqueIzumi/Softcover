@@ -6,4 +6,5 @@ import nl.rhaydus.softcover.core.domain.model.Book
 internal data class LibraryRecommendedRail(
     val rail: BookCardRailUiModel<Book>,
     val placement: RecommendedRailPlacement,
+    val cardsVisible: Boolean,
 )

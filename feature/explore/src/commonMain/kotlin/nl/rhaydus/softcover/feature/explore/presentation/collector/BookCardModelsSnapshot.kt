@@ -15,6 +15,7 @@ internal data class BookCardModelsSnapshot(
     val unreleasedCoverOverlays: Map<Int, CoverOverlayUiModel>,
     val loadingTrendingBooks: Boolean,
     val loadingRecommendedBooks: Boolean,
+    val preparingRecommendedBooks: Boolean,
     val loadingBecauseYouReadBooks: Boolean,
     val loadingContinueSeriesBooks: Boolean,
     val isLoading: Boolean,

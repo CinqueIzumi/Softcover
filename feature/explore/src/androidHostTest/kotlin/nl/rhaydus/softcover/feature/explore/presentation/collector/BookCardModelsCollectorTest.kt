@@ -860,5 +860,46 @@ class BookCardModelsCollectorTest {
             stateFlow.value.recommendedVisible shouldBe false
             job.cancel()
         }
+
+        @Test
+        fun `stays visible without its rail while Hardcover prepares the books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = false,
+                preparingRecommendedBooks = true,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommendedVisible shouldBe true
+            stateFlow.value.recommendedRailVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `brings the rail back once the prepared books arrive`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = false,
+                preparingRecommendedBooks = true,
+            )
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(book(id = 7)),
+                preparingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommendedVisible shouldBe true
+            stateFlow.value.recommendedRailVisible shouldBe true
+            job.cancel()
+        }
     }
 }

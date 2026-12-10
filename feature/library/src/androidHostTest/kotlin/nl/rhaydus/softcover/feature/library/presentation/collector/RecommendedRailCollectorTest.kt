@@ -72,6 +72,7 @@ class RecommendedRailCollectorTest {
     private fun state(
         recommended: List<Book> = listOf(book(id = 1), book(id = 2)),
         loading: Boolean = false,
+        preparing: Boolean = false,
         shelfLoading: Boolean = false,
         tabs: List<LibraryTab> = listOf(LibraryTab.All, wantToReadTab),
         selectionMode: Boolean = false,
@@ -80,6 +81,7 @@ class RecommendedRailCollectorTest {
         visibleTabs = tabs.toImmutableList(),
         recommendedBooks = recommended.toImmutableList(),
         loadingRecommendedBooks = loading,
+        preparingRecommendedBooks = preparing,
         isLoading = shelfLoading,
         selectionMode = selectionMode,
         isRearranging = isRearranging,
@@ -380,6 +382,60 @@ class RecommendedRailCollectorTest {
             // ----- Assert -----
             libraryRail.placement shouldBe RecommendedRailPlacement.UnderGrid
             libraryRail.rail.horizontalInset shouldBe 0.dp
+            job.cancel()
+        }
+
+        @Test
+        fun `keeps the rail slot without cards while Hardcover prepares the books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val stateFlow = MutableStateFlow(
+                state(
+                    recommended = emptyList(),
+                    preparing = true,
+                ),
+            )
+
+            val job = launch {
+                RecommendedRailCollector().onLaunch(
+                    scope = scopeFor(stateFlow),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
+                )
+            }
+
+            // ----- Act -----
+            val libraryRail = stateFlow.value.recommendedRailByTab[wantToReadTab.id].shouldNotBeNull()
+
+            // ----- Assert -----
+            libraryRail.cardsVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `shows the cards once the prepared books arrive`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val stateFlow = MutableStateFlow(
+                state(
+                    recommended = emptyList(),
+                    preparing = true,
+                ),
+            )
+
+            val job = launch {
+                RecommendedRailCollector().onLaunch(
+                    scope = scopeFor(stateFlow),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
+                )
+            }
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = listOf(book(id = 1)).toImmutableList(),
+                preparingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            val libraryRail = stateFlow.value.recommendedRailByTab[wantToReadTab.id].shouldNotBeNull()
+            libraryRail.cardsVisible shouldBe true
             job.cancel()
         }
     }

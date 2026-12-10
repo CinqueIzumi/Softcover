@@ -64,6 +64,7 @@ internal class BookCardModelsCollector : ExploreCollector {
                     unreleasedCoverOverlays = it.unreleasedCoverOverlays,
                     loadingTrendingBooks = it.loadingTrendingBooks,
                     loadingRecommendedBooks = it.loadingRecommendedBooks,
+                    preparingRecommendedBooks = it.preparingRecommendedBooks,
                     loadingBecauseYouReadBooks = it.loadingBecauseYouReadBooks,
                     loadingContinueSeriesBooks = it.loadingContinueSeriesBooks,
                     isLoading = it.isLoading,
@@ -97,7 +98,9 @@ internal class BookCardModelsCollector : ExploreCollector {
                             },
                         ),
                         recommendedVisible = snapshot.loadingRecommendedBooks ||
+                            snapshot.preparingRecommendedBooks ||
                             snapshot.recommendedBooks.isNotEmpty(),
+                        recommendedRailVisible = snapshot.preparingRecommendedBooks.not(),
                         becauseYouRead = snapshot.becauseYouReadBooks.toRailModel(
                             rail = ExploreRail.BECAUSE_YOU_READ,
                             loading = snapshot.loadingBecauseYouReadBooks,

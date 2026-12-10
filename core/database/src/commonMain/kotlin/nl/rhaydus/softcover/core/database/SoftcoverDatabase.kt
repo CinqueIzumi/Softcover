@@ -111,7 +111,7 @@ import kotlin.coroutines.CoroutineContext
     views = [
         BookEditionView::class
     ],
-    version = 77,
+    version = 78,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1638,6 +1638,14 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_77_78 = object : Migration(77, 78) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE ranked_list_meta ADD COLUMN awaitingGeneration INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
         private val MIGRATION_76_77 = object : Migration(76, 77) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1932,6 +1940,7 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_74_75,
             MIGRATION_75_76,
             MIGRATION_76_77,
+            MIGRATION_77_78,
         )
     }
 }

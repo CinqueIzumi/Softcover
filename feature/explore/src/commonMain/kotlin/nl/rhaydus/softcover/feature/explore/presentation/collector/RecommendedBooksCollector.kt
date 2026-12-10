@@ -19,7 +19,11 @@ internal class RecommendedBooksCollector : ExploreCollector {
                     it.copy(
                         recommendedBooks = feed.books.toImmutableList(),
                         loadingRecommendedBooks = feed.isLoading,
-                        recommendedHeader = feed.source.toRecommendedHeader(isLoading = feed.isLoading),
+                        preparingRecommendedBooks = feed.isPreparing,
+                        recommendedHeader = feed.source.toRecommendedHeader(
+                            isLoading = feed.isLoading,
+                            isPreparing = feed.isPreparing,
+                        ),
                     )
                 }
             }

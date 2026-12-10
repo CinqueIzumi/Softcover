@@ -152,6 +152,7 @@ val listsModule = module {
         ObserveRecommendedFeedUseCase(
             getRecommendedBooks = get(),
             observeSystemVibeFetchedAt = get(),
+            observeSystemVibeAwaitingGeneration = get(),
             refreshSystemVibeBooks = get(),
         )
     }

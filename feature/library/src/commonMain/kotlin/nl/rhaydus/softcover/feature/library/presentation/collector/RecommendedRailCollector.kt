@@ -46,6 +46,7 @@ internal class RecommendedRailCollector : LibraryCollector {
                 wantToReadCount = state.wantToReadCount(shelfSize = shelfSize),
                 recommendedBooks = state.recommendedBooks,
                 loadingRecommendedBooks = state.loadingRecommendedBooks,
+                preparingRecommendedBooks = state.preparingRecommendedBooks,
                 selectionMode = state.selectionMode,
                 isRearranging = state.isRearranging,
             )
@@ -68,7 +69,7 @@ private fun LibraryUiState.wantToReadCount(shelfSize: Int): Int? {
 private fun RecommendedRailSnapshot.toRails(): ImmutableMap<String, LibraryRecommendedRail> {
     val shelfHasRoom = wantToReadCount != null && wantToReadCount < RECOMMENDED_SHELF_LIMIT
     val idle = selectionMode.not() && isRearranging.not()
-    val hasContent = loadingRecommendedBooks || recommendedBooks.isNotEmpty()
+    val hasContent = loadingRecommendedBooks || preparingRecommendedBooks || recommendedBooks.isNotEmpty()
 
     if (shelfHasRoom.not() || idle.not() || hasContent.not()) return persistentMapOf()
 
@@ -96,6 +97,7 @@ private fun RecommendedRailSnapshot.toRails(): ImmutableMap<String, LibraryRecom
     val wantToReadRail = LibraryRecommendedRail(
         rail = rail,
         placement = placement,
+        cardsVisible = preparingRecommendedBooks.not(),
     )
 
     return persistentMapOf(WANT_TO_READ_TAB_ID to wantToReadRail)

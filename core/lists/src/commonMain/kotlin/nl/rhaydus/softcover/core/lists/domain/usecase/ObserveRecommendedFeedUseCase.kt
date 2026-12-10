@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppLog
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeAwaitingGenerationUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshSystemVibeBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -26,6 +27,7 @@ import kotlin.time.Duration.Companion.hours
 class ObserveRecommendedFeedUseCase internal constructor(
     private val getRecommendedBooks: GetRecommendedBooksUseCase,
     private val observeSystemVibeFetchedAt: ObserveSystemVibeFetchedAtUseCase,
+    private val observeSystemVibeAwaitingGeneration: ObserveSystemVibeAwaitingGenerationUseCase,
     private val refreshSystemVibeBooks: RefreshSystemVibeBooksUseCase,
 ) {
     operator fun invoke(limit: Int): Flow<RecommendedFeed> = combine(
@@ -48,9 +50,14 @@ class ObserveRecommendedFeedUseCase internal constructor(
 
         val books = if (source == SystemVibe.TopPicks) top.books else recommended.books
 
+        val isLoading = books.isEmpty() && (recommended.pending || top.pending)
+
         RecommendedFeed(
             books = books,
-            isLoading = books.isEmpty() && (recommended.pending || top.pending),
+            isLoading = isLoading,
+            isPreparing = books.isEmpty() &&
+                isLoading.not() &&
+                (recommended.awaitingGeneration || top.awaitingGeneration),
             source = source,
         )
     }.distinctUntilChanged()
@@ -80,8 +87,12 @@ class ObserveRecommendedFeedUseCase internal constructor(
             refreshSettled.value = true
         }
 
-        refreshSettled
-            .flatMapLatest { settled ->
+        combine(
+            refreshSettled,
+            observeSystemVibeAwaitingGeneration(vibe = vibe),
+            ::Pair,
+        )
+            .flatMapLatest { (settled, awaitingGeneration) ->
                 getRecommendedBooks(
                     vibe = vibe,
                     limit = limit,
@@ -89,6 +100,7 @@ class ObserveRecommendedFeedUseCase internal constructor(
                     VibeState(
                         books = books,
                         pending = hadCache.not() && settled.not(),
+                        awaitingGeneration = awaitingGeneration,
                     )
                 }
             }
@@ -100,6 +112,7 @@ class ObserveRecommendedFeedUseCase internal constructor(
     private data class VibeState(
         val books: List<Book>,
         val pending: Boolean,
+        val awaitingGeneration: Boolean,
     )
 
     private companion object {

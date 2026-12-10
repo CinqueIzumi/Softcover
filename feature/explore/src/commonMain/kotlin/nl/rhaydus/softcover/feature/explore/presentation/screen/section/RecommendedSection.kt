@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.feature.explore.presentation.screen.section
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +30,7 @@ internal fun RecommendedSection(
     header: SectionHeaderUiModel,
     set: BookCardSet<Book>,
     visible: Boolean,
+    railVisible: Boolean,
     onBookClick: (Book, String?) -> Unit,
     runAction: (ExploreAction) -> Unit,
     trailingGap: Dp,
@@ -66,14 +68,18 @@ internal fun RecommendedSection(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            modifier = Modifier.padding(bottom = trailingGap),
+            modifier = Modifier
+                .padding(bottom = trailingGap)
+                .animateContentSize(animationSpec = spatialSpec),
         ) {
             SectionHeader(
                 model = header,
                 modifier = Modifier.padding(horizontal = Spacing.xl),
             )
 
-            rail(onCardEvent)
+            if (railVisible) {
+                rail(onCardEvent)
+            }
         }
     }
 }
