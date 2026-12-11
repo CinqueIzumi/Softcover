@@ -2,7 +2,8 @@ package nl.rhaydus.softcover.core.book.domain.usecase
 
 import nl.rhaydus.common.runCatchingLogged
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
-import nl.rhaydus.softcover.core.domain.model.UserBookStatus
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
 
 /**
  * Persists a user-defined manual order for the **prefix** of a built-in shelf.
@@ -14,12 +15,16 @@ class ReorderShelfBooksUseCase(
     private val booksRepository: BooksRepository,
 ) {
     suspend operator fun invoke(
-        status: UserBookStatus,
-        prefixOrderedBookIds: List<Int>,
+        shelf: BookShelf.Status,
+        query: ShelfQuery,
+        startPosition: Int,
+        orderedBookIds: List<Int>,
     ): Result<Unit> = runCatchingLogged {
-        booksRepository.applyShelfManualOrderPrefix(
-            status = status,
-            prefixBookIds = prefixOrderedBookIds,
+        booksRepository.applyShelfManualOrderRange(
+            shelf = shelf,
+            query = query,
+            startPosition = startPosition,
+            orderedBookIds = orderedBookIds,
         )
     }
 }

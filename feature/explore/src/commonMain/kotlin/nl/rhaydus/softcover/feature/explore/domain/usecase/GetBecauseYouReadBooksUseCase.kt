@@ -4,14 +4,15 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.common.runCatchingLogged
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveOwnedBookIdsUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetBecauseYouReadGenreAsFlowUseCase
 import nl.rhaydus.softcover.feature.explore.domain.model.BecauseYouReadRecommendation
@@ -25,18 +26,20 @@ private const val GENRE_BOOKS_DISPLAY_LIMIT = 12
 
 // Overfetches past [GENRE_BOOKS_DISPLAY_LIMIT] because owned books are excluded client-side after the
 // fetch. 3x is a safety margin, not a measured figure.
-private const val GENRE_BOOKS_FETCH_LIMIT = GENRE_BOOKS_DISPLAY_LIMIT * 3
+private const val GENRE_BOOKS_PAGE_SIZE = GENRE_BOOKS_DISPLAY_LIMIT * 3
+
+private const val GENRE_BOOKS_MAX_PAGES = 3
 
 /**
  * "Because you read {genre}". The genre is [getBecauseYouReadGenreUseCase]'s persisted choice when one
- * exists, otherwise the user's most-read genre from [booksRepository]'s local library taggings, ranked by
- * the same [buildGenreOptions] that backs the picker, so the default is always one of the offered options.
+ * exists, otherwise the first of the user's most-read genres from [booksRepository]'s local library
+ * taggings, the same list offered as the picker's options, so the default is always one of them.
  * Deriving it locally rather than from profile stats keeps the rail off that slower network refresh.
  *
- * Owned books, shelved or listed ([observeOwnedBookIds]), are excluded client-side: the
- * server-side anti-join over the whole library was the rail's slowness. Reacting to [observeOwnedBookIds] also
- * drops a book from an already-fetched rail as soon as the user shelves or lists it. Emits null when no
- * genre can be derived and none was chosen; the section hides rather than erroring.
+ * Owned books, shelved or listed ([observeOwnedBookIds]), are excluded client-side, and further genre
+ * pages are fetched until enough unowned books are in hand. Reacting to [observeOwnedBookIds] drops a
+ * book from an already-fetched rail as soon as the user shelves or lists it.
+ * Emits null when no genre can be derived and none was chosen; the section hides rather than erroring.
  *
  * The final `combine` re-emits whenever any source ticks, owned-book flows included. On a cache miss,
  * [fetchRecommendation] first emits a `loading = true` placeholder carrying the new genre, so a tick during
@@ -52,11 +55,13 @@ class GetBecauseYouReadBooksUseCase(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<BecauseYouReadRecommendation?> {
+        val genreOptionsFlow = booksRepository.observeTopGenres(limit = GENRE_OPTIONS_LIMIT)
+
         val genreFlow = combine(
-            booksRepository.books,
+            genreOptionsFlow,
             getBecauseYouReadGenreUseCase(),
-        ) { allUserBooks, selectedGenre ->
-            selectedGenre ?: buildGenreOptions(books = allUserBooks).firstOrNull()
+        ) { genreOptions, selectedGenre ->
+            selectedGenre ?: genreOptions.firstOrNull()
         }
             .distinctUntilChanged()
 
@@ -64,13 +69,10 @@ class GetBecauseYouReadBooksUseCase(
             .flatMapLatest { genre -> fetchRecommendation(genre = genre) }
 
         return combine(
-            recommendationFlow,
-            booksRepository.books,
-            observeOwnedBookIds(),
-        ) { recommendation, allUserBooks, ownedBookIds ->
-            recommendation
-                ?.excludingOwnedBooks(excludedBookIds = ownedBookIds)
-                ?.copy(genreOptions = buildGenreOptions(books = allUserBooks))
+            recommendationFlow.flatMapLatest { recommendation -> recommendation.excludingOwnedBooks() },
+            genreOptionsFlow,
+        ) { recommendation, genreOptions ->
+            recommendation?.copy(genreOptions = genreOptions)
         }
     }
 
@@ -88,19 +90,7 @@ class GetBecauseYouReadBooksUseCase(
                 )
             }
 
-            val books = runCatchingLogged {
-                exploreRepository.fetchBooksByGenre(
-                    genre = genre,
-                    limit = GENRE_BOOKS_FETCH_LIMIT,
-                )
-            }
-                .onFailure { error ->
-                    AppLog.e(
-                        error,
-                        "Failed to fetch because-you-read books for genre $genre",
-                    )
-                }
-                .getOrDefault(emptyList())
+            val books = fetchUntilFilled(genre = genre)
 
             emit(
                 BecauseYouReadRecommendation(
@@ -111,25 +101,65 @@ class GetBecauseYouReadBooksUseCase(
         }
     }
 
-    private fun BecauseYouReadRecommendation.excludingOwnedBooks(
-        excludedBookIds: Set<Int>,
-    ): BecauseYouReadRecommendation = copy(
-        books = books
-            .filterNot { book -> book.id in excludedBookIds }
-            .take(GENRE_BOOKS_DISPLAY_LIMIT),
-    )
+    private suspend fun fetchUntilFilled(genre: String): List<Book> {
+        var books = emptyList<Book>()
+        var page = 0
+        var exhausted = false
 
-    /** The user's top [GENRE_OPTIONS_LIMIT] genres by how often they tag [books], most-read first. */
-    private fun buildGenreOptions(books: List<Book>): List<String> = books
-        .flatMap { it.tags }
-        .filter { it.category == TagCategory.GENRE }
-        .groupingBy { it.name }
-        .eachCount()
-        .entries
-        .sortedWith(
-            compareByDescending<Map.Entry<String, Int>> { it.value }
-                .thenBy { it.key.lowercase() },
+        while (exhausted.not() && page < GENRE_BOOKS_MAX_PAGES && hasEnoughUnowned(books = books).not()) {
+            val pageBooks = fetchGenrePage(
+                genre = genre,
+                page = page,
+            )
+
+            books = (books + pageBooks.orEmpty()).distinctBy { it.id }
+            exhausted = pageBooks == null || pageBooks.size < GENRE_BOOKS_PAGE_SIZE
+            page++
+        }
+
+        return books
+    }
+
+    /** One page of [genre]'s books; null when the fetch failed, which ends the paging. */
+    private suspend fun fetchGenrePage(
+        genre: String,
+        page: Int,
+    ): List<Book>? = runCatchingLogged {
+        exploreRepository.fetchBooksByGenre(
+            genre = genre,
+            limit = GENRE_BOOKS_PAGE_SIZE,
+            offset = page * GENRE_BOOKS_PAGE_SIZE,
         )
-        .take(GENRE_OPTIONS_LIMIT)
-        .map { it.key }
+    }
+        .onFailure { error ->
+            AppLog.e(
+                error,
+                "Failed to fetch because-you-read books for genre $genre",
+            )
+        }
+        .getOrNull()
+
+    private suspend fun hasEnoughUnowned(books: List<Book>): Boolean {
+        if (books.size < GENRE_BOOKS_DISPLAY_LIMIT) return false
+
+        val ownedBookIds = runCatchingLogged {
+            observeOwnedBookIds(ids = books.map { it.id }).firstOrNull()
+        }
+            .getOrNull()
+            .orEmpty()
+
+        return books.count { it.id !in ownedBookIds } >= GENRE_BOOKS_DISPLAY_LIMIT
+    }
+
+    private fun BecauseYouReadRecommendation?.excludingOwnedBooks(): Flow<BecauseYouReadRecommendation?> {
+        if (this == null || books.isEmpty()) return flowOf(this)
+
+        return observeOwnedBookIds(ids = books.map { it.id }).map { ownedBookIds ->
+            copy(
+                books = books
+                    .filterNot { book -> book.id in ownedBookIds }
+                    .take(GENRE_BOOKS_DISPLAY_LIMIT),
+            )
+        }
+    }
 }

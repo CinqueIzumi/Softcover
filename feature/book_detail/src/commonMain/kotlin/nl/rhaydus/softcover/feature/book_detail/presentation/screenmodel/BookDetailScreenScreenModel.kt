@@ -4,7 +4,6 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.usecase.DidNotFinishBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FetchBookByIdUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetEditionsByBookIdUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.LoadSimilarBooksPageUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
@@ -24,12 +23,12 @@ import nl.rhaydus.softcover.core.component.state.OfflineCopy
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetDidNotFinishReasonsUseCase
-import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookMoodsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveDidNotFinishReasonsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveLibraryRecommendationCountsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveMoodMomentsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveOwnMoodWordsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
@@ -43,7 +42,8 @@ import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveBookDeadlineUse
 import nl.rhaydus.softcover.core.deadlines.domain.usecase.SetBookDeadlineUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListEntriesForBooksUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.SetEditionAsOwnedUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.AddQuoteUseCase
@@ -97,9 +97,10 @@ internal class BookDetailScreenScreenModel(
     saveBookVerdictUseCase: SaveBookVerdictUseCase,
     getDateStyleAsFlowUseCase: GetDateStyleAsFlowUseCase,
     getLibraryTabOrderAsFlowUseCase: GetLibraryTabOrderAsFlowUseCase,
+    observeListSummariesUseCase: ObserveListSummariesUseCase,
+    observeListEntriesForBooksUseCase: ObserveListEntriesForBooksUseCase,
     observeCurrentDateUseCase: ObserveCurrentDateUseCase,
     setEditionAsOwnedUseCase: SetEditionAsOwnedUseCase,
-    getAllUserListsUseCase: GetAllUserListsUseCase,
     addBookToListUseCase: AddBookToListUseCase,
     removeBookFromListUseCase: RemoveBookFromListUseCase,
     observeBookDeadlineUseCase: ObserveBookDeadlineUseCase,
@@ -128,10 +129,9 @@ internal class BookDetailScreenScreenModel(
     saveBookTraitsUseCase: SaveBookTraitsUseCase,
     observeBookCopyUseCase: ObserveBookCopyUseCase,
     observeBookRecommendationsUseCase: ObserveBookRecommendationsUseCase,
-    observeAllBookRecommendationsUseCase: ObserveAllBookRecommendationsUseCase,
+    observeLibraryRecommendationCountsUseCase: ObserveLibraryRecommendationCountsUseCase,
     observeRecommendersUseCase: ObserveRecommendersUseCase,
     saveBookRecommendationsUseCase: SaveBookRecommendationsUseCase,
-    getAllUserBooksUseCase: GetAllUserBooksUseCase,
     getBookCopyUseCase: GetBookCopyUseCase,
     saveBookCopyUseCase: SaveBookCopyUseCase,
     observeDidNotFinishReasonsUseCase: ObserveDidNotFinishReasonsUseCase,
@@ -176,9 +176,10 @@ internal class BookDetailScreenScreenModel(
         saveBookVerdictUseCase = saveBookVerdictUseCase,
         getDateStyleAsFlowUseCase = getDateStyleAsFlowUseCase,
         getLibraryTabOrderAsFlowUseCase = getLibraryTabOrderAsFlowUseCase,
+        observeListSummariesUseCase = observeListSummariesUseCase,
+        observeListEntriesForBooksUseCase = observeListEntriesForBooksUseCase,
         observeCurrentDateUseCase = observeCurrentDateUseCase,
         setEditionAsOwnedUseCase = setEditionAsOwnedUseCase,
-        getAllUserListsUseCase = getAllUserListsUseCase,
         addBookToListUseCase = addBookToListUseCase,
         removeBookFromListUseCase = removeBookFromListUseCase,
         observeBookDeadlineUseCase = observeBookDeadlineUseCase,
@@ -207,10 +208,9 @@ internal class BookDetailScreenScreenModel(
         saveBookTraitsUseCase = saveBookTraitsUseCase,
         observeBookCopyUseCase = observeBookCopyUseCase,
         observeBookRecommendationsUseCase = observeBookRecommendationsUseCase,
-        observeAllBookRecommendationsUseCase = observeAllBookRecommendationsUseCase,
+        observeLibraryRecommendationCountsUseCase = observeLibraryRecommendationCountsUseCase,
         observeRecommendersUseCase = observeRecommendersUseCase,
         saveBookRecommendationsUseCase = saveBookRecommendationsUseCase,
-        getAllUserBooksUseCase = getAllUserBooksUseCase,
         getBookCopyUseCase = getBookCopyUseCase,
         saveBookCopyUseCase = saveBookCopyUseCase,
         observeDidNotFinishReasonsUseCase = observeDidNotFinishReasonsUseCase,

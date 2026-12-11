@@ -11,7 +11,7 @@ import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.topbar.TopBarUiModel
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.feature.settings.presentation.model.LibraryTabEntry
 import nl.rhaydus.softcover.feature.settings.presentation.model.buildLibraryTabEntries
 import nl.rhaydus.toad.UiState
@@ -37,7 +37,7 @@ internal data class LibraryVisibilitySettingsUiState(
     val initialized: Boolean = false,
     val isSaving: Boolean = false,
     val discardSheet: SheetSession<SheetScaffoldUiModel, LeaveScreen> = SheetSession.Closed,
-    val availableLists: ImmutableList<BookList> = persistentListOf(),
+    val availableLists: ImmutableList<BookListSummary> = persistentListOf(),
     val statusCounts: ImmutableMap<Int, Int> = persistentMapOf(),
     val totalCount: Int = 0,
     val topBar: TopBarUiModel = TopBarUiModel(

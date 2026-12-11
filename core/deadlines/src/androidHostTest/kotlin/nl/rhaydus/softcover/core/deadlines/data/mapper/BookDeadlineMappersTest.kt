@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.core.deadlines.data.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
@@ -44,66 +45,6 @@ class BookDeadlineMappersTest {
         initialPerDay = initialPerDay,
         unit = unit,
     )
-
-    @Nested
-    inner class ToDomain {
-        @Test
-        fun `maps all fields correctly for a standard date`() {
-            // ----- Arrange -----
-            val entity = buildEntity(
-                bookId = 42,
-                deadlineDate = "2026-07-15",
-                setAt = "2026-04-20",
-                initialPerDay = 12.5f,
-                unit = "PAGES",
-            )
-
-            // ----- Act -----
-            val result = entity.toDomain()
-
-            // ----- Assert -----
-            result.bookId shouldBe 42
-
-            result.deadlineDate shouldBe LocalDate(
-                2026,
-                7,
-                15,
-            )
-
-            result.setAt shouldBe LocalDate(
-                2026,
-                4,
-                20,
-            )
-
-            result.initialPerDay shouldBe 12.5f
-            result.unit shouldBe DeadlineUnit.PAGES
-        }
-
-        @Test
-        fun `maps unit SECONDS string to DeadlineUnit SECONDS`() {
-            // ----- Arrange -----
-            val entity = buildEntity(unit = "SECONDS")
-
-            // ----- Act -----
-            val result = entity.toDomain()
-
-            // ----- Assert -----
-            result.unit shouldBe DeadlineUnit.SECONDS
-        }
-
-        @Test
-        fun `bogus unit string falls back to DeadlineUnit PAGES`() {
-            // ----- Arrange -----
-            val entity = buildEntity(unit = "UNKNOWN_VALUE")
-
-            // ----- Act -----
-            val result = entity.toDomain()
-
-            // ----- Assert -----
-            result.unit shouldBe DeadlineUnit.PAGES
-        }
-    }
 
     @Nested
     inner class ToEntity {
@@ -152,7 +93,7 @@ class BookDeadlineMappersTest {
             )
 
             // ----- Act -----
-            val result = original.toDomain().toEntity()
+            val result = original.toModel().toEntity()
 
             // ----- Assert -----
             result shouldBe original
@@ -178,7 +119,7 @@ class BookDeadlineMappersTest {
             )
 
             // ----- Act -----
-            val result = original.toEntity().toDomain()
+            val result = original.toEntity().toModel()
 
             // ----- Assert -----
             result shouldBe original

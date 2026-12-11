@@ -7,13 +7,13 @@ import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.Author
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.CharacterTrait
 import nl.rhaydus.softcover.core.domain.model.Gender
 import nl.rhaydus.softcover.core.domain.model.Pace
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.TraitAnswer
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
@@ -37,7 +37,7 @@ class DiversityStatsMapperTest {
         ),
     )
 
-    private fun List<Book>.toStats(
+    private fun List<StatsBook>.toStats(
         range: StatsRange,
         updates: List<ProgressUpdate> = emptyList(),
         traitsByBookId: Map<Int, BookTraits> = emptyMap(),
@@ -50,7 +50,7 @@ class DiversityStatsMapperTest {
         timeZone = TimeZone.UTC,
     )
 
-    private fun Book.withStatus(status: BookStatus): Book = copy(userBook = userBook?.copy(status = status))
+    private fun StatsBook.withStatus(status: BookStatus): StatsBook = copy(history = history.copy(status = status))
 
     private fun reading(
         id: Int,
@@ -62,7 +62,7 @@ class DiversityStatsMapperTest {
                 finishedAt = null,
             ),
         ),
-    ): Book = readBook(
+    ): StatsBook = readStatsBook(
         id = id,
         reads = reads,
     ).withStatus(BookStatus.Reading)
@@ -73,7 +73,7 @@ class DiversityStatsMapperTest {
         fun `a read finished in the window counts`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-03-01",
                 ),
@@ -90,7 +90,7 @@ class DiversityStatsMapperTest {
         fun `a legacy finish date in the window counts a book without reads`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     lastReadDate = "2026-04-01",
                 ),
@@ -123,7 +123,7 @@ class DiversityStatsMapperTest {
         @Test
         fun `a did not finish book stopped in the window counts`() {
             // ----- Arrange -----
-            val books = listOf(dnfBook(id = 1))
+            val books = listOf(dnfStatsBook(id = 1))
 
             // ----- Act -----
             val stats = books.toStats(bounded)
@@ -135,7 +135,7 @@ class DiversityStatsMapperTest {
         @Test
         fun `a book still being read with a stop date in the window is out`() {
             // ----- Arrange -----
-            val books = listOf(dnfBook(id = 1).withStatus(BookStatus.Reading))
+            val books = listOf(dnfStatsBook(id = 1).withStatus(BookStatus.Reading))
 
             // ----- Act -----
             val stats = books.toStats(bounded)
@@ -147,7 +147,7 @@ class DiversityStatsMapperTest {
         @Test
         fun `a finished book with a stop date in the window is out`() {
             // ----- Arrange -----
-            val books = listOf(dnfBook(id = 1).withStatus(BookStatus.Read))
+            val books = listOf(dnfStatsBook(id = 1).withStatus(BookStatus.Read))
 
             // ----- Act -----
             val stats = books.toStats(bounded)
@@ -160,7 +160,7 @@ class DiversityStatsMapperTest {
         fun `a did not finish book stopped before the window is out`() {
             // ----- Arrange -----
             val books = listOf(
-                dnfBook(
+                dnfStatsBook(
                     id = 1,
                     stoppedAt = "2024-03-12T12:00:00.000000",
                 ),
@@ -270,7 +270,7 @@ class DiversityStatsMapperTest {
         fun `a book read only before the window is out`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2025-12-31",
                 ),
@@ -326,7 +326,7 @@ class DiversityStatsMapperTest {
         fun `a book matching several conditions counts once`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     reads = listOf(
                         datedRead(
@@ -359,28 +359,16 @@ class DiversityStatsMapperTest {
         }
 
         @Test
-        fun `a book without a user book is out of a bounded window`() {
-            // ----- Arrange -----
-            val books = listOf(readBook(id = 1).copy(userBook = null))
-
-            // ----- Act -----
-            val stats = books.toStats(bounded)
-
-            // ----- Assert -----
-            stats.booksRead shouldBe 0
-        }
-
-        @Test
         fun `unbounded counts every book whatever its status or dates`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2010-01-01",
                 ),
-                readBook(id = 2).withStatus(BookStatus.Paused),
+                readStatsBook(id = 2).withStatus(BookStatus.Paused),
                 reading(id = 3),
-                dnfBook(
+                dnfStatsBook(
                     id = 4,
                     stoppedAt = null,
                 ),
@@ -408,7 +396,7 @@ class DiversityStatsMapperTest {
     )
 
     private fun demographicsOf(vararg authors: Author) = listOf(
-        readBook(
+        readStatsBook(
             id = 1,
             finishedAt = "2026-01-10",
             authors = authors.toList(),
@@ -539,33 +527,6 @@ class DiversityStatsMapperTest {
         }
 
         @Test
-        fun `a non-primary contributor does not change the book's gender`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    finishedAt = "2026-01-10",
-                    authors = listOf(
-                        author(
-                            id = 1,
-                            gender = Gender.Female,
-                        ),
-                        author(
-                            id = 2,
-                            gender = Gender.Male,
-                        ),
-                    ),
-                ).copy(nonPrimaryAuthorIds = setOf(2)),
-            )
-
-            // ----- Act -----
-            val demographics = books.toStats(StatsRange.Unbounded).authorDemographics
-
-            // ----- Assert -----
-            demographics.genderSlices.map { it.gender } shouldBe listOf(AuthorshipGender.Female)
-        }
-
-        @Test
         fun `an author on several books counts once per book`() {
             // ----- Arrange -----
             val sam = author(
@@ -574,12 +535,12 @@ class DiversityStatsMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     authors = listOf(sam),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                     authors = listOf(sam),
@@ -608,27 +569,27 @@ class DiversityStatsMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                     authors = listOf(woman, man),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-02",
                     authors = listOf(man),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-03",
                     authors = listOf(woman),
                 ),
-                readBook(
+                readStatsBook(
                     id = 4,
                     finishedAt = "2026-01-04",
                     authors = listOf(man),
                 ),
-                readBook(
+                readStatsBook(
                     id = 5,
                     finishedAt = "2026-01-05",
                 ),
@@ -655,7 +616,7 @@ class DiversityStatsMapperTest {
         fun `books outside the range are ignored`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2020-01-10",
                     authors = listOf(
@@ -749,11 +710,11 @@ class DiversityStatsMapperTest {
         fun `a book without primary authors is unknown and every book is counted once`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-02",
                     authors = listOf(
@@ -779,7 +740,7 @@ class DiversityStatsMapperTest {
     @Nested
     inner class CharacterRepresentationCounts {
         private fun books(vararg ids: Int) = ids.map { id ->
-            readBook(
+            readStatsBook(
                 id = id,
                 finishedAt = "2026-01-10",
             )
@@ -874,12 +835,12 @@ class DiversityStatsMapperTest {
         @Test
         fun `traits of books outside the range or not read are not counted`() {
             // ----- Arrange -----
-            val inRange = readBook(
+            val inRange = readStatsBook(
                 id = 1,
                 finishedAt = "2026-03-01",
             )
 
-            val outOfRange = readBook(
+            val outOfRange = readStatsBook(
                 id = 2,
                 finishedAt = "2020-03-01",
             )
@@ -916,12 +877,12 @@ class DiversityStatsMapperTest {
         @Test
         fun `is built from the deduplicated books read in the range only`() {
             // ----- Arrange -----
-            val inRange = readBook(
+            val inRange = readStatsBook(
                 id = 1,
                 finishedAt = "2026-03-01",
             )
 
-            val outOfRange = readBook(
+            val outOfRange = readStatsBook(
                 id = 2,
                 finishedAt = "2020-03-01",
             )

@@ -8,9 +8,8 @@ internal interface CurrentlyReadingRepository {
 
     suspend fun getSelectedBookId(appWidgetId: Int): Int?
 
-    suspend fun cycleSelectedBook(
+    suspend fun updateSelectedBookId(
         appWidgetId: Int,
-        orderedBookIds: List<Int>,
-        step: Int,
+        transform: suspend (storedBookId: Int?) -> Int?,
     )
 }

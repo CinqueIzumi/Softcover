@@ -6,10 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookMoodsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookTraitsUseCase
@@ -18,10 +15,7 @@ import nl.rhaydus.softcover.core.profile.domain.mapper.toHowYouReadStats
 import nl.rhaydus.softcover.core.profile.domain.model.HowYouReadStats
 
 class ObserveHowYouReadStatsUseCase internal constructor(
-    private val getCurrentlyReadingUserBooksUseCase: GetCurrentlyReadingUserBooksUseCase,
-    private val getPausedUserBooksUseCase: GetPausedUserBooksUseCase,
-    private val getReadUserBooksUseCase: GetReadUserBooksUseCase,
-    private val getDidNotFinishUserBooksUseCase: GetDidNotFinishUserBooksUseCase,
+    private val booksRepository: BooksRepository,
     private val observeProgressUpdatesUseCase: ObserveProgressUpdatesUseCase,
     private val observeAllBookTraitsUseCase: ObserveAllBookTraitsUseCase,
     private val observeAllBookMoodsUseCase: ObserveAllBookMoodsUseCase,
@@ -30,10 +24,7 @@ class ObserveHowYouReadStatsUseCase internal constructor(
 ) {
     operator fun invoke(range: StatsRange): Flow<HowYouReadStats> = combine(
         observeBooksWithProgress(
-            getCurrentlyReadingUserBooksUseCase = getCurrentlyReadingUserBooksUseCase,
-            getPausedUserBooksUseCase = getPausedUserBooksUseCase,
-            getReadUserBooksUseCase = getReadUserBooksUseCase,
-            getDidNotFinishUserBooksUseCase = getDidNotFinishUserBooksUseCase,
+            booksRepository = booksRepository,
             observeProgressUpdatesUseCase = observeProgressUpdatesUseCase,
         ),
         observeAllBookTraitsUseCase(),

@@ -1,8 +1,8 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.profile.domain.model.AcquisitionSplit
 import nl.rhaydus.softcover.core.profile.domain.model.LanguageCount
 import nl.rhaydus.softcover.core.profile.domain.model.LanguageSplit
@@ -13,15 +13,15 @@ private const val UNKNOWN_YEAR = -1
 private const val DECADE_YEARS = 10
 private const val CENTURY_START = 2000
 
-internal fun List<Book>.toPublicationStats(copiesByBookId: Map<Int, BookCopy>): PublicationStats = PublicationStats(
+internal fun List<StatsBook>.toPublicationStats(copiesByBookId: Map<Int, BookCopy>): PublicationStats = PublicationStats(
     languages = toLanguageSplit(),
     decades = toPublicationDecades(),
     acquisition = toAcquisitionSplit(copiesByBookId),
 )
 
-internal fun List<Book>.toLanguageSplit(): LanguageSplit {
+internal fun List<StatsBook>.toLanguageSplit(): LanguageSplit {
     val names = map { book ->
-        book.readerEdition?.language
+        book.language
             ?.substringBefore(';')
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -44,7 +44,7 @@ internal fun List<Book>.toLanguageSplit(): LanguageSplit {
     )
 }
 
-internal fun List<Book>.toPublicationDecades(): PublicationDecades {
+internal fun List<StatsBook>.toPublicationDecades(): PublicationDecades {
     val knownYears = map { it.releaseYear }.filter { it != UNKNOWN_YEAR }
 
     return PublicationDecades(
@@ -55,8 +55,8 @@ internal fun List<Book>.toPublicationDecades(): PublicationDecades {
     )
 }
 
-internal fun List<Book>.toAcquisitionSplit(copiesByBookId: Map<Int, BookCopy>): AcquisitionSplit {
-    val sources = map { copiesByBookId[it.id]?.source }
+internal fun List<StatsBook>.toAcquisitionSplit(copiesByBookId: Map<Int, BookCopy>): AcquisitionSplit {
+    val sources = map { copiesByBookId[it.bookId]?.source }
 
     return AcquisitionSplit(
         byKind = sources.filterIsInstance<AcquisitionSource.Preset>().groupingBy { it.kind }.eachCount(),

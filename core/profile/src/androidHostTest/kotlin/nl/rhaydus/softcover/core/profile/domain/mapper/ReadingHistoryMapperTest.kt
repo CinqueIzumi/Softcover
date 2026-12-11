@@ -4,7 +4,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.MonthCount
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.YearCount
@@ -19,8 +19,8 @@ class ReadingHistoryMapperTest {
     )
 
     private fun historyOf(
-        readBooks: List<Book>,
-        didNotFinishBooks: List<Book> = emptyList(),
+        readBooks: List<ReadHistory>,
+        didNotFinishBooks: List<ReadHistory> = emptyList(),
         updates: List<ProgressUpdate> = emptyList(),
     ): ReadingHistory = toReadingHistory(
         updates = updates,
@@ -36,11 +36,11 @@ class ReadingHistoryMapperTest {
         fun `zero-fills the years between the first finish year and the current year`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2023-05-01",
                 ),
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2025-02-10",
                 ),
@@ -74,7 +74,7 @@ class ReadingHistoryMapperTest {
         fun `is not capped at eight years`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2010-05-01",
                 ),
@@ -93,7 +93,7 @@ class ReadingHistoryMapperTest {
         fun `extends past the current year when a book finished later`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2027-01-02",
                 ),
@@ -111,15 +111,15 @@ class ReadingHistoryMapperTest {
         fun `lists the years read distinct and newest first`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2024-01-01",
                 ),
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2025-06-01",
                 ),
-                readBook(
+                readRow(
                     id = 3,
                     finishedAt = "2024-09-01",
                 ),
@@ -134,25 +134,18 @@ class ReadingHistoryMapperTest {
         }
 
         @Test
-        fun `sums pages per year using the page fallback`() {
+        fun `sums pages per year`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2025-01-01",
                     pages = 100,
                 ),
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2025-06-01",
-                    pages = 100,
-                    editions = listOf(
-                        edition(
-                            id = 5,
-                            pages = 250,
-                        ),
-                    ),
-                    editionId = 5,
+                    pages = 250,
                 ),
             )
 
@@ -166,7 +159,7 @@ class ReadingHistoryMapperTest {
         @Test
         fun `a re-read counts once, in its latest finish year`() {
             // ----- Arrange -----
-            val reread = readBook(
+            val reread = readRow(
                 id = 1,
                 reads = listOf(
                     finishedRead(
@@ -191,13 +184,13 @@ class ReadingHistoryMapperTest {
         @Test
         fun `a year with only stopped book pages extends the span and counts no books`() {
             // ----- Arrange -----
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2025-05-01",
                 pages = 100,
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = "2023-04-10T12:00:00.000000",
                 pages = 400,
@@ -279,7 +272,7 @@ class ReadingHistoryMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-01-05",
                 pages = 100,
@@ -307,7 +300,7 @@ class ReadingHistoryMapperTest {
         @Test
         fun `undated books yield no years`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1))
+            val books = listOf(readRow(id = 1))
 
             // ----- Act -----
             val history = historyOf(readBooks = books)
@@ -326,17 +319,17 @@ class ReadingHistoryMapperTest {
         fun `covers all twelve months of the current year and ignores other years`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-05",
                     pages = 100,
                 ),
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2026-03-20",
                     pages = 50,
                 ),
-                readBook(
+                readRow(
                     id = 3,
                     finishedAt = "2025-03-05",
                     pages = 999,
@@ -365,7 +358,7 @@ class ReadingHistoryMapperTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = "2026-07-15T12:00:00.000000",
                 pages = 400,
@@ -409,13 +402,13 @@ class ReadingHistoryMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-02-03",
                 pages = 100,
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = "2026-04-10T12:00:00.000000",
                 pages = 300,

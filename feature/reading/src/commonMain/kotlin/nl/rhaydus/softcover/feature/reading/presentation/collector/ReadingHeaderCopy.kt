@@ -1,18 +1,7 @@
 package nl.rhaydus.softcover.feature.reading.presentation.collector
 
 import nl.rhaydus.common.currentLocalDateTime
-import nl.rhaydus.softcover.core.domain.model.Book
 import kotlin.math.roundToInt
-
-internal fun List<Book>.averageProgress(): Float? {
-    if (isEmpty()) return null
-
-    val values = mapNotNull { it.currentRead?.progress }
-
-    if (values.isEmpty()) return null
-
-    return values.average().toFloat()
-}
 
 internal fun mastheadEyebrowFor(isRefreshing: Boolean): String =
     if (isRefreshing) "Catching up on your reading…" else "Now reading"

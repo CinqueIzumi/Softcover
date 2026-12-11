@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.transformLatest
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.core.uibinding.format.percentLabel
-import nl.rhaydus.softcover.feature.widget.domain.util.resolveShownBookId
 import nl.rhaydus.softcover.feature.widget.presentation.model.BookArtworkUiModel
 import nl.rhaydus.softcover.feature.widget.presentation.model.CurrentlyReadingWidgetUiModel
 import nl.rhaydus.softcover.feature.widget.presentation.render.WavyProgressImages
@@ -17,8 +17,7 @@ import nl.rhaydus.softcover.feature.widget.presentation.render.WavyProgressImage
 private class CurrentlyReadingWidgetInputs(
     val isSignedIn: Boolean,
     val themeConfiguration: ThemeConfiguration,
-    val books: List<Book>,
-    val selectedBookId: Int?,
+    val spot: ShelfSpot?,
 )
 
 /**
@@ -30,8 +29,7 @@ private class CurrentlyReadingWidgetInputs(
 internal fun currentlyReadingWidgetModels(
     isSignedIn: Flow<Boolean>,
     themeConfiguration: Flow<ThemeConfiguration>,
-    shelf: Flow<List<Book>>,
-    selectedBookId: Flow<Int?>,
+    shelfSpot: Flow<ShelfSpot?>,
     coverBitmap: suspend (book: Book, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
     barWidthsDp: Flow<Set<Int>>,
@@ -40,8 +38,7 @@ internal fun currentlyReadingWidgetModels(
 ): Flow<CurrentlyReadingWidgetUiModel> = combine(
     isSignedIn,
     themeConfiguration,
-    shelf,
-    selectedBookId,
+    shelfSpot,
     ::CurrentlyReadingWidgetInputs,
 ).transformLatest { inputs ->
     val textContent = inputs.toTextContent()
@@ -54,7 +51,7 @@ internal fun currentlyReadingWidgetModels(
     )
 
     if (textContent is CurrentlyReadingWidgetUiModel.Content.Reading) {
-        val book = inputs.books.first { it.id == textContent.bookId }
+        val book = checkNotNull(inputs.spot).book
 
         val artwork = loadArtwork(book)
 
@@ -91,14 +88,9 @@ internal fun currentlyReadingWidgetModels(
 private fun CurrentlyReadingWidgetInputs.toTextContent(): CurrentlyReadingWidgetUiModel.Content {
     if (isSignedIn.not()) return CurrentlyReadingWidgetUiModel.Content.SignedOut
 
-    val orderedBookIds = books.map { it.id }
+    val spot = spot ?: return CurrentlyReadingWidgetUiModel.Content.Empty
 
-    val shownId = resolveShownBookId(
-        storedBookId = selectedBookId,
-        orderedBookIds = orderedBookIds,
-    ) ?: return CurrentlyReadingWidgetUiModel.Content.Empty
-
-    val book = books.first { it.id == shownId }
+    val book = spot.book
 
     return CurrentlyReadingWidgetUiModel.Content.Reading(
         bookId = book.id,
@@ -107,12 +99,12 @@ private fun CurrentlyReadingWidgetInputs.toTextContent(): CurrentlyReadingWidget
         progressLabel = percentLabel(fraction = book.progressFraction()),
         cover = null,
         progress = emptyMap(),
-        eyebrow = if (books.size > 1) {
-            "READING · ${orderedBookIds.indexOf(shownId) + 1}/${books.size}"
+        eyebrow = if (spot.count > 1) {
+            "READING · ${spot.position + 1}/${spot.count}"
         } else {
             "READING"
         },
-        canCycle = books.size > 1,
+        canCycle = spot.count > 1,
         artwork = null,
         imagesPending = true,
     )

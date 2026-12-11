@@ -15,7 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.designsystem.util.SnackBarManager
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.SortDirection
@@ -87,12 +87,13 @@ class OnSetListRankedActionTest {
             )
 
             stateFlow.value = LibraryUiState(
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "favourites",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
                 arrangeDraft = openDraft,
@@ -158,12 +159,13 @@ class OnSetListRankedActionTest {
             stateFlow.value = LibraryUiState(
                 sortModeByTab = persistentMapOf(tabId to previousMode),
                 sortDirectionByTab = persistentMapOf(tabId to previousDirection),
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "favourites",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
                 arrangeDraft = openDraft,
@@ -226,12 +228,13 @@ class OnSetListRankedActionTest {
             )
 
             stateFlow.value = LibraryUiState(
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "favourites",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
                 arrangeDraft = openDraft,
@@ -278,12 +281,13 @@ class OnSetListRankedActionTest {
         fun `ranked=false failure path — snackbar contains turn off manual ordering, no sort rollback`() = runTest {
             // ----- Arrange -----
             stateFlow.value = LibraryUiState(
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "favourites",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
             )
@@ -329,7 +333,7 @@ class OnSetListRankedActionTest {
         @Test
         fun `list missing from state — snackbar text lacks the for suffix`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = LibraryUiState(customLists = persistentListOf())
+            stateFlow.value = LibraryUiState(listSummaries = persistentListOf())
 
             coEvery {
                 setListRankedUseCase(
@@ -374,12 +378,13 @@ class OnSetListRankedActionTest {
             )
 
             stateFlow.value = LibraryUiState(
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "favourites",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
                 arrangeDraft = otherTabDraft,

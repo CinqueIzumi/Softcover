@@ -18,8 +18,8 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.component.haptics.Feedback
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
@@ -101,18 +101,12 @@ class OnToggleListMembershipActionTest {
         } returns default
     }
 
-    private fun stubList(vararg bookIds: Int): BookList = BookList(
+    private val list = BookListSummary(
         id = 3,
         name = "Favourites",
         slug = "favourites",
-        books = bookIds.map { bookId ->
-            ListBook(
-                listBookId = bookId,
-                listId = 3,
-                bookId = bookId,
-                editionId = 1,
-            )
-        },
+        ranked = false,
+        bookCount = 0,
     )
 
     @Nested
@@ -365,11 +359,11 @@ class OnToggleListMembershipActionTest {
         }
 
         @Test
-        fun `the list stays mutated until its book ids change and then clears`() = runTest {
+        fun `the list stays mutated until this book's entries on it change and then clears`() = runTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(),
-                userLists = persistentListOf(stubList()),
+                listSummaries = persistentListOf(list),
             )
 
             val job = backgroundScope.launch {
@@ -388,7 +382,16 @@ class OnToggleListMembershipActionTest {
             val completedBeforeChange = job.isCompleted
 
             stateFlow.update { current ->
-                current.copy(userLists = persistentListOf(stubList(7)))
+                current.copy(
+                    listEntries = persistentListOf(
+                        ListEntry(
+                            listId = 3,
+                            bookId = 7,
+                            editionId = 1,
+                            addedAt = null,
+                        ),
+                    ),
+                )
             }
 
             runCurrent()
@@ -407,7 +410,7 @@ class OnToggleListMembershipActionTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(),
-                userLists = persistentListOf(stubList()),
+                listSummaries = persistentListOf(list),
             )
 
             val job = backgroundScope.launch {
@@ -424,7 +427,7 @@ class OnToggleListMembershipActionTest {
 
             // ----- Act -----
             stateFlow.update { current ->
-                current.copy(userLists = persistentListOf())
+                current.copy(listSummaries = persistentListOf())
             }
 
             runCurrent()
@@ -439,7 +442,7 @@ class OnToggleListMembershipActionTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(),
-                userLists = persistentListOf(stubList()),
+                listSummaries = persistentListOf(list),
             )
 
             val job = backgroundScope.launch {
@@ -473,7 +476,7 @@ class OnToggleListMembershipActionTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(),
-                userLists = persistentListOf(stubList()),
+                listSummaries = persistentListOf(list),
             )
 
             val job = backgroundScope.launch {
@@ -504,7 +507,7 @@ class OnToggleListMembershipActionTest {
             // ----- Arrange -----
             stateFlow.value = buildBookDetailUiState().copy(
                 book = stubBook(),
-                userLists = persistentListOf(stubList()),
+                listSummaries = persistentListOf(list),
             )
 
             coEvery {

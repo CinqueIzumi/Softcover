@@ -5,11 +5,13 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.lists.domain.model.HiddenRecommendation
+import nl.rhaydus.softcover.core.lists.domain.repository.HiddenRecommendationsRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -27,24 +29,32 @@ class GetRecommendedBooksUseCaseTest {
         hiddenFlow = MutableStateFlow(emptyList())
         val observeSystemVibeBooks = mockk<ObserveSystemVibeBooksUseCase>()
         val observeOwnedBookIds = mockk<ObserveOwnedBookIdsUseCase>()
-        val observeHiddenRecommendations = mockk<ObserveHiddenRecommendationsUseCase>()
+        val hiddenRecommendationsRepository = mockk<HiddenRecommendationsRepository>()
 
         every {
             observeSystemVibeBooks(vibe = SystemVibe.Recommendations)
         } returns recommendedFlow
 
         every {
-            observeOwnedBookIds()
-        } returns ownedFlow
+            observeOwnedBookIds(ids = any())
+        } answers {
+            val ids = firstArg<Collection<Int>>().toSet()
+
+            ownedFlow.map { owned -> owned intersect ids }
+        }
 
         every {
-            observeHiddenRecommendations()
-        } returns hiddenFlow
+            hiddenRecommendationsRepository.observeHiddenBookIdsAmong(ids = any())
+        } answers {
+            val ids = firstArg<Collection<Int>>().toSet()
+
+            hiddenFlow.map { hidden -> hidden.map { it.bookId }.toSet() intersect ids }
+        }
 
         useCase = GetRecommendedBooksUseCase(
             observeSystemVibeBooks = observeSystemVibeBooks,
             observeOwnedBookIds = observeOwnedBookIds,
-            observeHiddenRecommendations = observeHiddenRecommendations,
+            hiddenRecommendationsRepository = hiddenRecommendationsRepository,
         )
     }
 

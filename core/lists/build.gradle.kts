@@ -10,6 +10,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:domain"))
+            api(libs.paging.common)
             implementation(project(":core:database"))
             implementation(project(":core:network"))
             implementation(project(":core:book"))

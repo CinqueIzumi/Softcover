@@ -6,8 +6,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,17 +20,18 @@ import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDepe
 import nl.rhaydus.softcover.feature.library.presentation.state.CreateList
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnBulkRemoveFromLibraryActionTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var undoableBookRemover: UndoableBookRemover
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
-
-    private val tabKey = "status-3"
 
     @BeforeEach
     fun setUp() {
@@ -70,6 +69,8 @@ class OnBulkRemoveFromLibraryActionTest {
         every {
             mock.undoableBookRemover
         } returns undoableBookRemover
+
+        mock.stubBooksByIds { libraryBooks }
     }
 
     @Nested
@@ -80,10 +81,11 @@ class OnBulkRemoveFromLibraryActionTest {
             val selectedBook = buildBook(id = 1)
             val unselectedBook = buildBook(id = 2)
 
+            libraryBooks = listOf(selectedBook, unselectedBook)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(selectedBook, unselectedBook)),
                 isBulkRemoveSheetRequested = true,
             )
 
@@ -116,9 +118,10 @@ class OnBulkRemoveFromLibraryActionTest {
             val selectedBook2 = buildBook(id = 2)
             val explicitBook = buildBook(id = 99)
 
+            libraryBooks = listOf(selectedBook1, selectedBook2, explicitBook)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1, 2),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(selectedBook1, selectedBook2, explicitBook)),
             )
 
             coEvery {
@@ -143,9 +146,10 @@ class OnBulkRemoveFromLibraryActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 isBulkRemoveSheetRequested = true,
             )
 
@@ -178,10 +182,11 @@ class OnBulkRemoveFromLibraryActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 isBulkRemoveSheetRequested = true,
             )
 
@@ -231,10 +236,11 @@ class OnBulkRemoveFromLibraryActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
                 selectionMode = true,
                 selectedBookIds = persistentSetOf(1),
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 isBulkRemoveSheetRequested = true,
                 chooseListsSheet = openChooseListsSession(pending = CreateList),
             )

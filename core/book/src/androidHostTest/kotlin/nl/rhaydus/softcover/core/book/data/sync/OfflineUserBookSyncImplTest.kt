@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -166,6 +165,16 @@ class OfflineUserBookSyncImplTest {
         isCompilation = false,
         userBook = userBook?.copy(reads = userBook.reads + listOfNotNull(userBookRead)),
     )
+
+    private fun stubLocalBooks(vararg books: Book) {
+        coEvery {
+            booksLocalDataSource.getBooksByUserBookIds(ids = any())
+        } answers {
+            val ids: Collection<Int> = firstArg()
+
+            books.filter { book -> book.userBook?.id in ids }
+        }
+    }
 
     // ---------------------------------------------------------------------------
     // enqueueProgressUpdate
@@ -752,9 +761,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.SET_STATUS),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -781,9 +788,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.SET_STATUS),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -829,7 +834,7 @@ class OfflineUserBookSyncImplTest {
             // ----- Assert -----
             result shouldBe listOf(fetchedBook)
 
-            coVerify(exactly = 0) { booksLocalDataSource.allUserBooks }
+            coVerify(exactly = 0) { booksLocalDataSource.getBooksByUserBookIds(ids = any()) }
         }
 
         @Test
@@ -845,9 +850,7 @@ class OfflineUserBookSyncImplTest {
             )
 
             // Local cache has a book with a userBookId NOT in syncedWrites
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(fetchedBook))
+            stubLocalBooks(fetchedBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -931,9 +934,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.UPDATE_PROGRESS),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -995,9 +996,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.UPDATE_PROGRESS),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -1083,9 +1082,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.UPDATE_RATING),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -1172,9 +1169,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.MARK_AS_READ),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -1241,9 +1236,7 @@ class OfflineUserBookSyncImplTest {
                 syncedUserBookId to setOf(PendingUserBookWriteKind.UPDATE_REVIEW),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -1325,9 +1318,7 @@ class OfflineUserBookSyncImplTest {
             val localBookForSynced = syncedFetchedBook.copy(userBook = localUserBookForSynced)
 
             // Local also has a different-rated entry for otherUserBookId, but it should be ignored
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBookForSynced))
+            stubLocalBooks(localBookForSynced)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(
@@ -1396,9 +1387,7 @@ class OfflineUserBookSyncImplTest {
                 ),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedBook) })
@@ -1454,9 +1443,7 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteDrainer.drain()
             } returns mapOf(userBookId to setOf(kind))
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(snapshot))
+            stubLocalBooks(snapshot)
 
             return syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetched) }).first()
         }
@@ -2379,9 +2366,7 @@ class OfflineUserBookSyncImplTest {
                 emptyMap(),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             impl.retryLater()
             advanceBy(millis = 30_000)
@@ -2421,9 +2406,7 @@ class OfflineUserBookSyncImplTest {
                 mapOf(retryHintsUserBookId to setOf(PendingUserBookWriteKind.UPDATE_RATING)),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             impl.retryLater()
             advanceBy(millis = 30_000)
@@ -2464,9 +2447,7 @@ class OfflineUserBookSyncImplTest {
                 emptyMap(),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localBook))
+            stubLocalBooks(localBook)
 
             impl.retryLater()
             advanceBy(millis = 120_000)
@@ -2509,9 +2490,10 @@ class OfflineUserBookSyncImplTest {
                 mapOf(otherUserBookId to setOf(PendingUserBookWriteKind.SET_STATUS)),
             )
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localRetryBook, localDrainBook))
+            stubLocalBooks(
+                localRetryBook,
+                localDrainBook,
+            )
 
             impl.retryLater()
             advanceBy(millis = 30_000)
@@ -2566,9 +2548,7 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteDrainer.drain()
             } returns emptyMap()
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(local))
+            stubLocalBooks(local)
 
             val fetchGate = CompletableDeferred<List<Book>>()
 
@@ -2651,9 +2631,7 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteDrainer.drain()
             } returns emptyMap()
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(local))
+            stubLocalBooks(local)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetched) })
@@ -2808,9 +2786,7 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteQueue.pendingKindsByUserBook()
             } returns mapOf(77 to setOf(PendingUserBookWriteKind.UPDATE_PROGRESS))
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(local))
+            stubLocalBooks(local)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetched) })
@@ -2850,9 +2826,10 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteQueue.pendingKindsByUserBook()
             } returns mapOf(77 to setOf(PendingUserBookWriteKind.UPDATE_PROGRESS))
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(localQueued, localUnqueued))
+            stubLocalBooks(
+                localQueued,
+                localUnqueued,
+            )
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetchedQueued, fetchedUnqueued) })
@@ -2892,9 +2869,7 @@ class OfflineUserBookSyncImplTest {
                 userBookWriteQueue.pendingKindsByUserBook()
             } returns mapOf(77 to setOf(PendingUserBookWriteKind.UPDATE_RATING))
 
-            every {
-                booksLocalDataSource.allUserBooks
-            } returns flowOf(listOf(local))
+            stubLocalBooks(local)
 
             // ----- Act -----
             val result = syncImpl.drainAndReconcile(fetchFromServer = { listOf(fetched) })

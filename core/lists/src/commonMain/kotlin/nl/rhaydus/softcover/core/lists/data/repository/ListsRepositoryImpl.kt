@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.lists.data.repository
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -17,8 +18,15 @@ import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsLocalDataSource
 import nl.rhaydus.softcover.core.lists.data.datasource.ListsRemoteDataSource
 import nl.rhaydus.softcover.core.lists.data.model.ListMetadata
@@ -36,7 +44,66 @@ internal class ListsRepositoryImpl(
     private val listWriteQueue: ListWriteQueue,
     private val listWriteDrainer: ListWriteDrainer,
 ) : ListsRepository {
-    override val allUserLists: Flow<List<BookList>> = listsLocalDataSource.allUserLists
+    override fun observeListSummaries(): Flow<List<BookListSummary>> = listsLocalDataSource.observeListSummaries()
+
+    override fun observeListPage(
+        listId: Int,
+        query: ShelfQuery,
+    ): Flow<PagingData<ListBook>> = listsLocalDataSource.observeListPage(
+        listId = listId,
+        query = query,
+    )
+
+    override fun observeListStats(
+        listId: Int,
+        query: ShelfQuery,
+    ): Flow<ShelfStats> = listsLocalDataSource.observeListStats(
+        listId = listId,
+        query = query,
+    )
+
+    override fun observeListFacets(listId: Int): Flow<ShelfFacets> = listsLocalDataSource.observeListFacets(
+        listId = listId,
+    )
+
+    override fun observeListEntriesForBooks(bookIds: Set<Int>): Flow<List<ListEntry>> =
+        listsLocalDataSource.observeListEntriesForBooks(bookIds = bookIds)
+
+    override fun observeListPoolSummaries(statuses: Set<BookStatus>): Flow<Map<Int, PoolSummary>> =
+        listsLocalDataSource.observeListPoolSummaries(statuses = statuses)
+
+    override suspend fun isInListPool(
+        listId: Int,
+        bookId: Int,
+        statuses: Set<BookStatus>,
+    ): Boolean = listsLocalDataSource.isInListPool(
+        listId = listId,
+        bookId = bookId,
+        statuses = statuses,
+    )
+
+    override suspend fun getListPoolBookIdAt(
+        listId: Int,
+        statuses: Set<BookStatus>,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int? = listsLocalDataSource.getListPoolBookIdAt(
+        listId = listId,
+        statuses = statuses,
+        offset = offset,
+        excludedBookId = excludedBookId,
+    )
+
+    override fun observeListEntries(listId: Int): Flow<List<ListEntry>> =
+        listsLocalDataSource.observeListEntries(listId = listId)
+
+    override fun observeListBook(
+        listId: Int,
+        bookId: Int,
+    ): Flow<ListBook?> = listsLocalDataSource.observeListBook(
+        listId = listId,
+        bookId = bookId,
+    )
 
     private val inflightMutex = Mutex()
     private val inflightFetches = mutableMapOf<Set<Int>?, Deferred<List<BookList>>>()
@@ -270,7 +337,7 @@ internal class ListsRepositoryImpl(
 
     /**
      * Ensures the book + edition a freshly-written `list_book` references are cached locally. The
-     * `BookListWithBooks` join drops list-books whose book/edition aren't cached, so without this an
+     * list queries skip list-books whose book/edition aren't cached, so without this an
      * off-shelf reference (e.g. a scanned edition just marked owned) would only surface after a
      * library refresh re-hydrates it. Best-effort: hydration failure (e.g. offline) is non-fatal —
      * the next refresh fills the gap — so it never blocks the optimistic list write.

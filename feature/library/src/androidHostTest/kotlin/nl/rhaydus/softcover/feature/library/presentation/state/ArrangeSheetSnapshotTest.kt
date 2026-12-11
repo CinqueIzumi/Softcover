@@ -3,10 +3,8 @@ package nl.rhaydus.softcover.feature.library.presentation.state
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.SortDirection
@@ -25,15 +23,13 @@ class ArrangeSheetSnapshotTest {
     private fun list(
         id: Int,
         ranked: Boolean,
-    ): BookList = mockk<BookList>().also {
-        every {
-            it.id
-        } returns id
-
-        every {
-            it.ranked
-        } returns ranked
-    }
+    ) = BookListSummary(
+        id = id,
+        name = "List $id",
+        slug = "list-$id",
+        ranked = ranked,
+        bookCount = 0,
+    )
 
     @Nested
     inner class TitlesToggle {
@@ -95,7 +91,7 @@ class ArrangeSheetSnapshotTest {
             // ----- Arrange -----
             val state = LibraryUiState(
                 selectedTabId = LibraryTab.CustomList.idFor(listId = 7),
-                customLists = persistentListOf(
+                listSummaries = persistentListOf(
                     list(
                         id = 7,
                         ranked = false,
@@ -115,7 +111,7 @@ class ArrangeSheetSnapshotTest {
             // ----- Arrange -----
             val state = LibraryUiState(
                 selectedTabId = LibraryTab.CustomList.idFor(listId = 7),
-                customLists = persistentListOf(
+                listSummaries = persistentListOf(
                     list(
                         id = 7,
                         ranked = true,
@@ -135,7 +131,7 @@ class ArrangeSheetSnapshotTest {
             // ----- Arrange -----
             val state = LibraryUiState(
                 selectedTabId = LibraryTab.All.id,
-                customLists = persistentListOf(
+                listSummaries = persistentListOf(
                     list(
                         id = 7,
                         ranked = false,
@@ -155,7 +151,7 @@ class ArrangeSheetSnapshotTest {
             // ----- Arrange -----
             val state = LibraryUiState(
                 selectedTabId = LibraryTab.CustomList.idFor(listId = 8),
-                customLists = persistentListOf(
+                listSummaries = persistentListOf(
                     list(
                         id = 7,
                         ranked = false,

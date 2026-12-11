@@ -9,6 +9,7 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.NewRecommenderLink
+import nl.rhaydus.softcover.core.database.model.RecommenderCountRow
 import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 
 @Dao
@@ -21,6 +22,16 @@ interface RecommendersDao {
 
     @Query("SELECT * FROM book_recommendations")
     fun observeAllBookRecommendations(): Flow<List<BookRecommendationEntity>>
+
+    @Query(
+        """
+            SELECT recommenderId, COUNT(*) AS bookCount FROM book_recommendations AS r
+            WHERE EXISTS(SELECT 1 FROM user_books AS u WHERE u.bookId = r.bookId)
+            OR EXISTS(SELECT 1 FROM list_books AS l WHERE l.bookId = r.bookId)
+            GROUP BY recommenderId
+            """,
+    )
+    fun observeLibraryRecommendationCounts(): Flow<List<RecommenderCountRow>>
 
     @Query("SELECT * FROM book_recommendations WHERE bookId = :bookId")
     fun observeForBook(bookId: Int): Flow<List<BookRecommendationEntity>>

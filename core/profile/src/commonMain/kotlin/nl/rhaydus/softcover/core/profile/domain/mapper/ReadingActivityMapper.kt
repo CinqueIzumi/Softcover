@@ -5,15 +5,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingActivity
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStreak
 
 /** Sums the attributed pages per day across all years; see [attributePages] for what counts. */
 internal fun toReadingActivity(
     updates: List<ProgressUpdate>,
-    readBooks: List<Book>,
-    didNotFinishBooks: List<Book>,
+    readBooks: List<ReadHistory>,
+    didNotFinishBooks: List<ReadHistory>,
     timeZone: TimeZone,
 ): ReadingActivity {
     val pagesByDay = attributePages(

@@ -20,12 +20,12 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumberFormat
 import nl.rhaydus.softcover.core.component.statistic.StatNumberSuffix
 import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatNumberVariant
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTabStats
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
@@ -66,11 +66,11 @@ class MastheadCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(LibraryTab.All, readTab),
                 tabStatsByTab = persistentMapOf(
-                    LibraryTab.All.id to LibraryTabStats(
+                    LibraryTab.All.id to ShelfStats(
                         itemCount = 3,
                         totalPages = 0,
                     ),
-                    readTab.id to LibraryTabStats(
+                    readTab.id to ShelfStats(
                         itemCount = 2,
                         totalPages = 0,
                     ),
@@ -97,7 +97,7 @@ class MastheadCollectorTest {
         @Test
         fun `zero count produces an empty message chosen by the tab type`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val emptyStats = LibraryTabStats(
+            val emptyStats = ShelfStats(
                 itemCount = 0,
                 totalPages = 0,
             )
@@ -134,7 +134,7 @@ class MastheadCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(readTab),
                 tabStatsByTab = persistentMapOf(
-                    readTab.id to LibraryTabStats(
+                    readTab.id to ShelfStats(
                         itemCount = 5,
                         totalPages = 250,
                     ),
@@ -183,7 +183,7 @@ class MastheadCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(readTab),
                 tabStatsByTab = persistentMapOf(
-                    readTab.id to LibraryTabStats(
+                    readTab.id to ShelfStats(
                         itemCount = 5,
                         totalPages = 0,
                     ),
@@ -236,7 +236,7 @@ class MastheadCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(LibraryTab.All, readTab, wantToReadTab),
                 tabStatsByTab = persistentMapOf(
-                    readTab.id to LibraryTabStats(
+                    readTab.id to ShelfStats(
                         itemCount = 1,
                         totalPages = 0,
                     ),
@@ -285,7 +285,7 @@ class MastheadCollectorTest {
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(
                 tabStatsByTab = persistentMapOf(
-                    readTab.id to LibraryTabStats(
+                    readTab.id to ShelfStats(
                         itemCount = 4,
                         totalPages = 0,
                     ),

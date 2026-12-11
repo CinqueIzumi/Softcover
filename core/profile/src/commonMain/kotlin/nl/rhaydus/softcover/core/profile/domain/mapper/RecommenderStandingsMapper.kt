@@ -1,24 +1,24 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookRecommendation
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.core.profile.domain.model.RecommenderStanding
 
 internal fun toRecommenderStandings(
     recommenders: List<Recommender>,
     recommendations: List<BookRecommendation>,
-    books: List<Book>,
+    histories: List<ReadHistory>,
 ): List<RecommenderStanding> {
     val picksByRecommender = recommendations.groupBy { it.recommenderId }
+
+    val shelf = histories.associateBy { it.bookId }
 
     return recommenders
         .map { recommender ->
             RecommenderStanding(
                 recommender = recommender,
-                record = picksByRecommender[recommender.id].orEmpty()
-                    .toLibraryPicks(books = books)
-                    .toRecommenderRecord(),
+                record = picksByRecommender[recommender.id].orEmpty().toRecommenderRecord(shelf = shelf),
             )
         }
         .sortedMostRecommendedFirst()

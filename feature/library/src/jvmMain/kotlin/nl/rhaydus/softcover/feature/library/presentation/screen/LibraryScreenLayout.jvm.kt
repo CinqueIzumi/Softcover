@@ -21,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.designsystem.component.DesktopVerticalScrollbar
 import nl.rhaydus.designsystem.layout.rememberBottomBarPadding
 import nl.rhaydus.designsystem.modifier.dismissOnEscape
@@ -48,6 +51,8 @@ import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibraryE
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibrarySearchAndControls
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibrarySelectionHeader
 import nl.rhaydus.softcover.feature.library.presentation.screen.section.LibrarySheets
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab as LibraryContentTab
 
@@ -68,6 +73,8 @@ internal actual fun LibraryScreenLayout(
     onEditionClick: (BookEdition) -> Unit,
     onTabLongPress: () -> Unit,
     gridStateFor: (String) -> LazyGridState,
+    bookPagesFor: (String) -> Flow<PagingData<LibraryBookCard>>,
+    editionPagesFor: (String) -> Flow<PagingData<LibraryEditionCard>>,
     topAppBarState: TopAppBarState,
 ) {
     val tabs = state.visibleTabs
@@ -167,6 +174,7 @@ internal actual fun LibraryScreenLayout(
                     when (currentTab) {
                         is LibraryContentTab.CustomList -> EditionList(
                             tab = currentTab,
+                            pages = editionPagesFor(currentTab.id).collectAsLazyPagingItems(),
                             state = state,
                             gridState = gridState,
                             onEditionClick = onEditionClick,
@@ -178,6 +186,7 @@ internal actual fun LibraryScreenLayout(
                         is LibraryContentTab.Status,
                         -> BookList(
                             tab = currentTab,
+                            pages = bookPagesFor(currentTab.id).collectAsLazyPagingItems(),
                             state = state,
                             gridState = gridState,
                             onBookClick = onBookClick,

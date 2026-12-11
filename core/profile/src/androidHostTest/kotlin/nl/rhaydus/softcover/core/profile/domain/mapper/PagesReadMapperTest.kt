@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.MonthlyPages
 import nl.rhaydus.softcover.core.profile.domain.model.PageCreditInputs
@@ -37,8 +37,8 @@ class PagesReadMapperTest {
         range: StatsRange,
         today: LocalDate = afterMarch,
         updates: List<ProgressUpdate> = emptyList(),
-        readBooks: List<Book> = emptyList(),
-        didNotFinishBooks: List<Book> = emptyList(),
+        readBooks: List<ReadHistory> = emptyList(),
+        didNotFinishBooks: List<ReadHistory> = emptyList(),
     ): PagesRead = toPagesRead(
         inputs = PageCreditInputs(
             updates = updates,
@@ -54,7 +54,7 @@ class PagesReadMapperTest {
         id: Int,
         stoppedAt: String?,
         page: Int,
-    ): Book = dnfBook(
+    ): ReadHistory = dnfRow(
         id = id,
         stoppedAt = stoppedAt,
         pages = 500,
@@ -84,7 +84,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-03-10",
                 pages = 250,
@@ -126,7 +126,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-04-10",
                 pages = 250,
@@ -181,7 +181,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-05-10",
                 pages = 250,
@@ -217,22 +217,22 @@ class PagesReadMapperTest {
         fun `counts finished and stopped books by their finish and stop date in a bounded range`() {
             // ----- Arrange -----
             val readBooks = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-10",
                     pages = 100,
                 ),
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2026-03-31",
                     pages = 100,
                 ),
-                readBook(
+                readRow(
                     id = 3,
                     finishedAt = "2026-04-01",
                     pages = 100,
                 ),
-                readBook(id = 4),
+                readRow(id = 4),
             )
 
             val stoppedBooks = listOf(
@@ -277,7 +277,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-03-10",
                 pages = 100,
@@ -299,12 +299,12 @@ class PagesReadMapperTest {
         fun `an unbounded range counts every read book and every stopped book, dated or not`() {
             // ----- Arrange -----
             val readBooks = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2020-03-10",
                     pages = 100,
                 ),
-                readBook(id = 2),
+                readRow(id = 2),
             )
 
             val stoppedBooks = listOf(
@@ -366,7 +366,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-04-10",
                 pages = 100,
@@ -401,7 +401,7 @@ class PagesReadMapperTest {
                 ),
             )
 
-            val finished = readBook(
+            val finished = readRow(
                 id = 1,
                 finishedAt = "2026-03-10",
                 pages = 100,

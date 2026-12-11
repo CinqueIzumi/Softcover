@@ -9,13 +9,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.component.sheet.isClosing
 import nl.rhaydus.softcover.core.component.sheet.isOpen
 import nl.rhaydus.softcover.core.component.sheet.modelOrNull
-import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookRecommendationsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveLibraryRecommendationCountsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
-import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildQuoteBook
@@ -78,29 +76,10 @@ class RecommendSheetCollectorTest {
             } returns MutableStateFlow(listOf(sam, mum))
         }
 
-        val observeAllBookRecommendationsUseCase = mockk<ObserveAllBookRecommendationsUseCase>().also {
+        val observeLibraryRecommendationCountsUseCase = mockk<ObserveLibraryRecommendationCountsUseCase>().also {
             every {
                 it()
-            } returns MutableStateFlow(
-                listOf(
-                    BookRecommendation(
-                        bookId = 7,
-                        recommenderId = 2,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 99,
-                        recommenderId = 1,
-                        note = null,
-                    ),
-                ),
-            )
-        }
-
-        val getAllUserBooksUseCase = mockk<GetAllUserBooksUseCase>().also {
-            every {
-                it()
-            } returns MutableStateFlow(listOf(buildQuoteBook(id = 7)))
+            } returns MutableStateFlow(mapOf(2L to 1))
         }
 
         dependencies = mockk<BookDetailDependencies>(relaxed = true).also {
@@ -109,12 +88,8 @@ class RecommendSheetCollectorTest {
             } returns observeRecommendersUseCase
 
             every {
-                it.observeAllBookRecommendationsUseCase
-            } returns observeAllBookRecommendationsUseCase
-
-            every {
-                it.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
+                it.observeLibraryRecommendationCountsUseCase
+            } returns observeLibraryRecommendationCountsUseCase
         }
     }
 

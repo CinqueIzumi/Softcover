@@ -52,25 +52,6 @@ public fun nl.rhaydus.softcover.feature.explore.presentation.screen.ExploreTab.o
   params:
 
 @Composable
-private fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenGroupSection(header: nl.rhaydus.softcover.feature.explore.presentation.model.HiddenGroupHeaderUiModel, set: nl.rhaydus.softcover.core.component.bookcard.BookCardSet<nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction>, isLoading: kotlin.Boolean, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction, kotlin.Unit>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - header: STABLE (marked @Stable or @Immutable)
-    - set: STABLE (marked @Stable or @Immutable)
-    - isLoading: STABLE (primitive type)
-    - runAction: STABLE (function type)
-
-@Composable
-internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSuggestionsContent(state: nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - state: STABLE (class with no mutable properties)
-    - runAction: STABLE (function type)
-    - modifier: STABLE (marked @Stable or @Immutable)
-
-@Composable
 private fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSuggestionsGroupHeader(model: nl.rhaydus.softcover.feature.explore.presentation.model.HiddenGroupHeaderUiModel, isLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
@@ -85,11 +66,14 @@ public fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSugges
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSuggestionsScreenLayout(state: nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction, kotlin.Unit>, onNavigateBack: kotlin.Function0<kotlin.Unit>): kotlin.Unit
-  skippable: true
+internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.HiddenSuggestionsScreenLayout(state: nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsUiState, books: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard>, series: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard>, recommendations: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction, kotlin.Unit>, onNavigateBack: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: false
   restartable: true
   params:
     - state: STABLE (class with no mutable properties)
+    - books: UNSTABLE (has mutable properties or unstable members)
+    - series: UNSTABLE (has mutable properties or unstable members)
+    - recommendations: UNSTABLE (has mutable properties or unstable members)
     - runAction: STABLE (function type)
     - onNavigateBack: STABLE (function type)
 
@@ -131,6 +115,12 @@ private fun nl.rhaydus.softcover.feature.explore.presentation.screen.OfflineExpl
 
 @Composable
 private fun nl.rhaydus.softcover.feature.explore.presentation.screen.SearchFocusExploreScreenPreview(): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+
+@Composable
+private fun nl.rhaydus.softcover.feature.explore.presentation.screen.emptyPages(): androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard>
   skippable: true
   restartable: true
   params:

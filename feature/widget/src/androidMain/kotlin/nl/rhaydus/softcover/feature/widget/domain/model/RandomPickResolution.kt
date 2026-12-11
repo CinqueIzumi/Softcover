@@ -1,9 +1,9 @@
 package nl.rhaydus.softcover.feature.widget.domain.model
 
 internal sealed interface RandomPickResolution {
-    /** [pick] is `null` when the source resolved but holds no unread book. */
+    /** [bookId] is `null` when the source resolved but holds no unread book. */
     data class Resolved(
-        val pick: RandomPickBook?,
+        val bookId: Int?,
         val source: RandomPickSource,
     ) : RandomPickResolution
 

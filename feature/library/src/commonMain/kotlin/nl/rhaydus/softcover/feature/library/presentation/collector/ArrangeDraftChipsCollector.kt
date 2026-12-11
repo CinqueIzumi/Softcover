@@ -11,9 +11,8 @@ import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Derives the Arrange sheet's layout chips, sort chips and sort-row header
- * (`component-contract.md` § 7.2 R9) off [LibraryUiState.arrangeDraft] — recomputes on every draft
- * edit, and produces empty rows while the sheet is closed (`draft == null`).
+ * Derives the Arrange sheet's layout chips, sort chips and sort-row header off
+ * [LibraryUiState.arrangeDraft]; the rows are empty while the sheet is closed (`draft == null`).
  */
 internal class ArrangeDraftChipsCollector : LibraryCollector {
     override suspend fun onLaunch(
@@ -25,9 +24,8 @@ internal class ArrangeDraftChipsCollector : LibraryCollector {
                 ArrangeDraftChipsSnapshot(
                     draft = state.arrangeDraft,
                     visibleTabs = state.visibleTabs,
-                    customLists = state.customLists,
-                    booksByTab = state.booksByTab,
-                    deadlines = state.deadlines,
+                    listSummaries = state.listSummaries,
+                    facets = state.arrangeDraft?.let { draft -> state.facetsByTab[draft.tabId] },
                 )
             }
             .distinctUntilChanged()

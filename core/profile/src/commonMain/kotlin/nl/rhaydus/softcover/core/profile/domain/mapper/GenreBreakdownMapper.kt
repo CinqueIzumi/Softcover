@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
@@ -12,9 +12,9 @@ private const val GENRES_PER_BOOK = 10
 // Fractions are shares of the books with at least one genre, not of genre assignments; untagged books
 // stay out of the denominator. A book counts with its top Hardcover genres plus the reader's own, deduped
 // ignoring case so one genre is one slice, and the most common Hardcover spelling (ties by name) wins where both exist.
-internal fun List<Book>.toGenreBreakdown(userTagsByBookId: Map<Int, List<UserTag>>): GenreBreakdown {
+internal fun List<StatsBook>.toGenreBreakdown(userTagsByBookId: Map<Int, List<UserTag>>): GenreBreakdown {
     val genreNamesPerBook = map { book ->
-        book.hardcoverGenreNames() + userGenreNames(userTagsByBookId[book.id].orEmpty())
+        book.hardcoverGenreNames() + userGenreNames(userTagsByBookId[book.bookId].orEmpty())
     }.map { names -> names.distinctBy { it.lowercase() } }
         .filter { it.isNotEmpty() }
 
@@ -51,8 +51,7 @@ internal fun List<Book>.toGenreBreakdown(userTagsByBookId: Map<Int, List<UserTag
     return GenreBreakdown(slices = slices)
 }
 
-private fun Book.hardcoverGenreNames(): List<String> = tags
-    .filter { it.category == TagCategory.GENRE }
+private fun StatsBook.hardcoverGenreNames(): List<String> = genres
     .sortedWith(
         compareByDescending<Tag> { it.count }.thenBy { it.name },
     )

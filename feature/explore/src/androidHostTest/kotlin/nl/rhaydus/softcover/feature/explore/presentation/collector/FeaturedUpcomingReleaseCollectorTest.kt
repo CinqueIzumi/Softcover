@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetFeaturedUpcomingReleaseUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreLocalVariables
@@ -25,17 +25,17 @@ import org.junit.jupiter.api.Test
 
 class FeaturedUpcomingReleaseCollectorTest {
     private lateinit var getFeaturedUpcomingReleaseUseCase: GetFeaturedUpcomingReleaseUseCase
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase
     private lateinit var dependencies: ExploreDependencies
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
-    private lateinit var allUserBooksFlow: MutableSharedFlow<List<Book>>
+    private lateinit var libraryCopiesFlow: MutableSharedFlow<List<Book>>
 
     @BeforeEach
     fun setUp() {
-        allUserBooksFlow = MutableSharedFlow()
+        libraryCopiesFlow = MutableSharedFlow()
         getFeaturedUpcomingReleaseUseCase = mockk()
-        getAllUserBooksUseCase = mockk()
+        observeLibraryCopiesUseCase = mockk()
         stateFlow = MutableStateFlow(ExploreScreenUiState())
 
         scope = ActionScope(
@@ -45,8 +45,8 @@ class FeaturedUpcomingReleaseCollectorTest {
         )
 
         every {
-            getAllUserBooksUseCase()
-        } returns allUserBooksFlow
+            observeLibraryCopiesUseCase(books = any())
+        } returns libraryCopiesFlow
 
         dependencies = mockk<ExploreDependencies>(relaxed = true).also { mock ->
             every {
@@ -54,8 +54,8 @@ class FeaturedUpcomingReleaseCollectorTest {
             } returns getFeaturedUpcomingReleaseUseCase
 
             every {
-                mock.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
+                mock.observeLibraryCopiesUseCase
+            } returns observeLibraryCopiesUseCase
         }
     }
 
@@ -88,7 +88,7 @@ class FeaturedUpcomingReleaseCollectorTest {
                 stateFlow.value.featuredUpcomingRelease shouldBe null
 
                 coVerify(exactly = 0) {
-                    getAllUserBooksUseCase()
+                    observeLibraryCopiesUseCase(books = any())
                 }
             }
 
@@ -113,7 +113,7 @@ class FeaturedUpcomingReleaseCollectorTest {
         }
 
         @Test
-        fun `replaces the featured book with the matching user book when ids match`() = runTest(UnconfinedTestDispatcher()) {
+        fun `shows the library copy of the featured book`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val featured = stubBook(id = 5)
             val userBook = stubBook(id = 5)
@@ -132,7 +132,7 @@ class FeaturedUpcomingReleaseCollectorTest {
             }
 
             // ----- Act -----
-            allUserBooksFlow.emit(listOf(userBook))
+            libraryCopiesFlow.emit(listOf(userBook))
 
             // ----- Assert -----
             stateFlow.value.featuredUpcomingRelease shouldBe userBook
@@ -141,34 +141,7 @@ class FeaturedUpcomingReleaseCollectorTest {
         }
 
         @Test
-        fun `keeps the featured book when no matching user book is found`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val featured = stubBook(id = 5)
-            val otherUserBook = stubBook(id = 99)
-
-            coEvery {
-                getFeaturedUpcomingReleaseUseCase()
-            } returns Result.success(featured)
-
-            val collector = FeaturedUpcomingReleaseCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            allUserBooksFlow.emit(listOf(otherUserBook))
-
-            // ----- Assert -----
-            stateFlow.value.featuredUpcomingRelease shouldBe featured
-            job.cancel()
-        }
-
-        @Test
-        fun `reacts to a later emission from getAllUserBooksUseCase`() = runTest(UnconfinedTestDispatcher()) {
+        fun `follows a later library copy`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val featured = stubBook(id = 5)
             val laterUserBook = stubBook(id = 5)
@@ -186,10 +159,10 @@ class FeaturedUpcomingReleaseCollectorTest {
                 )
             }
 
-            allUserBooksFlow.emit(emptyList())
+            libraryCopiesFlow.emit(listOf(featured))
 
             // ----- Act -----
-            allUserBooksFlow.emit(listOf(laterUserBook))
+            libraryCopiesFlow.emit(listOf(laterUserBook))
 
             // ----- Assert -----
             stateFlow.value.featuredUpcomingRelease shouldBe laterUserBook

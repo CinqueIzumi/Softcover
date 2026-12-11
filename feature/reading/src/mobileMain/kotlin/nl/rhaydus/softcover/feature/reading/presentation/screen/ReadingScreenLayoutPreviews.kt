@@ -1,10 +1,12 @@
 package nl.rhaydus.softcover.feature.reading.presentation.screen
 
 import androidx.compose.runtime.Composable
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -17,12 +19,17 @@ import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.component.previewReadingActivity
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakStripFor
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.toAlsoReadingCard
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toPickUpNextCard
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toTrendingTileUiModel
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingCardInputs
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 
 private fun previewBook(
@@ -128,12 +135,56 @@ private fun PreviewReadingScreenLayout(
     runAction: (ReadingAction) -> Unit,
     onBookClick: (Book) -> Unit,
     onNavigateToSearch: () -> Unit,
+    books: List<Book> = emptyList(),
+    deadlines: Map<Int, BookDeadline> = emptyMap(),
 ) {
+    val shelf = books.map {
+        ShelfBook(
+            book = it,
+            deadline = deadlines[it.id],
+            userTags = emptyList(),
+        )
+    }
+
+    val inputs = ReadingCardInputs(
+        dateStyle = state.dateStyle,
+        failedMutationBookIds = state.failedMutationBookIds,
+        canStartSession = state.canStartSession,
+    )
+
+    val alsoReadingPages = flowOf(
+        PagingData.from(
+            shelf.drop(1).map {
+                ReadingBookCard(
+                    model = it.toAlsoReadingCard(inputs = inputs),
+                    book = it.book,
+                )
+            },
+        ),
+    ).collectAsLazyPagingItems()
+
+    val onHoldPages = flowOf(PagingData.empty<ReadingBookCard>()).collectAsLazyPagingItems()
+
+    val nightstandBooks = books.toImmutableList()
+
     ReadingScreenLayout(
-        state = state,
+        state = state.copy(
+            featured = shelf.firstOrNull(),
+            readingSummary = InProgressSummary(
+                bookCount = books.size,
+                averageProgress = books
+                    .mapNotNull { it.currentRead?.progress }
+                    .takeIf { it.isNotEmpty() }
+                    ?.average()
+                    ?.toFloat(),
+            ),
+        ),
+        alsoReadingPages = alsoReadingPages,
+        onHoldPages = onHoldPages,
+        nightstandBooks = nightstandBooks,
         runAction = runAction,
         controller = rememberMarkAsReadController(
-            books = state.books,
+            books = nightstandBooks,
             runAction = runAction,
         ),
         onBookClick = onBookClick,
@@ -219,9 +270,9 @@ private fun ReadingScreenSingleBookPreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.take(1).toImmutableList(),
                 isLoading = false,
             ),
+            books = previewBooks.take(1),
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -235,9 +286,9 @@ private fun ReadingScreenPreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.toImmutableList(),
                 isLoading = false,
             ),
+            books = previewBooks,
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -253,7 +304,6 @@ private fun ReadingScreenWithStreakStripPreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.toImmutableList(),
                 isLoading = false,
                 streakStrip = streakStripFor(
                     activity = previewReadingActivity(
@@ -263,6 +313,7 @@ private fun ReadingScreenWithStreakStripPreview() {
                     today = today,
                 ),
             ),
+            books = previewBooks,
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -309,10 +360,10 @@ private fun ReadingScreenWithDeadlineAndNudgePreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.toImmutableList(),
                 isLoading = false,
-                deadlines = deadlines.toImmutableMap(),
             ),
+            books = previewBooks,
+            deadlines = deadlines,
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -345,10 +396,10 @@ private fun ReadingScreenExpiredDeadlinePreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.take(3).toImmutableList(),
                 isLoading = false,
-                deadlines = deadlines.toImmutableMap(),
             ),
+            books = previewBooks.take(3),
+            deadlines = deadlines,
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -362,10 +413,10 @@ private fun ReadingScreenMutationFailedPreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = previewBooks.toImmutableList(),
                 isLoading = false,
                 failedMutationBookIds = persistentSetOf(previewBooks[0].id, previewBooks[2].id),
             ),
+            books = previewBooks,
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},
@@ -397,9 +448,9 @@ private fun ReadingScreenAudiobookPreview() {
     SoftcoverTheme {
         PreviewReadingScreenLayout(
             state = ReadingScreenUiState(
-                books = (listOf(audioBook) + previewBooks.take(2)).toImmutableList(),
                 isLoading = false,
             ),
+            books = (listOf(audioBook) + previewBooks.take(2)),
             runAction = {},
             onBookClick = {},
             onNavigateToSearch = {},

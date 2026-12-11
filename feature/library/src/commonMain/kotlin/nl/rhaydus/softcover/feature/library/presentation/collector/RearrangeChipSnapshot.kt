@@ -10,8 +10,7 @@ import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 internal data class RearrangeChipSnapshot(
     val visibleTabs: List<LibraryTab>,
     val sortModeByTab: Map<String, LibrarySortMode>,
-    val displayBookCountByTab: Map<String, Int>,
-    val displayEditionCountByTab: Map<String, Int>,
+    val itemCountByTab: Map<String, Int>,
     val rankedCustomListIds: Set<Int>,
     val isRearranging: Boolean,
 ) {
@@ -26,7 +25,6 @@ internal data class RearrangeChipSnapshot(
         }
     }
 
-    /** Mirrors the reorder gating in `BookList` and `EditionList`, so the chip only shows where a drag persists. */
     private fun canRearrange(tab: LibraryTab): Boolean {
         val mode = sortModeByTab[tab.id] ?: LibraryTab.defaultSortMode(tabId = tab.id)
 
@@ -34,12 +32,12 @@ internal data class RearrangeChipSnapshot(
             is LibraryTab.Status ->
                 mode == LibrarySortMode.MANUAL &&
                     tab.status != UserBookStatus.DID_NOT_FINISH &&
-                    (displayBookCountByTab[tab.id] ?: 0) >= 2
+                    (itemCountByTab[tab.id] ?: 0) >= 2
 
             is LibraryTab.CustomList ->
                 mode == LibrarySortMode.ORDER &&
                     tab.listId in rankedCustomListIds &&
-                    (displayEditionCountByTab[tab.id] ?: 0) >= 2
+                    (itemCountByTab[tab.id] ?: 0) >= 2
 
             LibraryTab.All -> false
         }

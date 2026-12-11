@@ -7,7 +7,6 @@ import nl.rhaydus.designsystem.util.SnackBarManager
 import nl.rhaydus.softcover.core.component.haptics.Feedback
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.orderedByCount
-import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.recommendationCounts
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.toRecommendationsSave
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLocalVariables
@@ -25,12 +24,7 @@ internal class OnSaveRecommendAction : BookDetailAction {
 
         dependencies.launch {
             runCatchingCancellable {
-                val libraryBookIds = dependencies.getAllUserBooksUseCase().firstOrNull().orEmpty().map { it.id }.toSet()
-
-                val counts = recommendationCounts(
-                    recommendations = dependencies.observeAllBookRecommendationsUseCase().firstOrNull().orEmpty(),
-                    libraryBookIds = libraryBookIds,
-                )
+                val counts = dependencies.observeLibraryRecommendationCountsUseCase().firstOrNull().orEmpty()
 
                 dependencies.observeRecommendersUseCase().firstOrNull().orEmpty().orderedByCount(counts = counts)
             }

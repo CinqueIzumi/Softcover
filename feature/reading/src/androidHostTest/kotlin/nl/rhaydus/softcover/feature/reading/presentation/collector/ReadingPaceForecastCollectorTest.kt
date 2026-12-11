@@ -6,7 +6,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +16,7 @@ import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.JournalSyncMode
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.personal.domain.model.ReadingJournalEntry
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
@@ -153,6 +153,12 @@ class ReadingPaceForecastCollectorTest {
         } returns userBookRead
     }
 
+    private fun shelf(book: Book): ShelfBook = ShelfBook(
+        book = book,
+        deadline = null,
+        userTags = emptyList(),
+    )
+
     @Nested
     inner class OnLaunch {
         @Test
@@ -186,7 +192,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -234,7 +240,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -265,7 +271,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -301,7 +307,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -341,7 +347,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -381,7 +387,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             historyFlow(1).value = history
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -402,7 +408,7 @@ class ReadingPaceForecastCollectorTest {
         fun `does not set featuredBookPace and never observes or syncs the journal when there is no featured book`() =
             runTest(UnconfinedTestDispatcher()) {
                 // ----- Arrange -----
-                stateFlow.value = ReadingScreenUiState(books = persistentListOf())
+                stateFlow.value = ReadingScreenUiState(featured = null)
                 val dependencies = buildDependencies(this)
                 val collector = ReadingPaceForecastCollector()
 
@@ -443,7 +449,7 @@ class ReadingPaceForecastCollectorTest {
                 ),
             )
 
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val dependencies = buildDependencies(this)
             val collector = ReadingPaceForecastCollector()
 
@@ -480,7 +486,7 @@ class ReadingPaceForecastCollectorTest {
             val edition = stubEdition(pages = 300)
 
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         edition = edition,
                         userBookRead = stubUserBookRead(currentPage = 10),
@@ -500,7 +506,7 @@ class ReadingPaceForecastCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         edition = edition,
                         userBookRead = stubUserBookRead(currentPage = 40),
@@ -522,7 +528,7 @@ class ReadingPaceForecastCollectorTest {
             val edition = stubEdition(pages = 300)
 
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         id = 1,
                         edition = edition,
@@ -542,7 +548,7 @@ class ReadingPaceForecastCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         id = 2,
                         edition = edition,
@@ -573,7 +579,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(stubBook(edition = stubEdition(pages = 100))),
+                featured = shelf(stubBook(edition = stubEdition(pages = 100))),
             )
 
             val dependencies = buildDependencies(this)
@@ -611,7 +617,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         edition = stubEdition(pages = 300),
                         userBookRead = stubUserBookRead(
@@ -657,7 +663,7 @@ class ReadingPaceForecastCollectorTest {
             )
 
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(
+                featured = shelf(
                     stubBook(
                         edition = stubEdition(pages = 300),
                         userBookRead = stubUserBookRead(

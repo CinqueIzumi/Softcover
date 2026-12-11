@@ -8,10 +8,12 @@ import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
+import nl.rhaydus.softcover.core.profile.domain.model.AuthorRanking
 import nl.rhaydus.softcover.core.profile.domain.model.GenreSlice
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -48,12 +50,14 @@ class ReadingStatsMapperTest {
         category = category,
     )
 
-    private fun List<Book>.toStats(
+    private fun List<StatsBook>.toStats(
         range: StatsRange,
         userTagsByBookId: Map<Int, List<UserTag>> = emptyMap(),
+        booksById: Map<Int, Book> = associate { it.bookId to readBook(id = it.bookId) },
     ) = toReadingStats(
         range = range,
         userTagsByBookId = userTagsByBookId,
+        booksById = booksById,
     )
 
     @Nested
@@ -62,19 +66,19 @@ class ReadingStatsMapperTest {
         fun `bounded range keeps books finished on either edge and drops those just outside`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2025-12-31",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-12-31",
                 ),
-                readBook(
+                readStatsBook(
                     id = 4,
                     finishedAt = "2027-01-01",
                 ),
@@ -91,11 +95,11 @@ class ReadingStatsMapperTest {
         fun `undated books count only under an unbounded range`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-05-01",
                 ),
-                readBook(id = 2),
+                readStatsBook(id = 2),
             )
 
             // ----- Act -----
@@ -110,7 +114,7 @@ class ReadingStatsMapperTest {
         @Test
         fun `a re-read counts once, in the year of its latest finish`() {
             // ----- Arrange -----
-            val reread = readBook(
+            val reread = readStatsBook(
                 id = 1,
                 reads = listOf(
                     finishedRead(
@@ -149,7 +153,7 @@ class ReadingStatsMapperTest {
         @Test
         fun `no books yields zeroed stats`() {
             // ----- Arrange -----
-            val books = emptyList<Book>()
+            val books = emptyList<StatsBook>()
 
             // ----- Act -----
             val stats = books.toStats(StatsRange.Unbounded)
@@ -168,36 +172,25 @@ class ReadingStatsMapperTest {
         fun `fractions are shares of the genre-tagged books and untagged books stay out`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf(
+                    genres = listOf(
                         genre("Fantasy"),
                         genre("Fantasy"),
                     ),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
-                    tags = listOf(
+                    genres = listOf(
                         genre("Fantasy"),
                         genre("Mystery"),
                     ),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-12",
-                ),
-                readBook(
-                    id = 4,
-                    finishedAt = "2026-01-13",
-                    tags = listOf(
-                        Tag(
-                            id = 1,
-                            name = "Cozy",
-                            category = TagCategory.OTHER,
-                        ),
-                    ),
                 ),
             )
 
@@ -222,22 +215,22 @@ class ReadingStatsMapperTest {
         @Test
         fun `case-differing spellings of one genre show the most frequent one whatever the book order`() {
             // ----- Arrange -----
-            val lower1 = readBook(
+            val lower1 = readStatsBook(
                 id = 1,
                 finishedAt = "2026-01-10",
-                tags = listOf(genre("Science fiction")),
+                genres = listOf(genre("Science fiction")),
             )
 
-            val lower2 = readBook(
+            val lower2 = readStatsBook(
                 id = 2,
                 finishedAt = "2026-01-11",
-                tags = listOf(genre("Science fiction")),
+                genres = listOf(genre("Science fiction")),
             )
 
-            val upper = readBook(
+            val upper = readStatsBook(
                 id = 3,
                 finishedAt = "2026-01-12",
-                tags = listOf(genre("Science Fiction")),
+                genres = listOf(genre("Science Fiction")),
             )
 
             // ----- Act -----
@@ -260,16 +253,16 @@ class ReadingStatsMapperTest {
         @Test
         fun `a one-to-one tie between case-differing spellings falls to the name order`() {
             // ----- Arrange -----
-            val lower = readBook(
+            val lower = readStatsBook(
                 id = 1,
                 finishedAt = "2026-01-10",
-                tags = listOf(genre("Science fiction")),
+                genres = listOf(genre("Science fiction")),
             )
 
-            val upper = readBook(
+            val upper = readStatsBook(
                 id = 2,
                 finishedAt = "2026-01-11",
-                tags = listOf(genre("Science Fiction")),
+                genres = listOf(genre("Science Fiction")),
             )
 
             // ----- Act -----
@@ -300,10 +293,10 @@ class ReadingStatsMapperTest {
             }
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = popular + listOf(
+                    genres = popular + listOf(
                         genre(
                             "Cherry",
                             count = 1,
@@ -334,10 +327,10 @@ class ReadingStatsMapperTest {
         fun `a user genre tag counts for its book`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
             )
 
@@ -359,10 +352,10 @@ class ReadingStatsMapperTest {
         fun `a user tag outside the genre category is ignored`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
             )
 
@@ -389,10 +382,10 @@ class ReadingStatsMapperTest {
         fun `the same genre in the user and Hardcover spelling on one book counts once`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
             )
 
@@ -420,14 +413,14 @@ class ReadingStatsMapperTest {
         fun `the same genre across two books forms one slice shown in the Hardcover spelling`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
             )
 
@@ -455,12 +448,12 @@ class ReadingStatsMapperTest {
         fun `a book with only user genre tags joins the denominator`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                 ),
@@ -495,15 +488,15 @@ class ReadingStatsMapperTest {
         fun `every genre is returned ordered by count then name`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
-                    tags = listOf("D", "C", "B", "A", "F", "E").map { genre(it) },
+                    genres = listOf("D", "C", "B", "A", "F", "E").map { genre(it) },
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
-                    tags = listOf(genre("E")),
+                    genres = listOf(genre("E")),
                 ),
             )
 
@@ -521,22 +514,22 @@ class ReadingStatsMapperTest {
         fun `histogram and average cover rated books only`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     rating = 5.0,
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                     rating = 4.0,
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-12",
                     rating = 4.0,
                 ),
-                readBook(
+                readStatsBook(
                     id = 4,
                     finishedAt = "2026-01-13",
                 ),
@@ -555,12 +548,12 @@ class ReadingStatsMapperTest {
         fun `a half-star rating folds into the lowest bucket`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     rating = 0.5,
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                     rating = 1.0,
@@ -592,7 +585,7 @@ class ReadingStatsMapperTest {
             val second = author(2)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     authors = listOf(
@@ -611,46 +604,24 @@ class ReadingStatsMapperTest {
         }
 
         @Test
-        fun `a contributor outside the primary authors is never ranked`() {
-            // ----- Arrange -----
-            val writer = author(1)
-            val translator = author(2)
-
-            val book = readBook(
-                id = 1,
-                finishedAt = "2026-01-10",
-                authors = listOf(
-                    writer,
-                    translator,
-                ),
-            ).copy(nonPrimaryAuthorIds = setOf(2))
-
-            // ----- Act -----
-            val topAuthors = listOf(book).toStats(StatsRange.Unbounded).topAuthors
-
-            // ----- Assert -----
-            topAuthors.map { it.author.id } shouldBe listOf(1)
-        }
-
-        @Test
         fun `average rating is the mean of the rated books only`() {
             // ----- Arrange -----
             val writer = author(1)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     rating = 4.0,
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                     rating = 5.0,
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-12",
                     authors = listOf(writer),
@@ -669,7 +640,7 @@ class ReadingStatsMapperTest {
         fun `average rating is null when none of the books is rated`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     authors = listOf(author(1)),
@@ -689,17 +660,17 @@ class ReadingStatsMapperTest {
             val writer = author(1)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-03-01",
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-05-01",
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-04-01",
                     authors = listOf(writer),
@@ -719,11 +690,11 @@ class ReadingStatsMapperTest {
             val writer = author(1)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2020-01-01",
                     authors = listOf(writer),
@@ -745,18 +716,18 @@ class ReadingStatsMapperTest {
             val occasional = author(2)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-10",
                     rating = 5.0,
                     authors = listOf(occasional),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-11",
                     authors = listOf(prolific),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-12",
                     authors = listOf(prolific),
@@ -778,18 +749,18 @@ class ReadingStatsMapperTest {
             val high = author(3)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-06-01",
                     authors = listOf(unrated),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-01",
                     rating = 3.0,
                     authors = listOf(low),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-01-01",
                     rating = 5.0,
@@ -811,12 +782,12 @@ class ReadingStatsMapperTest {
             val later = author(2)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                     authors = listOf(earlier),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-02-01",
                     authors = listOf(later),
@@ -844,12 +815,12 @@ class ReadingStatsMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                     authors = listOf(zed),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-01-01",
                     authors = listOf(abe),
@@ -867,7 +838,7 @@ class ReadingStatsMapperTest {
         fun `only the top five authors are kept`() {
             // ----- Arrange -----
             val books = (1..7).map { id ->
-                readBook(
+                readStatsBook(
                     id = id,
                     finishedAt = "2026-01-0$id",
                     authors = listOf(author(id)),
@@ -887,17 +858,17 @@ class ReadingStatsMapperTest {
             val writer = author(1)
 
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2020-02-01",
                     authors = listOf(writer),
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     authors = listOf(writer),
                 ),
@@ -918,16 +889,10 @@ class ReadingStatsMapperTest {
             id: Int,
             format: ReadingFormat?,
             finishedAt: String = "2026-02-01",
-        ) = readBook(
+        ) = readStatsBook(
             id = id,
             finishedAt = finishedAt,
-            editions = listOf(
-                edition(
-                    id = id * 10,
-                    pages = null,
-                ).copy(readingFormat = format),
-            ),
-            editionId = id * 10,
+            readingFormat = format,
         )
 
         @Test
@@ -992,59 +957,24 @@ class ReadingStatsMapperTest {
         @Test
         fun `books without a resolvable format count as unknown`() {
             // ----- Arrange -----
-            val noEditionId = readBook(
+            val noEditionId = readStatsBook(
                 id = 1,
                 finishedAt = "2026-02-01",
             )
 
-            val uncachedEdition = readBook(
-                id = 2,
-                finishedAt = "2026-02-01",
-                editionId = 99,
-            )
-
             val nullFormat = formatBook(
-                id = 3,
+                id = 2,
                 format = null,
             )
 
             // ----- Act -----
-            val split = listOf(noEditionId, uncachedEdition, nullFormat)
+            val split = listOf(noEditionId, nullFormat)
                 .toStats(StatsRange.Unbounded)
                 .formatSplit
 
             // ----- Assert -----
             split.counts shouldBe emptyMap()
-            split.unknownCount shouldBe 3
-        }
-
-        @Test
-        fun `an edition that is not the readers does not decide the format`() {
-            // ----- Arrange -----
-            val book = readBook(
-                id = 1,
-                finishedAt = "2026-02-01",
-                editions = listOf(
-                    edition(
-                        id = 10,
-                        pages = null,
-                    ).copy(
-                        readingFormat = ReadingFormat.Audio,
-                        owned = true,
-                    ),
-                    edition(
-                        id = 11,
-                        pages = null,
-                    ).copy(readingFormat = ReadingFormat.Ebook),
-                ),
-                editionId = 11,
-            )
-
-            // ----- Act -----
-            val split = listOf(book).toStats(StatsRange.Unbounded).formatSplit
-
-            // ----- Assert -----
-            split.counts shouldBe mapOf(ReadingFormat.Ebook to 1)
+            split.unknownCount shouldBe 2
         }
 
         @Test
@@ -1083,15 +1013,15 @@ class ReadingStatsMapperTest {
         fun `the book with the most pages wins`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     pages = 200,
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     pages = 500,
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     pages = 300,
                 ),
@@ -1101,50 +1031,22 @@ class ReadingStatsMapperTest {
             val result = books.longestBook()
 
             // ----- Assert -----
-            listOf(result?.book?.id, result?.pages) shouldBe listOf(2, 500)
-        }
-
-        @Test
-        fun `the reader's own edition decides the page count over the book's`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    pages = 300,
-                ),
-                readBook(
-                    id = 2,
-                    pages = 100,
-                    editions = listOf(
-                        edition(
-                            id = 20,
-                            pages = 900,
-                        ),
-                    ),
-                    editionId = 20,
-                ),
-            )
-
-            // ----- Act -----
-            val result = books.longestBook()
-
-            // ----- Assert -----
-            listOf(result?.book?.id, result?.pages) shouldBe listOf(2, 900)
+            listOf(result?.bookId, result?.statsPages()) shouldBe listOf(2, 500)
         }
 
         @Test
         fun `a book with zero or unknown pages never qualifies`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     pages = 0,
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     pages = null,
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     pages = 10,
                 ),
@@ -1154,18 +1056,18 @@ class ReadingStatsMapperTest {
             val result = books.longestBook()
 
             // ----- Assert -----
-            result?.book?.id shouldBe 3
+            result?.bookId shouldBe 3
         }
 
         @Test
         fun `no book with a known page count gives null`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     pages = 0,
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     pages = null,
                 ),
@@ -1181,7 +1083,7 @@ class ReadingStatsMapperTest {
         @Test
         fun `an empty list gives null`() {
             // ----- Arrange -----
-            val books = emptyList<Book>()
+            val books = emptyList<StatsBook>()
 
             // ----- Act -----
             val result = books.longestBook()
@@ -1194,12 +1096,12 @@ class ReadingStatsMapperTest {
         fun `a page tie goes to the later finish date`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 9,
                     finishedAt = "2026-02-01",
                     pages = 400,
                 ),
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-06-01",
                     pages = 400,
@@ -1210,18 +1112,18 @@ class ReadingStatsMapperTest {
             val result = books.longestBook()
 
             // ----- Assert -----
-            result?.book?.id shouldBe 1
+            result?.bookId shouldBe 1
         }
 
         @Test
         fun `a page tie ranks a book without a finish date last`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 9,
                     pages = 400,
                 ),
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                     pages = 400,
@@ -1232,24 +1134,24 @@ class ReadingStatsMapperTest {
             val result = books.longestBook()
 
             // ----- Assert -----
-            result?.book?.id shouldBe 1
+            result?.bookId shouldBe 1
         }
 
         @Test
         fun `a page and finish tie goes to the higher book id`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 5,
                     finishedAt = "2026-02-01",
                     pages = 400,
                 ),
-                readBook(
+                readStatsBook(
                     id = 8,
                     finishedAt = "2026-02-01",
                     pages = 400,
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-02-01",
                     pages = 400,
@@ -1260,14 +1162,82 @@ class ReadingStatsMapperTest {
             val result = books.longestBook()
 
             // ----- Assert -----
-            result?.book?.id shouldBe 8
+            result?.bookId shouldBe 8
+        }
+    }
+
+    @Nested
+    inner class RenderedBooks {
+        private val writer = Author(
+            id = 1,
+            name = "Writer",
+        )
+
+        private fun booksAcrossTwoYears() = listOf(
+            readStatsBook(
+                id = 1,
+                finishedAt = "2026-01-10",
+                pages = 900,
+            ),
+            readStatsBook(
+                id = 2,
+                finishedAt = "2026-01-11",
+                pages = 100,
+                authors = listOf(writer),
+            ),
+            readStatsBook(
+                id = 3,
+                finishedAt = "2025-01-11",
+                pages = 2_000,
+                authors = listOf(writer),
+            ),
+        )
+
+        @Test
+        fun `lists the longest book and each top author's lead book in the range`() {
+            // ----- Arrange -----
+            val books = booksAcrossTwoYears()
+
+            // ----- Act -----
+            val ids = books.renderedBookIds(bounded)
+
+            // ----- Assert -----
+            ids shouldBe listOf(1, 2)
+        }
+
+        @Test
+        fun `a longest book or lead book not loaded yet is left out`() {
+            // ----- Arrange -----
+            val books = booksAcrossTwoYears()
+
+            // ----- Act -----
+            val stats = books.toStats(
+                range = bounded,
+                booksById = emptyMap(),
+            )
+
+            // ----- Assert -----
+            listOf(stats.longestBook, stats.topAuthors) shouldBe listOf(null, emptyList<AuthorRanking>())
+        }
+
+        @Test
+        fun `the loaded books fill the longest book and the lead books`() {
+            // ----- Arrange -----
+            val books = booksAcrossTwoYears()
+
+            // ----- Act -----
+            val stats = books.toStats(bounded)
+
+            // ----- Assert -----
+            listOf(stats.longestBook?.book?.id, stats.longestBook?.pages) shouldBe listOf(1, 900)
+            stats.topAuthors.map { it.leadBook.id } shouldBe listOf(2)
         }
     }
 
     @Nested
     inner class OwnTags {
         private fun tagCounts(
-            books: List<Book>,
+            books: List<StatsBook>,
             tags: Map<Int, List<UserTag>>,
         ) = books.toStats(
             range = bounded,
@@ -1278,7 +1248,7 @@ class ReadingStatsMapperTest {
         fun `only TAG category user tags are counted`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),
@@ -1319,15 +1289,15 @@ class ReadingStatsMapperTest {
         fun `books not finished inside a bounded range are excluded`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2025-12-31",
                 ),
-                readBook(id = 3),
+                readStatsBook(id = 3),
             )
 
             val tags = mapOf(
@@ -1365,11 +1335,11 @@ class ReadingStatsMapperTest {
         fun `a tag repeated on one book counts that book once and counts add up across books`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-03-01",
                 ),
@@ -1408,7 +1378,7 @@ class ReadingStatsMapperTest {
         fun `names group exactly so case variants stay separate rows`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),
@@ -1441,11 +1411,11 @@ class ReadingStatsMapperTest {
         fun `rows order by count descending then lowercased name`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-03-01",
                 ),
@@ -1492,7 +1462,7 @@ class ReadingStatsMapperTest {
         fun `spoiler flagged tags are counted`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-02-01",
                 ),

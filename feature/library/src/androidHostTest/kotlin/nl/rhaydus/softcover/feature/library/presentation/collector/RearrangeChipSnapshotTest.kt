@@ -23,8 +23,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(readingTab),
                 sortModeByTab = mapOf(readingTab.id to LibrarySortMode.MANUAL),
-                displayBookCountByTab = mapOf(readingTab.id to 2),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(readingTab.id to 2),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -42,8 +41,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(dnfTab),
                 sortModeByTab = mapOf(dnfTab.id to LibrarySortMode.MANUAL),
-                displayBookCountByTab = mapOf(dnfTab.id to 5),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(dnfTab.id to 5),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -61,8 +59,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(readingTab),
                 sortModeByTab = mapOf(readingTab.id to LibrarySortMode.MANUAL),
-                displayBookCountByTab = mapOf(readingTab.id to 1),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(readingTab.id to 1),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -80,8 +77,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(readingTab),
                 sortModeByTab = mapOf(readingTab.id to LibrarySortMode.TITLE),
-                displayBookCountByTab = mapOf(readingTab.id to 5),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(readingTab.id to 5),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -99,8 +95,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(customListTab),
                 sortModeByTab = mapOf(customListTab.id to LibrarySortMode.ORDER),
-                displayBookCountByTab = emptyMap(),
-                displayEditionCountByTab = mapOf(customListTab.id to 2),
+                itemCountByTab = mapOf(customListTab.id to 2),
                 rankedCustomListIds = setOf(customListTab.listId),
                 isRearranging = false,
             )
@@ -118,8 +113,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(customListTab),
                 sortModeByTab = mapOf(customListTab.id to LibrarySortMode.ORDER),
-                displayBookCountByTab = emptyMap(),
-                displayEditionCountByTab = mapOf(customListTab.id to 5),
+                itemCountByTab = mapOf(customListTab.id to 5),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -137,8 +131,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(LibraryTab.All),
                 sortModeByTab = mapOf(LibraryTab.All.id to LibrarySortMode.MANUAL),
-                displayBookCountByTab = mapOf(LibraryTab.All.id to 10),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(LibraryTab.All.id to 10),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )
@@ -156,8 +149,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(LibraryTab.All, dnfTab, customListTab),
                 sortModeByTab = emptyMap(),
-                displayBookCountByTab = emptyMap(),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = emptyMap(),
                 rankedCustomListIds = emptySet(),
                 isRearranging = true,
             )
@@ -177,8 +169,7 @@ class RearrangeChipSnapshotTest {
             val snapshot = RearrangeChipSnapshot(
                 visibleTabs = listOf(readingTab),
                 sortModeByTab = emptyMap(),
-                displayBookCountByTab = mapOf(readingTab.id to 5),
-                displayEditionCountByTab = emptyMap(),
+                itemCountByTab = mapOf(readingTab.id to 5),
                 rankedCustomListIds = emptySet(),
                 isRearranging = false,
             )

@@ -7,13 +7,18 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressSummaryUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.preferences.domain.usecase.ObserveOnHoldFoldedUseCase
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.FAN_COVER_COUNT
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
@@ -26,12 +31,14 @@ class OnHoldBooksCollectorTest {
     private lateinit var dependencies: ReadingScreenDependencies
     private lateinit var stateFlow: MutableStateFlow<ReadingScreenUiState>
     private lateinit var scope: ActionScope<ReadingScreenUiState, ReadingScreenEvent, ReadingLocalVariables>
-    private lateinit var booksFlow: MutableSharedFlow<List<Book>>
+    private lateinit var summaryFlow: MutableSharedFlow<InProgressSummary>
+    private lateinit var fanBooksFlow: MutableSharedFlow<List<ShelfBook>>
     private lateinit var foldedFlow: MutableStateFlow<Boolean>
 
     @BeforeEach
     fun setUp() {
-        booksFlow = MutableSharedFlow()
+        summaryFlow = MutableSharedFlow()
+        fanBooksFlow = MutableSharedFlow()
         foldedFlow = MutableStateFlow(false)
         stateFlow = MutableStateFlow(ReadingScreenUiState())
 
@@ -41,13 +48,20 @@ class OnHoldBooksCollectorTest {
             eventChannel = Channel(Channel.BUFFERED),
         )
 
-        val getPausedUserBooksUseCase: GetPausedUserBooksUseCase = mockk()
+        val observeInProgressSummaryUseCase = mockk<ObserveInProgressSummaryUseCase>()
+        val observeInProgressBooksUseCase = mockk<ObserveInProgressBooksUseCase>()
+        val observeOnHoldFoldedUseCase = mockk<ObserveOnHoldFoldedUseCase>()
 
         every {
-            getPausedUserBooksUseCase()
-        } returns booksFlow
+            observeInProgressSummaryUseCase(status = UserBookStatus.PAUSED)
+        } returns summaryFlow
 
-        val observeOnHoldFoldedUseCase: ObserveOnHoldFoldedUseCase = mockk()
+        every {
+            observeInProgressBooksUseCase(
+                status = UserBookStatus.PAUSED,
+                limit = FAN_COVER_COUNT,
+            )
+        } returns fanBooksFlow
 
         every {
             observeOnHoldFoldedUseCase()
@@ -55,8 +69,12 @@ class OnHoldBooksCollectorTest {
 
         dependencies = mockk<ReadingScreenDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getPausedUserBooksUseCase
-            } returns getPausedUserBooksUseCase
+                mock.observeInProgressSummaryUseCase
+            } returns observeInProgressSummaryUseCase
+
+            every {
+                mock.observeInProgressBooksUseCase
+            } returns observeInProgressBooksUseCase
 
             every {
                 mock.observeOnHoldFoldedUseCase
@@ -64,137 +82,83 @@ class OnHoldBooksCollectorTest {
         }
     }
 
-    private fun pausedBook(
-        id: Int,
-        progress: Float,
-        isAudiobook: Boolean = false,
-    ): Book = mockk(relaxed = true) {
-        every {
-            this@mockk.id
-        } returns id
+    private fun shelfBook(): ShelfBook = ShelfBook(
+        book = mockk<Book>(relaxed = true),
+        deadline = null,
+        userTags = emptyList(),
+    )
 
-        every {
-            currentEdition?.isAudiobook
-        } returns isAudiobook
+    private fun TestScope.launchCollector() = launch {
+        OnHoldBooksCollector().onLaunch(
+            scope = scope,
+            dependencies = dependencies,
+        )
+    }
 
-        every {
-            currentRead?.progress
-        } returns progress
+    private suspend fun emit(
+        bookCount: Int,
+        fanBooks: Int,
+    ) {
+        summaryFlow.emit(
+            InProgressSummary(
+                bookCount = bookCount,
+                averageProgress = null,
+            ),
+        )
+
+        fanBooksFlow.emit(List(fanBooks) { shelfBook() })
     }
 
     @Nested
     inner class OnLaunch {
         @Test
-        fun `maps paused books to on hold rows keyed by id with book payload`() = runTest(UnconfinedTestDispatcher()) {
+        fun `counts every paused book and fans the fetched covers`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val first = pausedBook(
-                id = 1,
-                progress = 25f,
-            )
-
-            val second = pausedBook(
-                id = 2,
-                progress = 60f,
-            )
-
-            val collector = OnHoldBooksCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
+            val job = launchCollector()
 
             // ----- Act -----
-            booksFlow.emit(listOf(first, second))
-
-            // ----- Assert -----
-            stateFlow.value.onHold.cards.map { it.key } shouldBe listOf(
-                BookCardKey.Book(bookId = 1),
-                BookCardKey.Book(bookId = 2),
+            emit(
+                bookCount = 40,
+                fanBooks = 3,
             )
 
-            stateFlow.value.onHold[BookCardKey.Book(bookId = 2)] shouldBe second
-            job.cancel()
-        }
-
-        @Test
-        fun `an empty emission clears the rows`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = OnHoldBooksCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            booksFlow.emit(
-                listOf(
-                    pausedBook(
-                        id = 1,
-                        progress = 10f,
-                    ),
-                ),
-            )
-
-            // ----- Act -----
-            booksFlow.emit(emptyList())
-
             // ----- Assert -----
-            stateFlow.value.onHold.isEmpty shouldBe true
-            job.cancel()
-        }
-
-        @Test
-        fun `counts the paused books in the fold header and fans at most three covers`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val books = (1..4).map { id ->
-                pausedBook(
-                    id = id,
-                    progress = 10f,
-                )
-            }
-
-            val collector = OnHoldBooksCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            booksFlow.emit(books)
-
-            // ----- Assert -----
-            stateFlow.value.onHoldFold.header.eyebrow shouldBe "On hold · 4 books"
+            stateFlow.value.onHoldCount shouldBe 40
+            stateFlow.value.onHoldFold.header.eyebrow shouldBe "On hold · 40 books"
             stateFlow.value.onHoldFold.fanCovers.size shouldBe 3
             job.cancel()
         }
 
         @Test
-        fun `a fold change reaches the state and keeps the rows`() = runTest(UnconfinedTestDispatcher()) {
+        fun `an empty shelf clears the count`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val collector = OnHoldBooksCollector()
+            val job = launchCollector()
 
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
+            emit(
+                bookCount = 1,
+                fanBooks = 1,
+            )
 
-            booksFlow.emit(
-                listOf(
-                    pausedBook(
-                        id = 1,
-                        progress = 10f,
-                    ),
-                ),
+            // ----- Act -----
+            emit(
+                bookCount = 0,
+                fanBooks = 0,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.onHoldCount shouldBe 0
+            stateFlow.value.hasOnHold shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `a fold change reaches the state and keeps the count`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            emit(
+                bookCount = 1,
+                fanBooks = 1,
             )
 
             // ----- Act -----
@@ -202,24 +166,20 @@ class OnHoldBooksCollectorTest {
 
             // ----- Assert -----
             stateFlow.value.onHoldFold.folded shouldBe true
-            stateFlow.value.onHold.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
+            stateFlow.value.onHoldCount shouldBe 1
             job.cancel()
         }
 
         @Test
         fun `does not gate the first load`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val collector = OnHoldBooksCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
+            val job = launchCollector()
 
             // ----- Act -----
-            booksFlow.emit(emptyList())
+            emit(
+                bookCount = 0,
+                fanBooks = 0,
+            )
 
             // ----- Assert -----
             stateFlow.value.isLoading shouldBe ReadingScreenUiState().isLoading

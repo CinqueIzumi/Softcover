@@ -4,15 +4,19 @@ import android.content.Context
 import androidx.room.Room
 import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.model.PendingQuoteWriteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteSyncState
+import nl.rhaydus.softcover.core.database.model.QuoteTallyRow
+import nl.rhaydus.softcover.core.database.model.QuotedBookRow
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -665,4 +669,277 @@ class QuoteDaoTest {
             result.map { it.quoteLocalId } shouldBe listOf(2L, 1L, 3L)
         }
     }
+
+    @Nested
+    inner class QuoteTally {
+        @Test
+        fun `counts quotes and distinct books in the window, skipping pending deletes`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 100L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 150L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 199L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 3,
+                    actionAt = 200L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 4,
+                    actionAt = 99L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 5,
+                    actionAt = 120L,
+                    state = QuoteSyncState.PENDING_DELETE,
+                ),
+            )
+
+            // ----- Act -----
+            val tally = dao.observeQuoteTally(
+                fromMillis = 100L,
+                untilMillis = 200L,
+            ).first()
+
+            // ----- Assert -----
+            tally shouldBe QuoteTallyRow(
+                quoteCount = 3,
+                quotedBookCount = 2,
+            )
+        }
+    }
+
+    @Nested
+    inner class MostQuotedShelvedBook {
+        @Test
+        fun `picks the shelved book with the most quotes in the window`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val bookDao = database.bookDao()
+
+            bookDao.insertShelvedBook(
+                id = 1,
+                statusCode = 1,
+            )
+
+            bookDao.insertShelvedBook(
+                id = 2,
+                statusCode = 1,
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 110L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 120L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 130L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 50L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 60L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 3,
+                    actionAt = 140L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 3,
+                    actionAt = 150L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 3,
+                    actionAt = 160L,
+                ),
+            )
+
+            // ----- Act -----
+            val mostQuoted = dao.observeMostQuotedShelvedBook(
+                fromMillis = 100L,
+                untilMillis = 200L,
+            ).first()
+
+            // ----- Assert -----
+            mostQuoted shouldBe QuotedBookRow(
+                bookId = 2,
+                quoteCount = 2,
+            )
+        }
+
+        @Test
+        fun `a tie goes to the most recently quoted book`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val bookDao = database.bookDao()
+
+            bookDao.insertShelvedBook(
+                id = 1,
+                statusCode = 1,
+            )
+
+            bookDao.insertShelvedBook(
+                id = 2,
+                statusCode = 1,
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 110L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 190L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 120L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 130L,
+                ),
+            )
+
+            // ----- Act -----
+            val mostQuoted = dao.observeMostQuotedShelvedBook(
+                fromMillis = 100L,
+                untilMillis = 200L,
+            ).first()
+
+            // ----- Assert -----
+            mostQuoted.shouldNotBeNull().bookId shouldBe 1
+        }
+
+        @Test
+        fun `is null when no shelved book has a quote in the window`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            database.bookDao().insertShelvedBook(
+                id = 1,
+                statusCode = 1,
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    actionAt = 50L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 2,
+                    actionAt = 150L,
+                ),
+            )
+
+            // ----- Act -----
+            val mostQuoted = dao.observeMostQuotedShelvedBook(
+                fromMillis = 100L,
+                untilMillis = 200L,
+            ).first()
+
+            // ----- Assert -----
+            mostQuoted.shouldBeNull()
+        }
+
+        @Test
+        fun `the book's first quote in the window is its earliest there`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    text = "before",
+                    actionAt = 50L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    text = "first",
+                    actionAt = 110L,
+                ),
+            )
+
+            dao.insertQuote(
+                quote(
+                    bookId = 1,
+                    text = "later",
+                    actionAt = 150L,
+                ),
+            )
+
+            // ----- Act -----
+            val first = dao.observeFirstQuoteInWindow(
+                bookId = 1,
+                fromMillis = 100L,
+                untilMillis = 200L,
+            ).first()
+
+            // ----- Assert -----
+            first.shouldNotBeNull().text shouldBe "first"
+        }
+    }
 }
+

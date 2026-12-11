@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.BookAuthorFull
+import nl.rhaydus.softcover.core.database.model.BookAuthorRow
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionView
 import nl.rhaydus.softcover.core.database.model.BookEditionWithAuthors
@@ -16,7 +17,9 @@ import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.BookTagFull
+import nl.rhaydus.softcover.core.database.model.BookTagRow
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
+import nl.rhaydus.softcover.core.database.model.StatsBookRow
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
@@ -28,6 +31,7 @@ import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DatePrecision
 import nl.rhaydus.softcover.core.domain.model.Gender
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
@@ -1878,6 +1882,100 @@ class BookEntityMapperTest {
 
             // ----- Assert -----
             result.tags[0].category shouldBe TagCategory.OTHER
+        }
+    }
+
+    @Nested
+    inner class StatsBooksOf {
+        private fun history(bookId: Int) = ReadHistory(
+            bookId = bookId,
+            status = BookStatus.Read,
+            dateAdded = "2020-01-01",
+            pages = null,
+            rating = null,
+            lastReadDate = null,
+            stoppedAt = null,
+            reads = emptyList(),
+        )
+
+        @Test
+        fun `joins each history with its book's row, authors and genres`() {
+            // ----- Arrange -----
+            val histories = listOf(history(bookId = 1))
+
+            val rows = listOf(
+                StatsBookRow(
+                    bookId = 1,
+                    title = "Dune",
+                    releaseYear = 1965,
+                    readingFormatId = ReadingFormat.Audio.id,
+                    language = "English",
+                ),
+            )
+
+            val authors = listOf(
+                BookAuthorRow(
+                    bookId = 1,
+                    author = AuthorEntity(
+                        id = 7,
+                        name = "Frank Herbert",
+                        isBipoc = null,
+                        isLgbtq = null,
+                        genderId = null,
+                    ),
+                ),
+                BookAuthorRow(
+                    bookId = 2,
+                    author = AuthorEntity(
+                        id = 8,
+                        name = "Elsewhere",
+                        isBipoc = null,
+                        isLgbtq = null,
+                        genderId = null,
+                    ),
+                ),
+            )
+
+            val tags = listOf(
+                BookTagRow(
+                    bookId = 1,
+                    tagId = 3,
+                    name = "Science Fiction",
+                    category = TagCategory.GENRE.name,
+                    count = 12,
+                ),
+            )
+
+            // ----- Act -----
+            val books = statsBooksOf(
+                histories = histories,
+                rows = rows,
+                authors = authors,
+                tags = tags,
+            )
+
+            // ----- Assert -----
+            val book = books.single()
+            listOf(book.title, book.readingFormat, book.language) shouldBe listOf("Dune", ReadingFormat.Audio, "English")
+            book.primaryAuthors.map { it.name } shouldBe listOf("Frank Herbert")
+            book.genres.map { it.name to it.count } shouldBe listOf("Science Fiction" to 12)
+        }
+
+        @Test
+        fun `leaves out a history without a book row`() {
+            // ----- Arrange -----
+            val histories = listOf(history(bookId = 1))
+
+            // ----- Act -----
+            val books = statsBooksOf(
+                histories = histories,
+                rows = emptyList(),
+                authors = emptyList(),
+                tags = emptyList(),
+            )
+
+            // ----- Assert -----
+            books shouldBe emptyList()
         }
     }
 }

@@ -9,6 +9,7 @@ import nl.rhaydus.softcover.core.corpus.data.datasource.RecommendersLocalDataSou
 import nl.rhaydus.softcover.core.corpus.domain.exception.RecommenderNameTakenException
 import nl.rhaydus.softcover.core.database.model.BookRecommendationEntity
 import nl.rhaydus.softcover.core.database.model.NewRecommenderLink
+import nl.rhaydus.softcover.core.database.model.RecommenderCountRow
 import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 import nl.rhaydus.softcover.core.domain.model.NewRecommender
 import nl.rhaydus.softcover.core.domain.model.PickedPerson
@@ -34,6 +35,8 @@ class RecommendersRepositoryImplTest {
         override fun observe(id: Long): Flow<RecommenderEntity?> = emptyFlow()
 
         override fun observeAllBookRecommendations(): Flow<List<BookRecommendationEntity>> = emptyFlow()
+
+        override fun observeLibraryRecommendationCounts(): Flow<List<RecommenderCountRow>> = emptyFlow()
 
         override fun observeForBook(bookId: Int): Flow<List<BookRecommendationEntity>> = emptyFlow()
 

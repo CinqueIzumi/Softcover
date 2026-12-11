@@ -3,8 +3,8 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import io.kotest.matchers.shouldBe
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.profile.domain.model.LanguageCount
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -13,21 +13,18 @@ class PublicationStatsMapperTest {
     private fun bookIn(
         id: Int,
         language: String?,
-    ): Book = readBook(
+    ): StatsBook = readStatsBook(
         id = id,
-        editions = listOf(
-            edition(
-                id = id,
-                pages = null,
-            ).copy(language = language),
-        ),
-        editionId = id,
+        language = language,
     )
 
     private fun bookFrom(
         id: Int,
         year: Int,
-    ): Book = readBook(id = id).copy(releaseYear = year)
+    ): StatsBook = readStatsBook(
+        id = id,
+        releaseYear = year,
+    )
 
     @Nested
     inner class Languages {
@@ -80,29 +77,6 @@ class PublicationStatsMapperTest {
 
             // ----- Assert -----
             split.unknown shouldBe 3
-            split.languages shouldBe emptyList()
-        }
-
-        @Test
-        fun `a book without a reader edition is unknown even when another edition has a language`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    editions = listOf(
-                        edition(
-                            id = 9,
-                            pages = null,
-                        ).copy(language = "French"),
-                    ),
-                ),
-            )
-
-            // ----- Act -----
-            val split = books.toLanguageSplit()
-
-            // ----- Assert -----
-            split.unknown shouldBe 1
             split.languages shouldBe emptyList()
         }
 
@@ -228,7 +202,7 @@ class PublicationStatsMapperTest {
         @Test
         fun `no books leaves no oldest year`() {
             // ----- Arrange -----
-            val books = emptyList<Book>()
+            val books = emptyList<StatsBook>()
 
             // ----- Act -----
             val decades = books.toPublicationDecades()
@@ -243,7 +217,7 @@ class PublicationStatsMapperTest {
         @Test
         fun `presets group by kind, free text pools into somewhere else and no copy is not noted`() {
             // ----- Arrange -----
-            val books = listOf(1, 2, 3, 4, 5).map { readBook(id = it) }
+            val books = listOf(1, 2, 3, 4, 5).map { readStatsBook(id = it) }
 
             val copies = mapOf(
                 1 to BookCopy(

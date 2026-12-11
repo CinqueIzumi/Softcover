@@ -8,18 +8,16 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.datetime.TimeZone
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.feature.widget.data.mapper.toRandomPickSettings
 import nl.rhaydus.softcover.feature.widget.data.mapper.toRandomPickState
 import nl.rhaydus.softcover.feature.widget.data.mapper.write
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickPool
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickState
 import nl.rhaydus.softcover.feature.widget.domain.repository.RandomPickRepository
-import nl.rhaydus.softcover.feature.widget.domain.util.buildPool
-import nl.rhaydus.softcover.feature.widget.domain.util.isSourceAvailable
 import nl.rhaydus.softcover.feature.widget.domain.util.resolvePick
 import nl.rhaydus.softcover.feature.widget.domain.util.shufflePick
 import kotlin.random.Random
@@ -79,24 +77,20 @@ internal class RandomPickRepositoryImpl(private val context: Context) : RandomPi
 
     override suspend fun resolve(
         appWidgetId: Int,
-        wantToRead: List<Book>,
-        lists: List<BookList>,
+        poolFor: (RandomPickSource) -> RandomPickPool?,
     ): RandomPickResolution = pick(
         appWidgetId = appWidgetId,
-        wantToRead = wantToRead,
-        lists = lists,
+        poolFor = poolFor,
         shuffle = false,
     )
 
     override suspend fun shuffle(
         appWidgetId: Int,
-        wantToRead: List<Book>,
-        lists: List<BookList>,
+        poolFor: (RandomPickSource) -> RandomPickPool?,
     ) {
         pick(
             appWidgetId = appWidgetId,
-            wantToRead = wantToRead,
-            lists = lists,
+            poolFor = poolFor,
             shuffle = true,
         )
 
@@ -106,8 +100,7 @@ internal class RandomPickRepositoryImpl(private val context: Context) : RandomPi
     /** Reads, re-picks and writes in one state edit, so concurrent callers cannot each pick a different book. */
     private suspend fun pick(
         appWidgetId: Int,
-        wantToRead: List<Book>,
-        lists: List<BookList>,
+        poolFor: (RandomPickSource) -> RandomPickPool?,
         shuffle: Boolean,
     ): RandomPickResolution {
         var resolution: RandomPickResolution = RandomPickResolution.SourceUnavailable
@@ -120,21 +113,12 @@ internal class RandomPickRepositoryImpl(private val context: Context) : RandomPi
             val state = preferences.toRandomPickState()
             val now = Clock.System.now()
 
-            val sourceAvailable = isSourceAvailable(
-                source = settings.source,
-                lists = lists,
-            )
+            val pool = poolFor(settings.source)
 
-            if (sourceAvailable.not()) {
+            if (pool == null) {
                 resolution = RandomPickResolution.SourceUnavailable
                 return@updateAppWidgetState
             }
-
-            val pool = buildPool(
-                source = settings.source,
-                wantToRead = wantToRead,
-                lists = lists,
-            )
 
             val next = if (shuffle) {
                 shufflePick(
@@ -157,7 +141,7 @@ internal class RandomPickRepositoryImpl(private val context: Context) : RandomPi
             if (next != state) preferences.write(next)
 
             resolution = RandomPickResolution.Resolved(
-                pick = pool.firstOrNull { it.book.id == next.pickedBookId },
+                bookId = next.pickedBookId,
                 source = settings.source,
             )
         }

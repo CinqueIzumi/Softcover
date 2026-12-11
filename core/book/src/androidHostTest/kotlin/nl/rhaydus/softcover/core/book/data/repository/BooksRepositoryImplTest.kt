@@ -21,7 +21,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -8130,10 +8129,8 @@ class BooksRepositoryImplTest {
             } returns listOf(1)
 
             coEvery {
-                booksLocalDataSource.allUserBooks
-            } answers {
-                flowOf(listOf(book.withCurrentPage(page = 80)))
-            }
+                booksLocalDataSource.getBooksByUserBookIds(ids = any())
+            } returns listOf(book.withCurrentPage(page = 80))
 
             coEvery {
                 booksLocalDataSource.cacheBooks(books = capture(cached))

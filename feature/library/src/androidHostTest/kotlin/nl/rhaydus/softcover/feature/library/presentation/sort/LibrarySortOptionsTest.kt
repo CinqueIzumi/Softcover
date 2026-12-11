@@ -1,239 +1,245 @@
 package nl.rhaydus.softcover.feature.library.presentation.sort
 
 import io.kotest.matchers.shouldBe
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookDeadline
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
-import nl.rhaydus.softcover.core.domain.model.UserBook
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class LibrarySortOptionsTest {
-    private fun buildUserBook(status: BookStatus) = UserBook(
-        id = 1,
-        status = status,
-        dateAdded = "2024-01-01",
-        createdAt = null,
-        privacySettingId = 1,
-        reviewHasSpoilers = false,
-        editionId = null,
-        lastReadDate = null,
-        rating = null,
-        referrerUserId = null,
-        reviewedAt = null,
-        updatedAt = null,
-        journals = emptyList(),
-        reads = emptyList(),
-    )
-
-    private fun buildBook(
-        id: Int = 1,
-        status: BookStatus = BookStatus.WantToRead,
-    ) = Book(
-        id = id,
-        canonicalId = null,
-        title = "A Book",
-        editions = emptyList(),
-        defaultEdition = null,
-        rating = 0.0,
-        description = "",
-        releaseYear = 2020,
-        releaseDate = null,
-        coverUrl = "",
-        authors = emptyList(),
-        usersCount = 0,
-        ratingsCount = 0,
-        bookSeries = null,
-        positionsInSeries = emptyList(),
-        isCompilation = false,
-        userBook = buildUserBook(status = status),
-    )
-
-    private fun buildDeadline(bookId: Int) = BookDeadline(
-        bookId = bookId,
-        deadlineDate = LocalDate(
-            2026,
-            1,
-            1,
-        ),
-        setAt = LocalDate(
-            2025,
-            12,
-            1,
-        ),
-        initialPerDay = 10f,
-        unit = DeadlineUnit.PAGES,
-    )
-
-    private fun buildBookList(
+    private fun summary(
         id: Int,
         ranked: Boolean,
-    ) = BookList(
+    ) = BookListSummary(
         id = id,
         name = "List $id",
         slug = "list-$id",
         ranked = ranked,
-        books = emptyList(),
+        bookCount = 0,
+    )
+
+    private fun facets(
+        hasInProgress: Boolean = false,
+        hasFinished: Boolean = false,
+        hasDeadline: Boolean = false,
+    ) = ShelfFacets(
+        tags = emptyList(),
+        userTags = emptyList(),
+        formats = emptyList(),
+        releaseYears = emptyList(),
+        readYears = emptyList(),
+        hasOwned = false,
+        maxRating = 0.0,
+        hasInProgress = hasInProgress,
+        hasFinished = hasFinished,
+        hasDeadline = hasDeadline,
+    )
+
+    private val editionSortable = listOf(
+        LibrarySortMode.DATE_ADDED,
+        LibrarySortMode.TITLE,
+        LibrarySortMode.AUTHOR,
+        LibrarySortMode.PAGE_COUNT,
+        LibrarySortMode.RELEASE_DATE,
     )
 
     @Nested
     inner class CustomListTabs {
+        private val tab = LibraryTab.CustomList(
+            listId = 1,
+            listName = "TBR",
+        )
+
         @Test
         fun `non-ranked list offers the edition-sortable modes without ORDER or MANUAL`() {
             // ----- Arrange -----
-            val tab = LibraryTab.CustomList(
-                listId = 1,
-                listName = "TBR",
-            )
-
-            val state = LibraryUiState(
-                customLists = persistentListOf(
-                    buildBookList(
-                        id = 1,
-                        ranked = false,
-                    ),
+            val summaries = listOf(
+                summary(
+                    id = 1,
+                    ranked = false,
                 ),
             )
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = summaries,
+                facets = null,
             )
 
             // ----- Assert -----
-            result shouldBe listOf(
-                LibrarySortMode.DATE_ADDED,
-                LibrarySortMode.TITLE,
-                LibrarySortMode.AUTHOR,
-                LibrarySortMode.PAGE_COUNT,
-                LibrarySortMode.RELEASE_DATE,
-            )
+            result shouldBe editionSortable
         }
 
         @Test
         fun `ranked list prepends ORDER to the edition-sortable modes`() {
             // ----- Arrange -----
-            val tab = LibraryTab.CustomList(
-                listId = 1,
-                listName = "Favorites",
-            )
-
-            val state = LibraryUiState(
-                customLists = persistentListOf(
-                    buildBookList(
-                        id = 1,
-                        ranked = true,
-                    ),
+            val summaries = listOf(
+                summary(
+                    id = 1,
+                    ranked = true,
                 ),
             )
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = summaries,
+                facets = null,
             )
 
             // ----- Assert -----
-            result shouldBe listOf(
-                LibrarySortMode.ORDER,
-                LibrarySortMode.DATE_ADDED,
-                LibrarySortMode.TITLE,
-                LibrarySortMode.AUTHOR,
-                LibrarySortMode.PAGE_COUNT,
-                LibrarySortMode.RELEASE_DATE,
-            )
+            result shouldBe listOf(LibrarySortMode.ORDER) + editionSortable
         }
 
         @Test
-        fun `list absent from customLists falls back to the non-ranked modes`() {
+        fun `ranking is read from the summary with the tab's own list id`() {
             // ----- Arrange -----
-            val tab = LibraryTab.CustomList(
-                listId = 99,
-                listName = "Unknown",
+            val summaries = listOf(
+                summary(
+                    id = 2,
+                    ranked = true,
+                ),
+                summary(
+                    id = 1,
+                    ranked = false,
+                ),
             )
-
-            val state = LibraryUiState(customLists = persistentListOf())
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = summaries,
+                facets = null,
             )
 
             // ----- Assert -----
-            result shouldBe listOf(
-                LibrarySortMode.DATE_ADDED,
-                LibrarySortMode.TITLE,
-                LibrarySortMode.AUTHOR,
-                LibrarySortMode.PAGE_COUNT,
-                LibrarySortMode.RELEASE_DATE,
-            )
+            result shouldBe editionSortable
         }
 
         @Test
-        fun `custom list tabs never offer content-gated modes even with matching books`() {
+        fun `list absent from the summaries falls back to the non-ranked modes`() {
             // ----- Arrange -----
-            val tab = LibraryTab.CustomList(
-                listId = 1,
-                listName = "TBR",
+            val shelfFacets: ShelfFacets? = null
+
+            // ----- Act -----
+            val result = librarySortOptions(
+                tab = tab,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
-            val state = LibraryUiState(
-                customLists = persistentListOf(
-                    buildBookList(
-                        id = 1,
-                        ranked = false,
-                    ),
-                ),
-                booksByTab = persistentMapOf(
-                    tab.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Reading,
-                        ),
-                    ),
-                ),
+            // ----- Assert -----
+            result shouldBe editionSortable
+        }
+
+        @Test
+        fun `custom list tabs never offer content-gated modes even when the facets report them`() {
+            // ----- Arrange -----
+            val allFacets = facets(
+                hasInProgress = true,
+                hasFinished = true,
+                hasDeadline = true,
             )
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = emptyList(),
+                facets = allFacets,
             )
 
             // ----- Assert -----
-            result.contains(LibrarySortMode.PROGRESS) shouldBe false
+            result shouldBe editionSortable
         }
     }
 
     @Nested
     inner class AllTab {
+        private val ungated = listOf(
+            LibrarySortMode.DATE_ADDED,
+            LibrarySortMode.TITLE,
+            LibrarySortMode.AUTHOR,
+            LibrarySortMode.RATING,
+            LibrarySortMode.PAGE_COUNT,
+            LibrarySortMode.RELEASE_DATE,
+        )
+
         @Test
-        fun `with no books excludes PROGRESS, DEADLINE_URGENCY, and DATE_FINISHED`() {
+        fun `without facets excludes PROGRESS, DEADLINE_URGENCY, and DATE_FINISHED`() {
             // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(LibraryTab.All.id to persistentListOf()),
-            )
+            val shelfFacets: ShelfFacets? = null
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = LibraryTab.All,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
+            )
+
+            // ----- Assert -----
+            result shouldBe ungated
+        }
+
+        @Test
+        fun `facets with no flags set exclude the content-gated modes`() {
+            // ----- Arrange -----
+            val shelfFacets = facets()
+
+            // ----- Act -----
+            val result = librarySortOptions(
+                tab = LibraryTab.All,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
+            )
+
+            // ----- Assert -----
+            result shouldBe ungated
+        }
+
+        @Test
+        fun `hasInProgress adds only PROGRESS`() {
+            // ----- Arrange -----
+            val shelfFacets = facets(hasInProgress = true)
+
+            // ----- Act -----
+            val result = librarySortOptions(
+                tab = LibraryTab.All,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
             result shouldBe listOf(
                 LibrarySortMode.DATE_ADDED,
+                LibrarySortMode.TITLE,
+                LibrarySortMode.AUTHOR,
+                LibrarySortMode.RATING,
+                LibrarySortMode.PROGRESS,
+                LibrarySortMode.PAGE_COUNT,
+                LibrarySortMode.RELEASE_DATE,
+            )
+        }
+
+        @Test
+        fun `hasFinished adds only DATE_FINISHED`() {
+            // ----- Arrange -----
+            val shelfFacets = facets(hasFinished = true)
+
+            // ----- Act -----
+            val result = librarySortOptions(
+                tab = LibraryTab.All,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
+            )
+
+            // ----- Assert -----
+            result shouldBe listOf(
+                LibrarySortMode.DATE_ADDED,
+                LibrarySortMode.DATE_FINISHED,
                 LibrarySortMode.TITLE,
                 LibrarySortMode.AUTHOR,
                 LibrarySortMode.RATING,
@@ -243,104 +249,43 @@ class LibrarySortOptionsTest {
         }
 
         @Test
-        fun `with an in-progress book includes PROGRESS`() {
+        fun `hasDeadline adds only DEADLINE_URGENCY`() {
             // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(
-                    LibraryTab.All.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Reading,
-                        ),
-                    ),
-                ),
-            )
+            val shelfFacets = facets(hasDeadline = true)
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = LibraryTab.All,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
-            result.contains(LibrarySortMode.PROGRESS) shouldBe true
+            result shouldBe listOf(
+                LibrarySortMode.DATE_ADDED,
+                LibrarySortMode.TITLE,
+                LibrarySortMode.AUTHOR,
+                LibrarySortMode.RATING,
+                LibrarySortMode.DEADLINE_URGENCY,
+                LibrarySortMode.PAGE_COUNT,
+                LibrarySortMode.RELEASE_DATE,
+            )
         }
 
         @Test
-        fun `with a paused book includes PROGRESS`() {
+        fun `all three flags include every content-gated mode but never MANUAL or ORDER`() {
             // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(
-                    LibraryTab.All.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Paused,
-                        ),
-                    ),
-                ),
+            val shelfFacets = facets(
+                hasInProgress = true,
+                hasFinished = true,
+                hasDeadline = true,
             )
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = LibraryTab.All,
-                state = state,
-            )
-
-            // ----- Assert -----
-            result.contains(LibrarySortMode.PROGRESS) shouldBe true
-        }
-
-        @Test
-        fun `with a finished book includes DATE_FINISHED`() {
-            // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(
-                    LibraryTab.All.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Read,
-                        ),
-                    ),
-                ),
-            )
-
-            // ----- Act -----
-            val result = librarySortOptions(
-                tab = LibraryTab.All,
-                state = state,
-            )
-
-            // ----- Assert -----
-            result.contains(LibrarySortMode.DATE_FINISHED) shouldBe true
-        }
-
-        @Test
-        fun `with in-progress, finished, and deadline books includes all three content-gated modes but never MANUAL or ORDER`() {
-            // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(
-                    LibraryTab.All.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Reading,
-                        ),
-                        buildBook(
-                            id = 2,
-                            status = BookStatus.Read,
-                        ),
-                        buildBook(
-                            id = 3,
-                            status = BookStatus.WantToRead,
-                        ),
-                    ),
-                ),
-                deadlines = persistentMapOf(3 to buildDeadline(bookId = 3)),
-            )
-
-            // ----- Act -----
-            val result = librarySortOptions(
-                tab = LibraryTab.All,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
@@ -363,16 +308,15 @@ class LibrarySortOptionsTest {
         private val tab = LibraryTab.Status.of(UserBookStatus.DID_NOT_FINISH)
 
         @Test
-        fun `with no books excludes the content-gated modes`() {
+        fun `without facets excludes the content-gated modes`() {
             // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(tab.id to persistentListOf()),
-            )
+            val shelfFacets: ShelfFacets? = null
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
@@ -385,6 +329,26 @@ class LibrarySortOptionsTest {
                 LibrarySortMode.RELEASE_DATE,
             )
         }
+
+        @Test
+        fun `never offers MANUAL even when every flag is set`() {
+            // ----- Arrange -----
+            val shelfFacets = facets(
+                hasInProgress = true,
+                hasFinished = true,
+                hasDeadline = true,
+            )
+
+            // ----- Act -----
+            val result = librarySortOptions(
+                tab = tab,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
+            )
+
+            // ----- Assert -----
+            result.contains(LibrarySortMode.MANUAL) shouldBe false
+        }
     }
 
     @Nested
@@ -392,16 +356,15 @@ class LibrarySortOptionsTest {
         private val tab = LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING)
 
         @Test
-        fun `with no books excludes PROGRESS, DEADLINE_URGENCY, and DATE_FINISHED`() {
+        fun `without facets excludes PROGRESS, DEADLINE_URGENCY, and DATE_FINISHED but offers MANUAL`() {
             // ----- Arrange -----
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(tab.id to persistentListOf()),
-            )
+            val shelfFacets: ShelfFacets? = null
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
@@ -417,30 +380,20 @@ class LibrarySortOptionsTest {
         }
 
         @Test
-        fun `book on a different tab's list does not trigger content gating for this tab`() {
+        fun `hasInProgress offers PROGRESS alongside MANUAL`() {
             // ----- Arrange -----
-            val otherTab = LibraryTab.Status.of(UserBookStatus.READ)
-
-            val state = LibraryUiState(
-                booksByTab = persistentMapOf(
-                    tab.id to persistentListOf(),
-                    otherTab.id to persistentListOf(
-                        buildBook(
-                            id = 1,
-                            status = BookStatus.Reading,
-                        ),
-                    ),
-                ),
-            )
+            val shelfFacets = facets(hasInProgress = true)
 
             // ----- Act -----
             val result = librarySortOptions(
                 tab = tab,
-                state = state,
+                listSummaries = emptyList(),
+                facets = shelfFacets,
             )
 
             // ----- Assert -----
-            result.contains(LibrarySortMode.PROGRESS) shouldBe false
+            result.contains(LibrarySortMode.PROGRESS) shouldBe true
+            result.contains(LibrarySortMode.MANUAL) shouldBe true
         }
     }
 }

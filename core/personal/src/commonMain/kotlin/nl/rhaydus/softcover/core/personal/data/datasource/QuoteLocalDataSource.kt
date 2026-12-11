@@ -4,11 +4,29 @@ import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.database.dao.QuoteDao
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteSyncState
+import nl.rhaydus.softcover.core.database.model.QuoteTallyRow
+import nl.rhaydus.softcover.core.database.model.QuotedBookRow
 
 interface QuoteLocalDataSource {
     fun observeForBook(bookId: Int): Flow<List<QuoteEntity>>
 
     fun observeAll(): Flow<List<QuoteEntity>>
+
+    fun observeQuoteTally(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteTallyRow>
+
+    fun observeMostQuotedShelvedBook(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuotedBookRow?>
+
+    fun observeFirstQuoteInWindow(
+        bookId: Int,
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteEntity?>
 
     suspend fun getById(localId: Long): QuoteEntity?
 
@@ -47,6 +65,32 @@ internal class QuoteLocalDataSourceImpl(
     override fun observeForBook(bookId: Int): Flow<List<QuoteEntity>> = dao.observeForBook(bookId = bookId)
 
     override fun observeAll(): Flow<List<QuoteEntity>> = dao.observeAll()
+
+    override fun observeQuoteTally(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteTallyRow> = dao.observeQuoteTally(
+        fromMillis = fromMillis,
+        untilMillis = untilMillis,
+    )
+
+    override fun observeMostQuotedShelvedBook(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuotedBookRow?> = dao.observeMostQuotedShelvedBook(
+        fromMillis = fromMillis,
+        untilMillis = untilMillis,
+    )
+
+    override fun observeFirstQuoteInWindow(
+        bookId: Int,
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteEntity?> = dao.observeFirstQuoteInWindow(
+        bookId = bookId,
+        fromMillis = fromMillis,
+        untilMillis = untilMillis,
+    )
 
     override suspend fun getById(localId: Long): QuoteEntity? = dao.getById(localId = localId)
 

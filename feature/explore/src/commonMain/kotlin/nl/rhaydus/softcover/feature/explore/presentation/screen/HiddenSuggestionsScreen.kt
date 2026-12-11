@@ -3,11 +3,14 @@ package nl.rhaydus.softcover.feature.explore.presentation.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction
+import nl.rhaydus.softcover.feature.explore.presentation.model.HiddenSuggestionCard
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.HiddenSuggestionsScreenModel
 import nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsUiState
 
@@ -28,6 +31,9 @@ class HiddenSuggestionsScreen : Screen {
 
         HiddenSuggestionsScreenLayout(
             state = state,
+            books = screenModel.hiddenBooks.collectAsLazyPagingItems(),
+            series = screenModel.hiddenSeries.collectAsLazyPagingItems(),
+            recommendations = screenModel.hiddenRecommendations.collectAsLazyPagingItems(),
             runAction = screenModel::runAction,
             onNavigateBack = navigator::pop,
         )
@@ -42,6 +48,9 @@ class HiddenSuggestionsScreen : Screen {
 @Composable
 internal expect fun HiddenSuggestionsScreenLayout(
     state: HiddenSuggestionsUiState,
+    books: LazyPagingItems<HiddenSuggestionCard>,
+    series: LazyPagingItems<HiddenSuggestionCard>,
+    recommendations: LazyPagingItems<HiddenSuggestionCard>,
     runAction: (HiddenSuggestionsAction) -> Unit,
     onNavigateBack: () -> Unit,
 )

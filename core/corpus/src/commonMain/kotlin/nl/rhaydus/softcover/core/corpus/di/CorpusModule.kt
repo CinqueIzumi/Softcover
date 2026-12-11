@@ -42,6 +42,7 @@ import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookMoodsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveDidNotFinishReasonsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveLibraryRecommendationCountsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveMoodMomentsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveOwnMoodWordsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommenderBookRecommendationsUseCase
@@ -159,6 +160,7 @@ val corpusModule = module {
     factory { ObserveRecommendersUseCase(repository = get()) }
     factory { ObserveRecommenderUseCase(repository = get()) }
     factory { ObserveAllBookRecommendationsUseCase(repository = get()) }
+    factory { ObserveLibraryRecommendationCountsUseCase(repository = get()) }
     factory { ObserveBookRecommendationsUseCase(repository = get()) }
     factory { ObserveRecommenderBookRecommendationsUseCase(repository = get()) }
     factory { SaveBookRecommendationsUseCase(repository = get()) }

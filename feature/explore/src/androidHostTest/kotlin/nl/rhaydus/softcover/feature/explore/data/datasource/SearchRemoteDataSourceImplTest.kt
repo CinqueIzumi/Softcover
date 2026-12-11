@@ -227,6 +227,7 @@ class SearchRemoteDataSourceImplTest {
     private fun stubGenreQuery(
         genre: String,
         limit: Int,
+        offset: Int,
         rows: List<GetBooksByGenreTagQuery.Data.Taggable_count>,
     ) {
         val responseData = mockk<GetBooksByGenreTagQuery.Data>()
@@ -240,6 +241,7 @@ class SearchRemoteDataSourceImplTest {
                 query = GetBooksByGenreTagQuery(
                     genre = genre,
                     limit = limit,
+                    offset = offset,
                 ),
             )
         } returns responseData
@@ -752,6 +754,7 @@ class SearchRemoteDataSourceImplTest {
             stubGenreQuery(
                 genre = "Fantasy",
                 limit = 50,
+                offset = 0,
                 rows = listOf(stubGenreBookRow(book1), stubGenreBookRow(book1), stubGenreBookRow(book = null)),
             )
 
@@ -759,6 +762,7 @@ class SearchRemoteDataSourceImplTest {
             val result = dataSource.fetchBooksByGenre(
                 genre = "Fantasy",
                 limit = 50,
+                offset = 0,
             )
 
             // ----- Assert -----

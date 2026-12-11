@@ -25,7 +25,7 @@ import nl.rhaydus.toad.ActionScope
 
 /**
  * Mirrors book_detail's `ReadingPaceForecastCollector`, but for the Reading screen's featured/hero
- * book only ([ReadingScreenUiState.books]`.firstOrNull()`) — secondary rows never carry a pace.
+ * book only ([ReadingScreenUiState.featured]) — secondary rows never carry a pace.
  * Collectors are per-feature (they aren't shared across TOAD screens), so this duplicates the
  * forecast-computation logic rather than importing the book_detail collector.
  */
@@ -36,12 +36,12 @@ internal class ReadingPaceForecastCollector : ReadingCollector {
         dependencies: ReadingScreenDependencies,
     ) {
         val featuredBookIdFlow = scope.state
-            .map { it.books.firstOrNull()?.id }
+            .map { it.featured?.book?.id }
             .distinctUntilChanged()
 
         val progressSnapshotFlow = scope.state
             .map { state ->
-                val book = state.books.firstOrNull()
+                val book = state.featured?.book
                 val edition = book?.currentEdition
 
                 ProgressSnapshot(

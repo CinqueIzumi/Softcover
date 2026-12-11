@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveLibraryStatusCountsUseCase
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.feature.settings.presentation.event.LibraryVisibilitySettingsEvent
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.LibraryVisibilitySettingsDependencies
@@ -22,7 +21,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class LibraryTabCountsCollectorTest {
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var observeLibraryStatusCountsUseCase: ObserveLibraryStatusCountsUseCase
     private lateinit var dependencies: LibraryVisibilitySettingsDependencies
     private lateinit var stateFlow: MutableStateFlow<LibraryVisibilitySettingsUiState>
     private lateinit var scope: ActionScope<
@@ -30,12 +29,12 @@ class LibraryTabCountsCollectorTest {
         LibraryVisibilitySettingsEvent,
         LibraryVisibilitySettingsLocalVariables,
     >
-    private lateinit var allFlow: MutableSharedFlow<List<Book>>
+    private lateinit var countsFlow: MutableSharedFlow<Map<BookStatus, Int>>
 
     @BeforeEach
     fun setUp() {
-        allFlow = MutableSharedFlow(replay = 1)
-        getAllUserBooksUseCase = mockk()
+        countsFlow = MutableSharedFlow(replay = 1)
+        observeLibraryStatusCountsUseCase = mockk()
         stateFlow = MutableStateFlow(LibraryVisibilitySettingsUiState())
 
         scope = ActionScope(
@@ -45,24 +44,13 @@ class LibraryTabCountsCollectorTest {
         )
 
         every {
-            getAllUserBooksUseCase()
-        } returns allFlow
+            observeLibraryStatusCountsUseCase()
+        } returns countsFlow
 
         dependencies = mockk<LibraryVisibilitySettingsDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
-        }
-    }
-
-    private fun books(
-        status: BookStatus,
-        count: Int,
-    ): List<Book> = List(count) {
-        mockk<Book>().also { book ->
-            every {
-                book.status
-            } returns status
+                mock.observeLibraryStatusCountsUseCase
+            } returns observeLibraryStatusCountsUseCase
         }
     }
 
@@ -80,29 +68,16 @@ class LibraryTabCountsCollectorTest {
                 )
             }
 
-            val all = books(
-                status = BookStatus.Reading,
-                count = 3,
-            ) +
-                books(
-                    status = BookStatus.WantToRead,
-                    count = 5,
-                ) +
-                books(
-                    status = BookStatus.Read,
-                    count = 9,
-                ) +
-                books(
-                    status = BookStatus.Paused,
-                    count = 4,
-                ) +
-                books(
-                    status = BookStatus.DidNotFinish,
-                    count = 2,
-                )
+            val counts = mapOf(
+                BookStatus.Reading to 3,
+                BookStatus.WantToRead to 5,
+                BookStatus.Read to 9,
+                BookStatus.Paused to 4,
+                BookStatus.DidNotFinish to 2,
+            )
 
             // ----- Act -----
-            allFlow.emit(all)
+            countsFlow.emit(counts)
 
             // ----- Assert -----
             stateFlow.value.statusCounts shouldBe mapOf(
@@ -117,7 +92,7 @@ class LibraryTabCountsCollectorTest {
         }
 
         @Test
-        fun `total count equals the number of books`() = runTest(UnconfinedTestDispatcher()) {
+        fun `total count sums every status, books only on a list included`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val collector = LibraryTabCountsCollector()
 
@@ -128,24 +103,18 @@ class LibraryTabCountsCollectorTest {
                 )
             }
 
-            val all = books(
-                status = BookStatus.Reading,
-                count = 2,
-            ) +
-                books(
-                    status = BookStatus.Paused,
-                    count = 1,
-                ) +
-                books(
-                    status = BookStatus.Read,
-                    count = 4,
-                )
+            val counts = mapOf(
+                BookStatus.Reading to 2,
+                BookStatus.Paused to 1,
+                BookStatus.Read to 4,
+                BookStatus.None to 3,
+            )
 
             // ----- Act -----
-            allFlow.emit(all)
+            countsFlow.emit(counts)
 
             // ----- Assert -----
-            stateFlow.value.totalCount shouldBe 7
+            stateFlow.value.totalCount shouldBe 10
             job.cancel()
         }
 
@@ -161,29 +130,16 @@ class LibraryTabCountsCollectorTest {
                 )
             }
 
-            val all = books(
-                status = BookStatus.Reading,
-                count = 3,
-            ) +
-                books(
-                    status = BookStatus.WantToRead,
-                    count = 5,
-                ) +
-                books(
-                    status = BookStatus.Read,
-                    count = 9,
-                ) +
-                books(
-                    status = BookStatus.Paused,
-                    count = 4,
-                ) +
-                books(
-                    status = BookStatus.DidNotFinish,
-                    count = 2,
-                )
+            val counts = mapOf(
+                BookStatus.Reading to 3,
+                BookStatus.WantToRead to 5,
+                BookStatus.Read to 9,
+                BookStatus.Paused to 4,
+                BookStatus.DidNotFinish to 2,
+            )
 
             // ----- Act -----
-            allFlow.emit(all)
+            countsFlow.emit(counts)
 
             // ----- Assert -----
             stateFlow.value.orderedEntries.map { it.label } shouldBe listOf(
@@ -219,17 +175,13 @@ class LibraryTabCountsCollectorTest {
                 )
             }
 
-            val all = books(
-                status = BookStatus.Reading,
-                count = 2,
-            ) +
-                books(
-                    status = BookStatus.Read,
-                    count = 1,
-                )
+            val counts = mapOf(
+                BookStatus.Reading to 2,
+                BookStatus.Read to 1,
+            )
 
             // ----- Act -----
-            allFlow.emit(all)
+            countsFlow.emit(counts)
 
             // ----- Assert -----
             stateFlow.value.orderedEntries.map { it.count } shouldBe listOf(
@@ -256,23 +208,18 @@ class LibraryTabCountsCollectorTest {
                 )
             }
 
-            allFlow.emit(
-                books(
-                    status = BookStatus.Paused,
-                    count = 1,
+            countsFlow.emit(
+                mapOf(
+                    BookStatus.Paused to 1,
                 ),
             )
 
             // ----- Act -----
-            allFlow.emit(
-                books(
-                    status = BookStatus.Paused,
-                    count = 3,
-                ) +
-                    books(
-                        status = BookStatus.Read,
-                        count = 1,
-                    ),
+            countsFlow.emit(
+                mapOf(
+                    BookStatus.Paused to 3,
+                    BookStatus.Read to 1,
+                ),
             )
 
             // ----- Assert -----

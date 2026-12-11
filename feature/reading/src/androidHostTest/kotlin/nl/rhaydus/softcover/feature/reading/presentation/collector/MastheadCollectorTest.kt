@@ -3,10 +3,7 @@ package nl.rhaydus.softcover.feature.reading.presentation.collector
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,8 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.component.header.PageMastheadSubtitle
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.UserBookRead
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
@@ -44,17 +40,13 @@ class MastheadCollectorTest {
         dependencies = mockk<ReadingScreenDependencies>(relaxed = true)
     }
 
-    private fun stubUserBookRead(progress: Float): UserBookRead = mockk<UserBookRead>(relaxed = true).also { read ->
-        every {
-            read.progress
-        } returns progress
-    }
-
-    private fun stubBook(userBookRead: UserBookRead? = null): Book = mockk<Book>(relaxed = true).also { book ->
-        every {
-            book.currentRead
-        } returns userBookRead
-    }
+    private fun summary(
+        bookCount: Int,
+        averageProgress: Float? = null,
+    ): InProgressSummary = InProgressSummary(
+        bookCount = bookCount,
+        averageProgress = averageProgress,
+    )
 
     private fun launchCollector(testScope: TestScope): Job = testScope.launch {
         MastheadCollector().onLaunch(
@@ -69,7 +61,7 @@ class MastheadCollectorTest {
         fun `subtitle counts zero books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(),
+                readingSummary = summary(bookCount = 0),
                 hasLoadedBooks = true,
             )
 
@@ -82,10 +74,10 @@ class MastheadCollectorTest {
         }
 
         @Test
-        fun `subtitle uses the singular for exactly one book without a read`() = runTest(UnconfinedTestDispatcher()) {
+        fun `subtitle uses the singular for exactly one book without progress`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(stubBook(userBookRead = null)),
+                readingSummary = summary(bookCount = 1),
                 hasLoadedBooks = true,
             )
 
@@ -101,7 +93,7 @@ class MastheadCollectorTest {
         fun `subtitle counts several books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(stubBook(), stubBook(), stubBook()),
+                readingSummary = summary(bookCount = 3),
                 hasLoadedBooks = true,
             )
 
@@ -114,15 +106,13 @@ class MastheadCollectorTest {
         }
 
         @Test
-        fun `subtitle appends the rounded average progress across books with a read`() = runTest(UnconfinedTestDispatcher()) {
+        fun `subtitle appends the rounded average progress`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val books = listOf(
-                stubBook(userBookRead = stubUserBookRead(progress = 40f)),
-                stubBook(userBookRead = stubUserBookRead(progress = 80f)),
-            )
-
             stateFlow.value = ReadingScreenUiState(
-                books = books.toImmutableList(),
+                readingSummary = summary(
+                    bookCount = 2,
+                    averageProgress = 59.6f,
+                ),
                 hasLoadedBooks = true,
             )
 
@@ -138,41 +128,17 @@ class MastheadCollectorTest {
         }
 
         @Test
-        fun `subtitle averages progress only across books that have a read`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val books = listOf(
-                stubBook(userBookRead = null),
-                stubBook(userBookRead = stubUserBookRead(progress = 45f)),
-            )
-
-            stateFlow.value = ReadingScreenUiState(
-                books = books.toImmutableList(),
-                hasLoadedBooks = true,
-            )
-
-            // ----- Act -----
-            val job = launchCollector(this)
-
-            // ----- Assert -----
-            stateFlow.value.masthead.shouldNotBeNull().subtitle shouldBe PageMastheadSubtitle.Text(
-                "2 books on the go · 45% through, on average",
-            )
-
-            job.cancel()
-        }
-
-        @Test
-        fun `recomputes the subtitle when the books change`() = runTest(UnconfinedTestDispatcher()) {
+        fun `recomputes the subtitle when the summary changes`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(),
+                readingSummary = summary(bookCount = 0),
                 hasLoadedBooks = true,
             )
 
             val job = launchCollector(this)
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(books = persistentListOf(stubBook()))
+            stateFlow.value = stateFlow.value.copy(readingSummary = summary(bookCount = 1))
 
             // ----- Assert -----
             stateFlow.value.masthead.shouldNotBeNull().subtitle shouldBe PageMastheadSubtitle.Text("One book on the go")
@@ -183,7 +149,7 @@ class MastheadCollectorTest {
         fun `is null before the books have loaded`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(stubBook()),
+                readingSummary = summary(bookCount = 1),
                 hasLoadedBooks = false,
             )
 
@@ -239,7 +205,7 @@ class MastheadCollectorTest {
         fun `shares the same title and subtitle as the regular masthead`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(stubBook(), stubBook()),
+                readingSummary = summary(bookCount = 2),
                 hasLoadedBooks = true,
             )
 

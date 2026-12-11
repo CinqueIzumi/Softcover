@@ -193,5 +193,5 @@ private fun canSelect(
 ): Boolean = when (tab) {
     is LibraryTab.CustomList -> false
     is LibraryTab.All, is LibraryTab.Status ->
-        (state.displayBooksFor(tabId = tab.id) ?: state.booksByTab[tab.id]).orEmpty().isNotEmpty()
+        state.tabStatsFor(tabId = tab.id).itemCount > 0
 }

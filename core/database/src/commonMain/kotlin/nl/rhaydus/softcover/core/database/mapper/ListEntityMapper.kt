@@ -2,13 +2,15 @@ package nl.rhaydus.softcover.core.database.mapper
 
 import nl.rhaydus.softcover.core.database.model.BookEditionWithAuthors
 import nl.rhaydus.softcover.core.database.model.BookListEntity
-import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
 import nl.rhaydus.softcover.core.database.model.ListBookFull
+import nl.rhaydus.softcover.core.database.model.ListEntryRow
+import nl.rhaydus.softcover.core.database.model.ListSummaryRow
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.ListBook
-import nl.rhaydus.softcover.core.domain.model.PrivacySetting
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 
 private const val OWNED_LIST_SLUG: String = "owned"
 
@@ -58,34 +60,23 @@ fun ListBookFull.toModel(isOwnedList: Boolean): ListBook {
         book = book?.toModel(),
         edition = rowEdition,
         shownEdition = userBookEdition?.toDomainEdition() ?: rowEdition,
+        userTags = userTags.toSortedModels(),
     )
 }
 
-fun BookListWithBooks.toModel(): BookList {
-    val isOwnedList = bookList.slug == OWNED_LIST_SLUG
+fun ListBookFull.toModel(listSlug: String): ListBook = toModel(isOwnedList = listSlug == OWNED_LIST_SLUG)
 
-    // Positioned books come first in ascending position order (the manual order the user
-    // dragged into place); unpositioned books fall back to date-added DESC, then listBookId
-    // DESC so newcomers slot at the tail of the unpositioned tail rather than mid-list.
-    val ordered = listBooks
-        .filter { it.book != null && it.edition != null }
-        .sortedWith(
-            compareBy<ListBookFull> { it.listBook.position == null }
-                .thenBy(nullsLast()) { it.listBook.position }
-                .then(
-                    compareBy<ListBookFull, String?>(nullsLast(reverseOrder())) { it.listBook.addedAt }
-                        .thenByDescending { it.listBook.listBookId },
-                ),
-        )
+fun ListSummaryRow.toModel(): BookListSummary = BookListSummary(
+    id = id,
+    name = name,
+    slug = slug,
+    ranked = ranked,
+    bookCount = bookCount,
+)
 
-    return BookList(
-        id = bookList.id,
-        name = bookList.name,
-        slug = bookList.slug,
-        ranked = bookList.ranked,
-        privacy = PrivacySetting.entries.firstOrNull { it.code == bookList.privacySettingId }
-            ?: PrivacySetting.PUBLIC,
-        books = ordered.map { it.toModel(isOwnedList = isOwnedList) },
-        signature = bookList.signature,
-    )
-}
+fun ListEntryRow.toModel(): ListEntry = ListEntry(
+    listId = listId,
+    bookId = bookId,
+    editionId = editionId,
+    addedAt = addedAt,
+)

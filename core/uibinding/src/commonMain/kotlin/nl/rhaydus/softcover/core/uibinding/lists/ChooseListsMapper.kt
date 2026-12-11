@@ -23,7 +23,8 @@ import nl.rhaydus.softcover.core.component.sheet.SheetHeaderUiModel
 import nl.rhaydus.softcover.core.component.sheet.SheetLayout
 import nl.rhaydus.softcover.core.component.sheet.SheetScaffoldUiModel
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 
 /**
  * Maps the reader's custom lists onto the choose-lists sheet for a **single** book.
@@ -31,7 +32,8 @@ import nl.rhaydus.softcover.core.domain.model.BookList
  * The receiver is the reader's lists in the order to offer them; the built-in "Owned" list is dropped
  * here, since it is not one the reader files books onto.
  */
-fun List<BookList>.toChooseListsUiModel(
+fun List<BookListSummary>.toChooseListsUiModel(
+    entries: List<ListEntry>,
     bookId: Int,
     bookTitle: String,
     cover: CoverUiModel,
@@ -39,6 +41,7 @@ fun List<BookList>.toChooseListsUiModel(
     previous: ChooseListsUiModel?,
 ): ChooseListsUiModel = ChooseListsUiModel(
     rows = rowsFor(
+        entries = entries,
         bookIds = setOf(bookId),
         listsBeingMutated = listsBeingMutated,
         previous = previous,
@@ -60,7 +63,8 @@ fun List<BookList>.toChooseListsUiModel(
  * then draws one upright coverless jacket, so padding it up to one here would tilt that placeholder as
  * though it were a stack.
  */
-fun List<BookList>.toBulkChooseListsUiModel(
+fun List<BookListSummary>.toBulkChooseListsUiModel(
+    entries: List<ListEntry>,
     bookIds: Set<Int>,
     covers: List<CoverUiModel>,
     listsBeingMutated: Set<Int>,
@@ -72,6 +76,7 @@ fun List<BookList>.toBulkChooseListsUiModel(
 
     return ChooseListsUiModel(
         rows = rowsFor(
+            entries = entries,
             bookIds = bookIds,
             listsBeingMutated = listsBeingMutated,
             previous = previous,
@@ -121,13 +126,19 @@ private fun chooseListsScaffold(
     layout = SheetLayout.Pinned,
 )
 
-private fun List<BookList>.rowsFor(
+private fun List<BookListSummary>.rowsFor(
+    entries: List<ListEntry>,
     bookIds: Set<Int>,
     listsBeingMutated: Set<Int>,
     previous: ChooseListsUiModel?,
     isBulk: Boolean,
 ): ImmutableList<ChooseListsRowUiModel> {
     val previousRows = previous?.rows?.associateBy { it.listId }
+
+    val bookIdsByListId = entries.groupBy(
+        keySelector = { it.listId },
+        valueTransform = { it.bookId },
+    )
 
     return filter { it.isOwned.not() }.map { list ->
         // A bulk toggle writes book by book, so the data passes through half-written states; the row keeps
@@ -136,6 +147,7 @@ private fun List<BookList>.rowsFor(
 
         heldRow?.copy(isPending = true) ?: rowFor(
             list = list,
+            listBookIds = bookIdsByListId[list.id].orEmpty().toSet(),
             bookIds = bookIds,
             listsBeingMutated = listsBeingMutated,
             isBulk = isBulk,
@@ -144,12 +156,12 @@ private fun List<BookList>.rowsFor(
 }
 
 private fun rowFor(
-    list: BookList,
+    list: BookListSummary,
+    listBookIds: Set<Int>,
     bookIds: Set<Int>,
     listsBeingMutated: Set<Int>,
     isBulk: Boolean,
 ): ChooseListsRowUiModel {
-    val listBookIds = list.books.mapTo(mutableSetOf()) { it.bookId }
     val matchingCount = bookIds.count { it in listBookIds }
 
     // Order matters: an empty selection has `matchingCount == bookIds.size == 0`, so the `ALL` arm
@@ -164,7 +176,7 @@ private fun rowFor(
         listId = list.id,
         name = list.name,
         caption = captionFor(
-            bookCount = list.books.size,
+            bookCount = list.bookCount,
             membership = membership,
             matchingCount = matchingCount,
             totalCount = bookIds.size,

@@ -1,10 +1,6 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 
-internal fun Book.addedOnOrNull(): LocalDate? {
-    val dateAdded = userBook?.dateAdded ?: return null
-
-    return runCatching { LocalDate.parse(dateAdded) }.getOrNull()
-}
+internal fun ReadHistory.addedOnOrNull(): LocalDate? = dateAdded.toLocalDateOrNull()

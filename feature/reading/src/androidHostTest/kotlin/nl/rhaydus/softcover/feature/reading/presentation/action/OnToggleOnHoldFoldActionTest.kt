@@ -7,10 +7,9 @@ import io.mockk.mockk
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetOnHoldFoldedUseCase
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.toOnHoldFold
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.onHoldFoldFor
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
@@ -54,7 +53,11 @@ class OnToggleOnHoldFoldActionTest {
         fun `folds an open group`() = runTest {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                onHoldFold = emptyList<Book>().toOnHoldFold(folded = false),
+                onHoldFold = onHoldFoldFor(
+                    bookCount = 0,
+                    fanBooks = emptyList(),
+                    folded = false,
+                ),
             )
 
             // ----- Act -----
@@ -73,7 +76,11 @@ class OnToggleOnHoldFoldActionTest {
         fun `opens a folded group`() = runTest {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                onHoldFold = emptyList<Book>().toOnHoldFold(folded = true),
+                onHoldFold = onHoldFoldFor(
+                    bookCount = 0,
+                    fanBooks = emptyList(),
+                    folded = true,
+                ),
             )
 
             // ----- Act -----

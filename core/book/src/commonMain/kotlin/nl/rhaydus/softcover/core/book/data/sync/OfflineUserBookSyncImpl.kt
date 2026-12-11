@@ -4,7 +4,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -316,12 +315,9 @@ internal class OfflineUserBookSyncImpl(
     }
 
     /**
-     * Reconciles a fresh server fetch with writes that were just replayed from the offline queue.
-     * A replayed write reached the server but the bulk fetch can lag behind it (read-after-write),
-     * so for each affected book we re-apply the local optimistic value — but only for the fields
-     * the replayed write actually owns. Every other field (e.g. a deadline another client moved)
-     * flows through from the server, so the local copy can no longer clobber server-of-record state.
-     * Owned fields self-heal on the next refresh once the queue is empty and nothing is preserved.
+     * Keeps the local value over the fetched one for the fields each write kind owns, because the bulk
+     * fetch can lag behind a write the server already accepted (read-after-write). Every other field
+     * comes from the fetch.
      */
     private suspend fun preserveSyncedWrites(
         fetchedBooks: List<Book>,
@@ -329,16 +325,12 @@ internal class OfflineUserBookSyncImpl(
     ): List<Book> {
         if (syncedWrites.isEmpty()) return fetchedBooks
 
-        // A Room DAO flow always emits (at least an empty list), so `firstOrNull()` only removes the
-        // empty-flow throw; an upstream failure still propagates, and is caught by the `runCatchingLogged`
-        // wrapping the calling use case. An absent snapshot means "nothing to reconcile".
-        val snapshots: Map<Int, Book> = booksLocalDataSource.allUserBooks
-            .firstOrNull()
-            .orEmpty()
+        val snapshots: Map<Int, Book> = booksLocalDataSource
+            .getBooksByUserBookIds(ids = syncedWrites.keys)
             .mapNotNull { book ->
                 val userBookId: Int = book.userBook?.id ?: return@mapNotNull null
 
-                if (userBookId in syncedWrites) userBookId to book else null
+                userBookId to book
             }
             .toMap()
 

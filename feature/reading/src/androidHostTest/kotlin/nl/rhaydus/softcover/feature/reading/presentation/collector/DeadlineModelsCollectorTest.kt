@@ -5,7 +5,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +20,7 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
@@ -122,10 +122,19 @@ class DeadlineModelsCollectorTest {
         } returns userBookRead
     }
 
+    private fun shelf(
+        book: Book,
+        deadline: BookDeadline?,
+    ): ShelfBook = ShelfBook(
+        book = book,
+        deadline = deadline,
+        userTags = emptyList(),
+    )
+
     @Nested
     inner class OnLaunch {
         @Test
-        fun `produces a cover overlay and featured summary for a book with a tracked deadline`() = runTest(UnconfinedTestDispatcher()) {
+        fun `produces a cover overlay and summary for a featured book with a tracked deadline`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val edition = stubEdition(pages = 100)
             val userBookRead = stubUserBookRead(currentPage = 0)
@@ -153,18 +162,20 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
-            stateFlow.value.deadlineCoverOverlays.keys shouldBe setOf(1)
+            stateFlow.value.featuredDeadlineCoverOverlay.shouldNotBeNull()
             stateFlow.value.featuredDeadlineSummary?.text?.substringAfter(" • ") shouldBe "10 pages/day"
             job.cancel()
         }
 
         @Test
-        fun `produces no entry for a book with no tracked deadline`() = runTest(UnconfinedTestDispatcher()) {
+        fun `produces no deadline models for a featured book with no tracked deadline`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val edition = stubEdition(pages = 100)
 
@@ -184,18 +195,20 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(),
+                featured = shelf(
+                    book = book,
+                    deadline = null,
+                ),
             )
 
             // ----- Assert -----
-            stateFlow.value.deadlineCoverOverlays shouldBe emptyMap()
+            stateFlow.value.featuredDeadlineCoverOverlay shouldBe null
             stateFlow.value.featuredDeadlineSummary shouldBe null
             job.cancel()
         }
 
         @Test
-        fun `produces no entry for a book with no current edition`() = runTest(UnconfinedTestDispatcher()) {
+        fun `produces no deadline models for a featured book with no current edition`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val book = stubBook(
                 id = 1,
@@ -219,12 +232,15 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
-            stateFlow.value.deadlineCoverOverlays shouldBe emptyMap()
+            stateFlow.value.featuredDeadlineCoverOverlay shouldBe null
+            stateFlow.value.featuredDeadlineSummary shouldBe null
             job.cancel()
         }
 
@@ -257,8 +273,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
@@ -294,58 +312,14 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
             stateFlow.value.featuredDeadlineSummary?.text?.substringAfter(" • ") shouldBe "5 pages/day"
-            job.cancel()
-        }
-
-        @Test
-        fun `featuredDeadlineSummary is null when the featured book has no deadline`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val featuredEdition = stubEdition(pages = 100)
-
-            val featuredBook = stubBook(
-                id = 1,
-                edition = featuredEdition,
-            )
-
-            val otherEdition = stubEdition(pages = 200)
-            val otherUserBookRead = stubUserBookRead(currentPage = 0)
-
-            val otherBook = stubBook(
-                id = 2,
-                edition = otherEdition,
-                userBookRead = otherUserBookRead,
-            )
-
-            val otherDeadline = buildDeadline(
-                bookId = 2,
-                unit = DeadlineUnit.PAGES,
-                daysFromToday = 10,
-            )
-
-            val collector = DeadlineModelsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(featuredBook, otherBook),
-                deadlines = persistentMapOf(2 to otherDeadline),
-            )
-
-            // ----- Assert -----
-            stateFlow.value.featuredDeadlineSummary shouldBe null
-            stateFlow.value.deadlineCoverOverlays.keys shouldBe setOf(2)
             job.cancel()
         }
 
@@ -378,8 +352,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
@@ -418,8 +394,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
                 dismissedPlanTodayByBook = persistentMapOf(1 to today().toString()),
             )
 
@@ -459,8 +437,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
                 dismissedPlanTodayByBook = persistentMapOf(1 to today().toString()),
             )
 
@@ -504,8 +484,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
             // ----- Assert -----
@@ -542,8 +524,10 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
                 dismissedPlanTodayByBook = persistentMapOf(1 to today().toString()),
             )
 
@@ -587,11 +571,18 @@ class DeadlineModelsCollectorTest {
 
             // ----- Act -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(book),
-                deadlines = persistentMapOf(1 to deadline),
+                featured = shelf(
+                    book = book,
+                    deadline = deadline,
+                ),
             )
 
-            stateFlow.value = stateFlow.value.copy(deadlines = persistentMapOf())
+            stateFlow.value = stateFlow.value.copy(
+                featured = shelf(
+                    book = book,
+                    deadline = null,
+                ),
+            )
 
             // ----- Assert -----
             val nudge = stateFlow.value.featuredPaceNudge.shouldNotBeNull()

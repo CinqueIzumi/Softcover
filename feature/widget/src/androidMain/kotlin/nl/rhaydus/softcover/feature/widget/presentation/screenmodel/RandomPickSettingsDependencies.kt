@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.feature.widget.presentation.screenmodel
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.GetRandomPickSettingsUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.SaveRandomPickSettingsUseCase
@@ -14,7 +14,7 @@ internal class RandomPickSettingsDependencies(
     val saveRandomPickSettings: SaveRandomPickSettingsUseCase,
     val repainter: WidgetRepainter,
     val getThemeConfiguration: GetThemeConfigurationUseCase,
-    val getAllUserLists: GetAllUserListsUseCase,
+    val observeListSummaries: ObserveListSummariesUseCase,
     override val coroutineScope: CoroutineScope,
     override val mainDispatcher: CoroutineDispatcher,
 ) : ActionDependencies()

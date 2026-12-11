@@ -11,13 +11,14 @@ import nl.rhaydus.softcover.core.domain.cache.NetworkCacheCleaner
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.network.cache.ApolloNetworkCacheCleaner
 import nl.rhaydus.softcover.core.network.cache.SoftcoverCacheResolver
+import nl.rhaydus.softcover.core.network.cache.apolloMemoryCacheBytes
+import nl.rhaydus.softcover.core.network.cache.platformMemoryLimitBytes
 import nl.rhaydus.softcover.core.network.interceptor.API_REFILL_TOKENS_PER_SECOND
 import nl.rhaydus.softcover.core.network.interceptor.AuthInterceptor
 import nl.rhaydus.softcover.core.network.interceptor.RateLimitInterceptor
 import org.koin.dsl.module
 import kotlin.time.TimeSource
 
-private const val APOLLO_MEMORY_CACHE_BYTES = 10 * 1024 * 1024
 private const val NETWORK_TIMEOUT_MILLIS = 60_000L
 
 val apolloModule = module {
@@ -58,7 +59,9 @@ val apolloModule = module {
                 ApolloInterceptor.InsertionPoint.BeforeNetwork,
             )
             .normalizedCache(
-                normalizedCacheFactory = MemoryCacheFactory(maxSizeBytes = APOLLO_MEMORY_CACHE_BYTES),
+                normalizedCacheFactory = MemoryCacheFactory(
+                    maxSizeBytes = apolloMemoryCacheBytes(memoryLimitBytes = platformMemoryLimitBytes()),
+                ),
                 cacheKeyGenerator = TypePolicyCacheKeyGenerator(typePolicies = Cache.typePolicies),
                 cacheResolver = SoftcoverCacheResolver,
             )

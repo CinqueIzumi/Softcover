@@ -24,7 +24,8 @@ internal class ChooseListsCollector : BookDetailCollector {
         ) { state, tabOrder ->
             ChooseListsSnapshot(
                 book = state.book,
-                userLists = state.userLists,
+                listSummaries = state.listSummaries,
+                listEntries = state.listEntries,
                 listsBeingMutated = state.listsBeingMutated,
                 tabOrder = tabOrder,
             )
@@ -34,7 +35,8 @@ internal class ChooseListsCollector : BookDetailCollector {
                 val book = snapshot.book
 
                 val model = if (book != null) {
-                    snapshot.userLists.inLibraryTabOrder(snapshot.tabOrder).toChooseListsUiModel(
+                    snapshot.listSummaries.inLibraryTabOrder(snapshot.tabOrder).toChooseListsUiModel(
+                        entries = snapshot.listEntries,
                         bookId = book.id,
                         bookTitle = book.title,
                         cover = book.toCoverUiModel(variant = CoverVariant.Jacket),

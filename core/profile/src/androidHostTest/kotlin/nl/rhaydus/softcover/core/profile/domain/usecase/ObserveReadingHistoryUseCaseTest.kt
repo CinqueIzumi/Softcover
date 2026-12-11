@@ -10,10 +10,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
-import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.readRow
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -25,19 +24,13 @@ class ObserveReadingHistoryUseCaseTest {
         override fun now(): Instant = Instant.parse("2026-10-23T12:00:00Z")
     }
 
-    private lateinit var getReadUserBooksUseCase: GetReadUserBooksUseCase
-    private lateinit var getDidNotFinishUserBooksUseCase: GetDidNotFinishUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var observeProgressUpdatesUseCase: ObserveProgressUpdatesUseCase
 
     @BeforeEach
     fun setUp() {
-        getReadUserBooksUseCase = mockk()
-        getDidNotFinishUserBooksUseCase = mockk()
+        booksRepository = mockk()
         observeProgressUpdatesUseCase = mockk()
-
-        every {
-            getDidNotFinishUserBooksUseCase()
-        } returns flowOf(emptyList())
 
         every {
             observeProgressUpdatesUseCase()
@@ -50,8 +43,7 @@ class ObserveReadingHistoryUseCaseTest {
         return ObserveReadingHistoryUseCase(
             observePageCreditInputsUseCase = ObservePageCreditInputsUseCase(
                 observeProgressUpdatesUseCase = observeProgressUpdatesUseCase,
-                getReadUserBooksUseCase = getReadUserBooksUseCase,
-                getDidNotFinishUserBooksUseCase = getDidNotFinishUserBooksUseCase,
+                booksRepository = booksRepository,
             ),
             appDispatchers = AppDispatchers(
                 main = dispatcher,
@@ -68,14 +60,16 @@ class ObserveReadingHistoryUseCaseTest {
         @Test
         fun `builds the history against the clocks current year`() = runTest {
             // ----- Arrange -----
-            val books = listOf(readBook(
-                id = 1,
-                finishedAt = "2025-05-01",
-                pages = 10,
-            ),)
+            val books = listOf(
+                readRow(
+                    id = 1,
+                    finishedAt = "2025-05-01",
+                    pages = 10,
+                ),
+            )
 
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeReadHistories()
             } returns flowOf(books)
 
             // ----- Act & Assert -----
@@ -90,13 +84,13 @@ class ObserveReadingHistoryUseCaseTest {
         @Test
         fun `skips an emission that yields an equal history`() = runTest {
             // ----- Arrange -----
-            val books = listOf(readBook(
+            val books = listOf(readRow(
                 id = 1,
                 finishedAt = "2025-05-01",
             ),)
 
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeReadHistories()
             } returns flowOf(
                 books,
                 books,

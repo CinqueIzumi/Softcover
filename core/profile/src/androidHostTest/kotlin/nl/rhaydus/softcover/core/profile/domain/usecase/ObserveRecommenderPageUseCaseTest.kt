@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommenderBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommenderUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 class ObserveRecommenderPageUseCaseTest {
     private lateinit var observeRecommenderUseCase: ObserveRecommenderUseCase
     private lateinit var observeRecommenderBookRecommendationsUseCase: ObserveRecommenderBookRecommendationsUseCase
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var dispatcher: TestDispatcher
     private lateinit var useCase: ObserveRecommenderPageUseCase
 
@@ -38,14 +38,14 @@ class ObserveRecommenderPageUseCaseTest {
     fun setUp() {
         observeRecommenderUseCase = mockk()
         observeRecommenderBookRecommendationsUseCase = mockk()
-        getAllUserBooksUseCase = mockk()
+        booksRepository = mockk()
 
         every {
             observeRecommenderBookRecommendationsUseCase(7L)
         } returns flowOf(emptyList<BookRecommendation>())
 
         every {
-            getAllUserBooksUseCase()
+            booksRepository.observeBooksByIds(ids = any())
         } returns flowOf(emptyList<Book>())
 
         dispatcher = StandardTestDispatcher()
@@ -53,7 +53,7 @@ class ObserveRecommenderPageUseCaseTest {
         useCase = ObserveRecommenderPageUseCase(
             observeRecommenderUseCase = observeRecommenderUseCase,
             observeRecommenderBookRecommendationsUseCase = observeRecommenderBookRecommendationsUseCase,
-            getAllUserBooksUseCase = getAllUserBooksUseCase,
+            booksRepository = booksRepository,
             appDispatchers = AppDispatchers(
                 main = dispatcher,
                 io = dispatcher,
@@ -80,7 +80,7 @@ class ObserveRecommenderPageUseCaseTest {
         }
 
         @Test
-        fun `a change in the library re-emits the page with the new books`() = runTest(dispatcher) {
+        fun `a change to the picked books re-emits the page with them`() = runTest(dispatcher) {
             // ----- Arrange -----
             val books = MutableStateFlow(emptyList<Book>())
 
@@ -101,7 +101,7 @@ class ObserveRecommenderPageUseCaseTest {
             )
 
             every {
-                getAllUserBooksUseCase()
+                booksRepository.observeBooksByIds(ids = listOf(1))
             } returns books
 
             // ----- Act & Assert -----

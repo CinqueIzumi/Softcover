@@ -21,13 +21,8 @@ internal class RearrangeChipCollector : LibraryCollector {
                 RearrangeChipSnapshot(
                     visibleTabs = state.visibleTabs,
                     sortModeByTab = state.sortModeByTab,
-                    displayBookCountByTab = state.displayBooksByTab
-                        .filterKeys { it in state.booksByTab }
-                        .mapValues { it.value.size },
-                    displayEditionCountByTab = state.displayEditionsByTab
-                        .filterKeys { it in state.editionsByTab }
-                        .mapValues { it.value.size },
-                    rankedCustomListIds = state.customLists.filter { it.ranked }.mapTo(mutableSetOf()) { it.id },
+                    itemCountByTab = state.tabStatsByTab.mapValues { it.value.itemCount },
+                    rankedCustomListIds = state.listSummaries.filter { it.ranked }.mapTo(mutableSetOf()) { it.id },
                     isRearranging = state.isRearranging,
                 )
             }

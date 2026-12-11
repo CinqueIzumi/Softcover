@@ -4,7 +4,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.core.presentation.model.inLibraryTabOrder
@@ -30,9 +30,9 @@ internal class VisibleTabsCollector : LibraryCollector {
         combine(
             dependencies.getEnabledStatusCodesAsFlowUseCase(),
             dependencies.getEnabledListIdsAsFlowUseCase(),
-            dependencies.getAllUserListsUseCase(),
+            dependencies.observeListSummariesUseCase(),
             dependencies.getLibraryTabOrderAsFlowUseCase(),
-        ) { enabledStatuses: Set<Int>, enabledListIds: Set<Int>, lists: List<BookList>, persistedOrder: List<String> ->
+        ) { enabledStatuses: Set<Int>, enabledListIds: Set<Int>, lists: List<BookListSummary>, persistedOrder: List<String> ->
             val active = UserBookStatus.activeLibraryCodes(enabledCodes = enabledStatuses)
 
             val statusTabs = statusOrder
@@ -55,11 +55,13 @@ internal class VisibleTabsCollector : LibraryCollector {
                 addAll(listTabs)
             }
 
-            applyTabOrder(
+            val tabs = applyTabOrder(
                 tabs = defaultOrdered,
                 persistedOrder = persistedOrder,
             )
-        }.collectLatest { tabs ->
+
+            tabs to lists
+        }.collectLatest { (tabs, lists) ->
             val tabIds = tabs.map { it.id }.toSet()
 
             scope.setState { state ->
@@ -68,6 +70,7 @@ internal class VisibleTabsCollector : LibraryCollector {
 
                 state.copy(
                     visibleTabs = tabs.toImmutableList(),
+                    listSummaries = lists.toImmutableList(),
                     tabsLoaded = true,
                     selectedTabId = if (stillVisible) state.selectedTabId else fallback,
                 )
@@ -85,6 +88,7 @@ internal class VisibleTabsCollector : LibraryCollector {
         }
     }
 }
+
 
 private fun applyTabOrder(
     tabs: List<LibraryTab>,

@@ -12,7 +12,6 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:domain"))
             implementation(project(":core:book"))
-            implementation(project(":core:deadlines"))
             implementation(project(":core:personal"))
             implementation(project(":core:preferences"))
             implementation(project(":core:profile"))
@@ -29,6 +28,8 @@ kotlin {
             implementation(libs.rhaydus.toad)
 
             implementation(libs.koin.compose.multiplatform)
+            implementation(libs.paging.common)
+            implementation(libs.paging.compose)
             implementation(libs.coil3)
 
             implementation(libs.voyager.navigator)

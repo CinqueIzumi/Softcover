@@ -9,9 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledListIdsAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledStatusCodesAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryTabOrderAsFlowUseCase
@@ -20,6 +21,7 @@ import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.state.ShelfSource
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -28,14 +30,14 @@ import org.junit.jupiter.api.Test
 class VisibleTabsCollectorTest {
     private lateinit var getEnabledStatusCodesAsFlowUseCase: GetEnabledStatusCodesAsFlowUseCase
     private lateinit var getEnabledListIdsAsFlowUseCase: GetEnabledListIdsAsFlowUseCase
-    private lateinit var getAllUserListsUseCase: GetAllUserListsUseCase
+    private lateinit var observeListSummariesUseCase: ObserveListSummariesUseCase
     private lateinit var getLibraryTabOrderAsFlowUseCase: GetLibraryTabOrderAsFlowUseCase
     private lateinit var dependencies: LibraryDependencies
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
     private lateinit var statusCodesFlow: MutableSharedFlow<Set<Int>>
     private lateinit var enabledListIdsFlow: MutableSharedFlow<Set<Int>>
-    private lateinit var listsFlow: MutableSharedFlow<List<BookList>>
+    private lateinit var listsFlow: MutableSharedFlow<List<BookListSummary>>
     private lateinit var tabOrderFlow: MutableSharedFlow<List<String>>
 
     @BeforeEach
@@ -46,7 +48,7 @@ class VisibleTabsCollectorTest {
         tabOrderFlow = MutableSharedFlow()
         getEnabledStatusCodesAsFlowUseCase = mockk()
         getEnabledListIdsAsFlowUseCase = mockk()
-        getAllUserListsUseCase = mockk()
+        observeListSummariesUseCase = mockk()
         getLibraryTabOrderAsFlowUseCase = mockk()
         stateFlow = MutableStateFlow(LibraryUiState())
 
@@ -65,7 +67,7 @@ class VisibleTabsCollectorTest {
         } returns enabledListIdsFlow
 
         every {
-            getAllUserListsUseCase()
+            observeListSummariesUseCase()
         } returns listsFlow
 
         every {
@@ -82,8 +84,8 @@ class VisibleTabsCollectorTest {
             } returns getEnabledListIdsAsFlowUseCase
 
             every {
-                mock.getAllUserListsUseCase
-            } returns getAllUserListsUseCase
+                mock.observeListSummariesUseCase
+            } returns observeListSummariesUseCase
 
             every {
                 mock.getLibraryTabOrderAsFlowUseCase
@@ -94,15 +96,13 @@ class VisibleTabsCollectorTest {
     private fun stubBookList(
         id: Int,
         name: String,
-    ): BookList = mockk {
-        every {
-            this@mockk.id
-        } returns id
-
-        every {
-            this@mockk.name
-        } returns name
-    }
+    ) = BookListSummary(
+        id = id,
+        name = name,
+        slug = "list-$id",
+        ranked = false,
+        bookCount = 0,
+    )
 
     @Nested
     inner class OnLaunch {
@@ -444,6 +444,42 @@ class VisibleTabsCollectorTest {
             stateFlow.value.visibleTabs
                 .filterIsInstance<LibraryTab.CustomList>()
                 .map { it.listId } shouldBe listOf(2, 1)
+
+            job.cancel()
+        }
+
+        @Test
+        fun `publishes the list summaries and an All shelf of the enabled statuses and lists`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val listA = stubBookList(
+                id = 1,
+                name = "A",
+            )
+
+            val collector = VisibleTabsCollector()
+
+            val job = launch {
+                collector.onLaunch(
+                    scope = scope,
+                    dependencies = dependencies,
+                )
+            }
+
+            // ----- Act -----
+            statusCodesFlow.emit(setOf(UserBookStatus.READ.code))
+            enabledListIdsFlow.emit(setOf(1))
+            listsFlow.emit(listOf(listA))
+            tabOrderFlow.emit(emptyList())
+
+            // ----- Assert -----
+            stateFlow.value.listSummaries shouldBe listOf(listA)
+
+            stateFlow.value.shelfSourceFor(tabId = LibraryTab.All.id) shouldBe ShelfSource.Books(
+                shelf = BookShelf.All(
+                    statuses = setOf(UserBookStatus.CURRENTLY_READING, UserBookStatus.READ),
+                    listIds = setOf(1),
+                ),
+            )
 
             job.cancel()
         }

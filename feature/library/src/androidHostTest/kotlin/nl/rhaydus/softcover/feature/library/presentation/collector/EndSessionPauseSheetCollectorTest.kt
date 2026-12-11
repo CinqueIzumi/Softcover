@@ -3,8 +3,6 @@ package nl.rhaydus.softcover.feature.library.presentation.collector
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,17 +20,18 @@ import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class EndSessionPauseSheetCollectorTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var dependencies: LibraryDependencies
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
-
-    private val tabKey = "status-2"
 
     @BeforeEach
     fun setUp() {
@@ -44,7 +43,9 @@ class EndSessionPauseSheetCollectorTest {
             eventChannel = Channel(Channel.BUFFERED),
         )
 
-        dependencies = mockk(relaxed = true)
+        dependencies = mockk<LibraryDependencies>(relaxed = true).also { mock ->
+            mock.stubBooksByIds { libraryBooks }
+        }
     }
 
     private fun buildBook(
@@ -78,8 +79,9 @@ class EndSessionPauseSheetCollectorTest {
             )
 
             // ----- Act -----
+            libraryBooks = listOf(dune)
+
             stateFlow.value = LibraryUiState(
-                booksByTab = persistentMapOf(tabKey to persistentListOf(dune)),
                 activeSessionBookId = 1,
                 endSessionPauseBookIds = persistentSetOf(1),
             )

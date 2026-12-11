@@ -7,12 +7,12 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterDraft
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilters
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTabStats
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.TagSectionDraft
 import nl.rhaydus.softcover.feature.library.presentation.state.filterSheetScaffoldFor
@@ -51,7 +51,7 @@ class OnFilterSheetExpandedChangeActionTest {
                 selectedTabId = selectedTabId,
                 filtersByTab = persistentMapOf(selectedTabId to committedFilters),
                 tabStatsByTab = persistentMapOf(
-                    selectedTabId to LibraryTabStats(
+                    selectedTabId to ShelfStats(
                         itemCount = 11,
                         totalPages = 0,
                     ),

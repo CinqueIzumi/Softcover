@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.database.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RawQuery
@@ -7,40 +8,84 @@ import androidx.room.RoomRawQuery
 import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.core.database.mapper.planEditionCaching
+import nl.rhaydus.softcover.core.database.mapper.shelfFacetsOf
 import nl.rhaydus.softcover.core.database.mapper.toBookAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEditionAuthorRefs
 import nl.rhaydus.softcover.core.database.mapper.toEntity
+import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.mapper.toSeriesMembershipEntities
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
+import nl.rhaydus.softcover.core.database.model.BookAuthorRow
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
-import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.BookSeriesEntity
 import nl.rhaydus.softcover.core.database.model.BookSeriesMembershipEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
+import nl.rhaydus.softcover.core.database.model.BookTagRow
+import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.EditionImageRef
+import nl.rhaydus.softcover.core.database.model.InProgressSummaryRow
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
 import nl.rhaydus.softcover.core.database.model.ListBookFull
 import nl.rhaydus.softcover.core.database.model.ListBookPositionRow
+import nl.rhaydus.softcover.core.database.model.ListEntryRow
+import nl.rhaydus.softcover.core.database.model.ListPoolSummaryRow
 import nl.rhaydus.softcover.core.database.model.ListSignatureRow
+import nl.rhaydus.softcover.core.database.model.ListSummaryRow
+import nl.rhaydus.softcover.core.database.model.PoolSummaryRow
 import nl.rhaydus.softcover.core.database.model.RankedBookEntity
 import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
+import nl.rhaydus.softcover.core.database.model.ReadHistoryRow
 import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
+import nl.rhaydus.softcover.core.database.model.ShelfBookFull
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
+import nl.rhaydus.softcover.core.database.model.ShelfSpotRow
+import nl.rhaydus.softcover.core.database.model.ShelfStatsRow
+import nl.rhaydus.softcover.core.database.model.ShelfSummaryRow
+import nl.rhaydus.softcover.core.database.model.ShelfTagCountRow
+import nl.rhaydus.softcover.core.database.model.ShelfUserTagCountRow
+import nl.rhaydus.softcover.core.database.model.StatsBookRow
+import nl.rhaydus.softcover.core.database.model.StatusCountRow
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
+import nl.rhaydus.softcover.core.database.model.UserBookReviewRow
+import nl.rhaydus.softcover.core.database.sort.LibraryShelfQuery
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
+
+private const val IN_PROGRESS_SHELF = """
+    SELECT
+        ub.id AS userBookId,
+        ub.bookId AS bookId,
+        COALESCE(
+            (SELECT MAX(rj.actionAt) FROM reading_journals rj
+                WHERE rj.userBookId = ub.id
+                    AND rj.event IN ('progress_updated', 'user_book_read_started')),
+            ''
+        ) AS sortKey
+    FROM user_books ub
+    WHERE ub.statusCode = :statusCode
+"""
+
+private const val IN_PROGRESS_ORDER = "s.sortKey DESC, s.userBookId DESC"
 
 // Room aggregates every book/edition/list/journal query onto one DAO, so the function count is
 // inherently high and keeps growing. Suppressed rather than gated — but this is a signal the DAO
@@ -50,28 +95,6 @@ import nl.rhaydus.softcover.core.domain.model.ListBook
 interface BookDao {
     // region Data fetchers
     @Transaction
-    @Query(
-        """
-            SELECT b.*
-            FROM books b
-            LEFT JOIN user_books ub ON ub.bookId = b.id
-            LEFT JOIN (
-                SELECT userBookId, MAX(actionAt) AS latestActivity
-                FROM reading_journals
-                GROUP BY userBookId
-            ) rj ON ub.id = rj.userBookId
-            WHERE ub.id IS NOT NULL OR b.id IN (SELECT bookId FROM list_books)
-            ORDER BY
-                (rj.latestActivity IS NULL) ASC,
-                rj.latestActivity DESC,
-                (ub.createdAt IS NULL) ASC,
-                ub.createdAt DESC,
-                ub.id DESC
-            """,
-    )
-    fun observeBooks(): Flow<List<BookFullEntity>>
-
-    @Transaction
     @Query("SELECT * FROM books WHERE id = :id LIMIT 1")
     fun observeBookById(id: Int): Flow<BookFullEntity?>
 
@@ -79,13 +102,6 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE id IN (:ids)")
     fun observeBooksByIds(ids: List<Int>): Flow<List<BookFullEntity>>
 
-    /**
-     * Dynamic-sort variant used by the library screen. The caller composes a SELECT against
-     * `books` (and joins `user_books`) and supplies the ORDER BY fragment — see
-     * `nl.rhaydus.softcover.core.book.data.sort.toOrderByFragment`. The observedEntities
-     * list covers every table the supported ORDER BY fragments reach into via subquery so
-     * Room re-emits whenever any of them changes.
-     */
     @Transaction
     @RawQuery(
         observedEntities = [
@@ -97,65 +113,457 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookSeriesEntity::class,
-            BookSeriesMembershipEntity::class,
             BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
+            BookUserTagEntity::class,
             ShelfManualOrderEntity::class,
             ListBookEntity::class,
+            BookListEntity::class,
         ],
     )
-    fun observeBooksRaw(query: RoomRawQuery): Flow<List<BookFullEntity>>
+    fun shelfBooksPagingSourceRaw(query: RoomRawQuery): PagingSource<Int, ShelfBookFull>
+
+    @Transaction
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun listBooksPagingSourceRaw(query: RoomRawQuery): PagingSource<Int, ListBookFull>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfStatsRaw(query: RoomRawQuery): Flow<ShelfStatsRow>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfTagCountsRaw(query: RoomRawQuery): Flow<List<ShelfTagCountRow>>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfUserTagCountsRaw(query: RoomRawQuery): Flow<List<ShelfUserTagCountRow>>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfTextsRaw(query: RoomRawQuery): Flow<List<String>>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfIntsRaw(query: RoomRawQuery): Flow<List<Int>>
+
+    @RawQuery(
+        observedEntities = [
+            BookEntity::class,
+            UserBookEntity::class,
+            UserBookReadEntity::class,
+            ReadingJournalEntity::class,
+            BookEditionEntity::class,
+            AuthorEntity::class,
+            BookAuthorCrossRef::class,
+            EditionAuthorCrossRef::class,
+            BookDeadlineEntity::class,
+            TagEntity::class,
+            BookTagCrossRef::class,
+            BookUserTagEntity::class,
+            ShelfManualOrderEntity::class,
+            ListBookEntity::class,
+            BookListEntity::class,
+        ],
+    )
+    fun observeShelfSummaryRaw(query: RoomRawQuery): Flow<ShelfSummaryRow>
+
+    fun shelfBooksPagingSource(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): PagingSource<Int, ShelfBookFull> = shelfBooksPagingSourceRaw(
+        query = LibraryShelfQuery.bookPage(
+            shelf = shelf,
+            query = query,
+        ),
+    )
+
+    fun observeShelfStats(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): Flow<ShelfStats> = observeShelfStatsRaw(
+        query = LibraryShelfQuery.bookStats(
+            shelf = shelf,
+            query = query,
+        ),
+    ).map { it.toModel() }
+
+    fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets> {
+        val readYears = if (shelf == BookShelf.Status(status = UserBookStatus.READ)) {
+            observeShelfIntsRaw(query = LibraryShelfQuery.bookReadYears(shelf = shelf))
+        } else {
+            flowOf(emptyList())
+        }
+
+        return combine(
+            observeShelfTagCountsRaw(query = LibraryShelfQuery.bookTagCounts(shelf = shelf)),
+            observeShelfUserTagCountsRaw(query = LibraryShelfQuery.bookUserTagCounts(shelf = shelf)),
+            observeShelfTextsRaw(query = LibraryShelfQuery.bookFormats(shelf = shelf)),
+            observeShelfIntsRaw(query = LibraryShelfQuery.bookReleaseYears(shelf = shelf)),
+            combine(
+                readYears,
+                observeShelfSummaryRaw(query = LibraryShelfQuery.bookSummary(shelf = shelf)),
+                ::Pair,
+            ),
+            ::shelfFacetsOf,
+        )
+    }
+
+    fun listBooksPagingSource(
+        listId: Int,
+        query: ShelfQuery,
+    ): PagingSource<Int, ListBookFull> = listBooksPagingSourceRaw(
+        query = LibraryShelfQuery.listPage(
+            listId = listId,
+            query = query,
+        ),
+    )
+
+    fun observeListStats(
+        listId: Int,
+        query: ShelfQuery,
+    ): Flow<ShelfStats> = observeShelfStatsRaw(
+        query = LibraryShelfQuery.listStats(
+            listId = listId,
+            query = query,
+        ),
+    ).map { it.toModel() }
+
+    fun observeListFacets(listId: Int): Flow<ShelfFacets> = combine(
+        observeShelfTagCountsRaw(query = LibraryShelfQuery.listTagCounts(listId = listId)),
+        observeShelfUserTagCountsRaw(query = LibraryShelfQuery.listUserTagCounts(listId = listId)),
+        observeShelfTextsRaw(query = LibraryShelfQuery.listFormats(listId = listId)),
+        observeShelfIntsRaw(query = LibraryShelfQuery.listReleaseYears(listId = listId)),
+        combine(
+            flowOf(emptyList()),
+            observeShelfSummaryRaw(query = LibraryShelfQuery.listSummary(listId = listId)),
+            ::Pair,
+        ),
+        ::shelfFacetsOf,
+    )
 
     @Transaction
     @Query("SELECT * FROM books WHERE id = :id LIMIT 1")
     suspend fun getBookById(id: Int): BookFullEntity?
 
+    @Query(
+        """
+            SELECT
+                bl.id AS id,
+                bl.name AS name,
+                bl.slug AS slug,
+                bl.ranked AS ranked,
+                (
+                    SELECT COUNT(*)
+                    FROM list_books lb
+                    WHERE lb.listId = bl.id
+                      AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+                      AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+                ) AS bookCount
+            FROM book_lists bl
+            """,
+    )
+    fun observeListSummaries(): Flow<List<ListSummaryRow>>
+
+    @Query(
+        """
+            SELECT lb.listId AS listId, lb.bookId AS bookId, lb.editionId AS editionId, lb.addedAt AS addedAt
+            FROM list_books lb
+            WHERE lb.bookId IN (:bookIds)
+              AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+              AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+            """,
+    )
+    fun observeListEntriesForBooksChunk(bookIds: List<Int>): Flow<List<ListEntryRow>>
+
+    fun observeListEntriesForBooks(bookIds: Collection<Int>): Flow<List<ListEntryRow>> {
+        val chunks = bookIds.chunkedForSqlite()
+
+        if (chunks.isEmpty()) return flowOf(emptyList())
+
+        return combine(chunks.map { observeListEntriesForBooksChunk(bookIds = it) }) { results ->
+            results.flatMap { it }
+        }
+    }
+
+    @Query(
+        """
+            SELECT lb.listId AS listId, COUNT(DISTINCT lb.bookId) AS size,
+              COALESCE(SUM(DISTINCT lb.bookId), 0) AS idSum
+            FROM list_books lb
+            WHERE EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+              AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+              AND COALESCE(
+                  (SELECT ub.statusCode FROM user_books ub WHERE ub.bookId = lb.bookId),
+                  :noStatusCode
+              ) IN (:statusCodes)
+            GROUP BY lb.listId
+            """,
+    )
+    fun observeListPoolSummaries(
+        statusCodes: List<Int>,
+        noStatusCode: Int,
+    ): Flow<List<ListPoolSummaryRow>>
+
+    @Query(
+        """
+            SELECT EXISTS (
+              SELECT 1 FROM list_books lb
+              WHERE lb.listId = :listId AND lb.bookId = :bookId
+                AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+                AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+                AND COALESCE(
+                    (SELECT ub.statusCode FROM user_books ub WHERE ub.bookId = lb.bookId),
+                    :noStatusCode
+                ) IN (:statusCodes)
+            )
+            """,
+    )
+    suspend fun isInListPool(
+        listId: Int,
+        bookId: Int,
+        statusCodes: List<Int>,
+        noStatusCode: Int,
+    ): Boolean
+
+    @Query(
+        """
+            SELECT DISTINCT lb.bookId FROM list_books lb
+            WHERE lb.listId = :listId
+              AND (:excludedBookId IS NULL OR lb.bookId != :excludedBookId)
+              AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+              AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+              AND COALESCE(
+                  (SELECT ub.statusCode FROM user_books ub WHERE ub.bookId = lb.bookId),
+                  :noStatusCode
+              ) IN (:statusCodes)
+            ORDER BY lb.bookId
+            LIMIT 1 OFFSET :offset
+            """,
+    )
+    suspend fun getListPoolBookIdAt(
+        listId: Int,
+        statusCodes: List<Int>,
+        noStatusCode: Int,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int?
+
+    @Query(
+        """
+            SELECT lb.listId AS listId, lb.bookId AS bookId, lb.editionId AS editionId, lb.addedAt AS addedAt
+            FROM list_books lb
+            WHERE lb.listId = :listId
+              AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+              AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+            """,
+    )
+    fun observeListEntries(listId: Int): Flow<List<ListEntryRow>>
+
     @Transaction
-    @Query("SELECT * FROM book_lists")
-    fun observeBookLists(): Flow<List<BookListWithBooks>>
+    @Query(
+        """
+            SELECT lb.*
+            FROM list_books lb
+            WHERE lb.listId = :listId
+              AND lb.bookId = :bookId
+              AND EXISTS (SELECT 1 FROM books b WHERE b.id = lb.bookId)
+              AND EXISTS (SELECT 1 FROM book_editions e WHERE e.id = lb.editionId)
+            ORDER BY lb.position IS NULL, lb.position, lb.addedAt IS NULL, lb.addedAt DESC, lb.listBookId DESC
+            LIMIT 1
+            """,
+    )
+    fun observeListBook(
+        listId: Int,
+        bookId: Int,
+    ): Flow<ListBookFull?>
+
+    @Query("SELECT slug FROM book_lists WHERE id = :listId")
+    fun observeListSlug(listId: Int): Flow<String?>
 
     @Query("SELECT id, signature FROM book_lists")
     suspend fun getCachedListSignatures(): List<ListSignatureRow>
 
-    /**
-     * Sorts user_books matching [statusCode] by the most recent
-     * reading_journals.actionAt whose event is in [events], descending.
-     *
-     * Books without any matching journal event fall to the bottom, ordered by
-     * ub.id DESC as a stable tiebreaker. This can happen when the server
-     * never emitted the expected status event for a record.
-     */
     @Transaction
     @Query(
         """
                 SELECT b.*
-                FROM books b
-
-                INNER JOIN user_books ub
-                    ON ub.bookId = b.id
-
-                LEFT JOIN (
-                    SELECT userBookId, MAX(actionAt) AS latestEvent
-                    FROM reading_journals
-                    WHERE event IN (:events)
-                    GROUP BY userBookId
-                ) rj
-                    ON ub.id = rj.userBookId
-
-                WHERE ub.statusCode = :statusCode
-
-                ORDER BY
-                    (rj.latestEvent IS NULL) ASC,
-                    rj.latestEvent DESC,
-                    ub.id DESC
+                FROM ($IN_PROGRESS_SHELF) s
+                INNER JOIN books b ON b.id = s.bookId
+                ORDER BY $IN_PROGRESS_ORDER
+                LIMIT -1 OFFSET :skip
             """,
     )
-    fun getBooksByStatusAndEvents(
+    fun inProgressPagingSource(
         statusCode: Int,
-        events: List<String>,
-    ): Flow<List<BookFullEntity>>
+        skip: Int,
+    ): PagingSource<Int, ShelfBookFull>
+
+    @Transaction
+    @Query(
+        """
+                SELECT b.*
+                FROM ($IN_PROGRESS_SHELF) s
+                INNER JOIN books b ON b.id = s.bookId
+                ORDER BY $IN_PROGRESS_ORDER
+                LIMIT :limit
+            """,
+    )
+    fun observeInProgressBooks(
+        statusCode: Int,
+        limit: Int,
+    ): Flow<List<ShelfBookFull>>
+
+    @Query(
+        """
+                SELECT
+                    COUNT(*) AS bookCount,
+                    AVG(
+                        (SELECT COALESCE(r.progress, 0) FROM user_book_reads r
+                            WHERE r.userBookId = ub.id
+                            ORDER BY (r.finishedAt IS NULL) DESC, (r.id < 0) DESC, r.id DESC
+                            LIMIT 1)
+                    ) AS averageProgress
+                FROM user_books ub
+                WHERE ub.statusCode = :statusCode
+            """,
+    )
+    fun observeInProgressSummary(statusCode: Int): Flow<InProgressSummaryRow>
+
+    @Query(
+        """
+                SELECT
+                    t.bookId AS bookId,
+                    (SELECT COUNT(*) FROM ($IN_PROGRESS_SHELF) s
+                        WHERE s.sortKey > t.sortKey
+                            OR (s.sortKey = t.sortKey AND s.userBookId > t.userBookId)) AS position,
+                    (SELECT COUNT(*) FROM user_books WHERE statusCode = :statusCode) AS total
+                FROM ($IN_PROGRESS_SHELF) t
+                ORDER BY (t.bookId = :preferredBookId) DESC, t.sortKey DESC, t.userBookId DESC
+                LIMIT 1
+            """,
+    )
+    fun observeInProgressSpot(
+        statusCode: Int,
+        preferredBookId: Int?,
+    ): Flow<ShelfSpotRow?>
+
+    @Query(
+        """
+                SELECT s.bookId
+                FROM ($IN_PROGRESS_SHELF) s
+                ORDER BY $IN_PROGRESS_ORDER
+                LIMIT 1 OFFSET :position
+            """,
+    )
+    suspend fun getInProgressBookIdAt(
+        statusCode: Int,
+        position: Int,
+    ): Int?
 
     @Transaction
     @Query(
@@ -172,46 +580,14 @@ interface BookDao {
                     (ub.createdAt IS NULL) ASC,
                     ub.createdAt DESC,
                     ub.id DESC
+
+                LIMIT :limit
             """,
     )
-    fun getBooksByStatusSortedByCreatedAt(statusCode: Int): Flow<List<BookFullEntity>>
-
-    @Transaction
-    @Query(
-        """
-                SELECT b.*
-                FROM books b
-
-                INNER JOIN user_books ub
-                    ON ub.bookId = b.id
-
-                LEFT JOIN (
-                    SELECT userBookId, MAX(finishedAt) AS latestFinishedAt
-                    FROM user_book_reads
-                    WHERE finishedAt IS NOT NULL
-                    GROUP BY userBookId
-                ) ubr
-                    ON ub.id = ubr.userBookId
-
-                LEFT JOIN (
-                    SELECT userBookId, MAX(actionAt) AS latestReadFinished
-                    FROM reading_journals
-                    WHERE event = 'user_book_read_finished'
-                    GROUP BY userBookId
-                ) rj
-                    ON ub.id = rj.userBookId
-
-                WHERE ub.statusCode = :statusCode
-
-                ORDER BY
-                    (ubr.latestFinishedAt IS NULL) ASC,
-                    ubr.latestFinishedAt DESC,
-                    (rj.latestReadFinished IS NULL) ASC,
-                    rj.latestReadFinished DESC,
-                    ub.id DESC
-            """,
-    )
-    fun getReadBooks(statusCode: Int): Flow<List<BookFullEntity>>
+    fun observeNewestBooksWithStatus(
+        statusCode: Int,
+        limit: Int,
+    ): Flow<List<BookFullEntity>>
 
     @Query("SELECT id FROM user_books")
     suspend fun getAllUserBookIds(): List<Int>
@@ -224,6 +600,195 @@ interface BookDao {
 
     @Query("SELECT id FROM user_books WHERE statusCode IN (:statusCodes)")
     suspend fun getUserBookIdsByStatuses(statusCodes: List<Int>): List<Int>
+
+    @Query(
+        """
+            SELECT bookId FROM user_books WHERE bookId IN (:bookIds)
+            UNION
+            SELECT bookId FROM list_books WHERE bookId IN (:bookIds)
+            """,
+    )
+    fun observeLibraryBookIdsAmong(bookIds: List<Int>): Flow<List<Int>>
+
+    @Query(
+        """
+            SELECT ub.statusCode AS statusCode, COUNT(*) AS bookCount
+            FROM books b
+            LEFT JOIN user_books ub ON ub.bookId = b.id
+            WHERE ub.id IS NOT NULL OR b.id IN (SELECT bookId FROM list_books)
+            GROUP BY ub.statusCode
+            """,
+    )
+    fun observeLibraryStatusCounts(): Flow<List<StatusCountRow>>
+
+    @Query(
+        """
+            SELECT COUNT(*) AS size, COALESCE(SUM(bookId), 0) AS idSum
+            FROM user_books WHERE statusCode = :statusCode
+            """,
+    )
+    fun observeStatusPoolSummary(statusCode: Int): Flow<PoolSummaryRow>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM user_books WHERE bookId = :bookId AND statusCode = :statusCode)")
+    suspend fun hasBookWithStatus(
+        bookId: Int,
+        statusCode: Int,
+    ): Boolean
+
+    @Query(
+        """
+            SELECT bookId FROM user_books
+            WHERE statusCode = :statusCode AND (:excludedBookId IS NULL OR bookId != :excludedBookId)
+            ORDER BY bookId
+            LIMIT 1 OFFSET :offset
+            """,
+    )
+    suspend fun getStatusPoolBookIdAt(
+        statusCode: Int,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int?
+
+    @Query("SELECT bookId FROM user_books WHERE bookId IN (:bookIds) AND statusCode IN (:statusCodes)")
+    fun observeBookIdsByStatusesAmong(
+        bookIds: List<Int>,
+        statusCodes: List<Int>,
+    ): Flow<List<Int>>
+
+    @Query(
+        """
+            SELECT t.name
+            FROM book_tag_cross_ref bt
+            INNER JOIN tags t ON t.id = bt.tagId
+            WHERE t.category = :category
+              AND bt.bookId IN (SELECT bookId FROM user_books UNION SELECT bookId FROM list_books)
+            GROUP BY t.name
+            ORDER BY COUNT(*) DESC, LOWER(t.name) ASC, t.name ASC
+            LIMIT :limit
+            """,
+    )
+    fun observeTopTagNames(
+        category: String,
+        limit: Int,
+    ): Flow<List<String>>
+
+    @Query(
+        """
+            SELECT ub.bookId
+            FROM user_books ub
+            INNER JOIN book_series_membership m ON m.bookId = ub.bookId
+            WHERE m.seriesId = :seriesId
+            LIMIT 1
+            """,
+    )
+    suspend fun getShelvedBookIdInSeries(seriesId: Int): Int?
+
+    @Query("SELECT bookId FROM user_books")
+    fun observeShelvedBookIds(): Flow<List<Int>>
+
+    @Transaction
+    @Query(
+        """
+            SELECT
+                ub.id AS userBookId,
+                ub.bookId AS bookId,
+                ub.statusCode AS statusCode,
+                ub.dateAdded AS dateAdded,
+                COALESCE(
+                    (SELECT e.pages FROM book_editions e WHERE e.id = ub.editionId AND e.bookId = ub.bookId),
+                    b.pages
+                ) AS pages,
+                ub.rating AS rating,
+                ub.lastReadDate AS lastReadDate,
+                (
+                    SELECT MAX(j.actionAt)
+                    FROM reading_journals j
+                    WHERE j.userBookId = ub.id AND j.event = :stoppedEvent
+                ) AS stoppedAt
+            FROM user_books ub
+            INNER JOIN books b ON b.id = ub.bookId
+            WHERE ub.statusCode IN (:statusCodes)
+            """,
+    )
+    fun observeReadHistoryRows(
+        statusCodes: List<Int>,
+        stoppedEvent: String,
+    ): Flow<List<ReadHistoryRow>>
+
+    @Query(
+        """
+            SELECT
+                ub.bookId AS bookId,
+                b.title AS title,
+                b.releaseYear AS releaseYear,
+                e.readingFormatId AS readingFormatId,
+                e.language AS language
+            FROM user_books ub
+            INNER JOIN books b ON b.id = ub.bookId
+            LEFT JOIN book_editions e ON e.id = ub.editionId AND e.bookId = ub.bookId
+            WHERE ub.statusCode IN (:statusCodes)
+            """,
+    )
+    fun observeStatsBookRows(statusCodes: List<Int>): Flow<List<StatsBookRow>>
+
+    @Query(
+        """
+            SELECT e.id
+            FROM user_books ub
+            INNER JOIN book_editions e ON e.id = ub.editionId AND e.bookId = ub.bookId
+            WHERE ub.statusCode IN (:statusCodes) AND e.languageFetched = 0
+            """,
+    )
+    suspend fun getUnfetchedReaderEditionIds(statusCodes: List<Int>): List<Int>
+
+    @Query(
+        """
+            SELECT c.bookId AS bookId, a.*
+            FROM user_books ub
+            INNER JOIN book_author_cross_ref c ON c.bookId = ub.bookId AND c.isPrimaryAuthor = 1
+            INNER JOIN authors a ON a.id = c.authorId
+            WHERE ub.statusCode IN (:statusCodes)
+            """,
+    )
+    fun observeShelvedPrimaryAuthorRows(statusCodes: List<Int>): Flow<List<BookAuthorRow>>
+
+    @Query(
+        """
+            SELECT c.bookId AS bookId, t.id AS tagId, t.name AS name, t.category AS category, c.count AS count
+            FROM user_books ub
+            INNER JOIN book_tag_cross_ref c ON c.bookId = ub.bookId
+            INNER JOIN tags t ON t.id = c.tagId
+            WHERE ub.statusCode IN (:statusCodes) AND t.category = :category
+            """,
+    )
+    fun observeShelvedTagRows(
+        statusCodes: List<Int>,
+        category: String,
+    ): Flow<List<BookTagRow>>
+
+    @Query(
+        """
+            SELECT bookId, reviewSlateJson, reviewedAt
+            FROM user_books
+            WHERE reviewSlateJson IS NOT NULL
+            """,
+    )
+    fun observeUserBookReviewRows(): Flow<List<UserBookReviewRow>>
+
+    @Transaction
+    @Query(
+        """
+            SELECT b.* FROM books b
+            JOIN user_books ub ON ub.bookId = b.id
+            WHERE ub.id IN (:userBookIds)
+            """,
+    )
+    suspend fun getBooksByUserBookIdsChunk(userBookIds: List<Int>): List<BookFullEntity>
+
+    @Transaction
+    suspend fun getBooksByUserBookIds(userBookIds: Collection<Int>): List<BookFullEntity> = userBookIds
+        .chunkedForSqlite()
+        .flatMap { getBooksByUserBookIdsChunk(userBookIds = it) }
 
     @Query("SELECT id FROM books WHERE id IN (:bookIds)")
     suspend fun getExistingBookIdsChunk(bookIds: List<Int>): List<Int>
@@ -1137,9 +1702,6 @@ interface BookDao {
     }
     // endregion
     // region Shelf manual order
-    @Query("SELECT * FROM shelf_manual_order WHERE statusCode = :statusCode ORDER BY position ASC")
-    fun observeShelfManualOrder(statusCode: Int): Flow<List<ShelfManualOrderEntity>>
-
     @Upsert
     suspend fun upsertShelfManualOrder(rows: List<ShelfManualOrderEntity>)
 
@@ -1165,6 +1727,30 @@ interface BookDao {
      * [prefixBookIds] that previously had a position elsewhere is moved into the prefix range by
      * the upsert (PK is `statusCode, bookId`, so the old row is overwritten).
      */
+    @RawQuery
+    suspend fun getShelfBookIdsRaw(query: RoomRawQuery): List<Int>
+
+    @Transaction
+    suspend fun applyShelfManualOrderRange(
+        status: BookShelf.Status,
+        query: ShelfQuery,
+        startPosition: Int,
+        orderedBookIds: List<Int>,
+    ) {
+        val aboveRange = getShelfBookIdsRaw(
+            query = LibraryShelfQuery.bookIdPrefix(
+                shelf = status,
+                query = query,
+                limit = startPosition,
+            ),
+        )
+
+        applyShelfManualOrderPrefix(
+            statusCode = status.status.code,
+            prefixBookIds = aboveRange + orderedBookIds,
+        )
+    }
+
     @Transaction
     suspend fun applyShelfManualOrderPrefix(
         statusCode: Int,

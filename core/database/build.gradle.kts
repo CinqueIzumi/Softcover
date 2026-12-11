@@ -12,6 +12,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:domain"))
+            api(libs.paging.common)
+
+            implementation(libs.room.paging)
 
             implementation(libs.rhaydus.coreCommon)
             implementation(libs.kotlinx.serialization.json)

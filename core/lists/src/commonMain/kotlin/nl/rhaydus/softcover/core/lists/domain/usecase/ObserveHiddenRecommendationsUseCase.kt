@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.lists.domain.usecase
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.lists.domain.model.HiddenRecommendation
 import nl.rhaydus.softcover.core.lists.domain.repository.HiddenRecommendationsRepository
@@ -7,5 +8,5 @@ import nl.rhaydus.softcover.core.lists.domain.repository.HiddenRecommendationsRe
 class ObserveHiddenRecommendationsUseCase(
     private val hiddenRecommendationsRepository: HiddenRecommendationsRepository,
 ) {
-    operator fun invoke(): Flow<List<HiddenRecommendation>> = hiddenRecommendationsRepository.hiddenRecommendations
+    operator fun invoke(): Flow<PagingData<HiddenRecommendation>> = hiddenRecommendationsRepository.hiddenRecommendations
 }

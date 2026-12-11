@@ -13,12 +13,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.profile.domain.mapper.dnfBook
-import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
+import nl.rhaydus.softcover.core.profile.domain.mapper.dnfRow
+import nl.rhaydus.softcover.core.profile.domain.mapper.readRow
 import nl.rhaydus.softcover.core.profile.domain.mapper.unfinishedRead
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -27,22 +26,20 @@ import kotlin.time.Instant
 
 class ObserveReadingActivityUseCaseTest {
     private lateinit var observeProgressUpdatesUseCase: ObserveProgressUpdatesUseCase
-    private lateinit var getReadUserBooksUseCase: GetReadUserBooksUseCase
-    private lateinit var getDidNotFinishUserBooksUseCase: GetDidNotFinishUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
 
     @BeforeEach
     fun setUp() {
         observeProgressUpdatesUseCase = mockk()
-        getReadUserBooksUseCase = mockk()
-        getDidNotFinishUserBooksUseCase = mockk()
+        booksRepository = mockk()
 
         every {
-            getReadUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
+            booksRepository.observeReadHistories()
+        } returns flowOf(emptyList())
 
         every {
-            getDidNotFinishUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
+            booksRepository.observeReadHistories()
+        } returns flowOf(emptyList<ReadHistory>())
     }
 
     private fun TestScope.buildUseCase(): ObserveReadingActivityUseCase {
@@ -51,8 +48,7 @@ class ObserveReadingActivityUseCaseTest {
         return ObserveReadingActivityUseCase(
             observePageCreditInputsUseCase = ObservePageCreditInputsUseCase(
                 observeProgressUpdatesUseCase = observeProgressUpdatesUseCase,
-                getReadUserBooksUseCase = getReadUserBooksUseCase,
-                getDidNotFinishUserBooksUseCase = getDidNotFinishUserBooksUseCase,
+                booksRepository = booksRepository,
             ),
             timeZone = TimeZone.UTC,
             appDispatchers = AppDispatchers(
@@ -111,7 +107,7 @@ class ObserveReadingActivityUseCaseTest {
         @Test
         fun `re-emits when a finished book's remainder appears`() = runTest {
             // ----- Arrange -----
-            val readBooks = MutableStateFlow(emptyList<Book>())
+            val readBooks = MutableStateFlow(emptyList<ReadHistory>())
 
             every {
                 observeProgressUpdatesUseCase()
@@ -126,7 +122,7 @@ class ObserveReadingActivityUseCaseTest {
             )
 
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeReadHistories()
             } returns readBooks
 
             // ----- Act & Assert -----
@@ -134,7 +130,7 @@ class ObserveReadingActivityUseCaseTest {
                 awaitItem().pagesByDay.values.sum() shouldBe 40
 
                 readBooks.value = listOf(
-                    readBook(
+                    readRow(
                         id = 1,
                         finishedAt = "2026-03-12",
                         pages = 100,
@@ -154,7 +150,7 @@ class ObserveReadingActivityUseCaseTest {
         @Test
         fun `re-emits when a stopped book's remainder appears`() = runTest {
             // ----- Arrange -----
-            val stoppedBooks = MutableStateFlow(emptyList<Book>())
+            val stoppedBooks = MutableStateFlow(emptyList<ReadHistory>())
 
             every {
                 observeProgressUpdatesUseCase()
@@ -169,7 +165,7 @@ class ObserveReadingActivityUseCaseTest {
             )
 
             every {
-                getDidNotFinishUserBooksUseCase()
+                booksRepository.observeReadHistories()
             } returns stoppedBooks
 
             // ----- Act & Assert -----
@@ -177,7 +173,7 @@ class ObserveReadingActivityUseCaseTest {
                 awaitItem().pagesByDay.values.sum() shouldBe 40
 
                 stoppedBooks.value = listOf(
-                    dnfBook(
+                    dnfRow(
                         id = 1,
                         stoppedAt = "2026-03-12T12:00:00.000000",
                         pages = 300,

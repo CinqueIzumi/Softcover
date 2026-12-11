@@ -5,6 +5,7 @@ import nl.rhaydus.common.AppLog
 import nl.rhaydus.designsystem.util.SnackBarManager
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
+import nl.rhaydus.softcover.feature.library.presentation.screenmodel.loadBooks
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.toad.ActionScope
@@ -14,7 +15,7 @@ import nl.rhaydus.toad.ActionScope
  * new list, and the chooser they started in reopens with it on screen and ticked.
  *
  * Distinct from [OnBulkToggleListMembershipAction] rather than a special case of it, because that
- * action resolves the list out of `customLists` and returns early when it is absent. A list created a
+ * action resolves the list out of screen state and returns early when it is absent. A list created a
  * moment ago has been written to the database but has only *started* its trip back to screen state
  * through the lists `Flow`, so it is routinely still missing here — routing this through the toggle
  * action would silently drop the books often enough to look random. Nothing needs looking up anyway: a
@@ -29,7 +30,7 @@ internal class OnBulkAddToNewListAction(
         dependencies: LibraryDependencies,
         scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>,
     ) {
-        val books = scope.currentState.resolveSelectedBooks()
+        val books = dependencies.loadBooks(ids = scope.currentState.selectedBookIds)
 
         // Reopened first so the chooser is already back by the time the writes land — the rows show
         // their own in-flight state, which is the feedback this path wants.

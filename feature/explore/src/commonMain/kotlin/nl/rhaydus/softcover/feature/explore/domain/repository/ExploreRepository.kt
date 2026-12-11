@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.feature.explore.domain.repository
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeries
@@ -15,9 +16,20 @@ interface ExploreRepository {
 
     /** Whether a further page might exist for the search currently backing [queriedBooks]. */
     val queriedBooksHasMore: Flow<Boolean>
-    val dismissedContinueSeriesIds: Flow<List<Int>>
-    val dismissedContinueSeriesBooks: Flow<List<DismissedSeriesBook>>
-    val dismissedContinueSeries: Flow<List<DismissedSeries>>
+    val dismissedContinueSeriesBooks: Flow<PagingData<DismissedSeriesBook>>
+    val dismissedContinueSeries: Flow<PagingData<DismissedSeries>>
+    val dismissedContinueSeriesBooksCount: Flow<Int>
+    val dismissedContinueSeriesCount: Flow<Int>
+
+    fun observeContinueSeriesSeeds(limit: Int): Flow<List<SeriesContinuationSeed>>
+
+    fun observeDismissedContinueSeriesBookIdsAmong(bookIds: Collection<Int>): Flow<Set<Int>>
+
+    fun observeDismissedContinueSeriesIdsAmong(seriesIds: Collection<Int>): Flow<Set<Int>>
+
+    suspend fun getDismissedContinueSeriesBooksMissingMetadata(limit: Int): List<DismissedSeriesBook>
+
+    suspend fun getDismissedContinueSeriesMissingMetadata(limit: Int): List<DismissedSeries>
 
     suspend fun fetchNextInSeries(
         seriesId: Int,
@@ -62,6 +74,7 @@ interface ExploreRepository {
     suspend fun fetchBooksByGenre(
         genre: String,
         limit: Int,
+        offset: Int,
     ): List<Book>
 
     /** The books [fetchBooksByGenre] already cached for [genre] this session, or null when it would fetch. */

@@ -10,14 +10,18 @@ class OnHoldFoldMapperTest {
     private fun books(count: Int): List<Book> = List(count) { mockk<Book>(relaxed = true) }
 
     @Nested
-    inner class ToOnHoldFold {
+    inner class OnHoldFoldFor {
         @Test
         fun `a single book reads as one book`() {
             // ----- Arrange -----
             val books = books(count = 1)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = false)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = false,
+            )
 
             // ----- Assert -----
             result.header.eyebrow shouldBe "On hold · 1 book"
@@ -30,7 +34,11 @@ class OnHoldFoldMapperTest {
             val books = books(count = 7)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = false)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = false,
+            )
 
             // ----- Assert -----
             result.header.eyebrow shouldBe "On hold · 7 books"
@@ -43,7 +51,11 @@ class OnHoldFoldMapperTest {
             val books = books(count = 2)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = true)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = true,
+            )
 
             // ----- Assert -----
             result.fanCovers.size shouldBe 2
@@ -55,7 +67,11 @@ class OnHoldFoldMapperTest {
             val books = books(count = 7)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = true)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = true,
+            )
 
             // ----- Assert -----
             result.fanCovers.size shouldBe 3
@@ -67,7 +83,11 @@ class OnHoldFoldMapperTest {
             val books = books(count = 2)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = true)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = true,
+            )
 
             // ----- Assert -----
             result.folded shouldBe true
@@ -80,11 +100,32 @@ class OnHoldFoldMapperTest {
             val books = books(count = 2)
 
             // ----- Act -----
-            val result = books.toOnHoldFold(folded = false)
+            val result = onHoldFoldFor(
+                bookCount = books.size,
+                fanBooks = books,
+                folded = false,
+            )
 
             // ----- Assert -----
             result.folded shouldBe false
             result.stateDescription shouldBe "Open"
+        }
+
+        @Test
+        fun `counts every book on hold, not only the fanned ones`() {
+            // ----- Arrange -----
+            val fanBooks = books(count = 3)
+
+            // ----- Act -----
+            val result = onHoldFoldFor(
+                bookCount = 40,
+                fanBooks = fanBooks,
+                folded = true,
+            )
+
+            // ----- Assert -----
+            result.header.eyebrow shouldBe "On hold · 40 books"
+            result.fanCovers.size shouldBe 3
         }
     }
 }

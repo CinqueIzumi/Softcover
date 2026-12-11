@@ -15,8 +15,8 @@ import nl.rhaydus.softcover.core.component.badge.BadgeUiModel
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
@@ -75,18 +75,19 @@ class EditionSelectionCollectorTest {
         owned = false,
     )
 
-    private fun buildOwnedList(editionId: Int): BookList = BookList(
+    private val ownedList = BookListSummary(
         id = 1,
         name = "Owned",
         slug = "owned",
-        books = listOf(
-            ListBook(
-                listBookId = 1,
-                listId = 1,
-                bookId = 0,
-                editionId = editionId,
-            ),
-        ),
+        ranked = false,
+        bookCount = 1,
+    )
+
+    private fun ownedEntry(editionId: Int): ListEntry = ListEntry(
+        listId = ownedList.id,
+        bookId = 0,
+        editionId = editionId,
+        addedAt = null,
     )
 
     @Nested
@@ -98,7 +99,8 @@ class EditionSelectionCollectorTest {
 
             stateFlow.value = buildBookDetailUiState().copy(
                 previewEdition = displayed,
-                userLists = persistentListOf(buildOwnedList(editionId = displayed.id)),
+                listSummaries = persistentListOf(ownedList),
+                listEntries = persistentListOf(ownedEntry(editionId = displayed.id)),
             )
 
             val collector = EditionSelectionCollector()
@@ -124,7 +126,8 @@ class EditionSelectionCollectorTest {
 
             stateFlow.value = buildBookDetailUiState().copy(
                 previewEdition = displayed,
-                userLists = persistentListOf(buildOwnedList(editionId = ownedElsewhere.id)),
+                listSummaries = persistentListOf(ownedList),
+                listEntries = persistentListOf(ownedEntry(editionId = ownedElsewhere.id)),
             )
 
             val collector = EditionSelectionCollector()

@@ -17,16 +17,13 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.designsystem.util.SnackBarManager
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
-import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookRecommendationsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveLibraryRecommendationCountsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookRecommendationsUseCase
-import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.PickedPerson
 import nl.rhaydus.softcover.core.domain.model.RecommendationPick
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import nl.rhaydus.softcover.feature.book_detail.presentation.buildBookDetailUiState
-import nl.rhaydus.softcover.feature.book_detail.presentation.buildQuoteBook
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.mapper.recommenderKey
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
@@ -42,8 +39,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnSaveRecommendActionTest {
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
-    private lateinit var observeAllBookRecommendationsUseCase: ObserveAllBookRecommendationsUseCase
+    private lateinit var observeLibraryRecommendationCountsUseCase: ObserveLibraryRecommendationCountsUseCase
     private lateinit var observeRecommendersUseCase: ObserveRecommendersUseCase
     private lateinit var saveBookRecommendationsUseCase: SaveBookRecommendationsUseCase
     private val saved = mutableListOf<List<RecommendationPick>>()
@@ -91,49 +87,10 @@ class OnSaveRecommendActionTest {
         saved.clear()
         draftWhenSaving.clear()
 
-        getAllUserBooksUseCase = mockk<GetAllUserBooksUseCase>().also {
+        observeLibraryRecommendationCountsUseCase = mockk<ObserveLibraryRecommendationCountsUseCase>().also {
             every {
                 it()
-            } returns flowOf(listOf(buildQuoteBook(id = 7), buildQuoteBook(id = 8)))
-        }
-
-        observeAllBookRecommendationsUseCase = mockk<ObserveAllBookRecommendationsUseCase>().also {
-            every {
-                it()
-            } returns flowOf(
-                listOf(
-                    BookRecommendation(
-                        bookId = 7,
-                        recommenderId = 2,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 8,
-                        recommenderId = 2,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 7,
-                        recommenderId = 1,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 99,
-                        recommenderId = 3,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 99,
-                        recommenderId = 3,
-                        note = null,
-                    ),
-                    BookRecommendation(
-                        bookId = 98,
-                        recommenderId = 3,
-                        note = null,
-                    ),
-                ),
-            )
+            } returns flowOf(mapOf(2L to 2, 1L to 1))
         }
 
         observeRecommendersUseCase = mockk<ObserveRecommendersUseCase>().also {
@@ -182,12 +139,8 @@ class OnSaveRecommendActionTest {
 
         return mockk<BookDetailDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
-
-            every {
-                mock.observeAllBookRecommendationsUseCase
-            } returns observeAllBookRecommendationsUseCase
+                mock.observeLibraryRecommendationCountsUseCase
+            } returns observeLibraryRecommendationCountsUseCase
 
             every {
                 mock.observeRecommendersUseCase
@@ -315,7 +268,7 @@ class OnSaveRecommendActionTest {
         fun `sends MutationFailedEvent without saving when the ordering inputs cannot be read`() = runTest {
             // ----- Arrange -----
             every {
-                getAllUserBooksUseCase()
+                observeLibraryRecommendationCountsUseCase()
             } returns flow { throw RuntimeException("read failed") }
 
             open(draft = draft(ann))

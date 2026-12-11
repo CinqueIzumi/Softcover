@@ -5,16 +5,14 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
@@ -34,6 +32,11 @@ class RearrangeChipCollectorTest {
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val readingTab = LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING)
+
+    private fun stats(itemCount: Int) = ShelfStats(
+        itemCount = itemCount,
+        totalPages = 0,
+    )
 
     @BeforeEach
     fun setUp() {
@@ -55,7 +58,7 @@ class RearrangeChipCollectorTest {
     @Nested
     inner class OnLaunch {
         @Test
-        fun `a tab present in displayBooksByTab but absent from booksByTab gets no chip`() = runTest(testDispatcher) {
+        fun `a tab with a single item gets no chip`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val collector = RearrangeChipCollector()
 
@@ -70,7 +73,7 @@ class RearrangeChipCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(readingTab),
                 sortModeByTab = persistentMapOf(readingTab.id to LibrarySortMode.MANUAL),
-                displayBooksByTab = persistentMapOf(readingTab.id to List(2) { mockk<Book>() }.toImmutableList()),
+                tabStatsByTab = persistentMapOf(readingTab.id to stats(itemCount = 1)),
             )
 
             // ----- Assert -----
@@ -86,12 +89,12 @@ class RearrangeChipCollectorTest {
                 listName = "Winter reading",
             )
 
-            val rankedList = BookList(
+            val rankedList = BookListSummary(
                 id = 10,
                 name = "Winter reading",
                 slug = "winter-reading",
                 ranked = true,
-                books = emptyList(),
+                bookCount = 2,
             )
 
             val collector = RearrangeChipCollector()
@@ -107,9 +110,8 @@ class RearrangeChipCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(customListTab),
                 sortModeByTab = persistentMapOf(customListTab.id to LibrarySortMode.ORDER),
-                editionsByTab = persistentMapOf(customListTab.id to List(2) { mockk<BookEdition>() }.toImmutableList()),
-                displayEditionsByTab = persistentMapOf(customListTab.id to List(2) { mockk<BookEdition>() }.toImmutableList()),
-                customLists = persistentListOf(rankedList),
+                tabStatsByTab = persistentMapOf(customListTab.id to stats(itemCount = 2)),
+                listSummaries = persistentListOf(rankedList),
             )
 
             // ----- Assert -----
@@ -132,7 +134,7 @@ class RearrangeChipCollectorTest {
             stateFlow.value = LibraryUiState(
                 visibleTabs = persistentListOf(readingTab),
                 sortModeByTab = persistentMapOf(readingTab.id to LibrarySortMode.MANUAL),
-                displayBooksByTab = persistentMapOf(readingTab.id to List(2) { mockk<Book>() }.toImmutableList()),
+                tabStatsByTab = persistentMapOf(readingTab.id to stats(itemCount = 2)),
             )
 
             val chipByTabAfterFirstEmit = stateFlow.value.rearrangeChipByTab

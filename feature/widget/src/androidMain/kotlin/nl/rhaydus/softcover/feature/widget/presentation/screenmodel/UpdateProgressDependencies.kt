@@ -5,8 +5,8 @@ import android.content.Intent
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveCurrentlyReadingSpotUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
@@ -19,7 +19,7 @@ import nl.rhaydus.toad.ActionDependencies
 internal class UpdateProgressDependencies(
     val context: Context,
     val getUserIdAsFlow: GetUserIdAsFlowUseCase,
-    val getCurrentlyReadingUserBooks: GetCurrentlyReadingUserBooksUseCase,
+    val observeCurrentlyReadingSpot: ObserveCurrentlyReadingSpotUseCase,
     val recordBookProgress: RecordBookProgressUseCase,
     val markBookAsRead: MarkBookAsReadUseCase,
     val progressSheetSlice: ProgressSheetSlice,

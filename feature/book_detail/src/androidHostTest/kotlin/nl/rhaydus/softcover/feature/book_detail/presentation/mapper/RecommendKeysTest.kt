@@ -1,98 +1,11 @@
 package nl.rhaydus.softcover.feature.book_detail.presentation.mapper
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.domain.model.BookRecommendation
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class RecommendKeysTest {
-    @Nested
-    inner class RecommendationCounts {
-        @Test
-        fun `counts recommendations per recommender`() {
-            // ----- Arrange -----
-            val recommendations = listOf(
-                BookRecommendation(
-                    bookId = 1,
-                    recommenderId = 10,
-                    note = null,
-                ),
-                BookRecommendation(
-                    bookId = 2,
-                    recommenderId = 10,
-                    note = null,
-                ),
-                BookRecommendation(
-                    bookId = 2,
-                    recommenderId = 11,
-                    note = null,
-                ),
-            )
-
-            // ----- Act -----
-            val result = recommendationCounts(
-                recommendations = recommendations,
-                libraryBookIds = setOf(1, 2),
-            )
-
-            // ----- Assert -----
-            result shouldBe mapOf(10L to 2, 11L to 1)
-        }
-
-        @Test
-        fun `ignores books that are not in the library`() {
-            // ----- Arrange -----
-            val recommendations = listOf(
-                BookRecommendation(
-                    bookId = 1,
-                    recommenderId = 10,
-                    note = null,
-                ),
-                BookRecommendation(
-                    bookId = 3,
-                    recommenderId = 10,
-                    note = null,
-                ),
-                BookRecommendation(
-                    bookId = 3,
-                    recommenderId = 11,
-                    note = null,
-                ),
-            )
-
-            // ----- Act -----
-            val result = recommendationCounts(
-                recommendations = recommendations,
-                libraryBookIds = setOf(1),
-            )
-
-            // ----- Assert -----
-            result shouldBe mapOf(10L to 1)
-        }
-
-        @Test
-        fun `counts nothing for an empty library`() {
-            // ----- Arrange -----
-            val recommendations = listOf(
-                BookRecommendation(
-                    bookId = 1,
-                    recommenderId = 10,
-                    note = null,
-                ),
-            )
-
-            // ----- Act -----
-            val result = recommendationCounts(
-                recommendations = recommendations,
-                libraryBookIds = emptySet(),
-            )
-
-            // ----- Assert -----
-            result shouldBe emptyMap()
-        }
-    }
-
     @Nested
     inner class OrderedByCount {
         @Test

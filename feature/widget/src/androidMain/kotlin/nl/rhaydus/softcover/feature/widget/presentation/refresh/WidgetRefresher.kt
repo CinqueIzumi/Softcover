@@ -19,17 +19,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.common.runCatchingCancellable
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetWantToReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveCurrentlyReadingSpotUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressSummaryUseCase
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.NO_USER_ID
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdAsFlowUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveAllQuotesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
 import nl.rhaydus.softcover.feature.widget.domain.model.QuoteFetchTracker
 import nl.rhaydus.softcover.feature.widget.domain.model.TrendingFeed
 import nl.rhaydus.softcover.feature.widget.domain.model.TrendingFetchTracker
+import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickCandidatesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveTrendingFeedUseCase
 import nl.rhaydus.softcover.feature.widget.presentation.glance.BackgroundWidgetRenderer
 import nl.rhaydus.softcover.feature.widget.presentation.glance.CurrentlyReadingWidget
@@ -52,9 +53,9 @@ internal class WidgetRefresher(
     private val widgets: List<GlanceAppWidget>,
     private val getThemeConfiguration: GetThemeConfigurationUseCase,
     private val getUserIdAsFlow: GetUserIdAsFlowUseCase,
-    private val getCurrentlyReadingUserBooks: GetCurrentlyReadingUserBooksUseCase,
-    private val getWantToReadUserBooks: GetWantToReadUserBooksUseCase,
-    private val getAllUserLists: GetAllUserListsUseCase,
+    private val observeCurrentlyReadingSpot: ObserveCurrentlyReadingSpotUseCase,
+    private val observeInProgressSummary: ObserveInProgressSummaryUseCase,
+    private val observeRandomPickCandidates: ObserveRandomPickCandidatesUseCase,
     private val observeTrendingFeed: ObserveTrendingFeedUseCase,
     private val trendingRefreshScheduler: TrendingRefreshScheduler,
     private val observeAllQuotes: ObserveAllQuotesUseCase,
@@ -75,16 +76,18 @@ internal class WidgetRefresher(
 
         repaintOnChange(
             targets = setOf(CurrentlyReadingWidget::class.java),
-            changes = { listOf(signal { getCurrentlyReadingUserBooks() }) },
+            changes = {
+                listOf(
+                    signal { observeCurrentlyReadingSpot(preferredBookId = null) },
+                    signal { observeInProgressSummary(status = UserBookStatus.CURRENTLY_READING) },
+                )
+            },
         )
 
         repaintOnChange(
             targets = setOf(RandomPickWidget::class.java),
             changes = {
-                listOf(
-                    signal { getWantToReadUserBooks() },
-                    signal { getAllUserLists() },
-                )
+                listOf(signal { observeRandomPickCandidates() })
             },
         )
 

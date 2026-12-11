@@ -1,8 +1,8 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.profile.domain.model.CurrencySpend
 import nl.rhaydus.softcover.core.profile.domain.model.SourceSpend
 import nl.rhaydus.softcover.core.profile.domain.model.SpendSource
@@ -14,9 +14,9 @@ private class PricedBook(
     val source: SpendSource,
 )
 
-internal fun List<Book>.toSpendStats(copiesByBookId: Map<Int, BookCopy>): SpendStats {
+internal fun List<StatsBook>.toSpendStats(copiesByBookId: Map<Int, BookCopy>): SpendStats {
     val priced = mapNotNull { book ->
-        val copy = copiesByBookId[book.id] ?: return@mapNotNull null
+        val copy = copiesByBookId[book.bookId] ?: return@mapNotNull null
 
         val price = copy.price ?: return@mapNotNull null
 

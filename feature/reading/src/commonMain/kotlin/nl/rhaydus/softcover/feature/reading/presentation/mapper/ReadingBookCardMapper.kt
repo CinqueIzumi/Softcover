@@ -17,12 +17,15 @@ import nl.rhaydus.softcover.core.component.transition.BookTransitionElement
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.DeadlineProgress
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.uibinding.book.byline
 import nl.rhaydus.softcover.core.uibinding.book.seriesEyebrow
 import nl.rhaydus.softcover.core.uibinding.book.transitionKey
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
+import nl.rhaydus.softcover.core.uibinding.deadline.toCoverOverlayUiModel
 import nl.rhaydus.softcover.core.uibinding.deadline.toDeadlineSummaryUiModel
 import nl.rhaydus.softcover.core.uibinding.format.percentLabel
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingCardInputs
 
 /** An "Also reading" row; a failed save replaces the series eyebrow and shakes the row. */
 internal fun Book.toAlsoReadingCard(
@@ -82,6 +85,18 @@ internal fun Book.toAlsoReadingCard(
             ),
             shakeOnError = mutationFailed,
         ),
+    )
+}
+
+internal fun ShelfBook.toAlsoReadingCard(inputs: ReadingCardInputs): BookCardUiModel {
+    val deadlineProgress = book.toDeadlineProgress(deadline)
+
+    return book.toAlsoReadingCard(
+        deadlineProgress = deadlineProgress,
+        coverBadge = deadlineProgress?.toCoverOverlayUiModel(),
+        dateStyle = inputs.dateStyle,
+        mutationFailed = book.id in inputs.failedMutationBookIds,
+        canStartSession = inputs.canStartSession,
     )
 }
 

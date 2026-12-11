@@ -15,9 +15,9 @@ import nl.rhaydus.softcover.core.component.topbar.TopBarSurface
 import nl.rhaydus.softcover.core.component.verdict.VerdictBlockUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.core.presentation.model.BookInitialCover
@@ -329,18 +329,22 @@ class BookDetailUiStateTest {
 
     @Nested
     inner class IsEditionOwned {
-        private fun listBook(editionId: Int): ListBook = ListBook(
-            listBookId = editionId * 10,
-            listId = 1,
-            bookId = 100,
-            editionId = editionId,
-        )
-
-        private fun ownedList(vararg editionIds: Int): BookList = BookList(
+        private val ownedList = BookListSummary(
             id = 1,
             name = "Owned",
             slug = "owned",
-            books = editionIds.map { listBook(it) },
+            ranked = false,
+            bookCount = 1,
+        )
+
+        private fun entry(
+            listId: Int,
+            editionId: Int,
+        ): ListEntry = ListEntry(
+            listId = listId,
+            bookId = 100,
+            editionId = editionId,
+            addedAt = null,
         )
 
         @Test
@@ -349,7 +353,13 @@ class BookDetailUiStateTest {
             val edition = stubEdition(id = 77)
 
             val state = buildBookDetailUiState().copy(
-                userLists = persistentListOf(ownedList(77)),
+                listSummaries = persistentListOf(ownedList),
+                listEntries = persistentListOf(
+                    entry(
+                        listId = ownedList.id,
+                        editionId = 77,
+                    ),
+                ),
             )
 
             // ----- Act -----
@@ -365,7 +375,13 @@ class BookDetailUiStateTest {
             val edition = stubEdition(id = 99)
 
             val state = buildBookDetailUiState().copy(
-                userLists = persistentListOf(ownedList(77)),
+                listSummaries = persistentListOf(ownedList),
+                listEntries = persistentListOf(
+                    entry(
+                        listId = ownedList.id,
+                        editionId = 77,
+                    ),
+                ),
             )
 
             // ----- Act -----
@@ -380,15 +396,22 @@ class BookDetailUiStateTest {
             // ----- Arrange -----
             val edition = stubEdition(id = 77)
 
-            val nonOwnedList = BookList(
+            val nonOwnedList = BookListSummary(
                 id = 2,
                 name = "Favorites",
                 slug = "favorites",
-                books = listOf(listBook(77)),
+                ranked = false,
+                bookCount = 1,
             )
 
             val state = buildBookDetailUiState().copy(
-                userLists = persistentListOf(nonOwnedList),
+                listSummaries = persistentListOf(nonOwnedList),
+                listEntries = persistentListOf(
+                    entry(
+                        listId = nonOwnedList.id,
+                        editionId = 77,
+                    ),
+                ),
             )
 
             // ----- Act -----
@@ -402,7 +425,13 @@ class BookDetailUiStateTest {
         fun `isEditionOwned returns false when edition is null`() {
             // ----- Arrange -----
             val state = buildBookDetailUiState().copy(
-                userLists = persistentListOf(ownedList(77)),
+                listSummaries = persistentListOf(ownedList),
+                listEntries = persistentListOf(
+                    entry(
+                        listId = ownedList.id,
+                        editionId = 77,
+                    ),
+                ),
             )
 
             // ----- Act -----
