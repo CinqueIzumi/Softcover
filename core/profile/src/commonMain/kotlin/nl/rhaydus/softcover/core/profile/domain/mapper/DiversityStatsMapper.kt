@@ -3,11 +3,11 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
 import nl.rhaydus.softcover.core.domain.model.Author
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.CharacterTrait
 import nl.rhaydus.softcover.core.domain.model.Gender
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.TraitAnswer
 import nl.rhaydus.softcover.core.profile.domain.model.AuthorDemographics
@@ -18,7 +18,7 @@ import nl.rhaydus.softcover.core.profile.domain.model.DemographicBreakdown
 import nl.rhaydus.softcover.core.profile.domain.model.DiversityStats
 import nl.rhaydus.softcover.core.profile.domain.model.GenderSlice
 
-internal fun List<Book>.toDiversityStats(
+internal fun List<StatsBook>.toDiversityStats(
     range: StatsRange,
     updates: List<ProgressUpdate>,
     traitsByBookId: Map<Int, BookTraits>,
@@ -40,7 +40,7 @@ internal fun List<Book>.toDiversityStats(
 }
 
 // No field identifies non-person contributors such as anthology placeholders, so they are counted.
-internal fun List<Book>.toAuthorDemographics(): AuthorDemographics {
+internal fun List<StatsBook>.toAuthorDemographics(): AuthorDemographics {
     val totalBooks = size
     val genderCounts = groupingBy { it.primaryAuthors.authorshipGender() }.eachCount()
     val unknownGenderCount = genderCounts[AuthorshipGender.Unknown] ?: 0
@@ -79,7 +79,7 @@ internal fun List<Book>.toAuthorDemographics(): AuthorDemographics {
     )
 }
 
-private fun List<Book>.toDemographicBreakdown(attribute: (Book) -> Boolean?): DemographicBreakdown {
+private fun List<StatsBook>.toDemographicBreakdown(attribute: (StatsBook) -> Boolean?): DemographicBreakdown {
     val values = map(attribute)
 
     return DemographicBreakdown(
@@ -112,8 +112,8 @@ private fun Gender.toAuthorshipGender(): AuthorshipGender = when (this) {
     Gender.Unknown -> AuthorshipGender.Unknown
 }
 
-internal fun List<Book>.toCharacterRepresentation(traitsByBookId: Map<Int, BookTraits>): CharacterRepresentation {
-    val characters = map { traitsByBookId[it.id]?.characters.orEmpty() }
+internal fun List<StatsBook>.toCharacterRepresentation(traitsByBookId: Map<Int, BookTraits>): CharacterRepresentation {
+    val characters = map { traitsByBookId[it.bookId]?.characters.orEmpty() }
 
     return CharacterRepresentation(
         bipoc = characters.toCharacterBreakdown(CharacterTrait.BIPOC),

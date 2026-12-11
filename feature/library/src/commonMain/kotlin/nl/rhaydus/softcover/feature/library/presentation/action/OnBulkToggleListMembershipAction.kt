@@ -2,7 +2,9 @@ package nl.rhaydus.softcover.feature.library.presentation.action
 
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.rhaydus.common.AppLog
@@ -11,20 +13,15 @@ import nl.rhaydus.softcover.core.component.haptics.Feedback
 import nl.rhaydus.softcover.core.component.lists.ListMembership
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
+import nl.rhaydus.softcover.feature.library.presentation.screenmodel.loadBooks
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Add or remove the current selection to/from a custom list. Membership semantics mirror the
- * tristate pattern in `ChooseListsBottomSheet`:
- *
- * - [ListMembership.ALL] → remove every selected book from the list.
- * - [ListMembership.NONE] or [ListMembership.PARTIAL] → add the books that are not already on
- *   the list (committing toward [ListMembership.ALL]).
- *
- * The action does **not** exit selection mode — the user may want to add the same selection to
- * several lists in sequence.
+ * Adds the current selection to a custom list, or removes it when [ListMembership.ALL] of it is
+ * already on the list; [ListMembership.PARTIAL] adds the missing books. Selection mode stays active
+ * so the same selection can go onto several lists in sequence.
  */
 internal class OnBulkToggleListMembershipAction(
     private val listId: Int,
@@ -38,13 +35,23 @@ internal class OnBulkToggleListMembershipAction(
 
         if (listId in state.listsBeingMutated) return
 
-        val list = state.customLists.firstOrNull { it.id == listId } ?: return
+        val list = state.listSummaries.firstOrNull { it.id == listId } ?: return
 
-        val books = state.resolveSelectedBooks()
+        val selectedBookIds = state.selectedBookIds
+        val books = dependencies.loadBooks(ids = selectedBookIds)
 
         if (books.isEmpty()) return
 
-        val existingBookIdsOnList = list.books.mapTo(mutableSetOf()) { it.bookId }
+        val membersOnList = dependencies.observeListEntriesForBooksUseCase(bookIds = selectedBookIds)
+            .map { entries -> entries.filter { it.listId == listId }.mapTo(mutableSetOf()) { it.bookId } }
+            .catch { throwable ->
+                AppLog.e(
+                    throwable,
+                    "Reading list $listId membership failed",
+                )
+            }
+
+        val existingBookIdsOnList = membersOnList.firstOrNull() ?: return
 
         scope.setState { it.copy(listsBeingMutated = it.listsBeingMutated.toPersistentSet().add(listId)) }
 
@@ -107,14 +114,7 @@ internal class OnBulkToggleListMembershipAction(
 
             if (failureCount < attemptedWriteCount) {
                 withTimeoutOrNull(DATA_WAIT_MILLIS) {
-                    scope.state.first { current ->
-                        val bookIds = current.customLists
-                            .firstOrNull { it.id == listId }
-                            ?.books
-                            ?.mapTo(mutableSetOf()) { it.bookId }
-
-                        bookIds == null || bookIds != existingBookIdsOnList
-                    }
+                    membersOnList.firstOrNull { bookIds -> bookIds != existingBookIdsOnList }
                 }
             }
         } finally {

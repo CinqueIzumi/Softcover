@@ -7,10 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.PagingData
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.designsystem.haptics.LocalHaptics
 import nl.rhaydus.designsystem.util.ObserveAsEvents
 import nl.rhaydus.softcover.core.component.haptics.FeedbackEvent
@@ -29,6 +31,8 @@ import nl.rhaydus.softcover.feature.library.presentation.action.OnBulkAddToNewLi
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.mapper.editionTransitionSurface
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryScreenScreenModel
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard
+import nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import org.koin.compose.koinInject
 
@@ -93,6 +97,8 @@ object LibraryScreen : Screen {
                 state = state,
                 runAction = screenModel::runAction,
                 gridStateFor = { id -> localState.gridStates[id] ?: LazyGridState() },
+                bookPagesFor = screenModel::bookPages,
+                editionPagesFor = screenModel::editionPages,
                 topAppBarState = screenModel.headerScrollState,
                 onBookClick = {
                     val destination = ScreenDestination.BookDetail(
@@ -144,5 +150,7 @@ internal expect fun LibraryScreenLayout(
     onEditionClick: (BookEdition) -> Unit,
     onTabLongPress: () -> Unit,
     gridStateFor: (String) -> LazyGridState,
+    bookPagesFor: (String) -> Flow<PagingData<LibraryBookCard>>,
+    editionPagesFor: (String) -> Flow<PagingData<LibraryEditionCard>>,
     topAppBarState: TopAppBarState,
 )

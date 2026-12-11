@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.feature.settings.presentation.event.LibraryVisibilitySettingsEvent
 import nl.rhaydus.softcover.feature.settings.presentation.model.LibraryTabEntry
 import nl.rhaydus.softcover.feature.settings.presentation.screenmodel.LibraryVisibilitySettingsDependencies
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class UserListsCollectorTest {
-    private lateinit var getAllUserListsUseCase: GetAllUserListsUseCase
+    private lateinit var observeListSummariesUseCase: ObserveListSummariesUseCase
     private lateinit var dependencies: LibraryVisibilitySettingsDependencies
     private lateinit var stateFlow: MutableStateFlow<LibraryVisibilitySettingsUiState>
     private lateinit var scope: ActionScope<
@@ -30,12 +30,12 @@ class UserListsCollectorTest {
         LibraryVisibilitySettingsEvent,
         LibraryVisibilitySettingsLocalVariables,
     >
-    private lateinit var listsFlow: MutableSharedFlow<List<BookList>>
+    private lateinit var listsFlow: MutableSharedFlow<List<BookListSummary>>
 
     @BeforeEach
     fun setUp() {
         listsFlow = MutableSharedFlow()
-        getAllUserListsUseCase = mockk()
+        observeListSummariesUseCase = mockk()
         stateFlow = MutableStateFlow(LibraryVisibilitySettingsUiState())
 
         scope = ActionScope(
@@ -45,32 +45,26 @@ class UserListsCollectorTest {
         )
 
         every {
-            getAllUserListsUseCase()
+            observeListSummariesUseCase()
         } returns listsFlow
 
         dependencies = mockk<LibraryVisibilitySettingsDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getAllUserListsUseCase
-            } returns getAllUserListsUseCase
+                mock.observeListSummariesUseCase
+            } returns observeListSummariesUseCase
         }
     }
 
     private fun stubBookList(
         id: Int,
         name: String,
-    ): BookList = mockk {
-        every {
-            this@mockk.id
-        } returns id
-
-        every {
-            this@mockk.name
-        } returns name
-
-        every {
-            this@mockk.books
-        } returns emptyList()
-    }
+    ) = BookListSummary(
+        id = id,
+        name = name,
+        slug = "list-$id",
+        ranked = false,
+        bookCount = 0,
+    )
 
     @Nested
     inner class OnLaunch {

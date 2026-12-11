@@ -18,9 +18,9 @@ class ReadDurationMapperTest {
         @Test
         fun `a day-precise read with a start and finish becomes a duration`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 7,
+            val histories = listOf(
+                readHistory(
+                    bookId = 7,
                     reads = listOf(
                         datedRead(
                             id = 70,
@@ -32,7 +32,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             val actual = result.map {
@@ -57,9 +57,9 @@ class ReadDurationMapperTest {
         @Test
         fun `reads without a start, with a month or year or unknown precision, or finishing before the start are dropped`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -99,7 +99,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result shouldBe emptyList()
@@ -108,9 +108,9 @@ class ReadDurationMapperTest {
         @Test
         fun `a read finishing on its start day is kept`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -122,7 +122,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.days } shouldBe listOf(1)
@@ -131,9 +131,9 @@ class ReadDurationMapperTest {
         @Test
         fun `every reread of a book counts as its own duration`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -150,7 +150,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.readId to it.days } shouldBe listOf(1 to 2, 2 to 4)
@@ -159,9 +159,9 @@ class ReadDurationMapperTest {
         @Test
         fun `a bounded range keeps only reads whose own finish date is inside it, boundary days included`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -193,38 +193,19 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(range)
+            val result = histories.toReadDurations(range)
 
             // ----- Assert -----
             result.map { it.readId } shouldBe listOf(2, 3, 4)
         }
 
         @Test
-        fun `a book with no user book contributes nothing`() {
-            // ----- Arrange -----
-            val books = listOf(readBook(id = 1).copy(userBook = null))
-
-            // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
-
-            // ----- Assert -----
-            result shouldBe emptyList()
-        }
-
-        @Test
         fun `pages come from the read's edition pages first`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     pages = 300,
-                    editions = listOf(
-                        edition(
-                            id = 5,
-                            pages = 200,
-                        ),
-                    ),
-                    editionId = 5,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -237,26 +218,19 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.pages } shouldBe listOf(100)
         }
 
         @Test
-        fun `a non-positive edition pages falls back to the reader's edition`() {
+        fun `a non-positive edition pages falls back to the book's known pages`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    pages = 300,
-                    editions = listOf(
-                        edition(
-                            id = 5,
-                            pages = 200,
-                        ),
-                    ),
-                    editionId = 5,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
+                    pages = 200,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -269,7 +243,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.pages } shouldBe listOf(200)
@@ -278,9 +252,9 @@ class ReadDurationMapperTest {
         @Test
         fun `without any edition pages the book's pages are used`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     pages = 300,
                     reads = listOf(
                         datedRead(
@@ -293,7 +267,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.pages } shouldBe listOf(300)
@@ -302,9 +276,9 @@ class ReadDurationMapperTest {
         @Test
         fun `zero or negative book pages leave the length unknown`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     pages = 0,
                     reads = listOf(
                         datedRead(
@@ -314,8 +288,8 @@ class ReadDurationMapperTest {
                         ),
                     ),
                 ),
-                readBook(
-                    id = 2,
+                readHistory(
+                    bookId = 2,
                     pages = -4,
                     reads = listOf(
                         datedRead(
@@ -328,7 +302,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.toReadDurations(StatsRange.Unbounded)
+            val result = histories.toReadDurations(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.map { it.pages } shouldBe listOf(null, null)
@@ -340,9 +314,9 @@ class ReadDurationMapperTest {
         @Test
         fun `counts in-range reads that fail a rule`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -371,7 +345,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.countExcludedReads(range)
+            val result = histories.countExcludedReads(range)
 
             // ----- Assert -----
             result shouldBe 4
@@ -380,9 +354,9 @@ class ReadDurationMapperTest {
         @Test
         fun `does not count counted reads, out-of-range reads or reads with no finish`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -404,7 +378,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.countExcludedReads(range)
+            val result = histories.countExcludedReads(range)
 
             // ----- Assert -----
             result shouldBe 0
@@ -413,9 +387,9 @@ class ReadDurationMapperTest {
         @Test
         fun `an unbounded range counts failing reads from any year`() {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 1,
@@ -432,7 +406,7 @@ class ReadDurationMapperTest {
             )
 
             // ----- Act -----
-            val result = books.countExcludedReads(StatsRange.Unbounded)
+            val result = histories.countExcludedReads(StatsRange.Unbounded)
 
             // ----- Assert -----
             result shouldBe 2

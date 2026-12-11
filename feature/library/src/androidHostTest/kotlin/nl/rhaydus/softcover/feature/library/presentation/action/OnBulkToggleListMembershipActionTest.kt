@@ -10,12 +10,11 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -27,13 +26,16 @@ import nl.rhaydus.softcover.core.component.lists.ListMembership
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -41,6 +43,8 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnBulkToggleListMembershipActionTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var addBookToListUseCase: AddBookToListUseCase
     private lateinit var removeBookFromListUseCase: RemoveBookFromListUseCase
     private lateinit var dependencies: LibraryDependencies
@@ -49,6 +53,7 @@ class OnBulkToggleListMembershipActionTest {
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
 
     private val listId = 5
+    private val members = MutableStateFlow<Set<Int>>(emptySet())
     private val edition = mockk<BookEdition>(relaxed = true)
 
     @BeforeEach
@@ -56,7 +61,24 @@ class OnBulkToggleListMembershipActionTest {
         addBookToListUseCase = mockk(relaxed = true)
         removeBookFromListUseCase = mockk(relaxed = true)
 
+        members.value = emptySet()
+
         dependencies = mockk<LibraryDependencies>(relaxed = true).also { mock ->
+            mock.stubBooksByIds { libraryBooks }
+
+            every {
+                mock.observeListEntriesForBooksUseCase(any())
+            } returns members.map { bookIds ->
+                bookIds.map { bookId ->
+                    ListEntry(
+                        listId = listId,
+                        bookId = bookId,
+                        editionId = 1,
+                        addedAt = null,
+                    )
+                }
+            }
+
             every {
                 mock.addBookToListUseCase
             } returns addBookToListUseCase
@@ -115,28 +137,8 @@ class OnBulkToggleListMembershipActionTest {
         bookId: Int,
         add: Boolean,
     ) {
-        stateFlow.update { current ->
-            current.copy(
-                customLists = current.customLists.map { list ->
-                    when {
-                        list.id != listId -> list
-
-                        add -> list.copy(books = list.books + listBook(bookId))
-
-                        else -> list.copy(books = list.books.filterNot { it.bookId == bookId })
-                    }
-                }
-                    .toImmutableList(),
-            )
-        }
+        members.update { current -> if (add) current + bookId else current - bookId }
     }
-
-    private fun listBook(bookId: Int): ListBook = ListBook(
-        listBookId = bookId,
-        listId = listId,
-        bookId = bookId,
-        editionId = 1,
-    )
 
     @AfterEach
     fun tearDown() {
@@ -177,11 +179,24 @@ class OnBulkToggleListMembershipActionTest {
     private fun stateWith(
         list: BookList,
         selected: List<Book>,
-    ) = LibraryUiState(
-        customLists = persistentListOf(list),
-        selectedBookIds = (selected.map { it.id }.toSet()).toImmutableSet(),
-        booksByTab = persistentMapOf("all" to selected.toImmutableList()),
-    )
+    ): LibraryUiState {
+        members.value = list.books.mapTo(mutableSetOf()) { it.bookId }
+
+        libraryBooks = selected
+
+        return LibraryUiState(
+            listSummaries = persistentListOf(
+                BookListSummary(
+                    id = list.id,
+                    name = list.name,
+                    slug = list.slug,
+                    ranked = false,
+                    bookCount = list.books.size,
+                ),
+            ),
+            selectedBookIds = (selected.map { it.id }.toSet()).toImmutableSet(),
+        )
+    }
 
     @Nested
     inner class Execute {
@@ -339,7 +354,10 @@ class OnBulkToggleListMembershipActionTest {
         @Test
         fun `an empty selection does nothing`() = runTest {
             // ----- Arrange -----
-            stateFlow.value = LibraryUiState(customLists = persistentListOf(stubList()))
+            stateFlow.value = stateWith(
+                list = stubList(),
+                selected = emptyList(),
+            )
 
             // ----- Act -----
             OnBulkToggleListMembershipAction(
@@ -582,46 +600,6 @@ class OnBulkToggleListMembershipActionTest {
             stateFlow.value.listsBeingMutated shouldBe emptySet()
             val sentEvent = eventChannel.tryReceive().getOrNull()
             sentEvent.shouldBeInstanceOf<LibraryEvent.ListMembershipChangedEvent>().feedback shouldBe Feedback.Routine
-        }
-
-        @Test
-        fun `the list clears when it disappears from state`() = runTest {
-            // ----- Arrange -----
-            stateFlow.value = stateWith(
-                list = stubList(),
-                selected = listOf(stubBook(id = 1)),
-            )
-
-            coEvery {
-                addBookToListUseCase(
-                    listId = any(),
-                    bookId = any(),
-                    edition = any(),
-                )
-            } returns Result.success(Unit)
-
-            val job = backgroundScope.launch {
-                OnBulkToggleListMembershipAction(
-                    listId = listId,
-                    currentMembership = ListMembership.NONE,
-                ).execute(
-                    dependencies = dependencies,
-                    scope = scope,
-                )
-            }
-
-            runCurrent()
-
-            // ----- Act -----
-            stateFlow.update { current ->
-                current.copy(customLists = persistentListOf())
-            }
-
-            runCurrent()
-
-            // ----- Assert -----
-            job.isCompleted shouldBe true
-            stateFlow.value.listsBeingMutated shouldBe emptySet()
         }
 
         @Test

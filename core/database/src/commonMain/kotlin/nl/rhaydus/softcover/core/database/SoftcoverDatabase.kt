@@ -61,6 +61,7 @@ import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
 import nl.rhaydus.softcover.core.database.model.RecommenderEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
+import nl.rhaydus.softcover.core.database.model.SystemVibeEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
@@ -107,11 +108,12 @@ import kotlin.coroutines.CoroutineContext
         MoodMomentEntity::class,
         RecommenderEntity::class,
         BookRecommendationEntity::class,
+        SystemVibeEntity::class,
     ],
     views = [
         BookEditionView::class
     ],
-    version = 76,
+    version = 79,
 )
 @ConstructedBy(SoftcoverDatabaseConstructor::class)
 abstract class SoftcoverDatabase : RoomDatabase() {
@@ -1638,6 +1640,46 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_78_79 = object : Migration(78, 79) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `system_vibes` (`listKey` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`description` TEXT, PRIMARY KEY(`listKey`))",
+                )
+
+                connection.execSQL(
+                    """
+                    INSERT INTO system_vibes (listKey, title, description)
+                    SELECT listKey,
+                        CASE listKey WHEN 'recommendations' THEN 'Recommendations' ELSE 'Top Picks' END,
+                        CASE listKey
+                            WHEN 'recommendations' THEN 'Books picked for you based on your reading history.'
+                            ELSE 'The most popular books we think you''ll love.'
+                        END
+                    FROM ranked_list_meta
+                    WHERE listKey IN ('recommendations', 'top-picks')
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_77_78 = object : Migration(77, 78) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE ranked_list_meta ADD COLUMN awaitingGeneration INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
+        private val MIGRATION_76_77 = object : Migration(76, 77) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_reading_journals_userBookId_event_actionAt` " +
+                        "ON `reading_journals` (`userBookId`, `event`, `actionAt`)",
+                )
+            }
+        }
+
         private val MIGRATION_75_76 = object : Migration(75, 76) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -1922,6 +1964,9 @@ abstract class SoftcoverDatabase : RoomDatabase() {
             MIGRATION_73_74,
             MIGRATION_74_75,
             MIGRATION_75_76,
+            MIGRATION_76_77,
+            MIGRATION_77_78,
+            MIGRATION_78_79,
         )
     }
 }

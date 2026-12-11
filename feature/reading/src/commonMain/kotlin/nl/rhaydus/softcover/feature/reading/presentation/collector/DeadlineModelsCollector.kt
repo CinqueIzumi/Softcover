@@ -1,6 +1,5 @@
 package nl.rhaydus.softcover.feature.reading.presentation.collector
 
-import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -15,9 +14,9 @@ import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiSt
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Maps every deadline surface on the Reading screen off the composition (R9): each book's cover
- * overlay badge and — for the featured book only — its summary line and the plan-today nudge, which
- * is suppressed once [ReadingScreenUiState.dismissedPlanTodayByBook] carries today's date for it.
+ * Maps the featured book's deadline surfaces on the Reading screen off the composition: its cover
+ * overlay badge, summary line and the plan-today nudge, which is suppressed once
+ * [ReadingScreenUiState.dismissedPlanTodayByBook] carries today's date for it.
  */
 internal class DeadlineModelsCollector : ReadingCollector {
     override suspend fun onLaunch(
@@ -29,9 +28,7 @@ internal class DeadlineModelsCollector : ReadingCollector {
             dependencies.observeCurrentDateUseCase(),
         ) { state, today ->
             DeadlineModelsSnapshot(
-                featuredBook = state.books.firstOrNull(),
-                books = state.books,
-                deadlines = state.deadlines,
+                featured = state.featured,
                 dateStyle = state.dateStyle,
                 dismissedPlanTodayByBook = state.dismissedPlanTodayByBook,
                 today = today,
@@ -39,25 +36,21 @@ internal class DeadlineModelsCollector : ReadingCollector {
         }
             .distinctUntilChanged()
             .collectLatest { snapshot ->
-                val progressByBook = snapshot.books.mapNotNull { book ->
-                    book.toDeadlineProgress(snapshot.deadlines[book.id])?.let { progress -> book.id to progress }
-                }.toMap()
-
-                val featuredId = snapshot.featuredBook?.id
+                val featuredProgress = snapshot.featured?.let { featured ->
+                    featured.book.toDeadlineProgress(featured.deadline)
+                }
 
                 val isFeaturedPlanTodayDismissed =
-                    snapshot.dismissedPlanTodayByBook[featuredId] == snapshot.today.toString()
+                    snapshot.dismissedPlanTodayByBook[snapshot.featured?.book?.id] == snapshot.today.toString()
 
                 scope.setState {
                     it.copy(
-                        deadlineCoverOverlays = progressByBook.mapValues { (_, progress) ->
-                            progress.toCoverOverlayUiModel()
-                        }.toImmutableMap(),
-                        featuredDeadlineSummary = progressByBook[featuredId]?.toDeadlineSummaryUiModel(
+                        featuredDeadlineCoverOverlay = featuredProgress?.toCoverOverlayUiModel(),
+                        featuredDeadlineSummary = featuredProgress?.toDeadlineSummaryUiModel(
                             dateStyle = snapshot.dateStyle,
                         ),
                         featuredPaceNudge = planTodayNudgeFor(
-                            progress = progressByBook[featuredId],
+                            progress = featuredProgress,
                             visible = isFeaturedPlanTodayDismissed.not(),
                         )
                             ?: it.featuredPaceNudge?.copy(visible = false),

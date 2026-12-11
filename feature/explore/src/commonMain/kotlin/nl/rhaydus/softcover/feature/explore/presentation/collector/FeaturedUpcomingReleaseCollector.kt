@@ -28,10 +28,10 @@ internal class FeaturedUpcomingReleaseCollector : ExploreCollector {
             return
         }
 
-        dependencies.getAllUserBooksUseCase().collectLatest { allUserBooks ->
+        dependencies.observeLibraryCopiesUseCase(books = listOf(featured)).collectLatest { books ->
             scope.setState {
                 it.copy(
-                    featuredUpcomingRelease = allUserBooks.find { book -> book.id == featured.id } ?: featured,
+                    featuredUpcomingRelease = books.first(),
                     loadingFeaturedUpcomingRelease = false,
                 )
             }

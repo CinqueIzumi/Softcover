@@ -6,14 +6,15 @@ import io.mockk.mockk
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookSeries
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetContinueSeriesBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.fixture.seriesSuggestion
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
@@ -26,19 +27,17 @@ import org.junit.jupiter.api.Test
 
 class ContinueSeriesBooksCollectorTest {
     private lateinit var getContinueSeriesBooksUseCase: GetContinueSeriesBooksUseCase
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase
     private lateinit var dependencies: ExploreDependencies
     private lateinit var stateFlow: MutableStateFlow<ExploreScreenUiState>
     private lateinit var scope: ActionScope<ExploreScreenUiState, ExploreEvent, ExploreLocalVariables>
     private lateinit var continueSeriesBooksFlow: MutableSharedFlow<List<SeriesSuggestion>>
-    private lateinit var allUserBooksFlow: MutableSharedFlow<List<Book>>
 
     @BeforeEach
     fun setUp() {
         continueSeriesBooksFlow = MutableSharedFlow()
-        allUserBooksFlow = MutableSharedFlow()
         getContinueSeriesBooksUseCase = mockk()
-        getAllUserBooksUseCase = mockk()
+        observeLibraryCopiesUseCase = mockk()
         stateFlow = MutableStateFlow(ExploreScreenUiState())
 
         scope = ActionScope(
@@ -52,8 +51,8 @@ class ContinueSeriesBooksCollectorTest {
         } returns continueSeriesBooksFlow
 
         every {
-            getAllUserBooksUseCase()
-        } returns allUserBooksFlow
+            observeLibraryCopiesUseCase(books = any())
+        } answers { flowOf(firstArg()) }
 
         dependencies = mockk<ExploreDependencies>(relaxed = true).also { mock ->
             every {
@@ -65,8 +64,8 @@ class ContinueSeriesBooksCollectorTest {
             } returns getContinueSeriesBooksUseCase
 
             every {
-                mock.getAllUserBooksUseCase
-            } returns getAllUserBooksUseCase
+                mock.observeLibraryCopiesUseCase
+            } returns observeLibraryCopiesUseCase
         }
     }
 
@@ -111,7 +110,6 @@ class ContinueSeriesBooksCollectorTest {
 
             // ----- Act -----
             continueSeriesBooksFlow.emit(listOf(suggestion))
-            allUserBooksFlow.emit(emptyList())
 
             // ----- Assert -----
             stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion)
@@ -138,7 +136,6 @@ class ContinueSeriesBooksCollectorTest {
             }
 
             // ----- Act -----
-            allUserBooksFlow.emit(emptyList())
 
             // ----- Assert -----
             stateFlow.value.loadingContinueSeriesBooks shouldBe false
@@ -156,6 +153,10 @@ class ContinueSeriesBooksCollectorTest {
                 title = "Library copy",
             )
 
+            every {
+                observeLibraryCopiesUseCase(books = listOf(suggestion.book))
+            } returns flowOf(listOf(userBook))
+
             val collector = ContinueSeriesBooksCollector()
 
             val job = launch {
@@ -167,33 +168,9 @@ class ContinueSeriesBooksCollectorTest {
 
             // ----- Act -----
             continueSeriesBooksFlow.emit(listOf(suggestion))
-            allUserBooksFlow.emit(listOf(userBook))
 
             // ----- Assert -----
             stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion.copy(book = userBook))
-            job.cancel()
-        }
-
-        @Test
-        fun `keeps fetched book when no matching user book is found`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val suggestion = seriesSuggestion(book = stubBook(id = 10))
-            val userBook = stubBook(id = 99)
-            val collector = ContinueSeriesBooksCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            continueSeriesBooksFlow.emit(listOf(suggestion))
-            allUserBooksFlow.emit(listOf(userBook))
-
-            // ----- Assert -----
-            stateFlow.value.continueSeriesBooks shouldBe listOf(suggestion)
             job.cancel()
         }
     }

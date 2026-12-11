@@ -52,12 +52,18 @@ class RecommendedMenuCollectorTest {
 
     private fun stateWith(
         books: List<Book> = listOf(book),
+        topPicksBooks: List<Book> = emptyList(),
         requestedBookId: Int? = null,
         header: SectionHeaderUiModel = SectionHeaderUiModel.Section(
             eyebrow = eyebrow,
             headline = "Based on what you've read",
         ),
     ): ExploreScreenUiState = ExploreScreenUiState(
+        topPicksBooks = topPicksBooks.toImmutableList(),
+        topPicksHeader = SectionHeaderUiModel.Section(
+            eyebrow = "Top Picks",
+            headline = "The most popular books we think you'll love.",
+        ),
         recommendedBooks = books.toImmutableList(),
         recommendedMenuBookId = requestedBookId,
         recommendedHeader = header,
@@ -86,7 +92,7 @@ class RecommendedMenuCollectorTest {
         }
 
         @Test
-        fun `uses the eyebrow of the vibe the section currently shows`() = runTest(UnconfinedTestDispatcher()) {
+        fun `uses the Top Picks eyebrow for a book on the Top Picks rail`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             val job = launch {
                 RecommendedMenuCollector().onLaunch(
@@ -97,16 +103,15 @@ class RecommendedMenuCollectorTest {
 
             // ----- Act -----
             stateFlow.value = stateWith(
+                books = emptyList(),
+                topPicksBooks = listOf(book),
                 requestedBookId = 5,
-                header = SectionHeaderUiModel.Section(
-                    eyebrow = "Top picks",
-                    headline = "Popular with readers right now",
-                ),
             )
 
             // ----- Assert -----
             val header = stateFlow.value.recommendedMenu.modelOrNull.shouldNotBeNull().scaffold.header.shouldNotBeNull()
-            header.section.eyebrow shouldBe "Top picks"
+            header.section.eyebrow shouldBe "Top Picks"
+            header.section.headlineText shouldBe book.title
             job.cancel()
         }
 

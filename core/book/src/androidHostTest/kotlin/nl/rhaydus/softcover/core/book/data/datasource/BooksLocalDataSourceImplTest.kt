@@ -1,10 +1,7 @@
 package nl.rhaydus.softcover.core.book.data.datasource
 
-import androidx.room.RoomRawQuery
 import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import io.mockk.coEvery
@@ -12,7 +9,7 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,10 +24,16 @@ import nl.rhaydus.softcover.core.database.model.BookEditionWithAuthors
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.EditionImageRef
+import nl.rhaydus.softcover.core.database.model.InProgressSummaryRow
+import nl.rhaydus.softcover.core.database.model.StatusCountRow
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
-import nl.rhaydus.softcover.core.domain.model.SortDirection
+import nl.rhaydus.softcover.core.domain.model.LibrarySortSettings
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -122,45 +125,6 @@ class BooksLocalDataSourceImplTest {
     )
 
     @Nested
-    inner class AllUserBooks {
-        @Test
-        fun `emits mapped domain books from DAO observeBooks`() = runTest {
-            // ----- Arrange -----
-            val entity = stubBookFullEntity(id = 1)
-
-            every {
-                dao.observeBooks()
-            } returns flowOf(listOf(entity))
-
-            // ----- Act & Assert -----
-            dataSource.allUserBooks.test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
-
-        @Test
-        fun `suppresses consecutive duplicate emissions via distinctUntilChanged`() = runTest {
-            // ----- Arrange -----
-            val entity = stubBookFullEntity(id = 1)
-            val list = listOf(entity)
-
-            every {
-                dao.observeBooks()
-            } returns flowOf(
-                list,
-                list,
-            )
-
-            // ----- Act & Assert -----
-            dataSource.allUserBooks.test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
-    }
-
-    @Nested
     inner class ObserveUserBook {
         @Test
         fun `emits the mapped domain book for the observed row`() = runTest {
@@ -234,123 +198,96 @@ class BooksLocalDataSourceImplTest {
     }
 
     @Nested
-    inner class GetBooksFlowByStatus {
+    inner class ObserveShelfBooks {
         @Test
-        fun `CURRENTLY_READING dispatches to getBooksByStatusAndEvents with progress_updated and user_book_read_started`() = runTest {
+        fun `observeNewestWantToReadBooks asks the dao for that many want to read books`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.CURRENTLY_READING
-            val entity = stubBookFullEntity(id = 1)
-
             every {
-                dao.getBooksByStatusAndEvents(
-                    statusCode = status.code,
-                    events = listOf("progress_updated", "user_book_read_started"),
+                dao.observeNewestBooksWithStatus(
+                    statusCode = UserBookStatus.WANT_TO_READ.code,
+                    limit = 3,
                 )
-            } returns flowOf(listOf(entity))
-
-            // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
-
-        @Test
-        fun `PAUSED uses the same event-sorted query as CURRENTLY_READING with its own status code`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.PAUSED
-            val entity = stubBookFullEntity(id = 2)
-
-            every {
-                dao.getBooksByStatusAndEvents(
-                    statusCode = status.code,
-                    events = listOf("progress_updated", "user_book_read_started"),
-                )
-            } returns flowOf(listOf(entity))
-
-            // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
-
-        @Test
-        fun `READ dispatches to getReadBooks with correct status code`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.READ
-            val entity1 = stubBookFullEntity(id = 10)
-            val entity2 = stubBookFullEntity(id = 11)
-
-            every {
-                dao.getReadBooks(statusCode = status.code)
-            } returns flowOf(listOf(entity1, entity2))
-
-            // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
-                awaitItem() shouldBe listOf(entity1.toModel(), entity2.toModel())
-                awaitComplete()
-            }
-        }
-
-        @Test
-        fun `WANT_TO_READ dispatches to getBooksByStatusSortedByCreatedAt with correct status code`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.WANT_TO_READ
-
-            every {
-                dao.getBooksByStatusSortedByCreatedAt(statusCode = status.code)
             } returns flowOf(emptyList())
 
             // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
+            dataSource.observeNewestWantToReadBooks(limit = 3).test {
                 awaitItem() shouldBe emptyList<Book>()
                 awaitComplete()
             }
         }
 
         @Test
-        fun `DID_NOT_FINISH dispatches to getBooksByStatusAndEvents with status_stopped`() = runTest {
+        fun `observeInProgressBooks asks the dao for that status and limit`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.DID_NOT_FINISH
-            val entity = stubBookFullEntity(id = 7)
-
             every {
-                dao.getBooksByStatusAndEvents(
-                    statusCode = status.code,
-                    events = listOf("status_stopped"),
+                dao.observeInProgressBooks(
+                    statusCode = UserBookStatus.PAUSED.code,
+                    limit = 3,
                 )
-            } returns flowOf(listOf(entity))
+            } returns flowOf(emptyList())
 
             // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
-                awaitItem() shouldBe listOf(entity.toModel())
+            dataSource.observeInProgressBooks(
+                status = UserBookStatus.PAUSED,
+                limit = 3,
+            ).test {
+                awaitItem() shouldBe emptyList()
                 awaitComplete()
             }
         }
 
         @Test
-        fun `suppresses consecutive duplicate emissions via distinctUntilChanged`() = runTest {
+        fun `observeInProgressSummary carries the status's book count and average progress`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.CURRENTLY_READING
-            val entity = stubBookFullEntity(id = 3)
-            val list = listOf(entity)
-
             every {
-                dao.getBooksByStatusAndEvents(
-                    statusCode = status.code,
-                    events = listOf("progress_updated", "user_book_read_started"),
-                )
+                dao.observeInProgressSummary(statusCode = UserBookStatus.CURRENTLY_READING.code)
             } returns flowOf(
-                list,
-                list,
+                InProgressSummaryRow(
+                    bookCount = 4,
+                    averageProgress = 37.5f,
+                ),
             )
 
             // ----- Act & Assert -----
-            dataSource.getBooksFlowByStatus(status = status).test {
-                awaitItem() shouldBe listOf(entity.toModel())
+            dataSource.observeInProgressSummary(status = UserBookStatus.CURRENTLY_READING).test {
+                awaitItem() shouldBe InProgressSummary(
+                    bookCount = 4,
+                    averageProgress = 37.5f,
+                )
+
                 awaitComplete()
             }
+        }
+    }
+
+    @Nested
+    inner class ObserveLibraryStatusCounts {
+        @Test
+        fun `maps status codes to statuses and counts list-only books under None`() = runTest {
+            // ----- Arrange -----
+            every {
+                dao.observeLibraryStatusCounts()
+            } returns flowOf(
+                listOf(
+                    StatusCountRow(
+                        statusCode = BookStatus.Read.code,
+                        bookCount = 4,
+                    ),
+                    StatusCountRow(
+                        statusCode = null,
+                        bookCount = 2,
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val counts = dataSource.observeLibraryStatusCounts().first()
+
+            // ----- Assert -----
+            counts shouldBe mapOf(
+                BookStatus.Read to 4,
+                BookStatus.None to 2,
+            )
         }
     }
 
@@ -673,24 +610,29 @@ class BooksLocalDataSourceImplTest {
     }
 
     @Nested
-    inner class ReplaceShelfManualOrder {
+    inner class ApplyShelfManualOrderRange {
         @Test
-        fun `forwards status code and bookIds to the DAO`() = runTest {
+        fun `forwards the shelf, query and range to the DAO`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.READ
+            val shelf = BookShelf.Status(status = UserBookStatus.READ)
+            val query = ShelfQuery(sort = LibrarySortSettings.defaultFor(mode = LibrarySortMode.MANUAL))
             val bookIds = listOf(3, 1, 2)
 
             // ----- Act -----
-            dataSource.applyShelfManualOrderPrefix(
-                status = status,
-                prefixBookIds = bookIds,
+            dataSource.applyShelfManualOrderRange(
+                shelf = shelf,
+                query = query,
+                startPosition = 4,
+                orderedBookIds = bookIds,
             )
 
             // ----- Assert -----
             coVerify {
-                dao.applyShelfManualOrderPrefix(
-                    statusCode = status.code,
-                    prefixBookIds = bookIds,
+                dao.applyShelfManualOrderRange(
+                    status = shelf,
+                    query = query,
+                    startPosition = 4,
+                    orderedBookIds = bookIds,
                 )
             }
         }
@@ -737,59 +679,6 @@ class BooksLocalDataSourceImplTest {
             coVerify(exactly = 0) {
                 dao.deleteShelfManualOrderForBookIds(bookIds = any())
             }
-        }
-    }
-
-    @Nested
-    inner class GetSortedBooksByStatus {
-        @Test
-        fun `MANUAL mode builds SQL containing shelf_manual_order and binds statusCode twice`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.READ
-            val querySlot = slot<RoomRawQuery>()
-
-            every {
-                dao.observeBooksRaw(query = capture(querySlot))
-            } returns flowOf(emptyList())
-
-            // ----- Act -----
-            dataSource.getSortedBooksByStatus(
-                status = status,
-                mode = LibrarySortMode.MANUAL,
-                direction = SortDirection.ASCENDING,
-            ).test {
-                awaitItem()
-                awaitComplete()
-            }
-
-            // ----- Assert -----
-            val sql = querySlot.captured.sql
-            sql shouldContain "shelf_manual_order"
-        }
-
-        @Test
-        fun `non-MANUAL mode builds SQL without shelf_manual_order and binds statusCode once`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.READ
-            val querySlot = slot<RoomRawQuery>()
-
-            every {
-                dao.observeBooksRaw(query = capture(querySlot))
-            } returns flowOf(emptyList())
-
-            // ----- Act -----
-            dataSource.getSortedBooksByStatus(
-                status = status,
-                mode = LibrarySortMode.TITLE,
-                direction = SortDirection.ASCENDING,
-            ).test {
-                awaitItem()
-                awaitComplete()
-            }
-
-            // ----- Assert -----
-            val sql = querySlot.captured.sql
-            sql shouldNotContain "shelf_manual_order"
         }
     }
 
@@ -865,14 +754,14 @@ class BooksLocalDataSourceImplTest {
             val second = stubBookFullEntity(id = 2)
 
             every {
-                dao.observeBooks()
+                dao.observeBooksByIds(ids = any())
             } returns flowOf(
                 listOf(first),
                 listOf(first.copy(), second),
             )
 
             // ----- Act -----
-            val emissions = dataSource.allUserBooks.toList()
+            val emissions = dataSource.observeBooksByIds(ids = listOf(1, 2)).toList()
 
             // ----- Assert -----
             emissions.size shouldBe 2
@@ -887,14 +776,14 @@ class BooksLocalDataSourceImplTest {
             val changed = changing.copy(book = changing.book.copy(title = "Changed"))
 
             every {
-                dao.observeBooks()
+                dao.observeBooksByIds(ids = any())
             } returns flowOf(
                 listOf(untouched, changing),
                 listOf(untouched, changed),
             )
 
             // ----- Act -----
-            val emissions = dataSource.allUserBooks.toList()
+            val emissions = dataSource.observeBooksByIds(ids = listOf(1, 2)).toList()
 
             // ----- Assert -----
             emissions[1][0] shouldBeSameInstanceAs emissions[0][0]
@@ -909,7 +798,7 @@ class BooksLocalDataSourceImplTest {
             val kept = stubBookFullEntity(id = 2)
 
             every {
-                dao.observeBooks()
+                dao.observeBooksByIds(ids = any())
             } returns flowOf(
                 listOf(removed, kept),
                 listOf(kept),
@@ -917,7 +806,7 @@ class BooksLocalDataSourceImplTest {
             )
 
             // ----- Act -----
-            val emissions = dataSource.allUserBooks.toList()
+            val emissions = dataSource.observeBooksByIds(ids = listOf(1, 2)).toList()
 
             // ----- Assert -----
             emissions[2][0] shouldNotBeSameInstanceAs emissions[0][0]
@@ -931,84 +820,16 @@ class BooksLocalDataSourceImplTest {
             val entity = stubBookFullEntity(id = 1)
 
             every {
-                dao.observeBooks()
+                dao.observeBooksByIds(ids = any())
             } returns flowOf(listOf(entity))
 
             // ----- Act -----
-            val firstCollection = dataSource.allUserBooks.toList()
-            val secondCollection = dataSource.allUserBooks.toList()
+            val firstCollection = dataSource.observeBooksByIds(ids = listOf(1, 2)).toList()
+            val secondCollection = dataSource.observeBooksByIds(ids = listOf(1, 2)).toList()
 
             // ----- Assert -----
             secondCollection[0][0] shouldNotBeSameInstanceAs firstCollection[0][0]
             secondCollection[0][0] shouldBe firstCollection[0][0]
-        }
-
-        @Test
-        fun `getSortedAllUserBooks keeps the instance of an unchanged row`() = runTest {
-            // ----- Arrange -----
-            val unchanged = stubBookFullEntity(id = 1)
-            val added = stubBookFullEntity(id = 2)
-
-            every {
-                dao.observeBooksRaw(query = any())
-            } returns flowOf(
-                listOf(unchanged),
-                listOf(unchanged.copy(), added),
-            )
-
-            // ----- Act -----
-            val emissions = dataSource.getSortedAllUserBooks(
-                mode = LibrarySortMode.TITLE,
-                direction = SortDirection.ASCENDING,
-            ).toList()
-
-            // ----- Assert -----
-            emissions[1][0] shouldBeSameInstanceAs emissions[0][0]
-        }
-
-        @Test
-        fun `getSortedBooksByStatus keeps the instance of an unchanged row`() = runTest {
-            // ----- Arrange -----
-            val unchanged = stubBookFullEntity(id = 1)
-            val added = stubBookFullEntity(id = 2)
-
-            every {
-                dao.observeBooksRaw(query = any())
-            } returns flowOf(
-                listOf(unchanged),
-                listOf(unchanged.copy(), added),
-            )
-
-            // ----- Act -----
-            val emissions = dataSource.getSortedBooksByStatus(
-                status = UserBookStatus.READ,
-                mode = LibrarySortMode.TITLE,
-                direction = SortDirection.ASCENDING,
-            ).toList()
-
-            // ----- Assert -----
-            emissions[1][0] shouldBeSameInstanceAs emissions[0][0]
-        }
-
-        @Test
-        fun `getBooksFlowByStatus keeps the instance of an unchanged row`() = runTest {
-            // ----- Arrange -----
-            val status = UserBookStatus.READ
-            val unchanged = stubBookFullEntity(id = 1)
-            val added = stubBookFullEntity(id = 2)
-
-            every {
-                dao.getReadBooks(statusCode = status.code)
-            } returns flowOf(
-                listOf(unchanged),
-                listOf(unchanged.copy(), added),
-            )
-
-            // ----- Act -----
-            val emissions = dataSource.getBooksFlowByStatus(status = status).toList()
-
-            // ----- Assert -----
-            emissions[1][0] shouldBeSameInstanceAs emissions[0][0]
         }
     }
 }

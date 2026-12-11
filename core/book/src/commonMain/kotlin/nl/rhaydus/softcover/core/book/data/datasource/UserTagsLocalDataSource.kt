@@ -3,9 +3,8 @@ package nl.rhaydus.softcover.core.book.data.datasource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.book.data.mapper.toEntity
-import nl.rhaydus.softcover.core.book.data.mapper.toUserTag
 import nl.rhaydus.softcover.core.database.dao.BookUserTagDao
-import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
+import nl.rhaydus.softcover.core.database.mapper.toSortedModels
 import nl.rhaydus.softcover.core.domain.model.UserTag
 
 internal interface UserTagsLocalDataSource {
@@ -35,16 +34,16 @@ internal class UserTagsLocalDataSourceImpl(
         .map { rows ->
             rows
                 .groupBy { it.bookId }
-                .mapValues { (_, bookRows) -> bookRows.toSortedUserTags() }
+                .mapValues { (_, bookRows) -> bookRows.toSortedModels() }
         }
 
     override fun observeForBook(bookId: Int): Flow<List<UserTag>> = dao
         .observeForBook(bookId = bookId)
-        .map { it.toSortedUserTags() }
+        .map { it.toSortedModels() }
 
     override suspend fun getForBook(bookId: Int): List<UserTag> = dao
         .getForBook(bookId = bookId)
-        .toSortedUserTags()
+        .toSortedModels()
 
     override suspend fun replaceForBook(
         bookId: Int,
@@ -63,10 +62,4 @@ internal class UserTagsLocalDataSourceImpl(
             tagsByBookId[bookId].orEmpty().map { it.toEntity(bookId = bookId) }
         },
     )
-
-    private fun List<BookUserTagEntity>.toSortedUserTags(): List<UserTag> = map { it.toUserTag() }
-        .sortedWith(
-            compareBy<UserTag> { it.category.ordinal }
-                .thenBy { it.name.lowercase() },
-        )
 }

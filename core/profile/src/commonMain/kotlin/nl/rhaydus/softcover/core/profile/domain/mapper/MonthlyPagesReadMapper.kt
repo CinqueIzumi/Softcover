@@ -5,7 +5,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.model.MonthCount
 import nl.rhaydus.softcover.core.profile.domain.model.MonthlyPages
@@ -19,8 +19,8 @@ private const val MONTHS_IN_YEAR = 12
  */
 internal fun toMonthlyPages(
     updates: List<ProgressUpdate>,
-    readBooks: List<Book>,
-    didNotFinishBooks: List<Book>,
+    readBooks: List<ReadHistory>,
+    didNotFinishBooks: List<ReadHistory>,
     range: StatsRange,
     timeZone: TimeZone,
 ): MonthlyPages {

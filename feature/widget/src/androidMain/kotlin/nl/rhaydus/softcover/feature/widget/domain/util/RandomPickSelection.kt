@@ -2,11 +2,12 @@ package nl.rhaydus.softcover.feature.widget.domain.util
 
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
+import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCadence
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCandidates
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickPool
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickState
@@ -16,64 +17,52 @@ import kotlin.time.Instant
 
 private val WEEKLY_PICK_LIFETIME = 7.days
 
-internal fun isSourceAvailable(
+internal val UNREAD_STATUSES: Set<BookStatus> = setOf(
+    BookStatus.WantToRead,
+    BookStatus.None,
+)
+
+internal fun RandomPickCandidates.poolFor(
     source: RandomPickSource,
-    lists: List<BookList>,
-): Boolean = when (source) {
-    RandomPickSource.WantToRead -> true
-    RandomPickSource.Owned -> lists.any { it.isOwned }
-    is RandomPickSource.UserList -> lists.any { it.id == source.listId }
+    booksRepository: BooksRepository,
+    listsRepository: ListsRepository,
+): RandomPickPool? {
+    fun listPool(listId: Int): RandomPickPool = ListPool(
+        listId = listId,
+        size = unreadOnLists[listId]?.size ?: 0,
+        listsRepository = listsRepository,
+    )
+
+    return when (source) {
+        RandomPickSource.WantToRead -> WantToReadPool(
+            size = wantToRead.size,
+            booksRepository = booksRepository,
+        )
+
+        RandomPickSource.Owned -> lists.firstOrNull { it.isOwned }?.let { listPool(listId = it.id) }
+
+        is RandomPickSource.UserList -> lists.firstOrNull { it.id == source.listId }?.let { listPool(listId = it.id) }
+    }
 }
 
-/** Empty when [source] is not [isSourceAvailable]. */
-internal fun buildPool(
-    source: RandomPickSource,
-    wantToRead: List<Book>,
-    lists: List<BookList>,
-): List<RandomPickBook> {
-    val books = when (source) {
-        RandomPickSource.WantToRead -> wantToRead.map { book ->
-            RandomPickBook(
-                book = book,
-                listEdition = null,
-            )
-        }
-
-        RandomPickSource.Owned -> lists.firstOrNull { it.isOwned }.unreadBooks()
-        is RandomPickSource.UserList -> lists.firstOrNull { it.id == source.listId }.unreadBooks()
-    }
-
-    return books.distinctBy { it.book.id }
-}
-
-private fun BookList?.unreadBooks(): List<RandomPickBook> = this?.books
-    .orEmpty()
-    .mapNotNull { listBook ->
-        listBook.book?.let { book ->
-            RandomPickBook(
-                book = book,
-                listEdition = listBook.shownEdition,
-            )
-        }
-    }
-    .filter { it.book.status == BookStatus.WantToRead || it.book.status == BookStatus.None }
-
-internal fun resolvePick(
+internal suspend fun resolvePick(
     state: RandomPickState,
     cadence: RandomPickCadence,
-    pool: List<RandomPickBook>,
+    pool: RandomPickPool,
     now: Instant,
     timeZone: TimeZone,
     random: Random,
 ): RandomPickState {
-    val stillValid = state.pickedBookId != null &&
-        pool.any { it.book.id == state.pickedBookId } &&
+    val pickedBookId = state.pickedBookId
+
+    val stillValid = pickedBookId != null &&
         isFresh(
             state = state,
             cadence = cadence,
             now = now,
             timeZone = timeZone,
-        )
+        ) &&
+        pool.contains(bookId = pickedBookId)
 
     return if (stillValid) {
         state
@@ -87,19 +76,24 @@ internal fun resolvePick(
     }
 }
 
-internal fun shufflePick(
+internal suspend fun shufflePick(
     state: RandomPickState,
-    pool: List<RandomPickBook>,
+    pool: RandomPickPool,
     now: Instant,
     random: Random,
 ): RandomPickState {
-    val candidates = pool.filter { it.book.id != state.pickedBookId }.ifEmpty { pool }
+    val excludedBookId = state.pickedBookId?.takeIf { pool.size > 1 && pool.contains(bookId = it) }
+    val choices = if (excludedBookId == null) pool.size else pool.size - 1
 
-    val picked = candidates.takeIf { it.isNotEmpty() }?.random(random)
-        ?: return RandomPickState()
+    if (choices <= 0) return RandomPickState()
+
+    val picked = pool.bookIdAt(
+        offset = random.nextInt(choices),
+        excludedBookId = excludedBookId,
+    ) ?: return RandomPickState()
 
     return RandomPickState(
-        pickedBookId = picked.book.id,
+        pickedBookId = picked,
         pickedAtMillis = now.toEpochMilliseconds(),
     )
 }

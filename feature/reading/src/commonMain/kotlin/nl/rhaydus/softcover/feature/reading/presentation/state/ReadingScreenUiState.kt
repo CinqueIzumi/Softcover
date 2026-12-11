@@ -25,23 +25,27 @@ import nl.rhaydus.softcover.core.component.state.EmptyStateVariant
 import nl.rhaydus.softcover.core.component.verdict.VerdictSheetUiModel
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.DateStyle
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.progresssheet.presentation.ProgressSheetState
 import nl.rhaydus.softcover.core.progresssheet.presentation.mood.MoodMomentSheetState
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.feature.reading.presentation.collector.mastheadEyebrowFor
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.ALSO_READING_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.FEATURED_STAND_IN_BOOK
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.PICK_UP_NEXT_STAND_IN_CARDS
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.onHoldFoldFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakSheetFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.streakStripFor
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedBookUiModel
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.toOnHoldFold
 import nl.rhaydus.toad.UiState
 
 internal data class ReadingScreenUiState(
-    val books: ImmutableList<Book> = persistentListOf(),
+    val featured: ShelfBook? = null,
+    val readingSummary: InProgressSummary = InProgressSummary(
+        bookCount = 0,
+        averageProgress = null,
+    ),
 
     /** True until the first load has built every slice the screen shows; a pull-to-refresh is [isRefreshing]. */
     val isLoading: Boolean = true,
@@ -56,7 +60,6 @@ internal data class ReadingScreenUiState(
     val progressSheet: ProgressSheetState = ProgressSheetState(),
     val moodMomentSheet: MoodMomentSheetState = MoodMomentSheetState(),
 
-    val deadlines: ImmutableMap<Int, BookDeadline> = persistentMapOf(),
     val dateStyle: DateStyle = DateStyle.DAY_MONTH_YEAR,
 
     val failedMutationBookIds: ImmutableSet<Int> = persistentSetOf(),
@@ -70,7 +73,12 @@ internal data class ReadingScreenUiState(
     val wantToReadBooks: ImmutableList<Book>? = null,
     val trendingBooks: ImmutableList<Book> = persistentListOf(),
 
-    val onHoldFold: OnHoldFoldUiModel = emptyList<Book>().toOnHoldFold(folded = false),
+    val onHoldCount: Int = 0,
+    val onHoldFold: OnHoldFoldUiModel = onHoldFoldFor(
+        bookCount = 0,
+        fanBooks = emptyList(),
+        folded = false,
+    ),
     val pickUpNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Pick up next"),
     val trendingHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Trending now"),
     val emptyCurrentlyReading: EmptyStateUiModel = EmptyStateUiModel(
@@ -116,26 +124,12 @@ internal data class ReadingScreenUiState(
     val trendingTile: TrendingTileUiModel? = null,
     val verdictCover: CoverUiModel? = null,
 
-    /**
-     * [alsoReading] holds every book but the featured first. Its rows are loading stand-ins while
-     * [books] is empty, and [pickUpNext]'s tiles while [wantToReadBooks] is `null`.
-     */
-    val alsoReading: BookCardSet<Book> = BookCardSet.standIns(ALSO_READING_STAND_IN_CARDS),
     val pickUpNext: BookCardSet<Book> = BookCardSet.standIns(PICK_UP_NEXT_STAND_IN_CARDS),
 
-    val onHold: BookCardSet<Book> = BookCardSet.empty(),
-
-    val deadlineCoverOverlays: ImmutableMap<Int, CoverOverlayUiModel> = persistentMapOf(),
-
-    /**
-     * The featured card's progress readout, mapped by `FeaturedBookCollector` from the featured
-     * book ([books] `.firstOrNull()`); the masked stand-in while there is none.
-     */
+    /** The featured card's progress readout; the masked stand-in while there is no [featured] book. */
     val featuredProgress: FeaturedProgressUiModel = FeaturedProgressUiModel.Loading,
 
-    /**
-     * The featured book's ([books] `.firstOrNull()`) deadline summary line.
-     */
+    val featuredDeadlineCoverOverlay: CoverOverlayUiModel? = null,
     val featuredDeadlineSummary: DeadlineSummaryUiModel? = null,
 
     /**
@@ -156,16 +150,18 @@ internal data class ReadingScreenUiState(
     /** [masthead]'s trailing refresh action label and enabled state, tracking [isRefreshing]. */
     val mastheadRefresh: MastheadRefreshUiModel = mastheadRefreshFor(isLoading = false),
 ) : UiState {
-    /** The first of [books], or the loading stand-in while [isLoading] or there are none. */
+    /** The [featured] book, or the loading stand-in while [isLoading] or there is none. */
     val featuredBook: Book
-        get() = if (isLoading) FEATURED_STAND_IN_BOOK else books.firstOrNull() ?: FEATURED_STAND_IN_BOOK
+        get() = if (isLoading) FEATURED_STAND_IN_BOOK else featured?.book ?: FEATURED_STAND_IN_BOOK
 
     val isLoadingFeatured: Boolean
-        get() = isLoading || books.isEmpty()
+        get() = isLoading || featured == null
 
-    /** [alsoReading], or its stand-in rows while [isLoading]. */
-    val visibleAlsoReading: BookCardSet<Book>
-        get() = if (isLoading) ALSO_READING_STAND_IN_SET else alsoReading
+    val hasAlsoReading: Boolean
+        get() = isLoading || readingSummary.bookCount > 1
+
+    val hasOnHold: Boolean
+        get() = onHoldCount > 0
 
     /** [masthead], or a masked stand-in while [isLoading] or before it is built. */
     val visibleMasthead: PageMastheadUiModel
@@ -214,7 +210,5 @@ internal data class ReadingScreenUiState(
         )
 
         val FEATURED_BOOK_STAND_IN = FEATURED_STAND_IN_BOOK.toFeaturedBookUiModel()
-
-        val ALSO_READING_STAND_IN_SET: BookCardSet<Book> = BookCardSet.standIns(ALSO_READING_STAND_IN_CARDS)
     }
 }

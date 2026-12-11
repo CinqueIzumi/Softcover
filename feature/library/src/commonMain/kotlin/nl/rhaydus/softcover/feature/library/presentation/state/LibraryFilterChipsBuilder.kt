@@ -4,10 +4,7 @@ import nl.rhaydus.softcover.core.component.chip.ChipUiModel
 import nl.rhaydus.softcover.core.component.chip.toChipSet
 
 /**
- * Pure, dispatcher-friendly builder mapping a tab's [LibraryFilterOptions] to [ChipUiModel]s
- * (`component-contract.md` § 7.2 R9) — kept top-level, like [buildBookFilterOptions], so
- * `FilterChipModelsCollector` can call it on `Dispatchers.Default` without keeping the whole UI state
- * on the worker thread.
+ * Pure builder mapping a tab's [LibraryFilterOptions] to [ChipUiModel]s.
  *
  * Every chip's key encodes the facet it belongs to (`"format:Hardcover"`, `"hardcover:include:42"`, …) so each
  * facet's [nl.rhaydus.softcover.core.component.chip.ChipSet] stays collision-free.

@@ -1,17 +1,11 @@
 package nl.rhaydus.softcover.core.lists.data.datasource
 
-import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.dao.BookDao
-import nl.rhaydus.softcover.core.database.mapper.toModel
-import nl.rhaydus.softcover.core.database.model.BookListEntity
-import nl.rhaydus.softcover.core.database.model.BookListWithBooks
 import nl.rhaydus.softcover.core.database.model.ListBookPositionRow
 import nl.rhaydus.softcover.core.database.model.ListSignatureRow
 import org.junit.jupiter.api.BeforeEach
@@ -26,54 +20,6 @@ class ListsLocalDataSourceImplTest {
     fun setUp() {
         dao = mockk(relaxed = true)
         dataSource = ListsLocalDataSourceImpl(dao = dao)
-    }
-
-    private fun stubBookListWithBooks(id: Int = 1): BookListWithBooks = BookListWithBooks(
-        bookList = BookListEntity(
-            id = id,
-            name = "My List $id",
-            slug = "my-list-$id",
-        ),
-        listBooks = emptyList(),
-    )
-
-    @Nested
-    inner class AllUserLists {
-        @Test
-        fun `emits mapped domain book lists from DAO observeBookLists`() = runTest {
-            // ----- Arrange -----
-            val entity = stubBookListWithBooks(id = 1)
-
-            every {
-                dao.observeBookLists()
-            } returns flowOf(listOf(entity))
-
-            // ----- Act & Assert -----
-            dataSource.allUserLists.test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
-
-        @Test
-        fun `suppresses consecutive duplicate emissions via distinctUntilChanged`() = runTest {
-            // ----- Arrange -----
-            val entity = stubBookListWithBooks(id = 1)
-            val list = listOf(entity)
-
-            every {
-                dao.observeBookLists()
-            } returns flowOf(
-                list,
-                list,
-            )
-
-            // ----- Act & Assert -----
-            dataSource.allUserLists.test {
-                awaitItem() shouldBe listOf(entity.toModel())
-                awaitComplete()
-            }
-        }
     }
 
     @Nested

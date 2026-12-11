@@ -5,8 +5,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +15,7 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
@@ -62,12 +61,18 @@ class FeaturedBookCollectorTest {
         return book
     }
 
+    private fun shelf(book: Book): ShelfBook = ShelfBook(
+        book = book,
+        deadline = null,
+        userTags = emptyList(),
+    )
+
     @Nested
     inner class FeaturedProgress {
         @Test
         fun `falls back to the loading stand-in when there is no featured book`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf())
+            stateFlow.value = ReadingScreenUiState(featured = null)
             val collector = FeaturedBookCollector()
 
             // ----- Act -----
@@ -84,9 +89,9 @@ class FeaturedBookCollectorTest {
         }
 
         @Test
-        fun `maps the first book as the featured book`() = runTest(UnconfinedTestDispatcher()) {
+        fun `maps the featured book`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(stubBook(progress = 40f), stubBook(progress = 90f)))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(stubBook(progress = 40f)))
             val collector = FeaturedBookCollector()
 
             // ----- Act -----
@@ -106,7 +111,7 @@ class FeaturedBookCollectorTest {
         @Test
         fun `rebuilds when the featured book changes`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(stubBook(progress = 40f)))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(stubBook(progress = 40f)))
             val collector = FeaturedBookCollector()
 
             val job = launch {
@@ -117,7 +122,7 @@ class FeaturedBookCollectorTest {
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(books = persistentListOf(stubBook(progress = 75f)))
+            stateFlow.value = stateFlow.value.copy(featured = shelf(stubBook(progress = 75f)))
 
             // ----- Assert -----
             stateFlow.value.featuredProgress.percent.value shouldBe 75.0
@@ -143,7 +148,7 @@ class FeaturedBookCollectorTest {
                 book.currentEdition
             } returns edition
 
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf(book))
+            stateFlow.value = ReadingScreenUiState(featured = shelf(book))
             val collector = FeaturedBookCollector()
 
             val job = launch {
@@ -172,7 +177,7 @@ class FeaturedBookCollectorTest {
             )
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(deadlines = persistentMapOf(1 to deadline))
+            stateFlow.value = stateFlow.value.copy(featured = shelf(book).copy(deadline = deadline))
 
             // ----- Assert -----
             withoutDeadline.shouldBeNull()
@@ -203,7 +208,7 @@ class FeaturedBookCollectorTest {
         @Test
         fun `is null when there is no featured book`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            stateFlow.value = ReadingScreenUiState(books = persistentListOf())
+            stateFlow.value = ReadingScreenUiState(featured = null)
             val collector = FeaturedBookCollector()
 
             // ----- Act -----
@@ -220,16 +225,15 @@ class FeaturedBookCollectorTest {
         }
 
         @Test
-        fun `is set for the first book as the featured book`() = runTest(UnconfinedTestDispatcher()) {
+        fun `is set for the featured book`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(namedBook(
-                    id = 1,
-                    title = "First",
-                ), namedBook(
-                    id = 2,
-                    title = "Second",
-                ),),
+                featured = shelf(
+                    namedBook(
+                        id = 1,
+                        title = "First",
+                    ),
+                ),
             )
 
             val collector = FeaturedBookCollector()
@@ -253,10 +257,12 @@ class FeaturedBookCollectorTest {
         fun `updates when the featured book changes`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(namedBook(
-                    id = 1,
-                    title = "Old",
-                ),),
+                featured = shelf(
+                    namedBook(
+                        id = 1,
+                        title = "Old",
+                    ),
+                ),
             )
 
             val collector = FeaturedBookCollector()
@@ -270,10 +276,12 @@ class FeaturedBookCollectorTest {
 
             // ----- Act -----
             stateFlow.value = stateFlow.value.copy(
-                books = persistentListOf(namedBook(
-                    id = 2,
-                    title = "New",
-                ),),
+                featured = shelf(
+                    namedBook(
+                        id = 2,
+                        title = "New",
+                    ),
+                ),
             )
 
             // ----- Assert -----
@@ -287,10 +295,12 @@ class FeaturedBookCollectorTest {
         fun `clears when the featured book goes away`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
             stateFlow.value = ReadingScreenUiState(
-                books = persistentListOf(namedBook(
-                    id = 1,
-                    title = "Only",
-                ),),
+                featured = shelf(
+                    namedBook(
+                        id = 1,
+                        title = "Only",
+                    ),
+                ),
             )
 
             val collector = FeaturedBookCollector()
@@ -303,7 +313,7 @@ class FeaturedBookCollectorTest {
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(books = persistentListOf())
+            stateFlow.value = stateFlow.value.copy(featured = null)
 
             // ----- Assert -----
             stateFlow.value.featuredBookModel.shouldBeNull()

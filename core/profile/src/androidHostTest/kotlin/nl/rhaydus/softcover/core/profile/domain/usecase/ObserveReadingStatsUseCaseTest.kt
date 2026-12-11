@@ -10,35 +10,40 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUserTagsByBookUseCase
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
-import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.readStatsBook
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ObserveReadingStatsUseCaseTest {
-    private lateinit var getReadUserBooksUseCase: GetReadUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var observeUserTagsByBookUseCase: ObserveUserTagsByBookUseCase
     private lateinit var dispatcher: TestDispatcher
     private lateinit var useCase: ObserveReadingStatsUseCase
 
     @BeforeEach
     fun setUp() {
-        getReadUserBooksUseCase = mockk()
+        booksRepository = mockk()
         observeUserTagsByBookUseCase = mockk()
 
         every {
             observeUserTagsByBookUseCase()
         } returns flowOf(emptyMap())
 
+        every {
+            booksRepository.observeBooksByIds(ids = any())
+        } returns flowOf(emptyList())
+
         dispatcher = StandardTestDispatcher()
 
         useCase = ObserveReadingStatsUseCase(
-            getReadUserBooksUseCase = getReadUserBooksUseCase,
+            booksRepository = booksRepository,
             observeUserTagsByBookUseCase = observeUserTagsByBookUseCase,
             appDispatchers = AppDispatchers(
                 main = dispatcher,
@@ -54,21 +59,21 @@ class ObserveReadingStatsUseCaseTest {
         fun `aggregates each emission of the read books and skips repeats`() = runTest(dispatcher) {
             // ----- Arrange -----
             val one = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                     pages = 100,
                 ),
             )
 
-            val two = one + readBook(
+            val two = one + readStatsBook(
                 id = 2,
                 finishedAt = "2026-02-01",
                 pages = 50,
             )
 
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeStatsBooks(statuses = setOf(BookStatus.Read))
             } returns flowOf(
                 one,
                 one,
@@ -87,7 +92,7 @@ class ObserveReadingStatsUseCaseTest {
         fun `re-emits with the tag counted when a user tag emission arrives`() = runTest(dispatcher) {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-01-01",
                 ),
@@ -97,7 +102,7 @@ class ObserveReadingStatsUseCaseTest {
             tagsFlow.tryEmit(emptyMap())
 
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeStatsBooks(statuses = setOf(BookStatus.Read))
             } returns flowOf(books)
 
             every {

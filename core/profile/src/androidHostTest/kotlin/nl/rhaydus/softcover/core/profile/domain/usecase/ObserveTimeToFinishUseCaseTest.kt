@@ -10,26 +10,34 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.profile.domain.mapper.datedRead
 import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.readHistory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ObserveTimeToFinishUseCaseTest {
-    private lateinit var getAllUserBooksUseCase: GetAllUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var dispatcher: TestDispatcher
     private lateinit var useCase: ObserveTimeToFinishUseCase
 
     @BeforeEach
     fun setUp() {
-        getAllUserBooksUseCase = mockk()
+        booksRepository = mockk()
+
+        every {
+            booksRepository.observeBooksByIds(ids = any())
+        } answers {
+            flowOf(firstArg<List<Int>>().map { id -> readBook(id = id) })
+        }
+
         dispatcher = StandardTestDispatcher()
 
         useCase = ObserveTimeToFinishUseCase(
-            getAllUserBooksUseCase = getAllUserBooksUseCase,
+            booksRepository = booksRepository,
             appDispatchers = AppDispatchers(
                 main = dispatcher,
                 io = dispatcher,
@@ -43,9 +51,9 @@ class ObserveTimeToFinishUseCaseTest {
         @Test
         fun `a bounded range counts in-range reads and excludes only in-range failing reads`() = runTest(dispatcher) {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 10,
@@ -72,8 +80,8 @@ class ObserveTimeToFinishUseCaseTest {
             )
 
             every {
-                getAllUserBooksUseCase()
-            } returns flowOf(books)
+                booksRepository.observeReadHistories()
+            } returns flowOf(histories)
 
             val range = StatsRange.Bounded(
                 start = LocalDate.parse("2026-01-01"),
@@ -92,9 +100,9 @@ class ObserveTimeToFinishUseCaseTest {
         @Test
         fun `an unbounded range counts every read and every excluded read`() = runTest(dispatcher) {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 10,
@@ -116,8 +124,8 @@ class ObserveTimeToFinishUseCaseTest {
             )
 
             every {
-                getAllUserBooksUseCase()
-            } returns flowOf(books)
+                booksRepository.observeReadHistories()
+            } returns flowOf(histories)
 
             // ----- Act & Assert -----
             useCase(StatsRange.Unbounded).test {
@@ -131,9 +139,9 @@ class ObserveTimeToFinishUseCaseTest {
         @Test
         fun `the emitted result carries the quickest read of the range with its book`() = runTest(dispatcher) {
             // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
                     reads = listOf(
                         datedRead(
                             id = 10,
@@ -142,8 +150,8 @@ class ObserveTimeToFinishUseCaseTest {
                         ),
                     ),
                 ),
-                readBook(
-                    id = 2,
+                readHistory(
+                    bookId = 2,
                     reads = listOf(
                         datedRead(
                             id = 20,
@@ -160,8 +168,8 @@ class ObserveTimeToFinishUseCaseTest {
             )
 
             every {
-                getAllUserBooksUseCase()
-            } returns flowOf(books)
+                booksRepository.observeReadHistories()
+            } returns flowOf(histories)
 
             val range = StatsRange.Bounded(
                 start = LocalDate.parse("2026-01-01"),
@@ -173,6 +181,39 @@ class ObserveTimeToFinishUseCaseTest {
                 val quickest = awaitItem().quickestRead
 
                 listOf(quickest?.duration?.readId, quickest?.book?.id) shouldBe listOf(20, 2)
+                awaitComplete()
+            }
+        }
+
+        @Test
+        fun `a quickest read whose book cannot be loaded leaves the quickest read empty`() = runTest(dispatcher) {
+            // ----- Arrange -----
+            val histories = listOf(
+                readHistory(
+                    bookId = 1,
+                    reads = listOf(
+                        datedRead(
+                            id = 10,
+                            startedAt = "2026-01-01",
+                            finishedAt = "2026-01-09",
+                        ),
+                    ),
+                ),
+            )
+
+            every {
+                booksRepository.observeReadHistories()
+            } returns flowOf(histories)
+
+            every {
+                booksRepository.observeBooksByIds(ids = listOf(1))
+            } returns flowOf(emptyList())
+
+            // ----- Act & Assert -----
+            useCase(StatsRange.Unbounded).test {
+                val result = awaitItem()
+
+                listOf(result.readCount, result.quickestRead) shouldBe listOf(1, null)
                 awaitComplete()
             }
         }

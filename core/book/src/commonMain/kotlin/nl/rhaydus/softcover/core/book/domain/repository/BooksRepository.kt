@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.book.domain.repository
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.book.domain.model.BookImport
 import nl.rhaydus.softcover.core.book.domain.model.IsbnEditionMatch
@@ -7,41 +8,65 @@ import nl.rhaydus.softcover.core.book.domain.model.StagedBookRemoval
 import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
-import nl.rhaydus.softcover.core.domain.model.SortDirection
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfSpot
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
+import nl.rhaydus.softcover.core.domain.model.UserBookReview
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import kotlin.time.Duration
 import kotlin.time.Instant
 
 interface BooksRepository {
-    val books: Flow<List<Book>>
-
     /** Emits the cached book with [id], or null while it is not cached. Re-emits only when that book changes. */
     fun observeUserBook(id: Int): Flow<Book?>
 
     /** Emits the cached books among [ids], in no particular order; uncached ids are absent. */
     fun observeBooksByIds(ids: List<Int>): Flow<List<Book>>
 
-    fun getBooksFlowByStatus(status: UserBookStatus): Flow<List<Book>>
-
-    /** Library-screen path: all user books sorted via SQL `ORDER BY`. */
-    fun getSortedAllUserBooks(
-        mode: LibrarySortMode,
-        direction: SortDirection,
-    ): Flow<List<Book>>
-
-    /** Library-screen path: user books for [status], sorted via SQL `ORDER BY`. */
-    fun getSortedBooksByStatus(
+    fun observeInProgressPage(
         status: UserBookStatus,
-        mode: LibrarySortMode,
-        direction: SortDirection,
-    ): Flow<List<Book>>
+        skip: Int,
+    ): Flow<PagingData<ShelfBook>>
+
+    fun observeInProgressBooks(
+        status: UserBookStatus,
+        limit: Int,
+    ): Flow<List<ShelfBook>>
+
+    fun observeInProgressSummary(status: UserBookStatus): Flow<InProgressSummary>
+
+    fun observeCurrentlyReadingSpot(preferredBookId: Int?): Flow<ShelfSpot?>
+
+    suspend fun getCurrentlyReadingBookIdAt(position: Int): Int?
+
+    fun observeNewestWantToReadBooks(limit: Int): Flow<List<Book>>
+
+    fun observeShelfPage(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): Flow<PagingData<ShelfBook>>
+
+    fun observeShelfStats(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): Flow<ShelfStats>
+
+    fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets>
 
     /**
      * Rewrite the **prefix** of the manual ordering for [status] with [prefixBookIds]
@@ -49,9 +74,11 @@ interface BooksRepository {
      * intact so that a shallow drag at the top of the shelf doesn't pin books the user never
      * touched. Local-only — Hardcover does not model server-side per-shelf positions.
      */
-    suspend fun applyShelfManualOrderPrefix(
-        status: UserBookStatus,
-        prefixBookIds: List<Int>,
+    suspend fun applyShelfManualOrderRange(
+        shelf: BookShelf.Status,
+        query: ShelfQuery,
+        startPosition: Int,
+        orderedBookIds: List<Int>,
     )
 
     /**
@@ -80,6 +107,41 @@ interface BooksRepository {
     suspend fun deleteOrphanBooks()
 
     fun observeUnfetchedUserBookCount(): Flow<Int>
+
+    fun observeLibraryBookIdsAmong(ids: Collection<Int>): Flow<Set<Int>>
+
+    fun observeStatusPoolSummary(status: BookStatus): Flow<PoolSummary>
+
+    suspend fun hasBookWithStatus(
+        bookId: Int,
+        status: BookStatus,
+    ): Boolean
+
+    suspend fun getStatusPoolBookIdAt(
+        status: BookStatus,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int?
+
+    fun observeBookIdsWithStatusAmong(
+        ids: Collection<Int>,
+        statuses: Set<BookStatus>,
+    ): Flow<Set<Int>>
+
+    fun observeTopGenres(limit: Int): Flow<List<String>>
+
+    suspend fun getShelvedBookIdInSeries(seriesId: Int): Int?
+
+    fun observeLibraryStatusCounts(): Flow<Map<BookStatus, Int>>
+
+    fun observeShelvedBookIds(): Flow<Set<Int>>
+
+    fun observeReadHistories(): Flow<List<ReadHistory>>
+
+    /** Emits a [StatsBook] for every book shelved under [statuses]. */
+    fun observeStatsBooks(statuses: Set<BookStatus>): Flow<List<StatsBook>>
+
+    fun observeUserBookReviews(): Flow<List<UserBookReview>>
 
     suspend fun fetchUnfetchedUserBooks(userId: Int)
 
@@ -149,6 +211,11 @@ interface BooksRepository {
     /** When [vibe] was last fetched, or `null` if a fetch has never completed. */
     fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
 
+    fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean>
+
+    /** Emits `null` until a refresh has stored Hardcover's details for [vibe]. */
+    fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?>
+
     /**
      * Checks the ranked ids only when the last completed fetch is older than [maxAge]. The books are
      * re-fetched only when the ranking changed, or when [maxAge] is [Duration.ZERO].
@@ -203,6 +270,12 @@ interface BooksRepository {
      * Editions already marked as fetched cost no request.
      */
     suspend fun fillEditionLanguages(editionIds: Set<Int>)
+
+    /**
+     * The ids of the editions the reader picked for the books shelved under [statuses] whose language was
+     * never fetched.
+     */
+    suspend fun getUnfetchedReaderEditionIds(statuses: Set<BookStatus>): Set<Int>
 
     suspend fun markBookAsWantToRead(
         book: Book,

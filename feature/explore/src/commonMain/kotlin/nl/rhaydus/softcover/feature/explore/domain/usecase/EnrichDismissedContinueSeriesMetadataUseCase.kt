@@ -42,30 +42,21 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
     private val booksRepository: BooksRepository,
 ) {
     suspend operator fun invoke() {
-        val booksNeedingEnrichment = exploreRepository.dismissedContinueSeriesBooks.firstOrNull().orEmpty()
-            .filter { it.title == null || it.seriesPosition == null }
+        val booksNeedingEnrichment = exploreRepository.getDismissedContinueSeriesBooksMissingMetadata(
+            limit = MAX_ENRICHMENT_ROWS_PER_OPEN,
+        )
 
-        val seriesNeedingEnrichment = exploreRepository.dismissedContinueSeries.firstOrNull().orEmpty()
-            .filter { it.seriesName == null || it.authorText == null || it.bookCount == null }
+        val seriesNeedingEnrichment = exploreRepository.getDismissedContinueSeriesMissingMetadata(
+            limit = MAX_ENRICHMENT_ROWS_PER_OPEN,
+        )
 
         if (booksNeedingEnrichment.isEmpty() && seriesNeedingEnrichment.isEmpty()) return
-
-        val localBooks = if (seriesNeedingEnrichment.isNotEmpty()) {
-            booksRepository.books.firstOrNull().orEmpty()
-        } else {
-            emptyList()
-        }
 
         val enrichments: List<suspend () -> Unit> = booksNeedingEnrichment
             .map { book -> suspend { enrichBook(book = book) } }
             .plus(
                 seriesNeedingEnrichment.map { series ->
-                    suspend {
-                        enrichSeries(
-                            series = series,
-                            localBooks = localBooks,
-                        )
-                    }
+                    suspend { enrichSeries(series = series) }
                 },
             )
 
@@ -100,12 +91,9 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
         }
     }
 
-    private suspend fun enrichSeries(
-        series: DismissedSeries,
-        localBooks: List<Book>,
-    ) {
+    private suspend fun enrichSeries(series: DismissedSeries) {
         runCatchingLogged {
-            val seed = localBooks.firstOrNull { book -> book.seriesMemberships.any { it.series.id == series.seriesId } }
+            val seed = localSeedBook(seriesId = series.seriesId)
                 ?: exploreRepository.fetchNextInSeries(
                     seriesId = series.seriesId,
                     afterPosition = 0.0,
@@ -128,5 +116,11 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
                 bookCount = seedSeries.amountOfBooks,
             )
         }
+    }
+
+    private suspend fun localSeedBook(seriesId: Int): Book? {
+        val bookId = booksRepository.getShelvedBookIdInSeries(seriesId = seriesId) ?: return null
+
+        return booksRepository.observeBooksByIds(ids = listOf(bookId)).firstOrNull()?.firstOrNull()
     }
 }

@@ -12,28 +12,22 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookCopiesUseCase
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookCopy
+import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.PricePaid
 import nl.rhaydus.softcover.core.domain.model.StatsRange
-import nl.rhaydus.softcover.core.profile.domain.mapper.dnfBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.dnfStatsBook
 import nl.rhaydus.softcover.core.profile.domain.mapper.progressUpdate
-import nl.rhaydus.softcover.core.profile.domain.mapper.readBook
+import nl.rhaydus.softcover.core.profile.domain.mapper.readStatsBook
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ObserveSpendStatsUseCaseTest {
-    private lateinit var getCurrentlyReadingUserBooksUseCase: GetCurrentlyReadingUserBooksUseCase
-    private lateinit var getPausedUserBooksUseCase: GetPausedUserBooksUseCase
-    private lateinit var getReadUserBooksUseCase: GetReadUserBooksUseCase
-    private lateinit var getDidNotFinishUserBooksUseCase: GetDidNotFinishUserBooksUseCase
+    private lateinit var booksRepository: BooksRepository
     private lateinit var observeProgressUpdatesUseCase: ObserveProgressUpdatesUseCase
     private lateinit var observeAllBookCopiesUseCase: ObserveAllBookCopiesUseCase
     private lateinit var dispatcher: TestDispatcher
@@ -41,28 +35,13 @@ class ObserveSpendStatsUseCaseTest {
 
     @BeforeEach
     fun setUp() {
-        getCurrentlyReadingUserBooksUseCase = mockk()
-        getPausedUserBooksUseCase = mockk()
-        getReadUserBooksUseCase = mockk()
-        getDidNotFinishUserBooksUseCase = mockk()
+        booksRepository = mockk()
         observeProgressUpdatesUseCase = mockk()
         observeAllBookCopiesUseCase = mockk()
 
         every {
-            getCurrentlyReadingUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getPausedUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getReadUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
-
-        every {
-            getDidNotFinishUserBooksUseCase()
-        } returns flowOf(emptyList<Book>())
+            booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
+        } returns flowOf(emptyList())
 
         every {
             observeProgressUpdatesUseCase()
@@ -75,10 +54,7 @@ class ObserveSpendStatsUseCaseTest {
         dispatcher = StandardTestDispatcher()
 
         useCase = ObserveSpendStatsUseCase(
-            getCurrentlyReadingUserBooksUseCase = getCurrentlyReadingUserBooksUseCase,
-            getPausedUserBooksUseCase = getPausedUserBooksUseCase,
-            getReadUserBooksUseCase = getReadUserBooksUseCase,
-            getDidNotFinishUserBooksUseCase = getDidNotFinishUserBooksUseCase,
+            booksRepository = booksRepository,
             observeProgressUpdatesUseCase = observeProgressUpdatesUseCase,
             observeAllBookCopiesUseCase = observeAllBookCopiesUseCase,
             appDispatchers = AppDispatchers(
@@ -107,20 +83,21 @@ class ObserveSpendStatsUseCaseTest {
         fun `all time spans the reading, paused, read and did not finish books`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getCurrentlyReadingUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 1)))
-
-            every {
-                getPausedUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 2)))
-
-            every {
-                getReadUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 3)))
-
-            every {
-                getDidNotFinishUserBooksUseCase()
-            } returns flowOf(listOf(dnfBook(id = 4)))
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
+            } returns flowOf(
+                listOf(
+                    readStatsBook(
+                        id = 1,
+                        status = BookStatus.Reading,
+                    ),
+                    readStatsBook(
+                        id = 2,
+                        status = BookStatus.Paused,
+                    ),
+                    readStatsBook(id = 3),
+                    dnfStatsBook(id = 4),
+                ),
+            )
 
             every {
                 observeAllBookCopiesUseCase()
@@ -160,14 +137,14 @@ class ObserveSpendStatsUseCaseTest {
         fun `a window leaves out the books read outside it`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getReadUserBooksUseCase()
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
             } returns flowOf(
                 listOf(
-                    readBook(
+                    readStatsBook(
                         id = 1,
                         finishedAt = "2026-03-10",
                     ),
-                    readBook(
+                    readStatsBook(
                         id = 2,
                         finishedAt = "2025-03-10",
                     ),
@@ -215,8 +192,8 @@ class ObserveSpendStatsUseCaseTest {
         fun `a book started in the window counts through its progress update`() = runTest(dispatcher) {
             // ----- Arrange -----
             every {
-                getCurrentlyReadingUserBooksUseCase()
-            } returns flowOf(listOf(readBook(id = 1)))
+                booksRepository.observeStatsBooks(statuses = STARTED_STATUSES)
+            } returns flowOf(listOf(readStatsBook(id = 1)))
 
             every {
                 observeProgressUpdatesUseCase()

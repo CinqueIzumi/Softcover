@@ -7,5 +7,8 @@ query GetSystemVibeBookIds($userId: Int!, $vibeType: Int!, $slug: String!) {
     ) {
         id
         cached_book_ids
+        books_generated_at
+        title
+        description
     }
 }

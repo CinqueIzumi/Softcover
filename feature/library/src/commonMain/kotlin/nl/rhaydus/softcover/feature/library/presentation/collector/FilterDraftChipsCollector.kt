@@ -1,11 +1,16 @@
 package nl.rhaydus.softcover.feature.library.presentation.collector
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
+import nl.rhaydus.softcover.feature.library.presentation.screenmodel.observeStats
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterDraft
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterSheetSelection
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
@@ -16,31 +21,37 @@ import nl.rhaydus.softcover.feature.library.presentation.state.withSearchText
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Derives the Filter sheet's resolved facet chips (`component-contract.md` § 7.2 R9) off
- * [LibraryUiState.filterDraft] — recomputes on every draft edit (facet toggle, category
- * pick, search keystroke), and clears to `null` while the sheet is closed.
+ * Derives the Filter sheet's resolved facet chips off [LibraryUiState.filterDraft]; the selection
+ * is `null` while the sheet is closed.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class FilterDraftChipsCollector : LibraryCollector {
     override suspend fun onLaunch(
         scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>,
         dependencies: LibraryDependencies,
     ) {
-        scope.state
+        val previewCount = scope.state
             .map { state ->
-                FilterDraftChipsSnapshot(
-                    draft = state.filterDraft,
-                    filterChipsByTab = state.filterChipsByTab,
-                    filterOptionsByTab = state.filterOptionsByTab,
-                    booksByTab = state.booksByTab,
-                    editionsByTab = state.editionsByTab,
-                    addedAtByTab = state.addedAtByTab,
-                    bookByBookId = state.bookByBookId,
-                    userTagsByBookId = state.userTagsByBookId,
-                    sortModeByTab = state.sortModeByTab,
-                    sortDirectionByTab = state.sortDirectionByTab,
-                    searchQuery = state.searchQuery,
-                )
+                state.filterDraft?.let { draft ->
+                    state.shelfRequestFor(
+                        tabId = draft.tabId,
+                        filters = draft.filters,
+                    )
+                }
             }
+            .distinctUntilChanged()
+            .flatMapLatest { request ->
+                if (request == null) flowOf(0) else dependencies.observeStats(request = request).map { it.itemCount }
+            }
+
+        combine(scope.state, previewCount) { state, resultCount ->
+            FilterDraftChipsSnapshot(
+                draft = state.filterDraft,
+                filterChipsByTab = state.filterChipsByTab,
+                facets = state.filterDraft?.let { draft -> state.facetsByTab[draft.tabId] },
+                resultCount = resultCount,
+            )
+        }
             .distinctUntilChanged()
             .collectLatest { snapshot ->
                 val selection = withContext(dependencies.defaultDispatcher) {

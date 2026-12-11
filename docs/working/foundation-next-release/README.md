@@ -1,6 +1,6 @@
 # Next foundation release
 
-The changes queued for the next nl.rhaydus foundation tag after v0.4.0. Each one is built on a branch inside
+The changes queued for the next nl.rhaydus foundation tag after v0.5.0. Each one is built on a branch inside
 `foundation/` per `.claude/rules/foundation.md`, then the tag is cut and Softcover's pointer moves to it.
 
 ## Now

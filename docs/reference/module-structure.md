@@ -80,7 +80,7 @@ only on modules **below** its tier.
 |--------|-------|
 | `core:domain` | shared domain models, classification enums, config value types, cross-feature use-case **contracts** (`ResetUserDataUseCase`, `InitializeUserIdAndBooksUseCase`, `ReAuthenticateUseCase`, `RefreshLibraryUseCase`, `AppUpdateSimulator`, `ObserveAppUpdateStateUseCase`) whose impls live in orchestration |
 | `core:book` | the book-operations service: `BooksRepository` + use cases every feature calls (incl. `GetTrendingBooksUseCase`) |
-| `core:lists` | the list-operations service: `ListsRepository`, `GetAllUserListsUseCase`, `AddBookToListUseCase`, `SetEditionAsOwnedUseCase` |
+| `core:lists` | the list-operations service: `ListsRepository`, `ObserveListSummariesUseCase`, `AddBookToListUseCase`, `SetEditionAsOwnedUseCase` |
 | `core:corpus` | the private-corpus service: the reader's device-only per-book data (book traits, the reader's copy, did-not-finish reasons, moods, mood moments and who recommended a book), repository + use cases, no screen |
 | `core:deadlines` | the deadline-operations service: `BookDeadlineRepository`, `ObserveBookDeadlineUseCase`, `SetBookDeadlineUseCase` |
 | `core:personal` | the reading-activity service (sessions, quotes) — no screen |

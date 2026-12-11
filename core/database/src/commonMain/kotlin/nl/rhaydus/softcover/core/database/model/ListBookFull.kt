@@ -20,4 +20,10 @@ data class ListBookFull(
         entityColumn = "id",
     )
     val edition: BookEditionWithAuthors?,
+
+    @Relation(
+        parentColumn = "bookId",
+        entityColumn = "bookId",
+    )
+    val userTags: List<BookUserTagEntity>,
 )

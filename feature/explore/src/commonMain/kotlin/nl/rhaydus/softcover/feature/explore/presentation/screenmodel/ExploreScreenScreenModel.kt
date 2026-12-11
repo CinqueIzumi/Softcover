@@ -2,14 +2,13 @@ package nl.rhaydus.softcover.feature.explore.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsWantToReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshTrendingBooksUseCase
 import nl.rhaydus.softcover.core.component.state.OfflineCopy
 import nl.rhaydus.softcover.core.lists.domain.usecase.HideRecommendedBookUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedFeedUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedRailsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RefreshRecommendedFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RestoreRecommendedBookUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.SetBecauseYouReadGenreUseCase
@@ -25,6 +24,7 @@ import nl.rhaydus.softcover.feature.explore.domain.usecase.GetMoodTagsUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetPreviousSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksHasMoreUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveAllSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveSearchQueryUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.SearchByMoodUseCase
@@ -44,7 +44,7 @@ internal class ExploreScreenScreenModel(
     getQueriedBooksHasMoreUseCase: GetQueriedBooksHasMoreUseCase,
     searchForNameUseCase: SearchForNameUseCase,
     clearSearchResultsUseCase: ClearSearchResultsUseCase,
-    getAllUserBooksUseCase: GetAllUserBooksUseCase,
+    observeLibraryCopiesUseCase: ObserveLibraryCopiesUseCase,
     removeSearchQueryUseCase: RemoveSearchQueryUseCase,
     removeAllSearchQueriesUseCase: RemoveAllSearchQueriesUseCase,
     markBookAsWantToReadUseCase: MarkBookAsWantToReadUseCase,
@@ -52,7 +52,7 @@ internal class ExploreScreenScreenModel(
     observeTrendingBooksUseCase: ObserveTrendingBooksUseCase,
     refreshTrendingBooksUseCase: RefreshTrendingBooksUseCase,
     observeTrendingFetchedAtUseCase: ObserveTrendingFetchedAtUseCase,
-    observeRecommendedFeedUseCase: ObserveRecommendedFeedUseCase,
+    observeRecommendedRailsUseCase: ObserveRecommendedRailsUseCase,
     refreshRecommendedFeedUseCase: RefreshRecommendedFeedUseCase,
     getContinueSeriesBooksUseCase: GetContinueSeriesBooksUseCase,
     dismissContinueSeriesBookUseCase: DismissContinueSeriesBookUseCase,
@@ -84,14 +84,14 @@ internal class ExploreScreenScreenModel(
         mainDispatcher = appDispatchers.main,
         getPreviousSearchQueriesUseCase = getPreviousSearchQueriesUseCase,
         removeSearchQueryUseCase = removeSearchQueryUseCase,
-        getAllUserBooksUseCase = getAllUserBooksUseCase,
+        observeLibraryCopiesUseCase = observeLibraryCopiesUseCase,
         removeAllSearchQueriesUseCase = removeAllSearchQueriesUseCase,
         markBookAsWantToReadUseCase = markBookAsWantToReadUseCase,
         undoableBookRemover = undoableBookRemover,
         observeTrendingBooksUseCase = observeTrendingBooksUseCase,
         refreshTrendingBooksUseCase = refreshTrendingBooksUseCase,
         observeTrendingFetchedAtUseCase = observeTrendingFetchedAtUseCase,
-        observeRecommendedFeedUseCase = observeRecommendedFeedUseCase,
+        observeRecommendedRailsUseCase = observeRecommendedRailsUseCase,
         refreshRecommendedFeedUseCase = refreshRecommendedFeedUseCase,
         getContinueSeriesBooksUseCase = getContinueSeriesBooksUseCase,
         dismissContinueSeriesBookUseCase = dismissContinueSeriesBookUseCase,

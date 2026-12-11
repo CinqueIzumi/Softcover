@@ -6,66 +6,87 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.ListBook
+import nl.rhaydus.softcover.core.domain.model.ListEntry
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.LongestWaiting
 import nl.rhaydus.softcover.core.profile.domain.model.WaitingBook
+import nl.rhaydus.softcover.core.profile.domain.model.WaitingCandidates
+import nl.rhaydus.softcover.core.profile.domain.model.WaitingSince
 import kotlin.time.Instant
 
-internal fun toLongestWaiting(
-    books: List<Book>,
-    ownedListBooks: List<ListBook>,
+internal fun toWaitingCandidates(
+    histories: List<ReadHistory>,
+    ownedEntries: List<ListEntry>,
     ownedListId: Int? = null,
-): LongestWaiting {
-    val onList: WaitingBook? = books
-        .mapNotNull { book ->
-            book.wantToReadSinceOrNull()?.let { since ->
-                WaitingBook(
-                    book,
-                    since,
+): WaitingCandidates {
+    val onList: WaitingSince? = histories
+        .mapNotNull { history ->
+            history.wantToReadSinceOrNull()?.let { since ->
+                WaitingSince(
+                    bookId = history.bookId,
+                    since = since,
                 )
             }
         }
-        .minWithOrNull(compareBy<WaitingBook> { it.since }.thenBy { it.book.id })
+        .minWithOrNull(waitingOrder)
 
-    val libraryById: Map<Int, Book> = books.associateBy { it.id }
+    val historyByBookId: Map<Int, ReadHistory> = histories.associateBy { it.bookId }
 
-    val onShelf: WaitingBook? = ownedListBooks
+    val onShelf: WaitingSince? = ownedEntries
         .groupBy { it.bookId }
-        .mapNotNull { (bookId, rows) ->
-            val book: Book = libraryById[bookId] ?: rows.firstNotNullOfOrNull { it.book } ?: return@mapNotNull null
+        .mapNotNull { (bookId, entries) ->
+            val since: LocalDate = entries.mapNotNull { it.addedAt.toAddedOnOrNull() }.minOrNull() ?: return@mapNotNull null
 
-            val since: LocalDate = rows.mapNotNull { it.addedAt.toAddedOnOrNull() }.minOrNull() ?: return@mapNotNull null
-
-            WaitingBook(
-                book,
-                since,
-            ).takeIf { book.id != onList?.book?.id && book.isUnstarted() }
+            WaitingSince(
+                bookId = bookId,
+                since = since,
+            ).takeIf { bookId != onList?.bookId && historyByBookId[bookId].isUnstarted() }
         }
-        .minWithOrNull(compareBy<WaitingBook> { it.since }.thenBy { it.book.id })
+        .minWithOrNull(waitingOrder)
 
-    return LongestWaiting(
+    return WaitingCandidates(
         onList = onList,
         onShelf = onShelf,
         ownedListId = ownedListId,
-        hasUndatedOwned = ownedListBooks.any { it.addedAt.toAddedOnOrNull() == null },
+        hasUndatedOwned = ownedEntries.any { it.addedAt.toAddedOnOrNull() == null },
     )
 }
 
-private fun Book.wantToReadSinceOrNull(): LocalDate? {
-    val userBook = userBook?.takeIf { it.status == BookStatus.WantToRead } ?: return null
+internal fun WaitingCandidates.toLongestWaiting(books: List<Book>): LongestWaiting {
+    val booksById: Map<Int, Book> = books.associateBy { it.id }
+
+    return LongestWaiting(
+        onList = onList?.toWaitingBookOrNull(booksById),
+        onShelf = onShelf?.toWaitingBookOrNull(booksById),
+        ownedListId = ownedListId,
+        hasUndatedOwned = hasUndatedOwned,
+    )
+}
+
+private val waitingOrder: Comparator<WaitingSince> = compareBy<WaitingSince> { it.since }.thenBy { it.bookId }
+
+private fun WaitingSince.toWaitingBookOrNull(booksById: Map<Int, Book>): WaitingBook? = booksById[bookId]?.let { book ->
+    WaitingBook(
+        book,
+        since,
+    )
+}
+
+private fun ReadHistory.wantToReadSinceOrNull(): LocalDate? {
+    if (status != BookStatus.WantToRead) return null
 
     val addedOn = addedOnOrNull() ?: return null
 
     return maxOf(
         addedOn,
-        userBook.latestReadDateOrNull() ?: addedOn,
+        reads.latestReadDateOrNull() ?: addedOn,
     )
 }
 
-private fun Book.isUnstarted(): Boolean {
-    val userBook = userBook ?: return true
+private fun ReadHistory?.isUnstarted(): Boolean {
+    val history = this ?: return true
 
-    return userBook.status == BookStatus.WantToRead && userBook.reads.none { it.startedAt != null }
+    return history.status == BookStatus.WantToRead && history.reads.none { it.startedAt != null }
 }
 
 /** Accepts the offsetless date-time Hardcover sends, a plain date, or an offset form. */

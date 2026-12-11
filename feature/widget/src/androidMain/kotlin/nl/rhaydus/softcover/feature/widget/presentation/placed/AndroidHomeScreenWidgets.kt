@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.onStart
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.common.runCatchingCancellable
-import nl.rhaydus.softcover.core.domain.model.BookList
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.presentation.widget.HomeScreenWidgetKind
 import nl.rhaydus.softcover.core.presentation.widget.HomeScreenWidgets
 import nl.rhaydus.softcover.core.presentation.widget.PlacedHomeScreenWidget
@@ -48,7 +48,7 @@ internal class AndroidHomeScreenWidgets(
     private val observeTrendingChanges: ObserveTrendingChangesUseCase,
     private val getRandomPickSettings: GetRandomPickSettingsUseCase,
     private val getTrendingSettings: GetTrendingSettingsUseCase,
-    private val getAllUserLists: GetAllUserListsUseCase,
+    private val observeListSummaries: ObserveListSummariesUseCase,
     private val instanceChanges: WidgetInstanceChanges,
     private val appDispatchers: AppDispatchers,
 ) : HomeScreenWidgets {
@@ -64,7 +64,7 @@ internal class AndroidHomeScreenWidgets(
         observeRandomPickChanges().map { },
         observeTrendingChanges().map { },
         instanceChanges.changes,
-        getAllUserLists()
+        observeListSummaries()
             .map { }
             .catch { error ->
                 AppLog.e(
@@ -119,7 +119,7 @@ internal class AndroidHomeScreenWidgets(
     private suspend fun queryPlaced(): List<PlacedHomeScreenWidget> {
         val manager = GlanceAppWidgetManager(context)
 
-        val lists = runCatchingCancellable { getAllUserLists().firstOrNull().orEmpty() }
+        val lists = runCatchingCancellable { observeListSummaries().firstOrNull().orEmpty() }
             .onFailure { error ->
                 AppLog.e(
                     error,
@@ -165,7 +165,7 @@ internal class AndroidHomeScreenWidgets(
     private suspend fun placed(
         id: Int,
         kind: HomeScreenWidgetKind,
-        lists: List<BookList>,
+        lists: List<BookListSummary>,
     ): PlacedHomeScreenWidget {
         val summary = when (kind) {
             HomeScreenWidgetKind.CurrentlyReading,

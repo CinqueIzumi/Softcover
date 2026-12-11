@@ -15,4 +15,5 @@ data class ListBook(
     val book: Book? = null,
     val edition: BookEdition? = null,
     val shownEdition: BookEdition? = null,
+    val userTags: List<UserTag> = emptyList(),
 )

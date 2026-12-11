@@ -53,6 +53,7 @@ interface SearchRemoteDataSource {
     suspend fun fetchBooksByGenre(
         genre: String,
         limit: Int,
+        offset: Int,
     ): List<Book>
 
     suspend fun fetchMoodTags(limit: Int): List<MoodTag>

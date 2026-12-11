@@ -1,11 +1,10 @@
 package nl.rhaydus.softcover.feature.explore.presentation.state
 
-import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.component.state.EmptyStateUiModel
 import nl.rhaydus.softcover.core.component.topbar.TopBarUiModel
-import nl.rhaydus.softcover.feature.explore.presentation.action.HiddenSuggestionsAction
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.HIDDEN_BOOK_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.HIDDEN_SERIES_STAND_IN_CARDS
 import nl.rhaydus.softcover.feature.explore.presentation.model.HiddenGroupHeaderUiModel
@@ -36,7 +35,7 @@ internal data class HiddenSuggestionsUiState(
             isLoading = true,
         ),
         count = "0",
-        subline = "Hidden from Recommended for you and Top picks. Tap Restore to bring one back.",
+        subline = "Hidden from Top Picks and Recommendations. Tap Restore to bring one back.",
     ),
     val emptyState: EmptyStateUiModel = EmptyStateUiModel(
         title = "Nothing hidden",
@@ -44,27 +43,31 @@ internal data class HiddenSuggestionsUiState(
     ),
     val intro: String = "Books and series you've hidden stay out of your suggestions on Explore and Library. " +
         "Restore one to see it again.",
-    // Loading stand-ins until the surface has loaded; each card's payload is the action that restores it.
-    val hiddenBooks: BookCardSet<HiddenSuggestionsAction> = BookCardSet.standIns(HIDDEN_BOOK_STAND_IN_CARDS),
-    val hiddenSeries: BookCardSet<HiddenSuggestionsAction> = BookCardSet.standIns(HIDDEN_SERIES_STAND_IN_CARDS),
-    val hiddenRecommendations: BookCardSet<HiddenSuggestionsAction> =
-        BookCardSet.standIns(HIDDEN_BOOK_STAND_IN_CARDS),
+    // Loading stand-ins for the rows until a group's count, or a page of its rows, has loaded.
+    val bookStandIns: ImmutableList<BookCardUiModel> = HIDDEN_BOOK_STAND_IN_CARDS,
+    val seriesStandIns: ImmutableList<BookCardUiModel> = HIDDEN_SERIES_STAND_IN_CARDS,
+    val hiddenBooksCount: Int? = null,
+    val hiddenSeriesCount: Int? = null,
+    val hiddenRecommendationsCount: Int? = null,
     val topBar: TopBarUiModel = TopBarUiModel(
         title = HIDDEN_SUGGESTIONS_TITLE,
     ),
 ) : UiState {
     val isLoadingBooks: Boolean
-        get() = hiddenBooks.cards.any(BookCardUiModel::isLoading)
+        get() = hiddenBooksCount == null
 
     val isLoadingSeries: Boolean
-        get() = hiddenSeries.cards.any(BookCardUiModel::isLoading)
+        get() = hiddenSeriesCount == null
 
     val isLoadingRecommendations: Boolean
-        get() = hiddenRecommendations.cards.any(BookCardUiModel::isLoading)
+        get() = hiddenRecommendationsCount == null
 
     val isLoading: Boolean
         get() = isLoadingBooks || isLoadingSeries || isLoadingRecommendations
 
     val isEmpty: Boolean
-        get() = isLoading.not() && hiddenBooks.isEmpty && hiddenSeries.isEmpty && hiddenRecommendations.isEmpty
+        get() = isLoading.not() &&
+            hiddenBooksCount == 0 &&
+            hiddenSeriesCount == 0 &&
+            hiddenRecommendationsCount == 0
 }

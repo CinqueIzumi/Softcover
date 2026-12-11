@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -17,10 +18,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.rhaydus.common.AppLog
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCandidates
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
@@ -31,8 +32,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private class RandomPickWidgetInputs(
     val isSignedIn: Boolean,
     val themeConfiguration: ThemeConfiguration,
-    val wantToRead: List<Book>,
-    val lists: List<BookList>,
+    val candidates: RandomPickCandidates,
     val settingsChange: RandomPickSettingsChange?,
 )
 
@@ -50,11 +50,11 @@ private class RandomPickWidgetInputs(
 internal fun randomPickWidgetModels(
     isSignedIn: Flow<Boolean>,
     themeConfiguration: Flow<ThemeConfiguration>,
-    wantToRead: Flow<List<Book>>,
-    lists: Flow<List<BookList>>,
+    candidates: Flow<RandomPickCandidates>,
     changes: Flow<Unit>,
     settingsChanges: Flow<RandomPickSettingsChange> = emptyFlow(),
-    resolve: suspend (wantToRead: List<Book>, lists: List<BookList>) -> Result<RandomPickResolution>,
+    resolve: suspend (RandomPickCandidates) -> Result<RandomPickResolution>,
+    observePick: (source: RandomPickSource, bookId: Int, lists: List<BookListSummary>) -> Flow<RandomPickBook?>,
     coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
     artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
@@ -66,18 +66,16 @@ internal fun randomPickWidgetModels(
         combine(
             isSignedIn,
             themeConfiguration,
-            wantToRead,
-            lists,
+            candidates,
             combine(
                 changes,
                 settingsChanges.map<RandomPickSettingsChange, RandomPickSettingsChange?> { it }.onStart { emit(null) },
             ) { _, settingsChange -> settingsChange },
-        ) { signedIn, theme, books, userLists, settingsChange ->
+        ) { signedIn, theme, pickCandidates, settingsChange ->
             RandomPickWidgetInputs(
                 isSignedIn = signedIn,
                 themeConfiguration = theme,
-                wantToRead = books,
-                lists = userLists,
+                candidates = pickCandidates,
                 settingsChange = settingsChange,
             )
         }.transformLatest { inputs ->
@@ -100,7 +98,7 @@ internal fun randomPickWidgetModels(
                         RandomPickWidgetUiModel.Content.Switching(
                             eyebrow = eyebrowFor(
                                 source = change.settings.source,
-                                lists = inputs.lists,
+                                lists = inputs.candidates.lists,
                             ),
                         ),
                     ),
@@ -110,6 +108,7 @@ internal fun randomPickWidgetModels(
             val resolved = settled.resolveInto(
                 inputs = inputs,
                 resolve = resolve,
+                observePick = observePick,
                 coverBitmap = coverBitmap,
                 coverHeightDp = coverHeightDp,
                 artwork = artwork,
@@ -125,7 +124,8 @@ internal fun randomPickWidgetModels(
 /** Returns false when the resolve failed and nothing was emitted. */
 private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
     inputs: RandomPickWidgetInputs,
-    resolve: suspend (wantToRead: List<Book>, lists: List<BookList>) -> Result<RandomPickResolution>,
+    resolve: suspend (RandomPickCandidates) -> Result<RandomPickResolution>,
+    observePick: (source: RandomPickSource, bookId: Int, lists: List<BookListSummary>) -> Flow<RandomPickBook?>,
     coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
     artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
@@ -135,10 +135,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
         return true
     }
 
-    val resolution = resolve(
-        inputs.wantToRead,
-        inputs.lists,
-    ).getOrElse { error ->
+    val resolution = resolve(inputs.candidates).getOrElse { error ->
         AppLog.e(
             error,
             "Resolving the random pick failed",
@@ -155,6 +152,7 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
         is RandomPickResolution.Resolved -> emitResolved(
             inputs = inputs,
             resolution = resolution,
+            observePick = observePick,
             coverBitmap = coverBitmap,
             coverHeightDp = coverHeightDp,
             artwork = artwork,
@@ -167,22 +165,51 @@ private suspend fun FlowCollector<RandomPickWidgetUiModel>.resolveInto(
 private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitResolved(
     inputs: RandomPickWidgetInputs,
     resolution: RandomPickResolution.Resolved,
+    observePick: (source: RandomPickSource, bookId: Int, lists: List<BookListSummary>) -> Flow<RandomPickBook?>,
     coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
     coverHeightDp: Flow<Int>,
     artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
 ) {
     val eyebrow = eyebrowFor(
         source = resolution.source,
-        lists = inputs.lists,
+        lists = inputs.candidates.lists,
     )
 
-    val pick = resolution.pick
+    val bookId = resolution.bookId
 
-    if (pick == null) {
+    if (bookId == null) {
         emit(inputs.model(RandomPickWidgetUiModel.Content.EmptyPool(eyebrow = eyebrow)))
         return
     }
 
+    observePick(
+        resolution.source,
+        bookId,
+        inputs.candidates.lists,
+    ).distinctUntilChanged().collectLatest { pick ->
+        if (pick == null) {
+            emit(inputs.model(RandomPickWidgetUiModel.Content.EmptyPool(eyebrow = eyebrow)))
+        } else {
+            emitPicked(
+                inputs = inputs,
+                eyebrow = eyebrow,
+                pick = pick,
+                coverBitmap = coverBitmap,
+                coverHeightDp = coverHeightDp,
+                artwork = artwork,
+            )
+        }
+    }
+}
+
+private suspend fun FlowCollector<RandomPickWidgetUiModel>.emitPicked(
+    inputs: RandomPickWidgetInputs,
+    eyebrow: String,
+    pick: RandomPickBook,
+    coverBitmap: suspend (pick: RandomPickBook, coverHeightDp: Int) -> Bitmap?,
+    coverHeightDp: Flow<Int>,
+    artwork: suspend (RandomPickBook) -> BookArtworkUiModel?,
+) {
     var shown = false
 
     val firstHeight = withTimeoutOrNull(IMAGE_HIT_WINDOW) { coverHeightDp.firstOrNull() }
@@ -278,7 +305,7 @@ private val IMAGE_HIT_WINDOW = 150.milliseconds
 
 internal fun eyebrowFor(
     source: RandomPickSource,
-    lists: List<BookList>,
+    lists: List<BookListSummary>,
 ): String {
     val name = when (source) {
         RandomPickSource.WantToRead -> "Want to read"

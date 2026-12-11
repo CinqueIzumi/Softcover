@@ -29,12 +29,11 @@ internal class ReadingReadinessCollector : ReadingCollector {
 private fun ReadingScreenUiState.isFirstLoadReady(): Boolean {
     if (hasLoadedBooks.not() || hasLoadedReadingActivity.not()) return false
 
-    if (books.isEmpty()) return true
+    if (featured == null) return true
 
     return featuredCover != null &&
         featuredBackdropCover != null &&
         featuredProgress.isLoading.not() &&
-        alsoReading.cards.none { it.isLoading } &&
         masthead != null &&
         compactMasthead != null
 }

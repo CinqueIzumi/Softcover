@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
+import nl.rhaydus.softcover.core.database.model.ListSummaryRow
 import nl.rhaydus.softcover.core.domain.model.PrivacySetting
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -77,18 +78,17 @@ class BookDaoListMetadataTest {
             )
 
             // ----- Assert -----
-            val list = dao.observeBookLists().first().single()
-
-            list.bookList shouldBe BookListEntity(
+            dao.observeListSummaries().first().single() shouldBe ListSummaryRow(
                 id = 1,
                 name = "Everything, renamed",
                 slug = "everything-renamed",
                 ranked = true,
-                privacySettingId = PrivacySetting.PRIVATE.code,
-                signature = "after",
+                bookCount = 0,
             )
 
-            list.listBooks.map { it.listBook.listBookId }.sorted() shouldBe (1..1_200).filter { it != 600 }
+            dao.getCachedListSignatures().single().signature shouldBe "after"
+
+            (1..1_200).filter { dao.countListBooksForBook(bookId = it) == 1 } shouldBe (1..1_200).filter { it != 600 }
         }
     }
 }

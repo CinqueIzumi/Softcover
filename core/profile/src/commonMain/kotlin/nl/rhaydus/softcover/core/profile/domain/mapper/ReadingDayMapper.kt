@@ -4,8 +4,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDay
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDayBook
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDayEnding
@@ -17,12 +17,12 @@ import nl.rhaydus.softcover.core.profile.domain.model.ReadingDayEnding
  */
 internal fun toReadingDay(
     updates: List<ProgressUpdate>,
-    readBooks: List<Book>,
-    didNotFinishBooks: List<Book>,
+    readBooks: List<ReadHistory>,
+    didNotFinishBooks: List<ReadHistory>,
     date: LocalDate,
     timeZone: TimeZone,
 ): ReadingDay {
-    val booksById = (readBooks + didNotFinishBooks).associateBy { it.id }
+    val booksById = (readBooks + didNotFinishBooks).associateBy { it.bookId }
     val updatesByBook = updates.groupBy { it.bookId }
 
     val dayUpdatesByBook = updatesByBook.mapValues { (_, bookUpdates) ->
@@ -73,9 +73,9 @@ internal fun toReadingDay(
             ending = when {
                 remainder is AttributedPagesKind.StopRemainder -> ReadingDayEnding.STOPPED
                 remainder is AttributedPagesKind.FinishRemainder -> ReadingDayEnding.FINISHED
-                book?.userBook?.let { it.status == BookStatus.DidNotFinish && it.stopDate == date } == true ->
+                book?.let { it.status == BookStatus.DidNotFinish && it.stopDate == date } == true ->
                     ReadingDayEnding.STOPPED
-                book?.userBook?.let { it.status == BookStatus.Read && it.finishDate == date } == true ->
+                book?.let { it.status == BookStatus.Read && it.finishDate == date } == true ->
                     ReadingDayEnding.FINISHED
                 else -> ReadingDayEnding.NONE
             },

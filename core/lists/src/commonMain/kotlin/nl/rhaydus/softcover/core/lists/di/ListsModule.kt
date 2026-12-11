@@ -16,12 +16,19 @@ import nl.rhaydus.softcover.core.lists.domain.repository.HiddenRecommendationsRe
 import nl.rhaydus.softcover.core.lists.domain.repository.ListsRepository
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.DrainPendingListWritesUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.GetRecommendedBooksUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.HideRecommendedBookUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveHiddenRecommendationsCountUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveHiddenRecommendationsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListEntriesForBooksUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListFacetsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListPageUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListStatsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveOwnedBookIdsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedFeedUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedRailsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveSystemVibeFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RefreshRecommendedFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ReorderListBooksUseCase
@@ -72,7 +79,23 @@ val listsModule = module {
     }
 
     factory {
-        GetAllUserListsUseCase(listsRepository = get())
+        ObserveListSummariesUseCase(listsRepository = get())
+    }
+
+    factory {
+        ObserveListPageUseCase(listsRepository = get())
+    }
+
+    factory {
+        ObserveListStatsUseCase(listsRepository = get())
+    }
+
+    factory {
+        ObserveListFacetsUseCase(listsRepository = get())
+    }
+
+    factory {
+        ObserveListEntriesForBooksUseCase(listsRepository = get())
     }
 
     factory {
@@ -100,17 +123,14 @@ val listsModule = module {
     }
 
     factory {
-        ObserveOwnedBookIdsUseCase(
-            booksRepository = get(),
-            listsRepository = get(),
-        )
+        ObserveOwnedBookIdsUseCase(booksRepository = get())
     }
 
     factory {
         GetRecommendedBooksUseCase(
             observeSystemVibeBooks = get(),
             observeOwnedBookIds = get(),
-            observeHiddenRecommendations = get(),
+            hiddenRecommendationsRepository = get(),
         )
     }
 
@@ -127,11 +147,25 @@ val listsModule = module {
     }
 
     factory {
-        ObserveRecommendedFeedUseCase(
+        ObserveHiddenRecommendationsCountUseCase(hiddenRecommendationsRepository = get())
+    }
+
+    factory {
+        ObserveSystemVibeFeedUseCase(
             getRecommendedBooks = get(),
             observeSystemVibeFetchedAt = get(),
+            observeSystemVibeAwaitingGeneration = get(),
+            observeSystemVibeDetails = get(),
             refreshSystemVibeBooks = get(),
         )
+    }
+
+    factory {
+        ObserveRecommendedFeedUseCase(observeSystemVibeFeed = get())
+    }
+
+    factory {
+        ObserveRecommendedRailsUseCase(observeSystemVibeFeed = get())
     }
 
     factory {

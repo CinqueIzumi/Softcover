@@ -14,7 +14,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.designsystem.util.SnackBarManager
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.lists.domain.usecase.ReorderListBooksUseCase
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
@@ -139,12 +139,13 @@ class OnReorderListBooksActionTest {
             )
 
             stateFlow.value = LibraryUiState(
-                customLists = persistentListOf(
-                    BookList(
+                listSummaries = persistentListOf(
+                    BookListSummary(
                         id = listId,
                         name = listName,
                         slug = "reading-2026",
-                        books = emptyList(),
+                        ranked = false,
+                        bookCount = 0,
                     ),
                 ),
             )

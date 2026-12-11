@@ -14,18 +14,13 @@ import nl.rhaydus.toad.ActionScope
 /**
  * Flips a custom list's `ranked` flag (the Hardcover `lists.ranked` column). When turning a list
  * on (`ranked = true`), the action also auto-switches the tab's sort mode to [LibrarySortMode.ORDER]
- * so the user sees the drag-to-reorder grid immediately — that is the implicit ask behind tapping
- * "Make this list ordered" in the sort dropdown.
+ * so the user sees the drag-to-reorder grid immediately.
  *
  * Both writes are optimistic: the repository flips the local cache, and we flip the local sort
  * setting via [LibraryDependencies.setLibrarySortUseCase]. On server failure the action unwinds the
  * sort switch and surfaces a snackbar; the repository already rolls back the `ranked` flag itself,
  * but the sort switch lives in DataStore and must be unwound here so the screen doesn't strand the
  * user on an ORDER tab that no longer has server backing.
- *
- * The Arrange sheet's "✶ Make this list ordered" link dispatches this action while its draft is
- * open, so an open [LibraryUiState.arrangeDraft] for this tab follows both the switch to ORDER and
- * its rollback.
  */
 internal class OnSetListRankedAction(
     private val listId: Int,
@@ -36,7 +31,7 @@ internal class OnSetListRankedAction(
         scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>,
     ) {
         val state = scope.currentState
-        val list = state.customLists.firstOrNull { it.id == listId }
+        val list = state.listSummaries.firstOrNull { it.id == listId }
 
         val tabId = LibraryTab.CustomList(
             listId = listId,

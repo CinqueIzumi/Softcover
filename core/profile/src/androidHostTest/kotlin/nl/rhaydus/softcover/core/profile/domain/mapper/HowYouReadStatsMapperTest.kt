@@ -3,12 +3,12 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodWord
 import nl.rhaydus.softcover.core.domain.model.Pace
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.WritingFlag
 import nl.rhaydus.softcover.core.domain.model.WritingStyle
@@ -31,12 +31,12 @@ class HowYouReadStatsMapperTest {
         ),
     )
 
-    private fun inRange(id: Int): Book = readBook(
+    private fun inRange(id: Int): StatsBook = readStatsBook(
         id = id,
         finishedAt = "2026-03-01",
     )
 
-    private fun List<Book>.toStats(
+    private fun List<StatsBook>.toStats(
         traitsByBookId: Map<Int, BookTraits> = emptyMap(),
         moodsByBookId: Map<Int, List<BookMood>> = emptyMap(),
     ) = toHowYouReadStats(
@@ -172,7 +172,7 @@ class HowYouReadStatsMapperTest {
             // ----- Arrange -----
             val books = listOf(
                 inRange(1),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2025-03-01",
                 ),
@@ -362,7 +362,7 @@ class HowYouReadStatsMapperTest {
                 inRange(1),
                 inRange(2),
                 inRange(3),
-                readBook(
+                readStatsBook(
                     id = 4,
                     finishedAt = "2025-03-01",
                 ),

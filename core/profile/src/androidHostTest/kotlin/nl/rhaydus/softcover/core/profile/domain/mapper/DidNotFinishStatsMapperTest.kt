@@ -2,9 +2,9 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReason
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReasons
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
@@ -32,12 +32,12 @@ class DidNotFinishStatsMapperTest {
         id: Int,
         stoppedAt: String? = "2026-03-15T12:00:00.000000",
         progress: Float = 10f,
-        tags: List<Tag> = emptyList(),
-    ): Book = dnfBook(
+        genres: List<Tag> = emptyList(),
+    ): StatsBook = dnfStatsBook(
         id = id,
         stoppedAt = stoppedAt,
         pages = 300,
-        tags = tags,
+        genres = genres,
         read = unfinishedRead(
             id = id,
             progress = progress,
@@ -231,17 +231,17 @@ class DidNotFinishStatsMapperTest {
             val books = listOf(
                 stopped(
                     id = 1,
-                    tags = listOf(genre("Fantasy")),
+                    genres = listOf(genre("Fantasy")),
                 ),
                 stopped(
                     id = 2,
                     stoppedAt = "2025-03-15T12:00:00.000000",
-                    tags = listOf(genre("Horror")),
+                    genres = listOf(genre("Horror")),
                 ),
                 stopped(
                     id = 3,
                     stoppedAt = null,
-                    tags = listOf(genre("Romance")),
+                    genres = listOf(genre("Romance")),
                 ),
             )
 

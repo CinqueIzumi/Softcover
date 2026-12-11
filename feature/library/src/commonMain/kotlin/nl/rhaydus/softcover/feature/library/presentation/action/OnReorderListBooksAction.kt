@@ -14,9 +14,8 @@ import nl.rhaydus.toad.ActionScope
  * outside the slice are left untouched so a shallow drag at the top of the list doesn't reassign
  * positions to books the user never moved.
  *
- * On server failure the local optimistic write stands and the next list refresh reconciles —
- * matching Step 2.7's "Hardcover is authoritative" spec. The toast surfaces the divergence so
- * the user knows the reorder hasn't synced yet.
+ * On server failure the local optimistic write stands and the next list refresh reconciles; the
+ * snackbar tells the user the reorder hasn't synced yet.
  */
 internal class OnReorderListBooksAction(
     private val listId: Int,
@@ -29,7 +28,7 @@ internal class OnReorderListBooksAction(
     ) {
         if (orderedListBookIds.isEmpty()) return
 
-        val listName = scope.currentState.customLists
+        val listName = scope.currentState.listSummaries
             .firstOrNull { it.id == listId }
             ?.name
 

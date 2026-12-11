@@ -1,7 +1,10 @@
 package nl.rhaydus.softcover.core.personal.data.repository
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
 import nl.rhaydus.softcover.core.domain.connectivity.QuoteWriteDrainer
@@ -12,6 +15,8 @@ import nl.rhaydus.softcover.core.personal.data.datasource.QuoteLocalDataSource
 import nl.rhaydus.softcover.core.personal.data.datasource.QuoteRemoteDataSource
 import nl.rhaydus.softcover.core.personal.data.mapper.newPendingQuoteEntity
 import nl.rhaydus.softcover.core.personal.data.mapper.toDomain
+import nl.rhaydus.softcover.core.personal.domain.model.QuoteTally
+import nl.rhaydus.softcover.core.personal.domain.model.QuotedBook
 import nl.rhaydus.softcover.core.personal.domain.repository.QuoteRepository
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 import kotlin.time.Clock
@@ -43,6 +48,52 @@ internal class QuoteRepositoryImpl(
     override fun observeAll(): Flow<List<Quote>> = localDataSource.observeAll()
         .map { entities -> entities.map { it.toDomain() } }
         .distinctUntilChanged()
+
+    override fun observeQuoteTally(window: OpenEndRange<Instant>): Flow<QuoteTally> = localDataSource
+        .observeQuoteTally(
+            fromMillis = window.start.toEpochMilliseconds(),
+            untilMillis = window.endExclusive.toEpochMilliseconds(),
+        )
+        .map { row ->
+            QuoteTally(
+                quoteCount = row.quoteCount,
+                quotedBookCount = row.quotedBookCount,
+            )
+        }
+        .distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeMostQuotedShelvedBook(window: OpenEndRange<Instant>): Flow<QuotedBook?> {
+        val fromMillis = window.start.toEpochMilliseconds()
+        val untilMillis = window.endExclusive.toEpochMilliseconds()
+
+        return localDataSource
+            .observeMostQuotedShelvedBook(
+                fromMillis = fromMillis,
+                untilMillis = untilMillis,
+            )
+            .distinctUntilChanged()
+            .flatMapLatest { row ->
+                if (row == null) return@flatMapLatest flowOf(null)
+
+                localDataSource
+                    .observeFirstQuoteInWindow(
+                        bookId = row.bookId,
+                        fromMillis = fromMillis,
+                        untilMillis = untilMillis,
+                    )
+                    .map { first ->
+                        first?.let {
+                            QuotedBook(
+                                bookId = row.bookId,
+                                quoteCount = row.quoteCount,
+                                firstQuote = it.toDomain(),
+                            )
+                        }
+                    }
+            }
+            .distinctUntilChanged()
+    }
 
     override suspend fun refreshAll() {
         drainer.drain()

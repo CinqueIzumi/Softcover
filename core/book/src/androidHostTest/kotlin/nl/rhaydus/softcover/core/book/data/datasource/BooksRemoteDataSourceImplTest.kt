@@ -26,6 +26,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.CreateBookMutation
+import nl.rhaydus.softcover.EnsureSystemVibesMutation
 import nl.rhaydus.softcover.GetBookByIdQuery
 import nl.rhaydus.softcover.GetBookIdByEditionIdQuery
 import nl.rhaydus.softcover.GetBooksByIdsQuery
@@ -63,6 +64,7 @@ import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.ReviewParagraph
 import nl.rhaydus.softcover.core.domain.model.ReviewRun
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -1024,12 +1026,32 @@ class BooksRemoteDataSourceImplTest {
     }
 
     @Nested
-    inner class FetchSystemVibeBookIds {
-        private fun vibeData(cachedBookIds: Any): GetSystemVibeBookIdsQuery.Data {
+    inner class FetchSystemVibeRanking {
+        private val details = SystemVibeDetails(
+            title = "Recommendations",
+            description = "Books picked for you based on your reading history.",
+        )
+
+        private fun vibeData(
+            cachedBookIds: Any,
+            booksGeneratedAt: String? = "2026-12-08T08:27:24.000000+00:00",
+        ): GetSystemVibeBookIdsQuery.Data {
             val row = mockk<GetSystemVibeBookIdsQuery.Data.Vibe> {
                 every {
                     cached_book_ids
                 } returns cachedBookIds
+
+                every {
+                    books_generated_at
+                } returns booksGeneratedAt
+
+                every {
+                    title
+                } returns details.title
+
+                every {
+                    description
+                } returns details.description
             }
 
             return mockk {
@@ -1053,7 +1075,7 @@ class BooksRemoteDataSourceImplTest {
         }
 
         @Test
-        fun `returns null when the reader has no row for the vibe`() = runTest {
+        fun `returns Missing when the reader has no row for the vibe`() = runTest {
             // ----- Arrange -----
             coEvery {
                 apolloClient.safeQuery(
@@ -1063,17 +1085,40 @@ class BooksRemoteDataSourceImplTest {
             } returns noVibeData()
 
             // ----- Act -----
-            val result = dataSource.fetchSystemVibeBookIds(
+            val result = dataSource.fetchSystemVibeRanking(
                 vibe = SystemVibe.Recommendations,
                 limit = 10,
             )
 
             // ----- Assert -----
-            result shouldBe null
+            result shouldBe SystemVibeRanking.Missing
         }
 
         @Test
-        fun `returns the parsed ids capped at the limit`() = runTest {
+        fun `returns Generating with the vibe's details while Hardcover has not generated the books yet`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                apolloClient.safeQuery(
+                    query = match<Query<GetSystemVibeBookIdsQuery.Data>> { it is GetSystemVibeBookIdsQuery },
+                    fetchPolicy = any(),
+                )
+            } returns vibeData(
+                cachedBookIds = emptyList<Int>(),
+                booksGeneratedAt = null,
+            )
+
+            // ----- Act -----
+            val result = dataSource.fetchSystemVibeRanking(
+                vibe = SystemVibe.Recommendations,
+                limit = 10,
+            )
+
+            // ----- Assert -----
+            result shouldBe SystemVibeRanking.Generating(details = details)
+        }
+
+        @Test
+        fun `returns the parsed ids capped at the limit with the vibe's details`() = runTest {
             // ----- Arrange -----
             coEvery {
                 apolloClient.safeQuery(
@@ -1083,13 +1128,16 @@ class BooksRemoteDataSourceImplTest {
             } returns vibeData(cachedBookIds = listOf(9, "8", 9, "x", 7))
 
             // ----- Act -----
-            val result = dataSource.fetchSystemVibeBookIds(
+            val result = dataSource.fetchSystemVibeRanking(
                 vibe = SystemVibe.Recommendations,
                 limit = 2,
             )
 
             // ----- Assert -----
-            result shouldBe listOf(9, 8)
+            result shouldBe SystemVibeRanking.Ready(
+                bookIds = listOf(9, 8),
+                details = details,
+            )
         }
 
         @Test
@@ -1105,7 +1153,7 @@ class BooksRemoteDataSourceImplTest {
             } returns noVibeData()
 
             // ----- Act -----
-            dataSource.fetchSystemVibeBookIds(
+            dataSource.fetchSystemVibeRanking(
                 vibe = SystemVibe.Recommendations,
                 limit = 10,
             )
@@ -1124,10 +1172,29 @@ class BooksRemoteDataSourceImplTest {
 
             // ----- Act & Assert -----
             shouldThrow<NoUserIdFoundException> {
-                dataSource.fetchSystemVibeBookIds(
+                dataSource.fetchSystemVibeRanking(
                     vibe = SystemVibe.Recommendations,
                     limit = 10,
                 )
+            }
+        }
+    }
+
+    @Nested
+    inner class EnsureSystemVibes {
+        @Test
+        fun `sends the ensure mutation`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                apolloClient.safeMutation(mutation = any<EnsureSystemVibesMutation>())
+            } returns mockk()
+
+            // ----- Act -----
+            dataSource.ensureSystemVibes()
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                apolloClient.safeMutation(mutation = any<EnsureSystemVibesMutation>())
             }
         }
     }

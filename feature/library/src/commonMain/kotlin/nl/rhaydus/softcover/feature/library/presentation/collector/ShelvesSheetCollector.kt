@@ -10,11 +10,11 @@ import nl.rhaydus.softcover.core.component.sheet.SheetRowUiModel
 import nl.rhaydus.softcover.core.component.sheet.openOrUpdate
 import nl.rhaydus.softcover.core.component.sheet.requestClose
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTabStats
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.shelvesSheetUiModel
 import nl.rhaydus.softcover.feature.library.presentation.util.formatBookCount
@@ -53,7 +53,7 @@ internal class ShelvesSheetCollector : LibraryCollector {
 internal fun shelvesSheetRowsFor(
     visibleTabs: List<LibraryTab>,
     selectedTabId: String,
-    tabStatsByTab: Map<String, LibraryTabStats>,
+    tabStatsByTab: Map<String, ShelfStats>,
 ): ImmutableList<SheetRowUiModel<String>> =
     visibleTabs
         .map { tab ->

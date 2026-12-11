@@ -19,9 +19,10 @@ internal class RecommendedMenuCollector : ExploreCollector {
     ) {
         scope.state
             .map { state ->
-                val book = state.recommendedBooks.find { it.id == state.recommendedMenuBookId }
+                val bookId = state.recommendedMenuBookId
 
-                book?.let { it to state.recommendedHeader.eyebrow }
+                state.topPicksBooks.find { it.id == bookId }?.let { it to state.topPicksHeader.eyebrow }
+                    ?: state.recommendedBooks.find { it.id == bookId }?.let { it to state.recommendedHeader.eyebrow }
             }
             .distinctUntilChanged()
             .collectLatest { target ->

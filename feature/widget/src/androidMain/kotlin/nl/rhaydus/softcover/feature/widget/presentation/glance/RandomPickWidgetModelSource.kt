@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import nl.rhaydus.softcover.core.book.domain.usecase.GetWantToReadUserBooksUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
 import nl.rhaydus.softcover.core.presentation.navigation.TabDestination
+import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickBookUseCase
+import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickCandidatesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickChangesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickSettingsChangesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ResolveRandomPickUseCase
@@ -29,8 +29,8 @@ import nl.rhaydus.softcover.feature.widget.presentation.util.reportedWidgetSizes
 internal class RandomPickWidgetModelSource(
     context: Context,
     private val environment: WidgetEnvironment,
-    private val getWantToReadUserBooks: GetWantToReadUserBooksUseCase,
-    private val getAllUserLists: GetAllUserListsUseCase,
+    private val observeRandomPickCandidates: ObserveRandomPickCandidatesUseCase,
+    private val observeRandomPickBook: ObserveRandomPickBookUseCase,
     private val resolveRandomPick: ResolveRandomPickUseCase,
     private val observeRandomPickChanges: ObserveRandomPickChangesUseCase,
     private val observeRandomPickSettingsChanges: ObserveRandomPickSettingsChangesUseCase,
@@ -55,18 +55,23 @@ internal class RandomPickWidgetModelSource(
         return randomPickWidgetModels(
             isSignedIn = environment.isSignedIn(),
             themeConfiguration = environment.getThemeConfiguration(),
-            wantToRead = getWantToReadUserBooks(),
-            lists = getAllUserLists(),
+            candidates = observeRandomPickCandidates(),
             changes = observeRandomPickChanges()
                 .onStart { emit(appWidgetId) }
                 .filter { it == appWidgetId }
                 .map { },
             settingsChanges = observeRandomPickSettingsChanges()
                 .filter { it.appWidgetId == appWidgetId },
-            resolve = { wantToRead, lists ->
+            resolve = { candidates ->
                 resolveRandomPick(
                     appWidgetId = appWidgetId,
-                    wantToRead = wantToRead,
+                    candidates = candidates,
+                )
+            },
+            observePick = { source, bookId, lists ->
+                observeRandomPickBook(
+                    source = source,
+                    bookId = bookId,
                     lists = lists,
                 )
             },

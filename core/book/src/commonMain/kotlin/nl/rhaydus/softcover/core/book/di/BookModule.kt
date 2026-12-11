@@ -27,14 +27,8 @@ import nl.rhaydus.softcover.core.book.domain.usecase.DidNotFinishBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FetchBookByIdUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FillEditionLanguagesUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetDidNotFinishUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingBookIdAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetEditionsByBookIdUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetPausedUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetReadUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetSortedAllUserBooksUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetSortedBooksByStatusUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetWantToReadUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.HasSyncedStatusesThisSessionUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.LoadSimilarBooksPageUseCase
@@ -42,11 +36,21 @@ import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadingUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsWantToReadUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveBooksByIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveCurrentlyReadingSpotUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressPageUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveInProgressSummaryUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveLibraryStatusCountsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveProgressUpdatesUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveRecentBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveRecentFetchedAtUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfFacetsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfPageUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfStatsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelvedBookIdsUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeAwaitingGenerationUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeDetailsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
@@ -212,10 +216,6 @@ val bookModule = module {
     }
 
     factory {
-        GetAllUserBooksUseCase(booksRepository = get())
-    }
-
-    factory {
         ObserveUserBookUseCase(booksRepository = get())
     }
 
@@ -252,6 +252,14 @@ val bookModule = module {
     }
 
     factory {
+        ObserveSystemVibeAwaitingGenerationUseCase(booksRepository = get())
+    }
+
+    factory {
+        ObserveSystemVibeDetailsUseCase(booksRepository = get())
+    }
+
+    factory {
         RefreshSystemVibeBooksUseCase(booksRepository = get())
     }
 
@@ -272,27 +280,35 @@ val bookModule = module {
     }
 
     factory {
-        GetSortedAllUserBooksUseCase(booksRepository = get())
+        ObserveShelfPageUseCase(booksRepository = get())
     }
 
     factory {
-        GetSortedBooksByStatusUseCase(booksRepository = get())
+        ObserveShelfStatsUseCase(booksRepository = get())
     }
 
     factory {
-        GetCurrentlyReadingUserBooksUseCase(booksRepository = get())
+        ObserveShelfFacetsUseCase(booksRepository = get())
     }
 
     factory {
-        GetPausedUserBooksUseCase(booksRepository = get())
+        ObserveInProgressPageUseCase(booksRepository = get())
     }
 
     factory {
-        GetDidNotFinishUserBooksUseCase(booksRepository = get())
+        ObserveInProgressBooksUseCase(booksRepository = get())
     }
 
     factory {
-        GetReadUserBooksUseCase(booksRepository = get())
+        ObserveInProgressSummaryUseCase(booksRepository = get())
+    }
+
+    factory {
+        ObserveCurrentlyReadingSpotUseCase(booksRepository = get())
+    }
+
+    factory {
+        GetCurrentlyReadingBookIdAtUseCase(booksRepository = get())
     }
 
     factory {
@@ -322,6 +338,10 @@ val bookModule = module {
 
     factory {
         ObserveUnfetchedUserBookCountUseCase(booksRepository = get())
+    }
+
+    factory {
+        ObserveLibraryStatusCountsUseCase(booksRepository = get())
     }
 
     factory {

@@ -4,17 +4,23 @@ import androidx.compose.ui.unit.dp
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.designsystem.theme.Spacing
 import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
@@ -49,25 +55,33 @@ class RecommendedRailCollectorTest {
         userBook = null,
     )
 
-    private fun shelf(count: Int) = (1..count).map { book(id = 100 + it) }.toImmutableList()
+    private fun dependenciesWith(shelfSize: Flow<Int>): LibraryDependencies = mockk<LibraryDependencies>(relaxed = true).also { mock ->
+        every {
+            mock.observeShelfStatsUseCase(
+                BookShelf.Status(status = UserBookStatus.WANT_TO_READ),
+                any(),
+            )
+        } returns shelfSize.map {
+            ShelfStats(
+                itemCount = it,
+                totalPages = 0,
+            )
+        }
+    }
 
     private fun state(
-        shelfBooks: List<Book>? = shelf(count = 2),
         recommended: List<Book> = listOf(book(id = 1), book(id = 2)),
         loading: Boolean = false,
+        preparing: Boolean = false,
         shelfLoading: Boolean = false,
         tabs: List<LibraryTab> = listOf(LibraryTab.All, wantToReadTab),
         selectionMode: Boolean = false,
         isRearranging: Boolean = false,
     ) = LibraryUiState(
         visibleTabs = tabs.toImmutableList(),
-        booksByTab = if (shelfBooks == null) {
-            persistentMapOf()
-        } else {
-            persistentMapOf(wantToReadTab.id to shelfBooks.toImmutableList())
-        },
         recommendedBooks = recommended.toImmutableList(),
         loadingRecommendedBooks = loading,
+        preparingRecommendedBooks = preparing,
         isLoading = shelfLoading,
         selectionMode = selectionMode,
         isRearranging = isRearranging,
@@ -90,7 +104,7 @@ class RecommendedRailCollectorTest {
                 val job = launch {
                     RecommendedRailCollector().onLaunch(
                         scope = scopeFor(stateFlow),
-                        dependencies = mockk<LibraryDependencies>(relaxed = true),
+                        dependencies = dependenciesWith(shelfSize = flowOf(2)),
                     )
                 }
 
@@ -111,12 +125,12 @@ class RecommendedRailCollectorTest {
         @Test
         fun `publishes no rail once the shelf holds five books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val stateFlow = MutableStateFlow(state(shelfBooks = shelf(count = 5)))
+            val stateFlow = MutableStateFlow(state())
 
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(5)),
                 )
             }
 
@@ -136,7 +150,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -156,7 +170,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -181,7 +195,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -208,7 +222,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -228,7 +242,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -241,14 +255,14 @@ class RecommendedRailCollectorTest {
         }
 
         @Test
-        fun `publishes no rail before the want to read books have loaded`() = runTest(UnconfinedTestDispatcher()) {
+        fun `publishes no rail before the want to read stats have loaded`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val stateFlow = MutableStateFlow(state(shelfBooks = null))
+            val stateFlow = MutableStateFlow(state())
 
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = emptyFlow()),
                 )
             }
 
@@ -265,7 +279,6 @@ class RecommendedRailCollectorTest {
             // ----- Arrange -----
             val stateFlow = MutableStateFlow(
                 state(
-                    shelfBooks = emptyList(),
                     shelfLoading = true,
                 ),
             )
@@ -273,7 +286,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
                 )
             }
 
@@ -290,7 +303,6 @@ class RecommendedRailCollectorTest {
             // ----- Arrange -----
             val stateFlow = MutableStateFlow(
                 state(
-                    shelfBooks = emptyList(),
                     shelfLoading = false,
                 ),
             )
@@ -298,7 +310,7 @@ class RecommendedRailCollectorTest {
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
                 )
             }
 
@@ -313,19 +325,18 @@ class RecommendedRailCollectorTest {
         @Test
         fun `removes the rail when the shelf grows to five books`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val stateFlow = MutableStateFlow(state(shelfBooks = shelf(count = 4)))
+            val stateFlow = MutableStateFlow(state())
+            val shelfSize = MutableStateFlow(4)
 
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = shelfSize),
                 )
             }
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(
-                booksByTab = persistentMapOf(wantToReadTab.id to shelf(count = 5)),
-            )
+            shelfSize.value = 5
 
             // ----- Assert -----
             stateFlow.value.recommendedRailByTab.keys.shouldBeEmpty()
@@ -335,12 +346,12 @@ class RecommendedRailCollectorTest {
         @Test
         fun `places the rail under the empty state with a gutter inset`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val stateFlow = MutableStateFlow(state(shelfBooks = emptyList()))
+            val stateFlow = MutableStateFlow(state())
 
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
                 )
             }
 
@@ -356,12 +367,12 @@ class RecommendedRailCollectorTest {
         @Test
         fun `places the rail under the grid with no inset`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val stateFlow = MutableStateFlow(state(shelfBooks = shelf(count = 2)))
+            val stateFlow = MutableStateFlow(state())
 
             val job = launch {
                 RecommendedRailCollector().onLaunch(
                     scope = scopeFor(stateFlow),
-                    dependencies = mockk<LibraryDependencies>(relaxed = true),
+                    dependencies = dependenciesWith(shelfSize = flowOf(2)),
                 )
             }
 
@@ -371,6 +382,60 @@ class RecommendedRailCollectorTest {
             // ----- Assert -----
             libraryRail.placement shouldBe RecommendedRailPlacement.UnderGrid
             libraryRail.rail.horizontalInset shouldBe 0.dp
+            job.cancel()
+        }
+
+        @Test
+        fun `keeps the rail slot without cards while Hardcover prepares the books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val stateFlow = MutableStateFlow(
+                state(
+                    recommended = emptyList(),
+                    preparing = true,
+                ),
+            )
+
+            val job = launch {
+                RecommendedRailCollector().onLaunch(
+                    scope = scopeFor(stateFlow),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
+                )
+            }
+
+            // ----- Act -----
+            val libraryRail = stateFlow.value.recommendedRailByTab[wantToReadTab.id].shouldNotBeNull()
+
+            // ----- Assert -----
+            libraryRail.cardsVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `shows the cards once the prepared books arrive`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val stateFlow = MutableStateFlow(
+                state(
+                    recommended = emptyList(),
+                    preparing = true,
+                ),
+            )
+
+            val job = launch {
+                RecommendedRailCollector().onLaunch(
+                    scope = scopeFor(stateFlow),
+                    dependencies = dependenciesWith(shelfSize = flowOf(0)),
+                )
+            }
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = listOf(book(id = 1)).toImmutableList(),
+                preparingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            val libraryRail = stateFlow.value.recommendedRailByTab[wantToReadTab.id].shouldNotBeNull()
+            libraryRail.cardsVisible shouldBe true
             job.cancel()
         }
     }

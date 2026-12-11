@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.domain.model
 
-private const val OWNED_LIST_SLUG: String = "owned"
+internal const val OWNED_LIST_SLUG: String = "owned"
 
 data class BookList(
     val id: Int,

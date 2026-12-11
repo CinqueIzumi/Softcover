@@ -146,7 +146,7 @@ public fun nl.rhaydus.softcover.feature.library.presentation.screen.LibraryScree
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.library.presentation.screen.LibraryScreenLayout(state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onEditionClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.BookEdition, kotlin.Unit>, onTabLongPress: kotlin.Function0<kotlin.Unit>, gridStateFor: kotlin.Function1<kotlin.String, androidx.compose.foundation.lazy.grid.LazyGridState>, topAppBarState: androidx.compose.material3.TopAppBarState): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.library.presentation.screen.LibraryScreenLayout(state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, onEditionClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.BookEdition, kotlin.Unit>, onTabLongPress: kotlin.Function0<kotlin.Unit>, gridStateFor: kotlin.Function1<kotlin.String, androidx.compose.foundation.lazy.grid.LazyGridState>, bookPagesFor: kotlin.Function1<kotlin.String, kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard>>>, editionPagesFor: kotlin.Function1<kotlin.String, kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard>>>, topAppBarState: androidx.compose.material3.TopAppBarState): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -156,6 +156,8 @@ internal fun nl.rhaydus.softcover.feature.library.presentation.screen.LibraryScr
     - onEditionClick: STABLE (function type)
     - onTabLongPress: STABLE (function type)
     - gridStateFor: STABLE (function type)
+    - bookPagesFor: STABLE (function type)
+    - editionPagesFor: STABLE (function type)
     - topAppBarState: STABLE (marked @Stable or @Immutable)
 
 @Composable
@@ -177,12 +179,13 @@ public fun nl.rhaydus.softcover.feature.library.presentation.screen.LibraryTab.o
   params:
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.BookList(tab: nl.rhaydus.softcover.core.presentation.model.LibraryTab, state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, columnsOverride: androidx.compose.foundation.lazy.grid.GridCells?): kotlin.Unit
-  skippable: true
+internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.BookList(tab: nl.rhaydus.softcover.core.presentation.model.LibraryTab, state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, pages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.library.presentation.state.LibraryBookCard>, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, columnsOverride: androidx.compose.foundation.lazy.grid.GridCells?): kotlin.Unit
+  skippable: false
   restartable: true
   params:
     - tab: STABLE (class with no mutable properties)
     - state: STABLE (class with no mutable properties)
+    - pages: UNSTABLE (has mutable properties or unstable members)
     - gridState: STABLE (marked @Stable or @Immutable)
     - onBookClick: STABLE (function type)
     - runAction: STABLE (function type)
@@ -197,12 +200,13 @@ internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.Dr
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.EditionList(tab: nl.rhaydus.softcover.core.presentation.model.LibraryTab.CustomList, state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, onEditionClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.BookEdition, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, columnsOverride: androidx.compose.foundation.lazy.grid.GridCells?): kotlin.Unit
-  skippable: true
+internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.EditionList(tab: nl.rhaydus.softcover.core.presentation.model.LibraryTab.CustomList, state: nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState, pages: androidx.paging.compose.LazyPagingItems<nl.rhaydus.softcover.feature.library.presentation.state.LibraryEditionCard>, gridState: androidx.compose.foundation.lazy.grid.LazyGridState, onEditionClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.BookEdition, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>, columnsOverride: androidx.compose.foundation.lazy.grid.GridCells?): kotlin.Unit
+  skippable: false
   restartable: true
   params:
     - tab: STABLE (class with no mutable properties)
     - state: STABLE (class with no mutable properties)
+    - pages: UNSTABLE (has mutable properties or unstable members)
     - gridState: STABLE (marked @Stable or @Immutable)
     - onEditionClick: STABLE (function type)
     - runAction: STABLE (function type)
@@ -280,12 +284,12 @@ internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.Ma
     - onCollapsibleSized: STABLE (function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.RecommendedRail(header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, rail: nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel<nl.rhaydus.softcover.core.domain.model.Book>, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.library.presentation.screen.section.RecommendedRail(header: nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel, model: nl.rhaydus.softcover.feature.library.presentation.state.LibraryRecommendedRail, onBookClick: kotlin.Function1<nl.rhaydus.softcover.core.domain.model.Book, kotlin.Unit>, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.library.presentation.action.LibraryAction, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - header: STABLE (marked @Stable or @Immutable)
-    - rail: STABLE (marked @Stable or @Immutable)
+    - model: STABLE (class with no mutable properties)
     - onBookClick: STABLE (function type)
     - runAction: STABLE (function type)
 

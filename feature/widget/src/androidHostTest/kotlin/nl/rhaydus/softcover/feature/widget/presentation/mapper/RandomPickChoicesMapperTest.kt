@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.feature.widget.presentation.mapper
 
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSource
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -12,11 +12,12 @@ class RandomPickChoicesMapperTest {
         id: Int,
         name: String,
         slug: String = "list-$id",
-    ): BookList = BookList(
+    ): BookListSummary = BookListSummary(
         id = id,
         name = name,
         slug = slug,
-        books = emptyList(),
+        ranked = false,
+        bookCount = 0,
     )
 
     @Nested
@@ -119,7 +120,7 @@ class RandomPickChoicesMapperTest {
         @Test
         fun `a selected list that no longer exists marks no chip`() {
             // ----- Arrange -----
-            val lists = emptyList<BookList>()
+            val lists = emptyList<BookListSummary>()
 
             // ----- Act -----
             val result = sourceChipsFor(

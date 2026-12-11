@@ -18,7 +18,7 @@ internal data class LoadUpdateProgressAction(val bookId: Int) : UpdateProgressAc
         val isSignedIn = (dependencies.getUserIdAsFlow().firstOrNull() ?: NO_USER_ID) != NO_USER_ID
 
         val book = if (isSignedIn) {
-            dependencies.getCurrentlyReadingUserBooks().firstOrNull()?.firstOrNull { it.id == bookId }
+            dependencies.observeCurrentlyReadingSpot(preferredBookId = bookId).firstOrNull()?.book?.takeIf { it.id == bookId }
         } else {
             null
         }

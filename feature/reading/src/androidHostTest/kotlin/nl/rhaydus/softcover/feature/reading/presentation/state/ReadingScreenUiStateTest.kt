@@ -1,12 +1,8 @@
 package nl.rhaydus.softcover.feature.reading.presentation.state
 
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import kotlinx.collections.immutable.persistentListOf
-import nl.rhaydus.softcover.core.component.bookcard.BookCardSet
-import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
 import nl.rhaydus.softcover.core.component.callout.BannerUiModel
 import nl.rhaydus.softcover.core.component.callout.BannerVariant
 import nl.rhaydus.softcover.core.component.deadline.DeadlineSummaryUiModel
@@ -18,21 +14,24 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumberSuffix
 import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatNumberVariant
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.ALSO_READING_STAND_IN_CARDS
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.FEATURED_STAND_IN_BOOK
 import nl.rhaydus.softcover.feature.reading.presentation.mapper.toFeaturedBookUiModel
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class ReadingScreenUiStateTest {
+    private fun shelf(book: Book): ShelfBook = ShelfBook(
+        book = book,
+        deadline = null,
+        userTags = emptyList(),
+    )
+
     private fun book(id: Int): Book = FEATURED_STAND_IN_BOOK.copy(
         id = id,
         title = "Title $id",
     )
-
-    private fun loadedCard(): BookCardUiModel = ALSO_READING_STAND_IN_CARDS.first().copy(isLoading = false)
-
-    private fun loadedAlsoReading(): BookCardSet<Book> = BookCardSet.standIns(persistentListOf(loadedCard()))
 
     private fun loadedHeader(): SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Loaded eyebrow")
 
@@ -66,10 +65,10 @@ class ReadingScreenUiStateTest {
     @Nested
     inner class FeaturedBook {
         @Test
-        fun `is the loading stand-in while there are no books`() {
+        fun `is the loading stand-in while there is no featured book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(),
+                featured = null,
                 isLoading = false,
             )
 
@@ -78,10 +77,10 @@ class ReadingScreenUiStateTest {
         }
 
         @Test
-        fun `is the loading stand-in while loading even when there are books`() {
+        fun `is the loading stand-in while loading even when there is a featured book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(book(5)),
+                featured = shelf(book(5)),
                 isLoading = true,
             )
 
@@ -90,10 +89,10 @@ class ReadingScreenUiStateTest {
         }
 
         @Test
-        fun `is the first book once loaded`() {
+        fun `is the featured book once loaded`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(book(5), book(6)),
+                featured = shelf(book(5)),
                 isLoading = false,
             )
 
@@ -105,10 +104,10 @@ class ReadingScreenUiStateTest {
     @Nested
     inner class IsLoadingFeatured {
         @Test
-        fun `is true while there are no books`() {
+        fun `is true while there is no featured book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(),
+                featured = null,
                 isLoading = false,
             )
 
@@ -120,7 +119,7 @@ class ReadingScreenUiStateTest {
         fun `is true while loading even when there is a book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(book(1)),
+                featured = shelf(book(1)),
                 isLoading = true,
             )
 
@@ -132,7 +131,7 @@ class ReadingScreenUiStateTest {
         fun `is false once loaded with a book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
-                books = persistentListOf(book(1)),
+                featured = shelf(book(1)),
                 isLoading = false,
             )
 
@@ -234,32 +233,50 @@ class ReadingScreenUiStateTest {
     }
 
     @Nested
-    inner class VisibleAlsoReading {
+    inner class HasAlsoReading {
         @Test
-        fun `is the loading stand-in set while loading even when cards exist`() {
+        fun `is true while loading even with a single book`() {
             // ----- Arrange -----
             val state = ReadingScreenUiState(
                 isLoading = true,
-                alsoReading = loadedAlsoReading(),
+                readingSummary = InProgressSummary(
+                    bookCount = 1,
+                    averageProgress = null,
+                ),
             )
 
             // ----- Act & Assert -----
-            state.visibleAlsoReading.cards.shouldNotBeEmpty()
-            state.visibleAlsoReading.cards.forEach { it.isLoading shouldBe true }
+            state.hasAlsoReading shouldBe true
         }
 
         @Test
-        fun `is the real set once loaded`() {
+        fun `is false once loaded with only the featured book`() {
             // ----- Arrange -----
-            val alsoReading = loadedAlsoReading()
-
             val state = ReadingScreenUiState(
                 isLoading = false,
-                alsoReading = alsoReading,
+                readingSummary = InProgressSummary(
+                    bookCount = 1,
+                    averageProgress = null,
+                ),
             )
 
             // ----- Act & Assert -----
-            state.visibleAlsoReading shouldBe alsoReading
+            state.hasAlsoReading shouldBe false
+        }
+
+        @Test
+        fun `is true once loaded with a book beside the featured one`() {
+            // ----- Arrange -----
+            val state = ReadingScreenUiState(
+                isLoading = false,
+                readingSummary = InProgressSummary(
+                    bookCount = 2,
+                    averageProgress = null,
+                ),
+            )
+
+            // ----- Act & Assert -----
+            state.hasAlsoReading shouldBe true
         }
     }
 

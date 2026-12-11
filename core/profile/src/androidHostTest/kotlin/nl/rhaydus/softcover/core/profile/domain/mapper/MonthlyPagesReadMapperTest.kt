@@ -80,7 +80,7 @@ class MonthlyPagesReadMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-04-12",
                     pages = 400,
@@ -154,7 +154,7 @@ class MonthlyPagesReadMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-04-20",
                     pages = 300,
@@ -187,54 +187,10 @@ class MonthlyPagesReadMapperTest {
         }
 
         @Test
-        fun `measures the remainder against the reader's own edition first`() {
-            // ----- Arrange -----
-            val updates = listOf(
-                update(
-                    bookId = 1,
-                    at = "2026-03-10T10:00:00Z",
-                    pagesRead = 300,
-                    pages = 300,
-                ),
-            )
-
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    finishedAt = "2026-04-20",
-                    pages = 300,
-                    editions = listOf(
-                        edition(
-                            id = 5,
-                            pages = 400,
-                        ),
-                    ),
-                    editionId = 5,
-                ),
-            )
-
-            // ----- Act -----
-            val result = toMonthlyPages(
-                updates = updates,
-                readBooks = books,
-                didNotFinishBooks = emptyList(),
-                range = year2026,
-                timeZone = TimeZone.UTC,
-            )
-
-            // ----- Assert -----
-            spanCounts(result)[3] shouldBe Triple(
-                2026,
-                4,
-                100,
-            )
-        }
-
-        @Test
         fun `puts every page of a finished book with no updates on its finish date`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-06-15",
                     pages = 320,
@@ -271,7 +227,7 @@ class MonthlyPagesReadMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 2,
                     finishedAt = "2025-11-05",
                     pages = 250,
@@ -476,7 +432,7 @@ class MonthlyPagesReadMapperTest {
         fun `counts the pages of a finished book with no updates in its finish month`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2019-08-09",
                     pages = 210,

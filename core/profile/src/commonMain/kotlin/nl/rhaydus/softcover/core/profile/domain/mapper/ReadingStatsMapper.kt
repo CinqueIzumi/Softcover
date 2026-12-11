@@ -1,7 +1,10 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import kotlinx.datetime.LocalDate
+import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
@@ -23,9 +26,10 @@ private const val TOP_AUTHOR_COUNT = 5
  * Aggregates the books of [this] that fall in [range]. Under [StatsRange.Bounded] a book without a
  * finish date is left out; under [StatsRange.Unbounded] it counts like any other.
  */
-internal fun List<Book>.toReadingStats(
+internal fun List<StatsBook>.toReadingStats(
     range: StatsRange,
     userTagsByBookId: Map<Int, List<UserTag>>,
+    booksById: Map<Int, Book>,
 ): ReadingStats {
     val inRange = filter { it.isFinishedIn(range) }
 
@@ -33,36 +37,44 @@ internal fun List<Book>.toReadingStats(
         booksRead = inRange.size,
         genres = inRange.toGenreBreakdown(userTagsByBookId),
         ratings = inRange.toRatingsDistribution(),
-        topAuthors = inRange.toTopAuthors(),
+        topAuthors = inRange.rankAuthors().mapNotNull { it.toAuthorRanking(booksById) },
         formatSplit = inRange.toFormatSplit(),
-        longestBook = inRange.longestBook(),
+        longestBook = inRange.longestBook()?.let { longest ->
+            booksById[longest.bookId]?.let {
+                LongestBook(
+                    book = it,
+                    pages = longest.statsPages(),
+                )
+            }
+        },
         ownTags = inRange.toOwnTagCounts(userTagsByBookId),
     )
 }
 
-/** The reader's own edition decides the page count, then the book's, since editions differ widely. */
-internal fun Book.statsPages(): Int = readerEdition?.pages ?: pages ?: 0
+internal fun ReadHistory.statsPages(): Int = pages ?: 0
+
+internal fun StatsBook.statsPages(): Int = history.statsPages()
+
+/** The ids of the books [toReadingStats] renders for [range]: the longest book and each top author's lead book. */
+internal fun List<StatsBook>.renderedBookIds(range: StatsRange): List<Int> {
+    val inRange = filter { it.isFinishedIn(range) }
+
+    return listOfNotNull(inRange.longestBook()?.bookId) + inRange.rankAuthors().map { it.leadBook.bookId }
+}
 
 /**
  * The book with the most pages; a tie goes to the later finish (none ranks last), then the higher
  * book id. Null when no book has a known page count.
  */
-internal fun List<Book>.longestBook(): LongestBook? {
-    val winner = filter { it.statsPages() > 0 }
-        .maxWithOrNull(
-            compareBy<Book> { it.statsPages() }
-                .thenBy(nullsFirst()) { it.userBook?.finishDate }
-                .thenBy { it.id },
-        ) ?: return null
-
-    return LongestBook(
-        book = winner,
-        pages = winner.statsPages(),
+internal fun List<StatsBook>.longestBook(): StatsBook? = filter { it.statsPages() > 0 }
+    .maxWithOrNull(
+        compareBy<StatsBook> { it.statsPages() }
+            .thenBy(nullsFirst()) { it.history.finishDate }
+            .thenBy { it.bookId },
     )
-}
 
-private fun List<Book>.toFormatSplit(): FormatSplit {
-    val formats = map { it.readerEdition?.readingFormat }
+private fun List<StatsBook>.toFormatSplit(): FormatSplit {
+    val formats = map { it.readingFormat }
 
     return FormatSplit(
         counts = formats.filterNotNull().groupingBy { it }.eachCount(),
@@ -70,13 +82,13 @@ private fun List<Book>.toFormatSplit(): FormatSplit {
     )
 }
 
-internal fun Book.isFinishedIn(range: StatsRange): Boolean = when (range) {
+internal fun StatsBook.isFinishedIn(range: StatsRange): Boolean = when (range) {
     StatsRange.Unbounded -> true
-    is StatsRange.Bounded -> userBook?.finishDate?.let { it in range } == true
+    is StatsRange.Bounded -> history.finishDate?.let { it in range } == true
 }
 
-private fun List<Book>.toRatingsDistribution(): RatingsDistribution {
-    val ratings = mapNotNull { it.userBook?.rating }
+private fun List<StatsBook>.toRatingsDistribution(): RatingsDistribution {
+    val ratings = mapNotNull { it.history.rating }
     val average = if (ratings.isEmpty()) 0.0 else ratings.average()
     val buckets = ratings.toHalfStarBuckets()
 
@@ -113,8 +125,8 @@ private fun List<Double>.toHalfStarBuckets(): List<Int> {
 
 // Names are matched exactly, so a row lines up with the library's (category, name) filter key; a name
 // repeated on one book counts once. Ties order by lowercase name, then by name, as the library list does.
-private fun List<Book>.toOwnTagCounts(userTagsByBookId: Map<Int, List<UserTag>>): List<OwnTagCount> = flatMap { book ->
-    userTagsByBookId[book.id].orEmpty()
+private fun List<StatsBook>.toOwnTagCounts(userTagsByBookId: Map<Int, List<UserTag>>): List<OwnTagCount> = flatMap { book ->
+    userTagsByBookId[book.bookId].orEmpty()
         .filter { it.category == TagCategory.TAG }
         .map { it.name }
         .distinct()
@@ -132,32 +144,48 @@ private fun List<Book>.toOwnTagCounts(userTagsByBookId: Map<Int, List<UserTag>>)
             .thenBy { it.name },
     )
 
-private fun List<Book>.toTopAuthors(): List<AuthorRanking> {
+private class RankedAuthor(
+    val author: Author,
+    val booksRead: Int,
+    val averageRating: Double?,
+    val leadBook: StatsBook,
+)
+
+private fun RankedAuthor.toAuthorRanking(booksById: Map<Int, Book>): AuthorRanking? = booksById[leadBook.bookId]?.let {
+    AuthorRanking(
+        author = author,
+        booksRead = booksRead,
+        averageRating = averageRating,
+        leadBook = it,
+    )
+}
+
+private fun List<StatsBook>.rankAuthors(): List<RankedAuthor> {
     val booksByAuthor = flatMap { book -> book.primaryAuthors.map { it to book } }
         .groupBy { it.first.id }
 
     return booksByAuthor.values
         .map { pairs ->
-            val books = pairs.map { it.second }.distinctBy { it.id }
-            val ratings = books.mapNotNull { it.userBook?.rating }
+            val books = pairs.map { it.second }.distinctBy { it.bookId }
+            val ratings = books.mapNotNull { it.history.rating }
 
-            AuthorRanking(
+            RankedAuthor(
                 author = pairs.first().first,
                 booksRead = books.size,
                 averageRating = if (ratings.isEmpty()) null else ratings.average(),
                 leadBook = books
                     .sortedWith(
-                        compareBy<Book, LocalDate?>(nullsLast(reverseOrder())) { it.userBook?.finishDate }
+                        compareBy<StatsBook, LocalDate?>(nullsLast(reverseOrder())) { it.history.finishDate }
                             .thenBy { it.title }
-                            .thenBy { it.id },
+                            .thenBy { it.bookId },
                     )
                     .first(),
             )
         }
         .sortedWith(
-            compareByDescending<AuthorRanking> { it.booksRead }
+            compareByDescending<RankedAuthor> { it.booksRead }
                 .thenBy(nullsLast(reverseOrder())) { it.averageRating }
-                .thenBy(nullsLast(reverseOrder())) { it.leadBook.userBook?.finishDate }
+                .thenBy(nullsLast(reverseOrder())) { it.leadBook.history.finishDate }
                 .thenBy { it.author.name },
         )
         .take(TOP_AUTHOR_COUNT)

@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.feature.library.presentation.action
 
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -9,7 +10,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.ReorderShelfBooksUseCase
+import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
+import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
@@ -45,14 +48,16 @@ class OnReorderShelfBooksActionTest {
     @Nested
     inner class Execute {
         @Test
-        fun `invokes reorderShelfBooksUseCase with the given status and bookIds`() = runTest {
+        fun `writes the range on the tab's status shelf with the tab's current query`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.READ
+            val tabId = LibraryTab.Status.idFor(status = UserBookStatus.CURRENTLY_READING)
+            val request = stateFlow.value.shelfRequestFor(tabId = tabId).shouldNotBeNull()
             val bookIds = listOf(3, 1, 2)
 
             val action = OnReorderShelfBooksAction(
-                status = status,
-                prefixOrderedBookIds = bookIds,
+                tabId = tabId,
+                startPosition = 4,
+                orderedBookIds = bookIds,
             )
 
             // ----- Act -----
@@ -64,8 +69,36 @@ class OnReorderShelfBooksActionTest {
             // ----- Assert -----
             coVerify {
                 reorderShelfBooksUseCase(
-                    status = status,
-                    prefixOrderedBookIds = bookIds,
+                    shelf = BookShelf.Status(status = UserBookStatus.CURRENTLY_READING),
+                    query = request.query,
+                    startPosition = 4,
+                    orderedBookIds = bookIds,
+                )
+            }
+        }
+
+        @Test
+        fun `writes nothing for a tab that is not a status shelf`() = runTest {
+            // ----- Arrange -----
+            val action = OnReorderShelfBooksAction(
+                tabId = LibraryTab.All.id,
+                startPosition = 0,
+                orderedBookIds = listOf(1, 2),
+            )
+
+            // ----- Act -----
+            action.execute(
+                dependencies = stubDependencies(),
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 0) {
+                reorderShelfBooksUseCase(
+                    shelf = any(),
+                    query = any(),
+                    startPosition = any(),
+                    orderedBookIds = any(),
                 )
             }
         }
@@ -73,20 +106,20 @@ class OnReorderShelfBooksActionTest {
         @Test
         fun `does not throw and does not mutate state when the use case returns failure`() = runTest {
             // ----- Arrange -----
-            val status = UserBookStatus.WANT_TO_READ
-            val bookIds = listOf(10, 20)
-
             val action = OnReorderShelfBooksAction(
-                status = status,
-                prefixOrderedBookIds = bookIds,
+                tabId = LibraryTab.Status.idFor(status = UserBookStatus.CURRENTLY_READING),
+                startPosition = 0,
+                orderedBookIds = listOf(10, 20),
             )
 
             val stateBefore = stateFlow.value
 
             coEvery {
                 reorderShelfBooksUseCase(
-                    status = any(),
-                    prefixOrderedBookIds = any(),
+                    shelf = any(),
+                    query = any(),
+                    startPosition = any(),
+                    orderedBookIds = any(),
                 )
             } returns Result.failure(RuntimeException("db write failed"))
 

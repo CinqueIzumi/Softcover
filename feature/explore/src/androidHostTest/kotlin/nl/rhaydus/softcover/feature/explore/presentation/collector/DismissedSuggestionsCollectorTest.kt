@@ -1,28 +1,19 @@
 package nl.rhaydus.softcover.feature.explore.presentation.collector
 
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
-import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
-import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
-import nl.rhaydus.softcover.core.lists.domain.model.HiddenRecommendation
-import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveHiddenRecommendationsUseCase
-import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeries
-import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
-import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesBooksUseCase
-import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesUseCase
-import nl.rhaydus.softcover.feature.explore.presentation.action.OnRestoreRecommendedBookAction
-import nl.rhaydus.softcover.feature.explore.presentation.action.OnUnblockBookAction
-import nl.rhaydus.softcover.feature.explore.presentation.action.OnUnblockSeriesAction
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveHiddenRecommendationsCountUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesBooksCountUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesCountUseCase
 import nl.rhaydus.softcover.feature.explore.presentation.event.HiddenSuggestionsEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.HiddenSuggestionsDependencies
 import nl.rhaydus.softcover.feature.explore.presentation.state.HiddenSuggestionsLocalVariables
@@ -33,24 +24,18 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class DismissedSuggestionsCollectorTest {
-    private lateinit var getDismissedContinueSeriesBooksUseCase: GetDismissedContinueSeriesBooksUseCase
-    private lateinit var getDismissedContinueSeriesUseCase: GetDismissedContinueSeriesUseCase
-    private lateinit var observeHiddenRecommendationsUseCase: ObserveHiddenRecommendationsUseCase
+    private lateinit var booksCountFlow: MutableSharedFlow<Int>
+    private lateinit var seriesCountFlow: MutableSharedFlow<Int>
+    private lateinit var recommendationsCountFlow: MutableSharedFlow<Int>
     private lateinit var dependencies: HiddenSuggestionsDependencies
     private lateinit var stateFlow: MutableStateFlow<HiddenSuggestionsUiState>
     private lateinit var scope: ActionScope<HiddenSuggestionsUiState, HiddenSuggestionsEvent, HiddenSuggestionsLocalVariables>
-    private lateinit var dismissedBooksFlow: MutableSharedFlow<List<DismissedSeriesBook>>
-    private lateinit var dismissedSeriesFlow: MutableSharedFlow<List<DismissedSeries>>
-    private lateinit var hiddenRecommendationsFlow: MutableStateFlow<List<HiddenRecommendation>>
 
     @BeforeEach
     fun setUp() {
-        dismissedBooksFlow = MutableSharedFlow()
-        dismissedSeriesFlow = MutableSharedFlow()
-        hiddenRecommendationsFlow = MutableStateFlow(emptyList())
-        getDismissedContinueSeriesBooksUseCase = mockk()
-        getDismissedContinueSeriesUseCase = mockk()
-        observeHiddenRecommendationsUseCase = mockk()
+        booksCountFlow = MutableSharedFlow()
+        seriesCountFlow = MutableSharedFlow()
+        recommendationsCountFlow = MutableSharedFlow()
         stateFlow = MutableStateFlow(HiddenSuggestionsUiState())
 
         scope = ActionScope(
@@ -59,353 +44,129 @@ class DismissedSuggestionsCollectorTest {
             eventChannel = Channel(Channel.BUFFERED),
         )
 
-        every {
-            getDismissedContinueSeriesBooksUseCase()
-        } returns dismissedBooksFlow
+        val booksCount = mockk<GetDismissedContinueSeriesBooksCountUseCase>()
+        val seriesCount = mockk<GetDismissedContinueSeriesCountUseCase>()
+        val recommendationsCount = mockk<ObserveHiddenRecommendationsCountUseCase>()
 
         every {
-            getDismissedContinueSeriesUseCase()
-        } returns dismissedSeriesFlow
+            booksCount()
+        } returns booksCountFlow
 
         every {
-            observeHiddenRecommendationsUseCase()
-        } returns hiddenRecommendationsFlow
+            seriesCount()
+        } returns seriesCountFlow
+
+        every {
+            recommendationsCount()
+        } returns recommendationsCountFlow
 
         dependencies = mockk<HiddenSuggestionsDependencies>(relaxed = true).also { mock ->
             every {
-                mock.getDismissedContinueSeriesBooksUseCase
-            } returns getDismissedContinueSeriesBooksUseCase
+                mock.getDismissedContinueSeriesBooksCountUseCase
+            } returns booksCount
 
             every {
-                mock.getDismissedContinueSeriesUseCase
-            } returns getDismissedContinueSeriesUseCase
+                mock.getDismissedContinueSeriesCountUseCase
+            } returns seriesCount
 
             every {
-                mock.observeHiddenRecommendationsUseCase
-            } returns observeHiddenRecommendationsUseCase
+                mock.observeHiddenRecommendationsCountUseCase
+            } returns recommendationsCount
         }
     }
 
-    private fun stubDismissedBook(
-        bookId: Int,
-        title: String? = "Book $bookId",
-    ): DismissedSeriesBook = DismissedSeriesBook(
-        bookId = bookId,
-        title = title,
-        coverUrl = null,
-        authorText = null,
-        seriesName = null,
-        seriesId = null,
-        seriesPosition = null,
-    )
+    private fun launchCollector(testScope: TestScope): Job = testScope.launch {
+        DismissedSuggestionsCollector().onLaunch(
+            scope = scope,
+            dependencies = dependencies,
+        )
+    }
 
-    private fun stubDismissedSeries(
-        seriesId: Int,
-        seriesName: String? = "Series $seriesId",
-    ): DismissedSeries = DismissedSeries(
-        seriesId = seriesId,
-        seriesName = seriesName,
-        coverUrl = null,
-        authorText = null,
-        bookCount = null,
-    )
-
-    private fun stubHiddenRecommendation(
-        bookId: Int,
-        title: String? = "Book $bookId",
-    ): HiddenRecommendation = HiddenRecommendation(
-        bookId = bookId,
-        title = title,
-        coverUrl = null,
-        authorText = null,
-    )
-
-    // ----- OnLaunch -----
+    private suspend fun emitCounts(
+        books: Int,
+        series: Int,
+        recommendations: Int,
+    ) {
+        booksCountFlow.emit(books)
+        seriesCountFlow.emit(series)
+        recommendationsCountFlow.emit(recommendations)
+    }
 
     @Nested
     inner class OnLaunch {
         @Test
-        fun `maps each emitted book to a card whose payload restores that book`() = runTest(UnconfinedTestDispatcher()) {
+        fun `writes each group's count to its header and leaves loading`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val book = stubDismissedBook(bookId = 1)
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
+            val job = launchCollector(this)
 
             // ----- Act -----
-            dismissedBooksFlow.emit(listOf(book))
-            dismissedSeriesFlow.emit(emptyList())
-
-            // ----- Assert -----
-            val hidden = stateFlow.value.hiddenBooks
-            hidden.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
-            val action = hidden[BookCardKey.Book(bookId = 1)].shouldBeInstanceOf<OnUnblockBookAction>()
-            action.book shouldBe book
-            job.cancel()
-        }
-
-        @Test
-        fun `maps each emitted series to a card whose payload restores that series`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val series = stubDismissedSeries(seriesId = 1)
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(listOf(series))
-
-            // ----- Assert -----
-            val hidden = stateFlow.value.hiddenSeries
-            hidden.cards.map { it.key } shouldBe listOf(BookCardKey.Series(seriesId = 1))
-            val action = hidden[BookCardKey.Series(seriesId = 1)].shouldBeInstanceOf<OnUnblockSeriesAction>()
-            action.seriesId shouldBe 1
-            action.seriesName shouldBe series.seriesName
-            job.cancel()
-        }
-
-        @Test
-        fun `settles both groups to no cards and a zero count when both lists are empty`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(emptyList())
-
-            // ----- Assert -----
-            stateFlow.value.hiddenBooks.cards.shouldBeEmpty()
-            stateFlow.value.hiddenSeries.cards.shouldBeEmpty()
-            stateFlow.value.isLoading shouldBe false
-            stateFlow.value.hiddenBooksGroupHeader.count shouldBe "0"
-            stateFlow.value.hiddenSeriesGroupHeader.count shouldBe "0"
-            job.cancel()
-        }
-
-        @Test
-        fun `clears loading and sets each group header count to its list size after the first combined emission`() =
-            runTest(UnconfinedTestDispatcher()) {
-                // ----- Arrange -----
-                val books = listOf(stubDismissedBook(bookId = 1), stubDismissedBook(bookId = 2), stubDismissedBook(bookId = 3))
-                val series = listOf(stubDismissedSeries(seriesId = 1), stubDismissedSeries(seriesId = 2))
-                val collector = DismissedSuggestionsCollector()
-
-                val job = launch {
-                    collector.onLaunch(
-                        scope = scope,
-                        dependencies = dependencies,
-                    )
-                }
-
-                // ----- Act -----
-                dismissedBooksFlow.emit(books)
-                dismissedSeriesFlow.emit(series)
-
-                // ----- Assert -----
-                val booksHeader = stateFlow.value.hiddenBooksGroupHeader
-                val seriesHeader = stateFlow.value.hiddenSeriesGroupHeader
-                booksHeader.header.shouldBeInstanceOf<SectionHeaderUiModel.Inline>().isLoading shouldBe false
-                seriesHeader.header.shouldBeInstanceOf<SectionHeaderUiModel.Inline>().isLoading shouldBe false
-                booksHeader.count shouldBe "3"
-                seriesHeader.count shouldBe "2"
-                job.cancel()
-            }
-
-        @Test
-        fun `writes no state until both flows have emitted`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val initial = stateFlow.value
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(listOf(stubDismissedBook(bookId = 1)))
-
-            // ----- Assert -----
-            stateFlow.value shouldBeSameInstanceAs initial
-            job.cancel()
-        }
-
-        @Test
-        fun `a later series emission updates only the series group`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            dismissedBooksFlow.emit(listOf(stubDismissedBook(bookId = 1)))
-            dismissedSeriesFlow.emit(emptyList())
-
-            // ----- Act -----
-            dismissedSeriesFlow.emit(listOf(stubDismissedSeries(seriesId = 7), stubDismissedSeries(seriesId = 8)))
-
-            // ----- Assert -----
-            stateFlow.value.hiddenBooks.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
-            stateFlow.value.hiddenBooksGroupHeader.count shouldBe "1"
-
-            stateFlow.value.hiddenSeries.cards.map { it.key } shouldBe
-                listOf(BookCardKey.Series(seriesId = 7), BookCardKey.Series(seriesId = 8))
-
-            stateFlow.value.hiddenSeriesGroupHeader.count shouldBe "2"
-            job.cancel()
-        }
-
-        @Test
-        fun `a later book emission updates only the books group`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(listOf(stubDismissedSeries(seriesId = 4)))
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(listOf(stubDismissedBook(bookId = 5), stubDismissedBook(bookId = 6)))
-
-            // ----- Assert -----
-            stateFlow.value.hiddenSeries.cards.map { it.key } shouldBe listOf(BookCardKey.Series(seriesId = 4))
-            stateFlow.value.hiddenSeriesGroupHeader.count shouldBe "1"
-
-            stateFlow.value.hiddenBooks.cards.map { it.key } shouldBe
-                listOf(BookCardKey.Book(bookId = 5), BookCardKey.Book(bookId = 6))
-
-            stateFlow.value.hiddenBooksGroupHeader.count shouldBe "2"
-            job.cancel()
-        }
-
-        @Test
-        fun `maps each hidden recommendation to a card whose payload restores that book`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val recommendation = stubHiddenRecommendation(bookId = 9)
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(emptyList())
-            hiddenRecommendationsFlow.value = listOf(recommendation)
-
-            // ----- Assert -----
-            val hidden = stateFlow.value.hiddenRecommendations
-            hidden.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 9))
-            val action = hidden[BookCardKey.Book(bookId = 9)].shouldBeInstanceOf<OnRestoreRecommendedBookAction>()
-            action.book shouldBe recommendation
-            job.cancel()
-        }
-
-        @Test
-        fun `keeps hidden recommendations in their own group apart from hidden books`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            // ----- Act -----
-            dismissedBooksFlow.emit(listOf(stubDismissedBook(bookId = 1)))
-            dismissedSeriesFlow.emit(emptyList())
-            hiddenRecommendationsFlow.value = listOf(stubHiddenRecommendation(bookId = 2))
-
-            // ----- Assert -----
-            stateFlow.value.hiddenBooks.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 1))
-            stateFlow.value.hiddenRecommendations.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 2))
-            job.cancel()
-        }
-
-        @Test
-        fun `clears loading and counts the hidden recommendations in their group header`() = runTest(UnconfinedTestDispatcher()) {
-            // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
-
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(emptyList())
-
-            // ----- Act -----
-            hiddenRecommendationsFlow.value = listOf(
-                stubHiddenRecommendation(bookId = 1),
-                stubHiddenRecommendation(bookId = 2),
-                stubHiddenRecommendation(bookId = 3),
+            emitCounts(
+                books = 3,
+                series = 2,
+                recommendations = 1,
             )
 
             // ----- Assert -----
-            val header = stateFlow.value.hiddenRecommendationsGroupHeader
-            header.header.shouldBeInstanceOf<SectionHeaderUiModel.Inline>().isLoading shouldBe false
-            header.count shouldBe "3"
+            val state = stateFlow.value
+            state.isLoading shouldBe false
+            state.hiddenBooksGroupHeader.count shouldBe "3"
+            state.hiddenSeriesGroupHeader.count shouldBe "2"
+            state.hiddenRecommendationsGroupHeader.count shouldBe "1"
+            state.hiddenBooksGroupHeader.header.isLoading shouldBe false
+            state.isEmpty shouldBe false
             job.cancel()
         }
 
         @Test
-        fun `settles the recommendations group to no cards and a zero count when none are hidden`() = runTest(UnconfinedTestDispatcher()) {
+        fun `settles to the empty state when nothing is hidden`() = runTest(UnconfinedTestDispatcher()) {
             // ----- Arrange -----
-            val collector = DismissedSuggestionsCollector()
-
-            val job = launch {
-                collector.onLaunch(
-                    scope = scope,
-                    dependencies = dependencies,
-                )
-            }
+            val job = launchCollector(this)
 
             // ----- Act -----
-            dismissedBooksFlow.emit(emptyList())
-            dismissedSeriesFlow.emit(emptyList())
+            emitCounts(
+                books = 0,
+                series = 0,
+                recommendations = 0,
+            )
 
             // ----- Assert -----
-            stateFlow.value.hiddenRecommendations.cards.shouldBeEmpty()
-            stateFlow.value.hiddenRecommendationsGroupHeader.count shouldBe "0"
             stateFlow.value.isLoading shouldBe false
+            stateFlow.value.isEmpty shouldBe true
+            job.cancel()
+        }
+
+        @Test
+        fun `stays loading until every count has emitted`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector(this)
+
+            // ----- Act -----
+            booksCountFlow.emit(3)
+            seriesCountFlow.emit(2)
+
+            // ----- Assert -----
+            stateFlow.value shouldBe HiddenSuggestionsUiState()
+            job.cancel()
+        }
+
+        @Test
+        fun `a later count change updates only its own group`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector(this)
+
+            emitCounts(
+                books = 3,
+                series = 2,
+                recommendations = 1,
+            )
+
+            // ----- Act -----
+            seriesCountFlow.emit(1)
+
+            // ----- Assert -----
+            stateFlow.value.hiddenSeriesGroupHeader.count shouldBe "1"
+            stateFlow.value.hiddenBooksGroupHeader.count shouldBe "3"
+            stateFlow.value.hiddenRecommendationsGroupHeader.count shouldBe "1"
             job.cancel()
         }
     }

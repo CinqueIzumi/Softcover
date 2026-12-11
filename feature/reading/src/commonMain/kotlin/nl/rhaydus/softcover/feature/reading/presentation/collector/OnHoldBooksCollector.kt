@@ -2,10 +2,10 @@ package nl.rhaydus.softcover.feature.reading.presentation.collector
 
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import nl.rhaydus.softcover.core.component.bookcard.toBookCardSet
+import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.feature.reading.presentation.event.ReadingScreenEvent
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.toOnHoldCard
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.toOnHoldFold
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.FAN_COVER_COUNT
+import nl.rhaydus.softcover.feature.reading.presentation.mapper.onHoldFoldFor
 import nl.rhaydus.softcover.feature.reading.presentation.screenmodel.ReadingScreenDependencies
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingLocalVariables
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
@@ -17,16 +17,24 @@ internal class OnHoldBooksCollector : ReadingCollector {
         dependencies: ReadingScreenDependencies,
     ) {
         combine(
-            dependencies.getPausedUserBooksUseCase(),
+            dependencies.observeInProgressSummaryUseCase(status = UserBookStatus.PAUSED),
+            dependencies.observeInProgressBooksUseCase(
+                status = UserBookStatus.PAUSED,
+                limit = FAN_COVER_COUNT,
+            ),
             dependencies.observeOnHoldFoldedUseCase(),
-        ) { books, folded -> books to folded }
-            .collectLatest { (books, folded) ->
-                val rows = books.map { book -> book.toOnHoldCard() to book }.toBookCardSet()
-
+        ) { summary, fanBooks, folded ->
+            summary.bookCount to onHoldFoldFor(
+                bookCount = summary.bookCount,
+                fanBooks = fanBooks.map { it.book },
+                folded = folded,
+            )
+        }
+            .collectLatest { (count, fold) ->
                 scope.setState {
                     it.copy(
-                        onHold = rows,
-                        onHoldFold = books.toOnHoldFold(folded = folded),
+                        onHoldCount = count,
+                        onHoldFold = fold,
                     )
                 }
             }

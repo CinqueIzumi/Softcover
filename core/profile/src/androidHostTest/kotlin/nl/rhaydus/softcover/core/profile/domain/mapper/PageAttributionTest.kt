@@ -38,7 +38,7 @@ class PageAttributionTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-12",
                     pages = 300,
@@ -82,7 +82,7 @@ class PageAttributionTest {
         fun `credits all pages on the finish date of a finished book with no updates`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-12",
                     pages = 300,
@@ -114,7 +114,7 @@ class PageAttributionTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-12",
                     pages = 300,
@@ -228,7 +228,7 @@ class PageAttributionTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = "2026-03-12T12:00:00.000000",
                 pages = 400,
@@ -274,7 +274,7 @@ class PageAttributionTest {
         @Test
         fun `credits a stopped book with no updates all pages up to its stop page`() {
             // ----- Arrange -----
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 pages = 400,
                 read = unfinishedRead(
@@ -307,7 +307,7 @@ class PageAttributionTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = "2026-03-12T12:00:00.000000",
                 pages = 400,
@@ -341,7 +341,7 @@ class PageAttributionTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 pages = 400,
                 read = unfinishedRead(
@@ -365,7 +365,7 @@ class PageAttributionTest {
         @Test
         fun `credits no stop remainder to a stopped book without a stop date`() {
             // ----- Arrange -----
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = null,
                 pages = 400,
@@ -390,7 +390,7 @@ class PageAttributionTest {
         @Test
         fun `credits no stop remainder when the stop point is unknown`() {
             // ----- Arrange -----
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 pages = 400,
                 read = unfinishedRead(id = 2),
@@ -406,36 +406,6 @@ class PageAttributionTest {
 
             // ----- Assert -----
             result.shouldBeEmpty()
-        }
-
-        @Test
-        fun `measures the finish remainder against the readers edition pages over the book pages`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    finishedAt = "2026-03-12",
-                    pages = 200,
-                    editions = listOf(
-                        edition(
-                            id = 10,
-                            pages = 300,
-                        ),
-                    ),
-                    editionId = 10,
-                ),
-            )
-
-            // ----- Act -----
-            val result = attributePages(
-                updates = emptyList(),
-                readBooks = books,
-                didNotFinishBooks = emptyList(),
-                timeZone = TimeZone.UTC,
-            )
-
-            // ----- Assert -----
-            result.map { it.pages } shouldBe listOf(300)
         }
     }
 

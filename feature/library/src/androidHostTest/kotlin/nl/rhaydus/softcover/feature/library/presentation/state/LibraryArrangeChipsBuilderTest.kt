@@ -1,14 +1,16 @@
 package nl.rhaydus.softcover.feature.library.presentation.state
 
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import nl.rhaydus.softcover.core.component.chip.ChipTrailing
 import nl.rhaydus.softcover.core.component.header.SectionHeaderUiModel
 import nl.rhaydus.softcover.core.designsystem.presentation.icon.SoftcoverIcon
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
 import nl.rhaydus.softcover.core.domain.model.SortDirection
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
@@ -17,6 +19,19 @@ import org.junit.jupiter.api.Test
 
 class LibraryArrangeChipsBuilderTest {
     private val readingTab = LibraryTab.Status.of(UserBookStatus.CURRENTLY_READING)
+
+    private fun facets(hasFinished: Boolean) = ShelfFacets(
+        tags = emptyList(),
+        userTags = emptyList(),
+        formats = emptyList(),
+        releaseYears = emptyList(),
+        readYears = emptyList(),
+        hasOwned = false,
+        maxRating = 0.0,
+        hasInProgress = false,
+        hasFinished = hasFinished,
+        hasDeadline = false,
+    )
 
     @Nested
     inner class BuildLibraryArrangeChips {
@@ -34,9 +49,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -63,9 +77,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(customListTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -86,9 +99,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -115,9 +127,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -144,9 +155,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -169,9 +179,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -188,12 +197,12 @@ class LibraryArrangeChipsBuilderTest {
                 listName = "Winter reading",
             )
 
-            val rankedList = BookList(
+            val rankedList = BookListSummary(
                 id = 10,
                 name = "Winter reading",
                 slug = "winter-reading",
                 ranked = true,
-                books = emptyList(),
+                bookCount = 0,
             )
 
             val draft = LibraryArrangeDraft(
@@ -207,14 +216,43 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(customListTab),
-                customLists = persistentListOf(rankedList),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(rankedList),
+                facets = null,
             )
 
             // ----- Assert -----
             result.sortChips.chips.first().key shouldBe "sort:ORDER"
             result.sortChips.chips.first().selected shouldBe true
+        }
+
+        @Test
+        fun `sort chips offer DATE_FINISHED only when the shelf facets report finished books`() {
+            // ----- Arrange -----
+            val draft = LibraryArrangeDraft(
+                tabId = readingTab.id,
+                sortMode = LibrarySortMode.TITLE,
+                sortDirection = SortDirection.ASCENDING,
+                gridLayout = LibraryGridLayout.GRID_TWO_COLUMNS,
+            )
+
+            // ----- Act -----
+            val withFinished = buildLibraryArrangeChips(
+                draft = draft,
+                visibleTabs = listOf(readingTab),
+                listSummaries = persistentListOf(),
+                facets = facets(hasFinished = true),
+            )
+
+            val withoutFinished = buildLibraryArrangeChips(
+                draft = draft,
+                visibleTabs = listOf(readingTab),
+                listSummaries = persistentListOf(),
+                facets = facets(hasFinished = false),
+            )
+
+            // ----- Assert -----
+            withFinished.sortChips.chips.map { it.key } shouldContain "sort:DATE_FINISHED"
+            withoutFinished.sortChips.chips.map { it.key } shouldNotContain "sort:DATE_FINISHED"
         }
 
         @Test
@@ -231,9 +269,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -254,9 +291,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = emptyList(),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -280,9 +316,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -303,9 +338,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----
@@ -326,9 +360,8 @@ class LibraryArrangeChipsBuilderTest {
             val result = buildLibraryArrangeChips(
                 draft = draft,
                 visibleTabs = listOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Assert -----

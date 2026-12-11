@@ -3,7 +3,7 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.MonthCount
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingHistory
 import nl.rhaydus.softcover.core.profile.domain.model.YearCount
@@ -17,22 +17,15 @@ private const val MONTHS_IN_YEAR = 12
  */
 internal fun toReadingHistory(
     updates: List<ProgressUpdate>,
-    readBooks: List<Book>,
-    didNotFinishBooks: List<Book>,
+    readBooks: List<ReadHistory>,
+    didNotFinishBooks: List<ReadHistory>,
     today: LocalDate,
     timeZone: TimeZone,
 ): ReadingHistory {
-    val dated = readBooks.mapNotNull { book ->
-        book.userBook?.finishDate?.let {
-            DatedBook(
-                book = book,
-                finishDate = it,
-            )
-        }
-    }
+    val finishYears = readBooks.mapNotNull { it.finishDate?.year }
 
-    val years = dated.map { it.finishDate.year }.distinct().sortedDescending()
-    val booksPerYear = dated.groupingBy { it.finishDate.year }.eachCount()
+    val years = finishYears.distinct().sortedDescending()
+    val booksPerYear = finishYears.groupingBy { it }.eachCount()
 
     val credits = attributePages(
         updates = updates,
@@ -75,11 +68,6 @@ internal fun toReadingHistory(
         pagesByMonth = credits.toPagesByMonth(year = today.year),
     )
 }
-
-private data class DatedBook(
-    val book: Book,
-    val finishDate: LocalDate,
-)
 
 private fun List<AttributedPages>.toPagesByMonth(year: Int): List<MonthCount> {
     val pagesPerMonth = filter { it.date.year == year }

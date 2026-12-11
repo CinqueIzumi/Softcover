@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingStreak
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -28,7 +28,7 @@ class ReadingActivityMapperTest {
 
     private fun activityOf(
         updates: List<ProgressUpdate>,
-        readBooks: List<Book> = emptyList(),
+        readBooks: List<ReadHistory> = emptyList(),
         timeZone: TimeZone = TimeZone.UTC,
     ) = toReadingActivity(
         updates = updates,
@@ -111,7 +111,7 @@ class ReadingActivityMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-03-10",
                     pages = 130,

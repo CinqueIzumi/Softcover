@@ -27,6 +27,7 @@ import nl.rhaydus.softcover.feature.explore.presentation.mapper.toTrendingCard
 import nl.rhaydus.softcover.feature.explore.presentation.mapper.toUpNextCard
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_BECAUSE_YOU_READ
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_RECOMMENDED
+import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_TOP_PICKS
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_TRENDING
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_UP_NEXT
 import nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreRail
@@ -56,6 +57,7 @@ internal class BookCardModelsCollector : ExploreCollector {
             .map {
                 BookCardModelsSnapshot(
                     trendingBooks = it.trendingBooks,
+                    topPicksBooks = it.topPicksBooks,
                     recommendedBooks = it.recommendedBooks,
                     becauseYouReadBooks = it.becauseYouReadBooks,
                     becauseYouReadGenre = it.becauseYouReadGenre,
@@ -63,7 +65,10 @@ internal class BookCardModelsCollector : ExploreCollector {
                     queriedBooks = it.queriedBooks,
                     unreleasedCoverOverlays = it.unreleasedCoverOverlays,
                     loadingTrendingBooks = it.loadingTrendingBooks,
+                    loadingTopPicksBooks = it.loadingTopPicksBooks,
+                    preparingTopPicksBooks = it.preparingTopPicksBooks,
                     loadingRecommendedBooks = it.loadingRecommendedBooks,
+                    preparingRecommendedBooks = it.preparingRecommendedBooks,
                     loadingBecauseYouReadBooks = it.loadingBecauseYouReadBooks,
                     loadingContinueSeriesBooks = it.loadingContinueSeriesBooks,
                     isLoading = it.isLoading,
@@ -81,23 +86,30 @@ internal class BookCardModelsCollector : ExploreCollector {
                             standIns = TRENDING_STAND_IN_CARDS,
                             map = Book::toTrendingCard,
                         ),
+                        topPicks = snapshot.topPicksBooks.toRailModel(
+                            rail = ExploreRail.TOP_PICKS,
+                            loading = snapshot.loadingTopPicksBooks,
+                            coverSurface = SURFACE_TOP_PICKS,
+                            overlays = snapshot.unreleasedCoverOverlays,
+                            standIns = RECOMMENDED_STAND_IN_CARDS,
+                            map = ::toRecommendedCard,
+                        ),
+                        topPicksVisible = snapshot.loadingTopPicksBooks ||
+                            snapshot.preparingTopPicksBooks ||
+                            snapshot.topPicksBooks.isNotEmpty(),
+                        topPicksRailVisible = snapshot.preparingTopPicksBooks.not(),
                         recommended = snapshot.recommendedBooks.toRailModel(
                             rail = ExploreRail.RECOMMENDED,
                             loading = snapshot.loadingRecommendedBooks,
                             coverSurface = SURFACE_RECOMMENDED,
                             overlays = snapshot.unreleasedCoverOverlays,
                             standIns = RECOMMENDED_STAND_IN_CARDS,
-                            map = { book, cover, overlay, surface ->
-                                book.toBylineColumnCard(
-                                    cover = cover,
-                                    coverBadge = overlay,
-                                    transitionSurface = surface,
-                                    hasMenu = true,
-                                )
-                            },
+                            map = ::toRecommendedCard,
                         ),
                         recommendedVisible = snapshot.loadingRecommendedBooks ||
+                            snapshot.preparingRecommendedBooks ||
                             snapshot.recommendedBooks.isNotEmpty(),
+                        recommendedRailVisible = snapshot.preparingRecommendedBooks.not(),
                         becauseYouRead = snapshot.becauseYouReadBooks.toRailModel(
                             rail = ExploreRail.BECAUSE_YOU_READ,
                             loading = snapshot.loadingBecauseYouReadBooks,
@@ -132,6 +144,18 @@ internal class BookCardModelsCollector : ExploreCollector {
             }
     }
 }
+
+private fun toRecommendedCard(
+    book: Book,
+    cover: CoverUiModel,
+    overlay: CoverOverlayUiModel?,
+    surface: String?,
+): BookCardUiModel = book.toBylineColumnCard(
+    cover = cover,
+    coverBadge = overlay,
+    transitionSurface = surface,
+    hasMenu = true,
+)
 
 private fun List<SeriesSuggestion>.toUpNextRail(
     loading: Boolean,

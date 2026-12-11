@@ -2,7 +2,6 @@ package nl.rhaydus.softcover.feature.library.presentation.collector
 
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import nl.rhaydus.softcover.core.domain.model.LibraryGridLayout
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.SortDirection
@@ -24,9 +23,8 @@ class ArrangeDraftChipsSnapshotTest {
             val snapshot = ArrangeDraftChipsSnapshot(
                 draft = null,
                 visibleTabs = persistentListOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Act -----
@@ -49,9 +47,8 @@ class ArrangeDraftChipsSnapshotTest {
             val snapshot = ArrangeDraftChipsSnapshot(
                 draft = draft,
                 visibleTabs = persistentListOf(readingTab),
-                customLists = persistentListOf(),
-                booksByTab = persistentMapOf(),
-                deadlines = persistentMapOf(),
+                listSummaries = persistentListOf(),
+                facets = null,
             )
 
             // ----- Act -----

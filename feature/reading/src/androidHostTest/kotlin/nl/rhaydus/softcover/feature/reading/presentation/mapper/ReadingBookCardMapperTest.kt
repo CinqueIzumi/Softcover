@@ -35,8 +35,10 @@ import nl.rhaydus.softcover.core.domain.model.DateStyle
 import nl.rhaydus.softcover.core.domain.model.DeadlineProgress
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
 import nl.rhaydus.softcover.core.domain.model.ReadingFormat
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.domain.preview.PreviewData
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingCardInputs
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import kotlin.time.Clock
@@ -517,6 +519,103 @@ class ReadingBookCardMapperTest {
 
             // ----- Assert -----
             card.row().startSession shouldBe false
+        }
+    }
+
+    @Nested
+    inner class ShelfBookToAlsoReadingCard {
+        private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+        private val deadline = BookDeadline(
+            bookId = 1,
+            deadlineDate = today.plus(DatePeriod(days = 10)),
+            setAt = today,
+            initialPerDay = 10f,
+            unit = DeadlineUnit.PAGES,
+        )
+
+        private fun inputs(
+            failedMutationBookIds: Set<Int> = emptySet(),
+            canStartSession: Boolean = false,
+        ): ReadingCardInputs = ReadingCardInputs(
+            dateStyle = DateStyle.DAY_MONTH_YEAR,
+            failedMutationBookIds = failedMutationBookIds,
+            canStartSession = canStartSession,
+        )
+
+        private fun shelf(
+            book: Book,
+            deadline: BookDeadline? = null,
+        ): ShelfBook = ShelfBook(
+            book = book,
+            deadline = deadline,
+            userTags = emptyList(),
+        )
+
+        @Test
+        fun `shows the error eyebrow and shakes when this book's save failed`() {
+            // ----- Arrange -----
+            val shelfBook = shelf(book = book(id = 7))
+
+            // ----- Act -----
+            val card = shelfBook.toAlsoReadingCard(inputs = inputs(failedMutationBookIds = setOf(7)))
+
+            // ----- Assert -----
+            card.row().text.eyebrow.shouldNotBeNull().tone shouldBe BookCardEyebrow.Tone.Error
+            card.decorations.shakeOnError shouldBe true
+        }
+
+        @Test
+        fun `ignores a failed save of another book`() {
+            // ----- Arrange -----
+            val shelfBook = shelf(book = book(id = 7))
+
+            // ----- Act -----
+            val card = shelfBook.toAlsoReadingCard(inputs = inputs(failedMutationBookIds = setOf(8)))
+
+            // ----- Assert -----
+            card.decorations.shakeOnError shouldBe false
+        }
+
+        @Test
+        fun `derives the deadline summary and cover badge from the book's deadline`() {
+            // ----- Arrange -----
+            val shelfBook = shelf(
+                book = book(),
+                deadline = deadline,
+            )
+
+            // ----- Act -----
+            val card = shelfBook.toAlsoReadingCard(inputs = inputs())
+
+            // ----- Assert -----
+            card.row().deadline.shouldNotBeNull().text.substringAfter(" • ") shouldBe "10 pages/day"
+            card.coverPairing().badge.shouldNotBeNull()
+        }
+
+        @Test
+        fun `has no deadline summary or cover badge without a deadline`() {
+            // ----- Arrange -----
+            val shelfBook = shelf(book = book())
+
+            // ----- Act -----
+            val card = shelfBook.toAlsoReadingCard(inputs = inputs())
+
+            // ----- Assert -----
+            card.row().deadline.shouldBeNull()
+            card.coverPairing().badge.shouldBeNull()
+        }
+
+        @Test
+        fun `offers starting a session when the inputs allow one`() {
+            // ----- Arrange -----
+            val shelfBook = shelf(book = book())
+
+            // ----- Act -----
+            val card = shelfBook.toAlsoReadingCard(inputs = inputs(canStartSession = true))
+
+            // ----- Assert -----
+            card.row().startSession shouldBe true
         }
     }
 

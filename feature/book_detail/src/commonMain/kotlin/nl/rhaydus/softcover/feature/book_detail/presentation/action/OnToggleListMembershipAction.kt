@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.core.component.haptics.Feedback
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 import nl.rhaydus.softcover.feature.book_detail.presentation.event.BookDetailEvent
 import nl.rhaydus.softcover.feature.book_detail.presentation.screenmodel.BookDetailDependencies
 import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailLocalVariables
@@ -28,7 +28,7 @@ internal class OnToggleListMembershipAction(
 
         if (listId in scope.currentState.listsBeingMutated) return
 
-        val bookIdsBeforeWrite = scope.currentState.userLists.bookIdsOf(listId)
+        val entriesBeforeWrite = scope.currentState.entriesOn(listId)
 
         scope.setState { it.copy(listsBeingMutated = it.listsBeingMutated.toPersistentSet().add(listId)) }
 
@@ -64,9 +64,9 @@ internal class OnToggleListMembershipAction(
             if (result.isSuccess) {
                 withTimeoutOrNull(DATA_WAIT_MILLIS) {
                     scope.state.first { state ->
-                        val bookIds = state.userLists.bookIdsOf(listId)
+                        val entries = state.entriesOn(listId)
 
-                        bookIds == null || bookIds != bookIdsBeforeWrite
+                        entries == null || entries != entriesBeforeWrite
                     }
                 }
             }
@@ -77,9 +77,11 @@ internal class OnToggleListMembershipAction(
         }
     }
 
-    private fun List<BookList>.bookIdsOf(listId: Int): Set<Int>? = firstOrNull { it.id == listId }
-        ?.books
-        ?.mapTo(mutableSetOf()) { it.bookId }
+    private fun BookDetailUiState.entriesOn(listId: Int): Set<ListEntry>? = if (listSummaries.any { it.id == listId }) {
+        listEntries.filterTo(mutableSetOf()) { it.listId == listId }
+    } else {
+        null
+    }
 }
 
 private const val DATA_WAIT_MILLIS = 2_000L

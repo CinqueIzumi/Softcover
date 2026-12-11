@@ -5,10 +5,8 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.feature.settings.presentation.state.LibraryVisibilitySettingsUiState
 import nl.rhaydus.softcover.feature.settings.presentation.state.withOrderedEntries
@@ -20,24 +18,18 @@ class LibraryTabEntryBuilderTest {
         id: Int,
         name: String,
         bookCount: Int = 0,
-    ): BookList = mockk {
-        every {
-            this@mockk.id
-        } returns id
-
-        every {
-            this@mockk.name
-        } returns name
-
-        every {
-            this@mockk.books
-        } returns List(bookCount) { mockk() }
-    }
+    ) = BookListSummary(
+        id = id,
+        name = name,
+        slug = "list-$id",
+        ranked = false,
+        bookCount = bookCount,
+    )
 
     private fun build(
         statusCounts: Map<Int, Int> = emptyMap(),
         totalCount: Int = 0,
-        availableLists: List<BookList> = emptyList(),
+        availableLists: List<BookListSummary> = emptyList(),
         draftEnabledStatusCodes: Set<Int> = emptySet(),
         draftEnabledListIds: Set<Int> = emptySet(),
         draftTabOrder: List<String> = emptyList(),

@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.feature.library.presentation.state
 
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.feature.library.presentation.collector.shelvesSheetRowsFor
@@ -196,7 +197,7 @@ class LibrarySheetScaffoldBuilderTest {
             // ----- Arrange -----
             val visibleTabs = listOf(allTab, readingTab, listTab)
             val selectedTabId = allTab.id
-            val tabStatsByTab = emptyMap<String, LibraryTabStats>()
+            val tabStatsByTab = emptyMap<String, ShelfStats>()
 
             // ----- Act -----
             val rows = shelvesSheetRowsFor(
@@ -215,7 +216,7 @@ class LibrarySheetScaffoldBuilderTest {
             // ----- Arrange -----
             val visibleTabs = listOf(allTab, readingTab)
             val selectedTabId = readingTab.id
-            val tabStatsByTab = emptyMap<String, LibraryTabStats>()
+            val tabStatsByTab = emptyMap<String, ShelfStats>()
 
             // ----- Act -----
             val rows = shelvesSheetRowsFor(
@@ -235,7 +236,7 @@ class LibrarySheetScaffoldBuilderTest {
             val selectedTabId = allTab.id
 
             val tabStatsByTab = mapOf(
-                allTab.id to LibraryTabStats(
+                allTab.id to ShelfStats(
                     itemCount = 12,
                     totalPages = 300,
                 ),
@@ -259,11 +260,11 @@ class LibrarySheetScaffoldBuilderTest {
             val selectedTabId = allTab.id
 
             val tabStatsByTab = mapOf(
-                allTab.id to LibraryTabStats(
+                allTab.id to ShelfStats(
                     itemCount = 12,
                     totalPages = 0,
                 ),
-                readingTab.id to LibraryTabStats(
+                readingTab.id to ShelfStats(
                     itemCount = 1,
                     totalPages = 0,
                 ),
@@ -285,7 +286,7 @@ class LibrarySheetScaffoldBuilderTest {
             // ----- Arrange -----
             val visibleTabs = listOf(allTab, readingTab, listTab)
             val selectedTabId = allTab.id
-            val tabStatsByTab = emptyMap<String, LibraryTabStats>()
+            val tabStatsByTab = emptyMap<String, ShelfStats>()
 
             // ----- Act -----
             val rows = shelvesSheetRowsFor(

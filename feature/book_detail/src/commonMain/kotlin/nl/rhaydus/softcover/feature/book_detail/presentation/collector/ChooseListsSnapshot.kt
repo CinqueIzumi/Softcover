@@ -1,12 +1,13 @@
 package nl.rhaydus.softcover.feature.book_detail.presentation.collector
 
 import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.ListEntry
 
-/** The state fields the choose-lists sheet's UI model is derived from. */
 internal data class ChooseListsSnapshot(
     val book: Book?,
-    val userLists: List<BookList>,
+    val listSummaries: List<BookListSummary>,
+    val listEntries: List<ListEntry>,
     val listsBeingMutated: Set<Int>,
     val tabOrder: List<String>,
 )

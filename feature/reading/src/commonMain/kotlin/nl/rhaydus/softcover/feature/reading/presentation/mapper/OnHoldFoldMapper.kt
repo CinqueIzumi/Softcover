@@ -7,12 +7,16 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
 import nl.rhaydus.softcover.feature.reading.presentation.state.OnHoldFoldUiModel
 
-private const val FAN_COVER_COUNT = 3
+internal const val FAN_COVER_COUNT = 3
 
-internal fun List<Book>.toOnHoldFold(folded: Boolean): OnHoldFoldUiModel {
-    val count = when (size) {
+internal fun onHoldFoldFor(
+    bookCount: Int,
+    fanBooks: List<Book>,
+    folded: Boolean,
+): OnHoldFoldUiModel {
+    val count = when (bookCount) {
         1 -> "1 book"
-        else -> "$size books"
+        else -> "$bookCount books"
     }
 
     return OnHoldFoldUiModel(
@@ -20,7 +24,8 @@ internal fun List<Book>.toOnHoldFold(folded: Boolean): OnHoldFoldUiModel {
             eyebrow = "On hold · $count",
             headline = "Set aside for now",
         ),
-        fanCovers = take(FAN_COVER_COUNT)
+        fanCovers = fanBooks
+            .take(FAN_COVER_COUNT)
             .map { book -> book.toCoverUiModel(variant = CoverVariant.StackedJacket) }
             .toImmutableList(),
         folded = folded,

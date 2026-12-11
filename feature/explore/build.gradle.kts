@@ -28,6 +28,9 @@ kotlin {
             implementation(libs.rhaydus.designsystemEditorial)
             implementation(libs.rhaydus.toad)
 
+            implementation(libs.paging.common)
+            implementation(libs.paging.compose)
+
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.datastore.core)
             implementation(libs.datastore.core.okio)

@@ -30,6 +30,13 @@ Checked live on 2026-10-21.
 - `cached_book_ids` is `jsonb` (Apollo's untyped `Any`): a ranked array of up to 250 book ids.
 - The server generates the rows itself (`books_generated_at`), so a reader may have none yet. The list
   leaves out read, reading and DNF books; want-to-read books still appear.
+- A reader who never opened Hardcover's Discover page has no rows. `ensure_system_vibes` (no arguments,
+  normal user token) creates both system vibes and returns their ids; on a reader who has them it changes
+  nothing. The rows arrive with `cached_book_ids: []` and `books_generated_at: null`, and the books follow
+  later (still empty after 40 minutes on 2026-12-11). So a vibe is missing (no row), generating (row,
+  `books_generated_at` null) or ready. The app calls the mutation only for a missing vibe, stores
+  "generating" in `ranked_list_meta.awaitingGeneration` and re-checks it on every refresh until the books
+  arrive; meanwhile Explore and the Want to read shelf say Hardcover is still preparing them (#477).
 - Featured public vibes have `featured: true` (e.g. "Romantasy", "Hidden Gem Fantasy").
 - Supporter status: `users.pro`, `membership`, `membership_ends_at`, readable through `me {}`.
 - Writes: `insert_vibe` / `update_vibe` / `delete_vibe` take `VibeInput`: signals, exclusions and

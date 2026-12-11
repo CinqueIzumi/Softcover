@@ -10,9 +10,7 @@ import nl.rhaydus.toad.ActionScope
 /**
  * Commits [LibraryUiState.filterDraft], dispatched once on "Show N titles" — dismissing the sheet
  * without tapping it discards the draft, since nothing was ever written to state. A no-op if the
- * draft is already gone (the sheet closed between the tap and this action running). A single atomic
- * [scope.setState] write is enough to drive the same downstream derivation `OnToggleFilterValueAction`
- * and `OnClearFiltersAction` trigger (`DisplayListsCollector` reacts to any `filtersByTab` change).
+ * draft is already gone (the sheet closed between the tap and this action running).
  */
 internal class OnApplyFiltersAction : LibraryAction {
     override suspend fun execute(

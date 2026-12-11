@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import nl.rhaydus.softcover.core.book.domain.usecase.DidNotFinishBookUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.FetchBookByIdUseCase
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.GetEditionsByBookIdUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.LoadSimilarBooksPageUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
@@ -24,12 +23,12 @@ import nl.rhaydus.softcover.core.component.state.OfflineCopy
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.GetDidNotFinishReasonsUseCase
-import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveAllBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookCopyUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookMoodsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookRecommendationsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveDidNotFinishReasonsUseCase
+import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveLibraryRecommendationCountsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveMoodMomentsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveOwnMoodWordsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.ObserveRecommendersUseCase
@@ -43,7 +42,8 @@ import nl.rhaydus.softcover.core.deadlines.domain.usecase.ObserveBookDeadlineUse
 import nl.rhaydus.softcover.core.deadlines.domain.usecase.SetBookDeadlineUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.AddBookToListUseCase
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListEntriesForBooksUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.SetEditionAsOwnedUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.AddQuoteUseCase
@@ -83,9 +83,10 @@ internal class BookDetailDependencies(
     val undoableBookRemover: UndoableBookRemover,
     val getDateStyleAsFlowUseCase: GetDateStyleAsFlowUseCase,
     val getLibraryTabOrderAsFlowUseCase: GetLibraryTabOrderAsFlowUseCase,
+    val observeListSummariesUseCase: ObserveListSummariesUseCase,
+    val observeListEntriesForBooksUseCase: ObserveListEntriesForBooksUseCase,
     val observeCurrentDateUseCase: ObserveCurrentDateUseCase,
     val setEditionAsOwnedUseCase: SetEditionAsOwnedUseCase,
-    val getAllUserListsUseCase: GetAllUserListsUseCase,
     val addBookToListUseCase: AddBookToListUseCase,
     val removeBookFromListUseCase: RemoveBookFromListUseCase,
     val observeBookDeadlineUseCase: ObserveBookDeadlineUseCase,
@@ -114,10 +115,9 @@ internal class BookDetailDependencies(
     val saveBookTraitsUseCase: SaveBookTraitsUseCase,
     val observeBookCopyUseCase: ObserveBookCopyUseCase,
     val observeBookRecommendationsUseCase: ObserveBookRecommendationsUseCase,
-    val observeAllBookRecommendationsUseCase: ObserveAllBookRecommendationsUseCase,
+    val observeLibraryRecommendationCountsUseCase: ObserveLibraryRecommendationCountsUseCase,
     val observeRecommendersUseCase: ObserveRecommendersUseCase,
     val saveBookRecommendationsUseCase: SaveBookRecommendationsUseCase,
-    val getAllUserBooksUseCase: GetAllUserBooksUseCase,
     val getBookCopyUseCase: GetBookCopyUseCase,
     val saveBookCopyUseCase: SaveBookCopyUseCase,
     val observeDidNotFinishReasonsUseCase: ObserveDidNotFinishReasonsUseCase,

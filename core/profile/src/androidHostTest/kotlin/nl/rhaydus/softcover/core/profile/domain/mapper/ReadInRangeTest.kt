@@ -27,12 +27,12 @@ class ReadInRangeTest {
         fun `keeps every book once, dated or not`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2020-01-01",
                 ),
-                readBook(id = 2),
-                readBook(id = 2),
+                readStatsBook(id = 2),
+                readStatsBook(id = 2),
             )
 
             // ----- Act -----
@@ -43,7 +43,7 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1, 2)
+            result.map { it.bookId } shouldBe listOf(1, 2)
         }
     }
 
@@ -53,11 +53,11 @@ class ReadInRangeTest {
         fun `keeps a book finished inside the range and drops one finished outside`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-03-10",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-04-10",
                 ),
@@ -71,22 +71,22 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1)
+            result.map { it.bookId } shouldBe listOf(1)
         }
 
         @Test
         fun `counts both ends of the range`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     finishedAt = "2026-03-01",
                 ),
-                readBook(
+                readStatsBook(
                     id = 2,
                     finishedAt = "2026-03-31",
                 ),
-                readBook(
+                readStatsBook(
                     id = 3,
                     finishedAt = "2026-02-28",
                 ),
@@ -100,14 +100,14 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1, 2)
+            result.map { it.bookId } shouldBe listOf(1, 2)
         }
 
         @Test
         fun `keeps a did not finish book stopped inside the range`() {
             // ----- Arrange -----
             val books = listOf(
-                dnfBook(
+                dnfStatsBook(
                     id = 1,
                     stoppedAt = "2026-03-12T12:00:00.000000",
                 ),
@@ -121,14 +121,14 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1)
+            result.map { it.bookId } shouldBe listOf(1)
         }
 
         @Test
         fun `drops a did not finish book stopped outside the range`() {
             // ----- Arrange -----
             val books = listOf(
-                dnfBook(
+                dnfStatsBook(
                     id = 1,
                     stoppedAt = "2026-05-12T12:00:00.000000",
                 ),
@@ -149,7 +149,7 @@ class ReadInRangeTest {
         fun `keeps a book started inside the range though it is not finished`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readStatsBook(
                     id = 1,
                     reads = listOf(
                         datedRead(
@@ -169,13 +169,13 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1)
+            result.map { it.bookId } shouldBe listOf(1)
         }
 
         @Test
         fun `keeps an undated book with a progress update inside the range`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1), readBook(id = 2))
+            val books = listOf(readStatsBook(id = 1), readStatsBook(id = 2))
 
             val updates = listOf(
                 progressUpdate(
@@ -193,13 +193,13 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1)
+            result.map { it.bookId } shouldBe listOf(1)
         }
 
         @Test
         fun `reads a progress update's day in the given time zone`() {
             // ----- Arrange -----
-            val books = listOf(readBook(id = 1))
+            val books = listOf(readStatsBook(id = 1))
 
             val updates = listOf(
                 progressUpdate(
@@ -230,28 +230,7 @@ class ReadInRangeTest {
             )
 
             // ----- Assert -----
-            result.map { it.id } shouldBe listOf(1)
-        }
-
-        @Test
-        fun `drops a book with no user book`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(
-                    id = 1,
-                    finishedAt = "2026-03-10",
-                ).copy(userBook = null),
-            )
-
-            // ----- Act -----
-            val result = books.readInRange(
-                march,
-                emptyList(),
-                TimeZone.UTC,
-            )
-
-            // ----- Assert -----
-            result.shouldBe(emptyList())
+            result.map { it.bookId } shouldBe listOf(1)
         }
     }
 }

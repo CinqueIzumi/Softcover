@@ -3,8 +3,8 @@ package nl.rhaydus.softcover.feature.widget.presentation.screenmodel
 import android.content.Context
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetCurrentlyReadingUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.MarkBookAsReadUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveCurrentlyReadingSpotUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RecordBookProgressUseCase
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
@@ -20,7 +20,7 @@ import nl.rhaydus.toad.ToadScreenModel
 internal class UpdateProgressScreenModel(
     context: Context,
     getUserIdAsFlow: GetUserIdAsFlowUseCase,
-    getCurrentlyReadingUserBooks: GetCurrentlyReadingUserBooksUseCase,
+    observeCurrentlyReadingSpot: ObserveCurrentlyReadingSpotUseCase,
     recordBookProgress: RecordBookProgressUseCase,
     markBookAsRead: MarkBookAsReadUseCase,
     progressSheetSlice: ProgressSheetSlice,
@@ -42,7 +42,7 @@ internal class UpdateProgressScreenModel(
     override val dependencies = UpdateProgressDependencies(
         context = context,
         getUserIdAsFlow = getUserIdAsFlow,
-        getCurrentlyReadingUserBooks = getCurrentlyReadingUserBooks,
+        observeCurrentlyReadingSpot = observeCurrentlyReadingSpot,
         recordBookProgress = recordBookProgress,
         markBookAsRead = markBookAsRead,
         progressSheetSlice = progressSheetSlice,

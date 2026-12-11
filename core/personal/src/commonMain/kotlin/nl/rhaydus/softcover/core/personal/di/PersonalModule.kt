@@ -28,6 +28,8 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveActiveSessionUse
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveAllQuotesUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveAllSessionsUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveBookQuotesUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveMostQuotedShelvedBookUseCase
+import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveQuoteTallyUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveReadingJournalHistoryUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.ObserveSessionsForBookUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.PauseReadingSessionUseCase
@@ -109,6 +111,8 @@ val personalModule = module {
     factory { ObserveBookQuotesUseCase(repository = get()) }
     factory { RefreshBookQuotesUseCase(repository = get()) }
     factory { ObserveAllQuotesUseCase(repository = get()) }
+    factory { ObserveQuoteTallyUseCase(repository = get()) }
+    factory { ObserveMostQuotedShelvedBookUseCase(repository = get()) }
     factory { RefreshAllQuotesUseCase(repository = get()) }
     factory { AddQuoteUseCase(repository = get()) }
     factory { DeleteQuoteUseCase(repository = get()) }

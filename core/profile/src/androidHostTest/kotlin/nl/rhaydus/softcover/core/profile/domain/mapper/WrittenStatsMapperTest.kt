@@ -1,18 +1,14 @@
 package nl.rhaydus.softcover.core.profile.domain.mapper
 
-import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookStatus
-import nl.rhaydus.softcover.core.domain.model.PrivacySetting
-import nl.rhaydus.softcover.core.domain.model.Quote
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.ReviewParagraph
 import nl.rhaydus.softcover.core.domain.model.ReviewRun
 import nl.rhaydus.softcover.core.domain.model.StatsRange
+import nl.rhaydus.softcover.core.domain.model.UserBookReview
+import nl.rhaydus.softcover.core.personal.domain.model.QuoteTally
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import kotlin.time.Instant
@@ -39,75 +35,31 @@ class WrittenStatsMapperTest {
     private fun reviewed(
         id: Int,
         reviewedAt: String?,
-        review: ReviewDocument? = review("one two three"),
-        status: BookStatus = BookStatus.Read,
-    ): Book {
-        val book = readBook(id = id)
-
-        return book.copy(
-            userBook = requireNotNull(book.userBook).copy(
-                status = status,
-                reviewDocument = review,
-                reviewedAt = reviewedAt,
-            ),
-        )
-    }
-
-    private fun quote(
-        bookId: Int,
-        at: String,
-        localId: Long = at.hashCode().toLong() + bookId,
-    ) = Quote(
-        localId = localId,
-        remoteId = null,
-        bookId = bookId,
-        editionId = null,
-        text = "q",
-        privacy = PrivacySetting.PUBLIC,
-        actionAt = Instant.parse(at),
-        position = null,
-        isPending = false,
+        review: ReviewDocument = review("one two three"),
+    ) = UserBookReview(
+        bookId = id,
+        review = review,
+        reviewedAt = reviewedAt,
     )
 
     private fun stats(
-        books: List<Book> = emptyList(),
-        quotes: List<Quote> = emptyList(),
+        reviews: List<UserBookReview> = emptyList(),
         range: StatsRange = june,
-        timeZone: TimeZone = utc,
     ) = toWrittenStats(
-        books = books,
-        quotes = quotes,
+        reviews = reviews,
+        quoteTally = QuoteTally(
+            quoteCount = 0,
+            quotedBookCount = 0,
+        ),
         range = range,
-        timeZone = timeZone,
     )
 
     @Nested
     inner class Reviews {
         @Test
-        fun `counts a review on a non-Read shelf when reviewedAt is in range`() {
+        fun `excludes blank reviews`() {
             // ----- Arrange -----
-            val book = reviewed(
-                id = 1,
-                reviewedAt = "2024-06-10",
-                status = BookStatus.Reading,
-            )
-
-            // ----- Act -----
-            val result = stats(books = listOf(book))
-
-            // ----- Assert -----
-            result.reviewCount shouldBe 1
-        }
-
-        @Test
-        fun `excludes blank and missing reviews`() {
-            // ----- Arrange -----
-            val books = listOf(
-                reviewed(
-                    id = 1,
-                    reviewedAt = "2024-06-10",
-                    review = null,
-                ),
+            val reviews = listOf(
                 reviewed(
                     id = 2,
                     reviewedAt = "2024-06-10",
@@ -121,7 +73,7 @@ class WrittenStatsMapperTest {
             )
 
             // ----- Act -----
-            val result = stats(books = books)
+            val result = stats(reviews = reviews)
 
             // ----- Assert -----
             result.reviewCount shouldBe 0
@@ -131,7 +83,7 @@ class WrittenStatsMapperTest {
         @Test
         fun `parses date-only and date-time reviewedAt and excludes dates outside the range`() {
             // ----- Arrange -----
-            val books = listOf(
+            val reviews = listOf(
                 reviewed(
                     id = 1,
                     reviewedAt = "2024-06-01",
@@ -151,7 +103,7 @@ class WrittenStatsMapperTest {
             )
 
             // ----- Act -----
-            val result = stats(books = books)
+            val result = stats(reviews = reviews)
 
             // ----- Assert -----
             result.reviewCount shouldBe 2
@@ -160,7 +112,7 @@ class WrittenStatsMapperTest {
         @Test
         fun `a null or unparsable reviewedAt counts only under Unbounded`() {
             // ----- Arrange -----
-            val books = listOf(
+            val reviews = listOf(
                 reviewed(
                     id = 1,
                     reviewedAt = null,
@@ -172,10 +124,10 @@ class WrittenStatsMapperTest {
             )
 
             // ----- Act -----
-            val bounded = stats(books = books)
+            val bounded = stats(reviews = reviews)
 
             val unbounded = stats(
-                books = books,
+                reviews = reviews,
                 range = StatsRange.Unbounded,
             )
 
@@ -187,7 +139,7 @@ class WrittenStatsMapperTest {
         @Test
         fun `sums words over the counted reviews only`() {
             // ----- Arrange -----
-            val books = listOf(
+            val reviews = listOf(
                 reviewed(
                     id = 1,
                     reviewedAt = "2024-06-10",
@@ -209,83 +161,39 @@ class WrittenStatsMapperTest {
             )
 
             // ----- Act -----
-            val result = stats(books = books)
+            val result = stats(reviews = reviews)
 
             // ----- Assert -----
             result.reviewCount shouldBe 2
             result.reviewWordCount shouldBe 7
         }
-
-        @Test
-        fun `ignores list-only books without a userBook`() {
-            // ----- Arrange -----
-            val book = readBook(id = 1).copy(userBook = null)
-
-            // ----- Act -----
-            val result = stats(
-                books = listOf(book),
-                range = StatsRange.Unbounded,
-            )
-
-            // ----- Assert -----
-            result.reviewCount shouldBe 0
-        }
     }
 
     @Nested
-    inner class Quotes {
+    inner class InstantWindow {
         @Test
-        fun `filters quotes by the local date in the given time zone`() {
+        fun `a bounded range runs from the first day's local midnight to the midnight after its last day`() {
             // ----- Arrange -----
-            // 2024-06-30T22:30Z is already July 1st in Amsterdam (UTC+2) and 2024-06-01T01:00Z is still May 31st in New York.
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-06-30T22:30:00Z",
-                ),
-                quote(
-                    bookId = 1,
-                    at = "2024-06-15T12:00:00Z",
-                ),
-                quote(
-                    bookId = 1,
-                    at = "2024-06-01T01:00:00Z",
-                ),
-            )
+            val amsterdam = TimeZone.of("Europe/Amsterdam")
 
             // ----- Act -----
-            val amsterdam = stats(
-                quotes = quotes,
-                timeZone = TimeZone.of("Europe/Amsterdam"),
-            )
-
-            val newYork = stats(
-                quotes = quotes,
-                timeZone = TimeZone.of("America/New_York"),
-            )
+            val window = june.toInstantWindow(timeZone = amsterdam)
 
             // ----- Assert -----
-            amsterdam.quoteCount shouldBe 2
-            newYork.quoteCount shouldBe 2
+            window.start shouldBe Instant.parse("2024-05-31T22:00:00Z")
+            window.endExclusive shouldBe Instant.parse("2024-06-30T22:00:00Z")
         }
 
         @Test
         fun `a quote near midnight lands on the local day`() {
             // ----- Arrange -----
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-05-31T23:30:00Z",
-                ),
-            )
-
             val juneFirst = StatsRange.Bounded(
-                LocalDate(
+                start = LocalDate(
                     2024,
                     6,
                     1,
                 ),
-                LocalDate(
+                endInclusive = LocalDate(
                     2024,
                     6,
                     1,
@@ -293,175 +201,25 @@ class WrittenStatsMapperTest {
             )
 
             // ----- Act -----
-            val result = stats(
-                quotes = quotes,
-                range = juneFirst,
-                timeZone = TimeZone.of("Europe/Amsterdam"),
-            )
+            val amsterdam = juneFirst.toInstantWindow(timeZone = TimeZone.of("Europe/Amsterdam"))
+            val newYork = juneFirst.toInstantWindow(timeZone = TimeZone.of("America/New_York"))
 
             // ----- Assert -----
-            result.quoteCount shouldBe 1
+            (Instant.parse("2024-05-31T23:30:00Z") in amsterdam) shouldBe true
+            (Instant.parse("2024-06-01T01:00:00Z") in newYork) shouldBe false
         }
 
         @Test
-        fun `quotedBookCount counts distinct books`() {
+        fun `an unbounded range covers every instant`() {
             // ----- Arrange -----
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-06-02T10:00:00Z",
-                ),
-                quote(
-                    bookId = 1,
-                    at = "2024-06-03T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-04T10:00:00Z",
-                ),
-            )
+            val range = StatsRange.Unbounded
 
             // ----- Act -----
-            val result = stats(quotes = quotes)
+            val window = range.toInstantWindow(timeZone = utc)
 
             // ----- Assert -----
-            result.quoteCount shouldBe 3
-            result.quotedBookCount shouldBe 2
-        }
-    }
-
-    @Nested
-    inner class MostQuoted {
-        @Test
-        fun `picks the book with the most quotes and its earliest quote in range`() {
-            // ----- Arrange -----
-            val books = listOf(readBook(id = 1), readBook(id = 2))
-
-            val earliest = quote(
-                bookId = 2,
-                at = "2024-06-02T10:00:00Z",
-            )
-
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-06-05T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-20T10:00:00Z",
-                ),
-                earliest,
-                quote(
-                    bookId = 2,
-                    at = "2024-05-01T10:00:00Z",
-                ),
-            )
-
-            // ----- Act -----
-            val result = stats(
-                books = books,
-                quotes = quotes,
-            ).mostQuoted.shouldNotBeNull()
-
-            // ----- Assert -----
-            result.book.id shouldBe 2
-            result.quoteCount shouldBe 2
-            result.firstQuote shouldBe earliest
-        }
-
-        @Test
-        fun `a tie goes to the most recently quoted book`() {
-            // ----- Arrange -----
-            val books = listOf(readBook(id = 1), readBook(id = 2))
-
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-06-02T10:00:00Z",
-                ),
-                quote(
-                    bookId = 1,
-                    at = "2024-06-25T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-03T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-10T10:00:00Z",
-                ),
-            )
-
-            // ----- Act -----
-            val result = stats(
-                books = books,
-                quotes = quotes,
-            ).mostQuoted.shouldNotBeNull()
-
-            // ----- Assert -----
-            result.book.id shouldBe 1
-        }
-
-        @Test
-        fun `only shelved books qualify`() {
-            // ----- Arrange -----
-            val books = listOf(
-                readBook(id = 1).copy(userBook = null),
-                readBook(id = 2),
-            )
-
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2024-06-02T10:00:00Z",
-                ),
-                quote(
-                    bookId = 1,
-                    at = "2024-06-03T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-04T10:00:00Z",
-                ),
-            )
-
-            // ----- Act -----
-            val result = stats(
-                books = books,
-                quotes = quotes,
-            )
-
-            // ----- Assert -----
-            result.mostQuoted.shouldNotBeNull().book.id shouldBe 2
-            result.quotedBookCount shouldBe 2
-        }
-
-        @Test
-        fun `is null when no shelved book has a quote in range`() {
-            // ----- Arrange -----
-            val books = listOf(readBook(id = 1), readBook(id = 2).copy(userBook = null))
-
-            val quotes = listOf(
-                quote(
-                    bookId = 1,
-                    at = "2023-06-02T10:00:00Z",
-                ),
-                quote(
-                    bookId = 2,
-                    at = "2024-06-02T10:00:00Z",
-                ),
-            )
-
-            // ----- Act -----
-            val result = stats(
-                books = books,
-                quotes = quotes,
-            )
-
-            // ----- Assert -----
-            result.mostQuoted.shouldBeNull()
+            (Instant.fromEpochMilliseconds(0) in window) shouldBe true
+            (Instant.parse("2999-01-01T00:00:00Z") in window) shouldBe true
         }
     }
 }

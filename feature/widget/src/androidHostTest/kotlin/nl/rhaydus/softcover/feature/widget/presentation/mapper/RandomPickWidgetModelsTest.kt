@@ -20,9 +20,11 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.BookList
+import nl.rhaydus.softcover.core.domain.model.BookListSummary
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickBook
+import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickCandidates
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickResolution
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettings
 import nl.rhaydus.softcover.feature.widget.domain.model.RandomPickSettingsChange
@@ -105,11 +107,18 @@ class RandomPickWidgetModelsTest {
     private fun list(
         id: Int,
         name: String,
-    ): BookList = BookList(
+    ): BookListSummary = BookListSummary(
         id = id,
         name = name,
         slug = "list-$id",
-        books = emptyList(),
+        ranked = false,
+        bookCount = 0,
+    )
+
+    private val noCandidates = RandomPickCandidates(
+        lists = emptyList(),
+        wantToRead = PoolSummary.Empty,
+        unreadOnLists = emptyMap(),
     )
 
     private val bitmap = mockk<Bitmap>()
@@ -125,7 +134,8 @@ class RandomPickWidgetModelsTest {
     private fun models(
         isSignedIn: Boolean = true,
         resolution: Result<RandomPickResolution>,
-        wantToRead: Flow<List<Book>> = flowOf(emptyList()),
+        candidates: Flow<RandomPickCandidates> = flowOf(noCandidates),
+        observePick: (Int) -> Flow<RandomPickBook?> = { flowOf(pick(it)) },
         changes: Flow<Unit> = flowOf(Unit),
         settingsChanges: Flow<RandomPickSettingsChange> = emptyFlow(),
         coverHeightDp: Flow<Int> = flowOf(200),
@@ -134,11 +144,11 @@ class RandomPickWidgetModelsTest {
     ): Flow<RandomPickWidgetUiModel> = randomPickWidgetModels(
         isSignedIn = flowOf(isSignedIn),
         themeConfiguration = flowOf(ThemeConfiguration()),
-        wantToRead = wantToRead,
-        lists = flowOf(emptyList()),
+        candidates = candidates,
         changes = changes,
         settingsChanges = settingsChanges,
-        resolve = { _, _ -> resolution },
+        resolve = { resolution },
+        observePick = { _, bookId, _ -> observePick(bookId) },
         coverBitmap = { pick, heightDp ->
             requestedBookIds += pick.book.id
             requestedHeights += heightDp
@@ -190,7 +200,7 @@ class RandomPickWidgetModelsTest {
                 isSignedIn = false,
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(1),
+                        bookId = 1,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -223,7 +233,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = null,
+                        bookId = null,
                         source = RandomPickSource.Owned,
                     ),
                 ),
@@ -256,10 +266,11 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = listPick,
+                        bookId = listPick.book.id,
                         source = RandomPickSource.Owned,
                     ),
                 ),
+                observePick = { flowOf(listPick) },
             )
 
             // ----- Act -----
@@ -286,12 +297,67 @@ class RandomPickWidgetModelsTest {
         }
 
         @Test
+        fun `a picked book that is no longer stored shows the empty pool content`() = runTest {
+            // ----- Arrange -----
+            val flow = models(
+                resolution = Result.success(
+                    RandomPickResolution.Resolved(
+                        bookId = 3,
+                        source = RandomPickSource.WantToRead,
+                    ),
+                ),
+                observePick = { flowOf(null) },
+            )
+
+            // ----- Act -----
+            flow.test {
+                // ----- Assert -----
+                awaitItem().content.shouldBeInstanceOf<RandomPickWidgetUiModel.Content.EmptyPool>()
+                awaitComplete()
+            }
+        }
+
+        @Test
+        fun `a change to the picked book shows it again`() = runTest {
+            // ----- Arrange -----
+            val picked = MutableStateFlow<RandomPickBook?>(pick(3))
+
+            val flow = models(
+                resolution = Result.success(
+                    RandomPickResolution.Resolved(
+                        bookId = 3,
+                        source = RandomPickSource.WantToRead,
+                    ),
+                ),
+                observePick = { picked },
+            )
+
+            // ----- Act -----
+            val titles = mutableListOf<String>()
+
+            flow.test {
+                titles += awaitItem().content.shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>().title
+
+                picked.value = RandomPickBook(
+                    book = book(3).copy(title = "Retitled"),
+                    listEdition = null,
+                )
+
+                titles += awaitItem().content.shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>().title
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            // ----- Assert -----
+            titles shouldContainExactly listOf("Title 3", "Retitled")
+        }
+
+        @Test
         fun `images that resolve at once skip the pending step`() = runTest {
             // ----- Arrange -----
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -323,7 +389,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -359,7 +425,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -393,7 +459,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -418,7 +484,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -450,7 +516,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -486,7 +552,7 @@ class RandomPickWidgetModelsTest {
             val flow = models(
                 resolution = Result.success(
                     RandomPickResolution.Resolved(
-                        pick = pick(3),
+                        bookId = 3,
                         source = RandomPickSource.WantToRead,
                     ),
                 ),
@@ -515,7 +581,7 @@ class RandomPickWidgetModelsTest {
 
         private fun resolved(source: RandomPickSource) = Result.success(
             RandomPickResolution.Resolved(
-                pick = pick(3),
+                bookId = 3,
                 source = source,
             ),
         )
@@ -583,11 +649,11 @@ class RandomPickWidgetModelsTest {
             // ----- Arrange -----
             val settingsChanges = MutableSharedFlow<RandomPickSettingsChange>(replay = 1)
             settingsChanges.tryEmit(changeTo(RandomPickSource.Owned))
-            val books = MutableStateFlow(emptyList<Book>())
+            val candidates = MutableStateFlow(noCandidates)
 
             val flow = models(
                 resolution = resolved(RandomPickSource.Owned),
-                wantToRead = books,
+                candidates = candidates,
                 settingsChanges = settingsChanges,
             )
 
@@ -597,7 +663,14 @@ class RandomPickWidgetModelsTest {
             flow.test {
                 contents += awaitItem().content
                 contents += awaitItem().content
-                books.value = listOf(book(9))
+
+                candidates.value = noCandidates.copy(
+                    wantToRead = PoolSummary(
+                        size = 1,
+                        idSum = 9,
+                    ),
+                )
+
                 contents += awaitItem().content
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
@@ -665,10 +738,10 @@ class RandomPickWidgetModelsTest {
         private fun failingAfter(
             successes: Int,
             source: RandomPickSource,
-        ): suspend (List<Book>, List<BookList>) -> Result<RandomPickResolution> {
+        ): suspend (RandomPickCandidates) -> Result<RandomPickResolution> {
             var calls = 0
 
-            return { _, _ ->
+            return {
                 calls++
 
                 if (calls <= successes) {
@@ -687,14 +760,14 @@ class RandomPickWidgetModelsTest {
             val flow = randomPickWidgetModels(
                 isSignedIn = flowOf(true),
                 themeConfiguration = flowOf(ThemeConfiguration()),
-                wantToRead = flowOf(emptyList()),
-                lists = flowOf(emptyList()),
+                candidates = flowOf(noCandidates),
                 changes = flowOf(Unit),
                 settingsChanges = settingsChanges,
                 resolve = failingAfter(
                     successes = 1,
                     source = RandomPickSource.WantToRead,
                 ),
+                observePick = { _, bookId, _ -> flowOf(pick(bookId)) },
                 coverBitmap = { _, _ -> null },
                 coverHeightDp = flowOf(200),
                 artwork = { null },

@@ -25,12 +25,10 @@ class QuickestReadMapperTest {
         )
     }
 
-    private val books = (1..5).map { readBook(id = it) }
-
     @Nested
-    inner class QuickestRead {
+    inner class QuickestOrNull {
         @Test
-        fun `the read with the fewest days wins and carries its book`() {
+        fun `the read with the fewest days wins`() {
             // ----- Arrange -----
             val durations = listOf(
                 duration(
@@ -48,10 +46,10 @@ class QuickestReadMapperTest {
             )
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
-            listOf(result?.duration?.readId, result?.book?.id) shouldBe listOf(2, 2)
+            result?.readId shouldBe 2
         }
 
         @Test
@@ -60,29 +58,7 @@ class QuickestReadMapperTest {
             val durations = emptyList<ReadDuration>()
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
-
-            // ----- Assert -----
-            result shouldBe null
-        }
-
-        @Test
-        fun `a winner whose book is not in the list gives null`() {
-            // ----- Arrange -----
-            val durations = listOf(
-                duration(
-                    readId = 1,
-                    days = 1,
-                    bookId = 99,
-                ),
-                duration(
-                    readId = 2,
-                    days = 4,
-                ),
-            )
-
-            // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
             result shouldBe null
@@ -105,10 +81,10 @@ class QuickestReadMapperTest {
             )
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
-            result?.duration?.readId shouldBe 2
+            result?.readId shouldBe 2
         }
 
         @Test
@@ -128,10 +104,10 @@ class QuickestReadMapperTest {
             )
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
-            result?.duration?.readId shouldBe 2
+            result?.readId shouldBe 2
         }
 
         @Test
@@ -153,10 +129,10 @@ class QuickestReadMapperTest {
             )
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
-            result?.duration?.readId shouldBe 1
+            result?.readId shouldBe 1
         }
 
         @Test
@@ -181,10 +157,10 @@ class QuickestReadMapperTest {
             )
 
             // ----- Act -----
-            val result = durations.quickestRead(books)
+            val result = durations.quickestOrNull()
 
             // ----- Assert -----
-            result?.duration?.readId shouldBe 4
+            result?.readId shouldBe 4
         }
     }
 }

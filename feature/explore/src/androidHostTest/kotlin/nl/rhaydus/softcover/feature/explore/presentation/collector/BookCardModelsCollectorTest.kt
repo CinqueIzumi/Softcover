@@ -788,6 +788,78 @@ class BookCardModelsCollectorTest {
     }
 
     @Nested
+    inner class TopPicks {
+        private fun TestScope.launchCollector() = launch {
+            BookCardModelsCollector().onLaunch(
+                scope = scope,
+                dependencies = dependencies,
+            )
+        }
+
+        @Test
+        fun `builds the Top Picks cards in rank order next to the recommendations`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                topPicksBooks = persistentListOf(
+                    book(id = 4),
+                    book(id = 2),
+                ),
+                loadingTopPicksBooks = false,
+                recommendedBooks = persistentListOf(book(id = 9)),
+                loadingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.topPicks.set.cards.map { it.key } shouldBe listOf(
+                BookCardKey.Book(bookId = 4),
+                BookCardKey.Book(bookId = 2),
+            )
+
+            stateFlow.value.recommended.set.cards.map { it.key } shouldBe listOf(BookCardKey.Book(bookId = 9))
+            stateFlow.value.topPicksVisible shouldBe true
+            job.cancel()
+        }
+
+        @Test
+        fun `is hidden with no cards when loaded and empty`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                topPicksBooks = persistentListOf(),
+                loadingTopPicksBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.topPicks.set.cards shouldBe persistentListOf()
+            stateFlow.value.topPicksVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `stays visible without its rail while Hardcover prepares the books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                topPicksBooks = persistentListOf(),
+                loadingTopPicksBooks = false,
+                preparingTopPicksBooks = true,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.topPicksVisible shouldBe true
+            stateFlow.value.topPicksRailVisible shouldBe false
+            job.cancel()
+        }
+    }
+
+    @Nested
     inner class Recommended {
         private fun TestScope.launchCollector() = launch {
             BookCardModelsCollector().onLaunch(
@@ -858,6 +930,47 @@ class BookCardModelsCollectorTest {
             // ----- Assert -----
             stateFlow.value.recommended.set.cards shouldBe persistentListOf()
             stateFlow.value.recommendedVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `stays visible without its rail while Hardcover prepares the books`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = false,
+                preparingRecommendedBooks = true,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommendedVisible shouldBe true
+            stateFlow.value.recommendedRailVisible shouldBe false
+            job.cancel()
+        }
+
+        @Test
+        fun `brings the rail back once the prepared books arrive`() = runTest(UnconfinedTestDispatcher()) {
+            // ----- Arrange -----
+            val job = launchCollector()
+
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(),
+                loadingRecommendedBooks = false,
+                preparingRecommendedBooks = true,
+            )
+
+            // ----- Act -----
+            stateFlow.value = stateFlow.value.copy(
+                recommendedBooks = persistentListOf(book(id = 7)),
+                preparingRecommendedBooks = false,
+            )
+
+            // ----- Assert -----
+            stateFlow.value.recommendedVisible shouldBe true
+            stateFlow.value.recommendedRailVisible shouldBe true
             job.cancel()
         }
     }

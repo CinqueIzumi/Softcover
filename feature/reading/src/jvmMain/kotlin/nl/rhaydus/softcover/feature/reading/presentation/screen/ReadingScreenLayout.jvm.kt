@@ -1,27 +1,24 @@
 package nl.rhaydus.softcover.feature.reading.presentation.screen
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.designsystem.component.DesktopVerticalScrollbar
 import nl.rhaydus.designsystem.layout.rememberBottomBarPadding
 import nl.rhaydus.designsystem.theme.Spacing
-import nl.rhaydus.designsystem.util.SkeletonCrossfade
-import nl.rhaydus.softcover.core.component.bookcard.BookCard
-import nl.rhaydus.softcover.core.component.bookcard.BookCardKey
-import nl.rhaydus.softcover.core.component.bookcard.BookCardUiModel
-import nl.rhaydus.softcover.core.component.bookcard.bookCardStaggeredEntry
-import nl.rhaydus.softcover.core.component.bookcard.rememberBookCardEntryCoordinator
 import nl.rhaydus.softcover.core.component.celebration.MarkAsReadBurst
 import nl.rhaydus.softcover.core.component.header.MastheadRefreshAction
 import nl.rhaydus.softcover.core.component.header.MastheadRefreshEvent
@@ -33,31 +30,32 @@ import nl.rhaydus.softcover.feature.reading.presentation.action.ReadingAction
 import nl.rhaydus.softcover.feature.reading.presentation.action.RefreshAction
 import nl.rhaydus.softcover.feature.reading.presentation.component.StreakStrip
 import nl.rhaydus.softcover.feature.reading.presentation.component.StreakStripEvent
-import nl.rhaydus.softcover.feature.reading.presentation.mapper.ALSO_READING_STAND_IN_CARDS
-import nl.rhaydus.softcover.feature.reading.presentation.screen.section.AlsoReadingHeader
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.EmptyCurrentlyReadingScreen
-import nl.rhaydus.softcover.feature.reading.presentation.screen.section.OnHoldSection
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingFeaturedSection
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingOverlays
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.alsoReadingItems
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.onHoldItems
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberAlsoReadingShelf
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberLoadedCardSet
+import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberOnHoldCardEventHandler
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberReadingCardEventHandler
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.rememberSessionStarter
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 
-private val readingScrollState = ScrollState(initial = 0)
+private val readingListState = LazyListState()
 
 /**
  * Desktop Reading: a static editorial header (greeting, subtitle, streak strip, explicit Refresh
- * control with hover/cursor affordances) above the scrolling currently-reading column, which carries
- * a persistent desktop scrollbar. No status-bar insets, no pager, and no pull-to-refresh.
- *
- * The body is a non-lazy [verticalScroll] column rather than the lazy list the mobile layout uses:
- * the list is short and its items vary wildly in height (the tall featured card above short rows), so
- * a fully-measured [ScrollState] gives the scrollbar an exact extent and a stable thumb where a lazy
- * adapter's estimate would make it jump as the featured card scrolls out of view.
+ * control with hover/cursor affordances) above the currently-reading [LazyColumn], which carries a
+ * persistent desktop scrollbar. No status-bar insets, no pager, and no pull-to-refresh.
  */
 @Composable
 internal actual fun ReadingScreenLayout(
     state: ReadingScreenUiState,
+    alsoReadingPages: LazyPagingItems<ReadingBookCard>,
+    onHoldPages: LazyPagingItems<ReadingBookCard>,
+    nightstandBooks: ImmutableList<Book>,
     runAction: (ReadingAction) -> Unit,
     controller: MarkAsReadController,
     onBookClick: (Book) -> Unit,
@@ -65,7 +63,7 @@ internal actual fun ReadingScreenLayout(
 ) {
     TabReselectScrollToTopEffect(
         tab = ReadingTab,
-        state = readingScrollState,
+        state = readingListState,
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -76,7 +74,7 @@ internal actual fun ReadingScreenLayout(
                     .fillMaxWidth(),
             ) {
                 when {
-                    state.books.isNotEmpty() || state.isLoading -> {
+                    state.featured != null || state.isLoading -> {
                         Column(modifier = Modifier.fillMaxSize()) {
                             DesktopReadingHeader(
                                 state = state,
@@ -86,6 +84,9 @@ internal actual fun ReadingScreenLayout(
 
                             DesktopReadingContent(
                                 state = state,
+                                alsoReadingPages = alsoReadingPages,
+                                onHoldPages = onHoldPages,
+                                nightstandBooks = nightstandBooks,
                                 runAction = runAction,
                                 onBookClick = onBookClick,
                                 controller = controller,
@@ -99,7 +100,8 @@ internal actual fun ReadingScreenLayout(
                     else -> EmptyCurrentlyReadingScreen(
                         trendingBooks = state.trendingBooks,
                         pickUpNext = state.pickUpNext,
-                        onHold = state.onHold,
+                        onHoldPages = onHoldPages,
+                        onHoldCount = state.onHoldCount,
                         onHoldFold = state.onHoldFold,
                         runAction = runAction,
                         trendingTile = state.trendingTile,
@@ -132,89 +134,77 @@ internal actual fun ReadingScreenLayout(
 @Composable
 private fun DesktopReadingContent(
     state: ReadingScreenUiState,
+    alsoReadingPages: LazyPagingItems<ReadingBookCard>,
+    onHoldPages: LazyPagingItems<ReadingBookCard>,
+    nightstandBooks: ImmutableList<Book>,
     runAction: (ReadingAction) -> Unit,
     onBookClick: (Book) -> Unit,
     controller: MarkAsReadController,
     modifier: Modifier = Modifier,
 ) {
+    val alsoReading = rememberAlsoReadingShelf(
+        pages = alsoReadingPages,
+        isLoading = state.isLoading,
+    )
+
     val onStartSession = rememberSessionStarter(
-        books = state.books,
+        books = nightstandBooks,
         runAction = runAction,
     )
 
-    val onCardEvent = rememberReadingCardEventHandler(
-        alsoReading = state.visibleAlsoReading,
+    val onAlsoReadingEvent = rememberReadingCardEventHandler(
+        alsoReading = alsoReading.cardSet,
         runAction = runAction,
         onBookClick = onBookClick,
         onStartSession = onStartSession,
     )
 
-    val isShowingStandIns = state.visibleAlsoReading.cards.any(BookCardUiModel::isLoading)
-
-    val entry = rememberBookCardEntryCoordinator(
-        cards = state.visibleAlsoReading.cards,
-        key = "reading:rest",
+    val onOnHoldEvent = rememberOnHoldCardEventHandler(
+        onHold = rememberLoadedCardSet(pages = onHoldPages),
+        runAction = runAction,
+        onBookClick = onBookClick,
     )
 
     Box(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(readingScrollState)
-                .padding(
-                    top = Spacing.xs,
-                    bottom = Spacing.xl + rememberBottomBarPadding(),
-                ),
+        LazyColumn(
+            state = readingListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = Spacing.xs,
+                bottom = Spacing.xl + rememberBottomBarPadding(),
+            ),
         ) {
-            ReadingFeaturedSection(
-                state = state,
-                runAction = runAction,
-                onBookClick = onBookClick,
-                onStartSession = onStartSession,
-                controller = controller,
-            )
-
-            if (state.visibleAlsoReading.isEmpty.not()) {
-                AlsoReadingHeader(model = state.visibleAlsoReadingHeader)
-
-                SkeletonCrossfade(isLoading = isShowingStandIns) { showStandIns ->
-                    Column {
-                        val cards = if (showStandIns) ALSO_READING_STAND_IN_CARDS else state.visibleAlsoReading.cards
-
-                        cards.forEachIndexed { index, card ->
-                            val bookId = (card.key as? BookCardKey.Book)?.bookId ?: return@forEachIndexed
-
-                            BookCard(
-                                model = card,
-                                onEvent = onCardEvent,
-                                modifier = Modifier
-                                    .bookCardStaggeredEntry(
-                                        card = card,
-                                        coordinator = entry,
-                                        index = index,
-                                    )
-                                    .markAsReadSlide(
-                                        controller,
-                                        bookId,
-                                    ),
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (state.onHold.isEmpty.not()) {
-                OnHoldSection(
-                    fold = state.onHoldFold,
-                    onHold = state.onHold,
+            item(key = "featured") {
+                ReadingFeaturedSection(
+                    state = state,
                     runAction = runAction,
                     onBookClick = onBookClick,
+                    onStartSession = onStartSession,
+                    controller = controller,
+                )
+            }
+
+            if (state.hasAlsoReading) {
+                alsoReadingItems(
+                    header = state.visibleAlsoReadingHeader,
+                    shelf = alsoReading,
+                    controller = controller,
+                    onCardEvent = onAlsoReadingEvent,
+                )
+            }
+
+            if (state.hasOnHold) {
+                onHoldItems(
+                    fold = state.onHoldFold,
+                    pages = onHoldPages,
+                    runAction = runAction,
+                    onCardEvent = onOnHoldEvent,
                 )
             }
         }
 
         DesktopVerticalScrollbar(
-            scrollState = readingScrollState,
+            listState = readingListState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import nl.rhaydus.softcover.core.database.model.PendingQuoteWriteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteSyncState
+import nl.rhaydus.softcover.core.database.model.QuoteTallyRow
+import nl.rhaydus.softcover.core.database.model.QuotedBookRow
 
 private const val KIND_INSERT = "INSERT"
 private const val KIND_DELETE = "DELETE"
@@ -32,6 +34,51 @@ interface QuoteDao {
         """,
     )
     fun observeAll(): Flow<List<QuoteEntity>>
+
+    @Query(
+        """
+        SELECT COUNT(*) AS quoteCount, COUNT(DISTINCT bookId) AS quotedBookCount
+        FROM book_quotes
+        WHERE syncState != 'PENDING_DELETE'
+        AND actionAtEpochMillis >= :fromMillis AND actionAtEpochMillis < :untilMillis
+        """,
+    )
+    fun observeQuoteTally(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteTallyRow>
+
+    @Query(
+        """
+        SELECT q.bookId AS bookId, COUNT(*) AS quoteCount
+        FROM book_quotes AS q
+        WHERE q.syncState != 'PENDING_DELETE'
+        AND q.actionAtEpochMillis >= :fromMillis AND q.actionAtEpochMillis < :untilMillis
+        AND EXISTS(SELECT 1 FROM user_books AS u WHERE u.bookId = q.bookId)
+        GROUP BY q.bookId
+        ORDER BY quoteCount DESC, MAX(q.actionAtEpochMillis) DESC, q.bookId DESC
+        LIMIT 1
+        """,
+    )
+    fun observeMostQuotedShelvedBook(
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuotedBookRow?>
+
+    @Query(
+        """
+        SELECT * FROM book_quotes
+        WHERE bookId = :bookId AND syncState != 'PENDING_DELETE'
+        AND actionAtEpochMillis >= :fromMillis AND actionAtEpochMillis < :untilMillis
+        ORDER BY actionAtEpochMillis ASC, localId DESC
+        LIMIT 1
+        """,
+    )
+    fun observeFirstQuoteInWindow(
+        bookId: Int,
+        fromMillis: Long,
+        untilMillis: Long,
+    ): Flow<QuoteEntity?>
 
     @Query("SELECT * FROM book_quotes WHERE localId = :localId")
     suspend fun getById(localId: Long): QuoteEntity?

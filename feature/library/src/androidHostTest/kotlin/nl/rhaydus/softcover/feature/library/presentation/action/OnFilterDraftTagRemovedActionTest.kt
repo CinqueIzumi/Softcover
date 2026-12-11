@@ -2,21 +2,21 @@ package nl.rhaydus.softcover.feature.library.presentation.action
 
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
+import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.HardcoverTagKey
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterDraft
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilterOptions
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryFilters
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTagOption
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.softcover.feature.library.presentation.state.TagSelection
 import nl.rhaydus.softcover.feature.library.presentation.state.UserTagKey
@@ -161,27 +161,36 @@ class OnFilterDraftTagRemovedActionTest {
             tabId = tabId,
             filters = filters,
         ),
-        filterOptionsByTab = persistentMapOf(
-            tabId to LibraryFilterOptions(
-                yourTags = persistentListOf(
-                    LibraryTagOption(
-                        key = cozy,
-                        category = TagCategory.MOOD,
-                        count = 2,
-                    ),
-                    LibraryTagOption(
-                        key = tense,
-                        category = TagCategory.MOOD,
-                        count = 1,
-                    ),
-                ),
-                hardcoverTags = persistentListOf(
-                    LibraryTagOption(
-                        key = fiction,
+        facetsByTab = persistentMapOf(
+            tabId to ShelfFacets(
+                tags = listOf(
+                    Tag(
+                        id = 1,
+                        name = "Fiction",
                         category = TagCategory.GENRE,
                         count = 3,
                     ),
                 ),
+                userTags = listOf(
+                    UserTag(
+                        name = "cozy",
+                        category = TagCategory.MOOD,
+                        count = 2,
+                    ),
+                    UserTag(
+                        name = "tense",
+                        category = TagCategory.MOOD,
+                        count = 1,
+                    ),
+                ),
+                formats = emptyList(),
+                releaseYears = emptyList(),
+                readYears = emptyList(),
+                hasOwned = false,
+                maxRating = 0.0,
+                hasInProgress = false,
+                hasFinished = false,
+                hasDeadline = false,
             ),
         ),
     )

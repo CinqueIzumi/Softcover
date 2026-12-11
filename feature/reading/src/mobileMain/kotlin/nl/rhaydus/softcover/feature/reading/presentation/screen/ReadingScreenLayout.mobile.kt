@@ -19,6 +19,8 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
 import nl.rhaydus.designsystem.layout.rememberBottomBarPadding
 import nl.rhaydus.softcover.core.component.celebration.MarkAsReadBurst
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -30,6 +32,7 @@ import nl.rhaydus.softcover.feature.reading.presentation.screen.section.EmptyCur
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingBooksColumn
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingMasthead
 import nl.rhaydus.softcover.feature.reading.presentation.screen.section.ReadingOverlays
+import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 
 private val booksListState = LazyListState()
@@ -38,6 +41,9 @@ private val booksListState = LazyListState()
 @Composable
 internal actual fun ReadingScreenLayout(
     state: ReadingScreenUiState,
+    alsoReadingPages: LazyPagingItems<ReadingBookCard>,
+    onHoldPages: LazyPagingItems<ReadingBookCard>,
+    nightstandBooks: ImmutableList<Book>,
     runAction: (ReadingAction) -> Unit,
     controller: MarkAsReadController,
     onBookClick: (Book) -> Unit,
@@ -76,9 +82,12 @@ internal actual fun ReadingScreenLayout(
                     },
                 ) {
                     when {
-                        state.books.isNotEmpty() || state.isLoading -> {
+                        state.featured != null || state.isLoading -> {
                             ReadingBooksColumn(
                                 state = state,
+                                alsoReadingPages = alsoReadingPages,
+                                onHoldPages = onHoldPages,
+                                nightstandBooks = nightstandBooks,
                                 runAction = runAction,
                                 onBookClick = onBookClick,
                                 controller = controller,
@@ -96,7 +105,8 @@ internal actual fun ReadingScreenLayout(
                         else -> EmptyCurrentlyReadingScreen(
                             trendingBooks = state.trendingBooks,
                             pickUpNext = state.pickUpNext,
-                            onHold = state.onHold,
+                            onHoldPages = onHoldPages,
+                            onHoldCount = state.onHoldCount,
                             onHoldFold = state.onHoldFold,
                             runAction = runAction,
                             trendingTile = state.trendingTile,

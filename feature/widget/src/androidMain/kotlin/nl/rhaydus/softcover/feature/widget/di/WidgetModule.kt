@@ -24,6 +24,8 @@ import nl.rhaydus.softcover.feature.widget.domain.usecase.GetSelectedBookIdUseCa
 import nl.rhaydus.softcover.feature.widget.domain.usecase.GetTrendingPositionUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.GetTrendingSettingsUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveQuoteSelectionChangesUseCase
+import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickBookUseCase
+import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickCandidatesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickChangesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveRandomPickSettingsChangesUseCase
 import nl.rhaydus.softcover.feature.widget.domain.usecase.ObserveSelectedBookChangesUseCase
@@ -88,7 +90,12 @@ val widgetModule = module {
 
     factory { GetSelectedBookIdUseCase(currentlyReadingRepository = get()) }
 
-    factory { CycleSelectedBookUseCase(currentlyReadingRepository = get()) }
+    factory {
+        CycleSelectedBookUseCase(
+            currentlyReadingRepository = get(),
+            booksRepository = get(),
+        )
+    }
 
     factory { ObserveSelectedBookChangesUseCase(currentlyReadingRepository = get()) }
 
@@ -104,9 +111,35 @@ val widgetModule = module {
 
     factory { SaveRandomPickSettingsUseCase(randomPickRepository = get()) }
 
-    factory { ResolveRandomPickUseCase(randomPickRepository = get()) }
+    factory {
+        ResolveRandomPickUseCase(
+            randomPickRepository = get(),
+            booksRepository = get(),
+            listsRepository = get(),
+        )
+    }
 
-    factory { ShuffleRandomPickUseCase(randomPickRepository = get()) }
+    factory {
+        ShuffleRandomPickUseCase(
+            randomPickRepository = get(),
+            booksRepository = get(),
+            listsRepository = get(),
+        )
+    }
+
+    factory {
+        ObserveRandomPickCandidatesUseCase(
+            booksRepository = get(),
+            listsRepository = get(),
+        )
+    }
+
+    factory {
+        ObserveRandomPickBookUseCase(
+            booksRepository = get(),
+            listsRepository = get(),
+        )
+    }
 
     factory { ObserveRandomPickChangesUseCase(randomPickRepository = get()) }
 
@@ -197,7 +230,7 @@ val widgetModule = module {
         CurrentlyReadingWidgetModelSource(
             context = androidContext(),
             environment = get(),
-            getCurrentlyReadingUserBooks = get(),
+            observeCurrentlyReadingSpot = get(),
             getSelectedBookId = get(),
             observeSelectedBookChanges = get(),
         )
@@ -207,8 +240,8 @@ val widgetModule = module {
         RandomPickWidgetModelSource(
             context = androidContext(),
             environment = get(),
-            getWantToReadUserBooks = get(),
-            getAllUserLists = get(),
+            observeRandomPickCandidates = get(),
+            observeRandomPickBook = get(),
             resolveRandomPick = get(),
             observeRandomPickChanges = get(),
             observeRandomPickSettingsChanges = get(),
@@ -262,7 +295,6 @@ val widgetModule = module {
         CurrentlyReadingWidgetDependencies(
             environment = get(),
             repainter = get(),
-            getCurrentlyReadingUserBooks = get(),
             cycleSelectedBook = get(),
         )
     }
@@ -271,8 +303,7 @@ val widgetModule = module {
         RandomPickWidgetDependencies(
             environment = get(),
             repainter = get(),
-            getWantToReadUserBooks = get(),
-            getAllUserLists = get(),
+            observeRandomPickCandidates = get(),
             shuffleRandomPick = get(),
         )
     }
@@ -350,7 +381,7 @@ val widgetModule = module {
             saveRandomPickSettings = get(),
             repainter = get(),
             getThemeConfiguration = get(),
-            getAllUserLists = get(),
+            observeListSummaries = get(),
             appDispatchers = get(),
             flows = listOf(
                 RandomPickThemeCollector(),
@@ -363,7 +394,7 @@ val widgetModule = module {
         UpdateProgressScreenModel(
             context = androidContext(),
             getUserIdAsFlow = get(),
-            getCurrentlyReadingUserBooks = get(),
+            observeCurrentlyReadingSpot = get(),
             recordBookProgress = get(),
             markBookAsRead = get(),
             progressSheetSlice = get(),
@@ -385,9 +416,9 @@ val widgetModule = module {
             widgets = get<OwnedWidgets>().widgets,
             getThemeConfiguration = get(),
             getUserIdAsFlow = get(),
-            getCurrentlyReadingUserBooks = get(),
-            getWantToReadUserBooks = get(),
-            getAllUserLists = get(),
+            observeCurrentlyReadingSpot = get(),
+            observeInProgressSummary = get(),
+            observeRandomPickCandidates = get(),
             observeTrendingFeed = get(),
             trendingRefreshScheduler = get(),
             observeAllQuotes = get(),
@@ -408,7 +439,7 @@ val widgetModule = module {
             observeTrendingChanges = get(),
             getRandomPickSettings = get(),
             getTrendingSettings = get(),
-            getAllUserLists = get(),
+            observeListSummaries = get(),
             instanceChanges = get(),
             appDispatchers = get(),
         )

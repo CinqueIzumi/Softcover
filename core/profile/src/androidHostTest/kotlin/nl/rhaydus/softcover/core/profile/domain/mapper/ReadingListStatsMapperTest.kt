@@ -2,8 +2,7 @@ package nl.rhaydus.softcover.core.profile.domain.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.domain.model.Book
-import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.StatsRange
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import org.junit.jupiter.api.Nested
@@ -27,19 +26,11 @@ class ReadingListStatsMapperTest {
         id: Int,
         added: String,
         reads: List<UserBookRead> = emptyList(),
-    ): Book {
-        val base = readBook(
-            id = id,
-            reads = reads,
-        )
-
-        return base.copy(
-            userBook = base.userBook?.copy(
-                status = BookStatus.WantToRead,
-                dateAdded = added,
-            ),
-        )
-    }
+    ): ReadHistory = readHistory(
+        bookId = id,
+        dateAdded = added,
+        reads = reads,
+    )
 
     private fun startedOn(
         id: Int,
@@ -343,20 +334,15 @@ class ReadingListStatsMapperTest {
         }
 
         @Test
-        fun `a book without a user book or a parseable added date is skipped`() {
+        fun `a book without a parseable added date is skipped`() {
             // ----- Arrange -----
-            val noUserBook = listed(
-                id = 1,
-                added = "2026-06-10",
-            ).copy(userBook = null)
-
             val badDate = listed(
                 id = 2,
                 added = "not a date",
             )
 
             // ----- Act -----
-            val result = listOf(noUserBook, badDate).toReadingListStats(StatsRange.Unbounded)
+            val result = listOf(badDate).toReadingListStats(StatsRange.Unbounded)
 
             // ----- Assert -----
             result.addedCount shouldBe 0

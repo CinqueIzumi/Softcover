@@ -217,11 +217,13 @@ internal class SearchRemoteDataSourceImpl(
     override suspend fun fetchBooksByGenre(
         genre: String,
         limit: Int,
+        offset: Int,
     ): List<Book> {
         val response = apolloClient.safeQuery(
             query = GetBooksByGenreTagQuery(
                 genre = genre,
                 limit = limit,
+                offset = offset,
             ),
         )
 

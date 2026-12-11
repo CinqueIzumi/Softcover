@@ -35,9 +35,3 @@ internal fun UserTag.toEntity(bookId: Int): BookUserTagEntity = BookUserTagEntit
     name = name,
     spoiler = spoiler,
 )
-
-internal fun BookUserTagEntity.toUserTag(): UserTag = UserTag(
-    name = name,
-    category = TagCategory.fromName(category),
-    spoiler = spoiler,
-)

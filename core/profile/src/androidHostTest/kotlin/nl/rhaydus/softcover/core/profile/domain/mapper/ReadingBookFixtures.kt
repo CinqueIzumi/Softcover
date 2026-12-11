@@ -6,7 +6,10 @@ import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookStatus
 import nl.rhaydus.softcover.core.domain.model.DatePrecision
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
+import nl.rhaydus.softcover.core.domain.model.ReadingFormat
 import nl.rhaydus.softcover.core.domain.model.ReadingJournal
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
@@ -95,6 +98,125 @@ internal fun datedRead(
     finishedAt = finishedAt,
     finishedAtPrecision = precision,
     editionPages = editionPages,
+)
+
+internal fun readHistory(
+    bookId: Int,
+    status: BookStatus = BookStatus.Read,
+    dateAdded: String = "2020-01-01",
+    pages: Int? = null,
+    rating: Double? = null,
+    lastReadDate: String? = null,
+    stoppedAt: String? = null,
+    reads: List<UserBookRead> = emptyList(),
+): ReadHistory = ReadHistory(
+    bookId = bookId,
+    status = status,
+    dateAdded = dateAdded,
+    pages = pages,
+    rating = rating,
+    lastReadDate = lastReadDate,
+    stoppedAt = stoppedAt,
+    reads = reads,
+)
+
+/** The [ReadHistory] of a Read book; see [readBook]. */
+internal fun readRow(
+    id: Int,
+    finishedAt: String? = null,
+    pages: Int? = null,
+    lastReadDate: String? = null,
+    reads: List<UserBookRead> = listOfNotNull(
+        finishedAt?.let {
+            finishedRead(
+                id = id,
+                finishedAt = it,
+            )
+        },
+    ),
+): ReadHistory = readHistory(
+    bookId = id,
+    pages = pages,
+    lastReadDate = lastReadDate,
+    reads = reads,
+)
+
+/** The [ReadHistory] of a Did not finish book; see [dnfBook]. */
+internal fun dnfRow(
+    id: Int,
+    stoppedAt: String? = "2026-03-12T12:00:00.000000",
+    pages: Int? = null,
+    lastReadDate: String? = null,
+    read: UserBookRead? = unfinishedRead(id = id),
+): ReadHistory = readHistory(
+    bookId = id,
+    status = BookStatus.DidNotFinish,
+    pages = pages,
+    lastReadDate = lastReadDate,
+    stoppedAt = stoppedAt,
+    reads = listOfNotNull(read),
+)
+
+/** The [StatsBook] of a Read book; see [readBook]. [pages] stands for the reader's edition count, falling back to the book's. */
+internal fun readStatsBook(
+    id: Int,
+    status: BookStatus = BookStatus.Read,
+    finishedAt: String? = null,
+    rating: Double? = null,
+    pages: Int? = null,
+    authors: List<Author> = emptyList(),
+    genres: List<Tag> = emptyList(),
+    readingFormat: ReadingFormat? = null,
+    language: String? = null,
+    releaseYear: Int = 2000,
+    lastReadDate: String? = null,
+    reads: List<UserBookRead> = listOfNotNull(
+        finishedAt?.let {
+            finishedRead(
+                id = id,
+                finishedAt = it,
+            )
+        },
+    ),
+): StatsBook = StatsBook(
+    history = readHistory(
+        bookId = id,
+        status = status,
+        pages = pages,
+        rating = rating,
+        lastReadDate = lastReadDate,
+        reads = reads,
+    ),
+    title = "Book $id",
+    releaseYear = releaseYear,
+    primaryAuthors = authors,
+    genres = genres,
+    readingFormat = readingFormat,
+    language = language,
+)
+
+/** The [StatsBook] of a Did not finish book; see [dnfBook]. */
+internal fun dnfStatsBook(
+    id: Int,
+    stoppedAt: String? = "2026-03-12T12:00:00.000000",
+    pages: Int? = null,
+    genres: List<Tag> = emptyList(),
+    lastReadDate: String? = null,
+    read: UserBookRead? = unfinishedRead(id = id),
+): StatsBook = StatsBook(
+    history = dnfRow(
+        id = id,
+        stoppedAt = stoppedAt,
+        pages = pages,
+        lastReadDate = lastReadDate,
+        read = read,
+    ),
+    title = "Book $id",
+    releaseYear = 2000,
+    primaryAuthors = emptyList(),
+    genres = genres,
+    readingFormat = null,
+    language = null,
 )
 
 internal fun edition(

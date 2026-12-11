@@ -8,7 +8,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import nl.rhaydus.softcover.core.book.domain.model.ProgressUpdate
-import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDay
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDayBook
 import nl.rhaydus.softcover.core.profile.domain.model.ReadingDayEnding
@@ -37,8 +37,8 @@ class ReadingDayMapperTest {
 
     private fun readingDay(
         updates: List<ProgressUpdate>,
-        books: List<Book> = emptyList(),
-        didNotFinishBooks: List<Book> = emptyList(),
+        books: List<ReadHistory> = emptyList(),
+        didNotFinishBooks: List<ReadHistory> = emptyList(),
     ): ReadingDay = toReadingDay(
         updates = updates,
         readBooks = books,
@@ -175,7 +175,7 @@ class ReadingDayMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-06-10",
                     pages = 300,
@@ -219,7 +219,7 @@ class ReadingDayMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-06-10",
                     pages = 300,
@@ -267,7 +267,7 @@ class ReadingDayMapperTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = stoppedOnDay,
                 pages = 300,
@@ -313,7 +313,7 @@ class ReadingDayMapperTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = stoppedOnDay,
                 pages = 300,
@@ -350,7 +350,7 @@ class ReadingDayMapperTest {
                 ),
             )
 
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = stoppedOnDay,
                 pages = 300,
@@ -378,7 +378,7 @@ class ReadingDayMapperTest {
         @Test
         fun `a stopped book whose last read date is the stop day is not marked finished`() {
             // ----- Arrange -----
-            val stopped = dnfBook(
+            val stopped = dnfRow(
                 id = 2,
                 stoppedAt = stoppedOnDay,
                 pages = 300,
@@ -489,12 +489,12 @@ class ReadingDayMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-06-10",
                     pages = 300,
                 ),
-                readBook(
+                readRow(
                     id = 3,
                     finishedAt = "2026-06-10",
                     pages = 120,
@@ -590,7 +590,7 @@ class ReadingDayMapperTest {
             )
 
             val books = listOf(
-                readBook(
+                readRow(
                     id = 5,
                     finishedAt = "2026-06-10",
                     pages = 100,
@@ -690,7 +690,7 @@ class ReadingDayMapperTest {
         fun `has no times for a book that only holds a remainder`() {
             // ----- Arrange -----
             val books = listOf(
-                readBook(
+                readRow(
                     id = 1,
                     finishedAt = "2026-06-10",
                     pages = 300,

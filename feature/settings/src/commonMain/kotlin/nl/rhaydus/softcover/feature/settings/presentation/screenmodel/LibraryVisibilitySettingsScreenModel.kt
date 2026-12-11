@@ -2,10 +2,10 @@ package nl.rhaydus.softcover.feature.settings.presentation.screenmodel
 
 import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
-import nl.rhaydus.softcover.core.book.domain.usecase.GetAllUserBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveLibraryStatusCountsUseCase
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
-import nl.rhaydus.softcover.core.lists.domain.usecase.GetAllUserListsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledListIdsAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetEnabledStatusCodesAsFlowUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetLibraryTabOrderAsFlowUseCase
@@ -26,8 +26,8 @@ internal class LibraryVisibilitySettingsScreenModel(
     setEnabledStatusCodesUseCase: SetEnabledStatusCodesUseCase,
     setEnabledListIdsUseCase: SetEnabledListIdsUseCase,
     setLibraryTabOrderUseCase: SetLibraryTabOrderUseCase,
-    getAllUserListsUseCase: GetAllUserListsUseCase,
-    getAllUserBooksUseCase: GetAllUserBooksUseCase,
+    observeListSummariesUseCase: ObserveListSummariesUseCase,
+    observeLibraryStatusCountsUseCase: ObserveLibraryStatusCountsUseCase,
     refreshLibraryUseCase: RefreshLibraryUseCase,
     applicationScope: ApplicationScope,
     appDispatchers: AppDispatchers,
@@ -50,8 +50,8 @@ internal class LibraryVisibilitySettingsScreenModel(
         setEnabledStatusCodesUseCase = setEnabledStatusCodesUseCase,
         setEnabledListIdsUseCase = setEnabledListIdsUseCase,
         setLibraryTabOrderUseCase = setLibraryTabOrderUseCase,
-        getAllUserListsUseCase = getAllUserListsUseCase,
-        getAllUserBooksUseCase = getAllUserBooksUseCase,
+        observeListSummariesUseCase = observeListSummariesUseCase,
+        observeLibraryStatusCountsUseCase = observeLibraryStatusCountsUseCase,
         refreshLibraryUseCase = refreshLibraryUseCase,
         applicationScope = applicationScope,
         mainDispatcher = appDispatchers.main,

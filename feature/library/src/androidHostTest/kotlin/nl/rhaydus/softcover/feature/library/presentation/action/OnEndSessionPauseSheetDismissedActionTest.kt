@@ -6,8 +6,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,19 +22,20 @@ import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryLocalVariables
 import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
+import nl.rhaydus.softcover.feature.library.presentation.stubBooksByIds
 import nl.rhaydus.toad.ActionScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnEndSessionPauseSheetDismissedActionTest {
+    private var libraryBooks: List<Book> = emptyList()
+
     private lateinit var activeSessionController: ActiveSessionController
     private lateinit var pauseBookUseCase: PauseBookUseCase
     private lateinit var dependencies: LibraryDependencies
     private lateinit var stateFlow: MutableStateFlow<LibraryUiState>
     private lateinit var scope: ActionScope<LibraryUiState, LibraryEvent, LibraryLocalVariables>
-
-    private val tabKey = "status-2"
 
     @BeforeEach
     fun setUp() {
@@ -51,6 +50,8 @@ class OnEndSessionPauseSheetDismissedActionTest {
         )
 
         dependencies = mockk<LibraryDependencies>(relaxed = true).also { mock ->
+            mock.stubBooksByIds { libraryBooks }
+
             every {
                 mock.activeSessionController
             } returns activeSessionController
@@ -74,8 +75,9 @@ class OnEndSessionPauseSheetDismissedActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 activeSessionBookId = 1,
                 endSessionPauseSheet = SheetSession.Open(
                     model = endSessionSheetScaffold(
@@ -108,8 +110,9 @@ class OnEndSessionPauseSheetDismissedActionTest {
             // ----- Arrange -----
             val book = buildBook(id = 1)
 
+            libraryBooks = listOf(book)
+
             stateFlow.value = LibraryUiState(
-                booksByTab = persistentMapOf(tabKey to persistentListOf(book)),
                 endSessionPauseBookIds = persistentSetOf(1),
                 endSessionPauseSheet = SheetSession.Open(
                     model = endSessionSheetScaffold(

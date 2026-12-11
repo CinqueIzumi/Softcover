@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.book.data.repository
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,7 @@ import nl.rhaydus.softcover.core.book.data.datasource.BookNotFoundException
 import nl.rhaydus.softcover.core.book.data.datasource.BooksLocalDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.BooksRemoteDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.ProgressHistoryLocalDataSource
+import nl.rhaydus.softcover.core.book.data.datasource.SystemVibeRanking
 import nl.rhaydus.softcover.core.book.data.mapper.toDatePeriod
 import nl.rhaydus.softcover.core.book.data.sync.UserBookCacheGate
 import nl.rhaydus.softcover.core.book.domain.model.BookImport
@@ -34,14 +36,25 @@ import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
-import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
+import nl.rhaydus.softcover.core.domain.model.BookShelf
+import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.InProgressSummary
+import nl.rhaydus.softcover.core.domain.model.PoolSummary
+import nl.rhaydus.softcover.core.domain.model.ReadHistory
 import nl.rhaydus.softcover.core.domain.model.RecentWindow
 import nl.rhaydus.softcover.core.domain.model.ReviewDocument
-import nl.rhaydus.softcover.core.domain.model.SortDirection
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
+import nl.rhaydus.softcover.core.domain.model.ShelfFacets
+import nl.rhaydus.softcover.core.domain.model.ShelfQuery
+import nl.rhaydus.softcover.core.domain.model.ShelfSpot
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
+import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
+import nl.rhaydus.softcover.core.domain.model.UserBookReview
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -63,8 +76,6 @@ internal class BooksRepositoryImpl(
     private val appDispatchers: AppDispatchers,
     private val progressHistoryLocalDataSource: ProgressHistoryLocalDataSource,
 ) : BooksRepository {
-    override val books: Flow<List<Book>> = booksLocalDataSource.allUserBooks
-
     override fun observeUserBook(id: Int): Flow<Book?> = booksLocalDataSource.observeUserBook(id = id)
 
     override fun observeBooksByIds(ids: List<Int>): Flow<List<Book>> = booksLocalDataSource.observeBooksByIds(ids = ids)
@@ -79,6 +90,8 @@ internal class BooksRepositoryImpl(
 
     private val systemVibeRefreshMutexes = SystemVibe.entries.associateWith { Mutex() }
 
+    private val ensureSystemVibesMutex = Mutex()
+
     private val upcomingRefreshMutexes = UpcomingWindow.entries.associateWith { Mutex() }
 
     private val stagedRemovalMutex = Mutex()
@@ -90,35 +103,65 @@ internal class BooksRepositoryImpl(
     override val syncedStatusesThisSession: Set<UserBookStatus>
         get() = syncedStatuses.value
 
-    override fun getBooksFlowByStatus(status: UserBookStatus): Flow<List<Book>> {
-        return booksLocalDataSource.getBooksFlowByStatus(status = status)
-    }
-
-    override fun getSortedAllUserBooks(
-        mode: LibrarySortMode,
-        direction: SortDirection,
-    ): Flow<List<Book>> = booksLocalDataSource.getSortedAllUserBooks(
-        mode = mode,
-        direction = direction,
-    )
-
-    override fun getSortedBooksByStatus(
+    override fun observeInProgressPage(
         status: UserBookStatus,
-        mode: LibrarySortMode,
-        direction: SortDirection,
-    ): Flow<List<Book>> = booksLocalDataSource.getSortedBooksByStatus(
+        skip: Int,
+    ): Flow<PagingData<ShelfBook>> = booksLocalDataSource.observeInProgressPage(
         status = status,
-        mode = mode,
-        direction = direction,
+        skip = skip,
     )
 
-    override suspend fun applyShelfManualOrderPrefix(
+    override fun observeInProgressBooks(
         status: UserBookStatus,
-        prefixBookIds: List<Int>,
+        limit: Int,
+    ): Flow<List<ShelfBook>> = booksLocalDataSource.observeInProgressBooks(
+        status = status,
+        limit = limit,
+    )
+
+    override fun observeInProgressSummary(status: UserBookStatus): Flow<InProgressSummary> =
+        booksLocalDataSource.observeInProgressSummary(status = status)
+
+    override fun observeCurrentlyReadingSpot(preferredBookId: Int?): Flow<ShelfSpot?> =
+        booksLocalDataSource.observeCurrentlyReadingSpot(preferredBookId = preferredBookId)
+
+    override suspend fun getCurrentlyReadingBookIdAt(position: Int): Int? =
+        booksLocalDataSource.getCurrentlyReadingBookIdAt(position = position)
+
+    override fun observeNewestWantToReadBooks(limit: Int): Flow<List<Book>> =
+        booksLocalDataSource.observeNewestWantToReadBooks(limit = limit)
+
+    override fun observeShelfPage(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): Flow<PagingData<ShelfBook>> = booksLocalDataSource.observeShelfPage(
+        shelf = shelf,
+        query = query,
+    )
+
+    override fun observeShelfStats(
+        shelf: BookShelf,
+        query: ShelfQuery,
+    ): Flow<ShelfStats> = booksLocalDataSource.observeShelfStats(
+        shelf = shelf,
+        query = query,
+    )
+
+    override fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets> = booksLocalDataSource.observeShelfFacets(
+        shelf = shelf,
+    )
+
+    override suspend fun applyShelfManualOrderRange(
+        shelf: BookShelf.Status,
+        query: ShelfQuery,
+        startPosition: Int,
+        orderedBookIds: List<Int>,
     ) {
-        booksLocalDataSource.applyShelfManualOrderPrefix(
-            status = status,
-            prefixBookIds = prefixBookIds,
+        booksLocalDataSource.applyShelfManualOrderRange(
+            shelf = shelf,
+            query = query,
+            startPosition = startPosition,
+            orderedBookIds = orderedBookIds,
         )
     }
 
@@ -189,6 +232,55 @@ internal class BooksRepositoryImpl(
     }
 
     override fun observeUnfetchedUserBookCount(): Flow<Int> = booksLocalDataSource.observeUnfetchedUserBookCount()
+
+    override fun observeLibraryBookIdsAmong(ids: Collection<Int>): Flow<Set<Int>> =
+        booksLocalDataSource.observeLibraryBookIdsAmong(ids = ids)
+
+    override fun observeStatusPoolSummary(status: BookStatus): Flow<PoolSummary> =
+        booksLocalDataSource.observeStatusPoolSummary(status = status)
+
+    override suspend fun hasBookWithStatus(
+        bookId: Int,
+        status: BookStatus,
+    ): Boolean = booksLocalDataSource.hasBookWithStatus(
+        bookId = bookId,
+        status = status,
+    )
+
+    override suspend fun getStatusPoolBookIdAt(
+        status: BookStatus,
+        offset: Int,
+        excludedBookId: Int?,
+    ): Int? = booksLocalDataSource.getStatusPoolBookIdAt(
+        status = status,
+        offset = offset,
+        excludedBookId = excludedBookId,
+    )
+
+    override fun observeBookIdsWithStatusAmong(
+        ids: Collection<Int>,
+        statuses: Set<BookStatus>,
+    ): Flow<Set<Int>> = booksLocalDataSource.observeBookIdsWithStatusAmong(
+        ids = ids,
+        statuses = statuses,
+    )
+
+    override fun observeTopGenres(limit: Int): Flow<List<String>> = booksLocalDataSource.observeTopGenres(limit = limit)
+
+    override suspend fun getShelvedBookIdInSeries(seriesId: Int): Int? =
+        booksLocalDataSource.getShelvedBookIdInSeries(seriesId = seriesId)
+
+    override fun observeLibraryStatusCounts(): Flow<Map<BookStatus, Int>> =
+        booksLocalDataSource.observeLibraryStatusCounts()
+
+    override fun observeShelvedBookIds(): Flow<Set<Int>> = booksLocalDataSource.observeShelvedBookIds()
+
+    override fun observeReadHistories(): Flow<List<ReadHistory>> = booksLocalDataSource.observeReadHistories()
+
+    override fun observeStatsBooks(statuses: Set<BookStatus>): Flow<List<StatsBook>> =
+        booksLocalDataSource.observeStatsBooks(statuses = statuses)
+
+    override fun observeUserBookReviews(): Flow<List<UserBookReview>> = booksLocalDataSource.observeUserBookReviews()
 
     override suspend fun fetchUnfetchedUserBooks(userId: Int) {
         unfetchedFillMutex.withLock {
@@ -470,20 +562,29 @@ internal class BooksRepositoryImpl(
     override fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?> =
         booksLocalDataSource.observeSystemVibeFetchedAt(vibe = vibe)
 
+    override fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean> =
+        booksLocalDataSource.observeSystemVibeAwaitingGeneration(vibe = vibe)
+
+    override fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?> =
+        booksLocalDataSource.observeSystemVibeDetails(vibe = vibe)
+
     override suspend fun refreshSystemVibeBooks(
         vibe: SystemVibe,
         maxAge: Duration,
     ) = systemVibeRefreshMutexes.getValue(vibe).withLock {
         refreshRankedBooks(
             maxAge = maxAge,
-            getFetchedAt = { booksLocalDataSource.getSystemVibeFetchedAt(vibe = vibe) },
-            fetchIds = {
-                booksRemoteDataSource
-                    .fetchSystemVibeBookIds(
-                        vibe = vibe,
-                        limit = RECOMMENDED_BOOKS_LIMIT,
-                    )
-                    .orEmpty()
+            getFetchedAt = {
+                booksLocalDataSource
+                    .getSystemVibeFetchedAt(vibe = vibe)
+                    .takeUnless { booksLocalDataSource.isSystemVibeAwaitingGeneration(vibe = vibe) }
+            },
+            fetchIds = { fetchSystemVibeBookIds(vibe = vibe) },
+            onNotReady = { now ->
+                booksLocalDataSource.markSystemVibeAwaitingGeneration(
+                    vibe = vibe,
+                    checkedAt = now,
+                )
             },
             idsToKeepOnEmptyResponse = { booksLocalDataSource.getSystemVibeBookIds(vibe = vibe) },
             cachedRankedIds = { booksLocalDataSource.getSystemVibeBookIds(vibe = vibe) },
@@ -496,6 +597,46 @@ internal class BooksRepositoryImpl(
                 )
             },
         )
+    }
+
+    private suspend fun fetchSystemVibeBookIds(vibe: SystemVibe): List<Int>? {
+        val ranking = fetchSystemVibeRanking(vibe = vibe)
+
+        if (ranking != SystemVibeRanking.Missing) return ranking.readyBookIds()
+
+        return ensureSystemVibesMutex.withLock {
+            val recheckedRanking = fetchSystemVibeRanking(vibe = vibe)
+
+            if (recheckedRanking != SystemVibeRanking.Missing) return@withLock recheckedRanking.readyBookIds()
+
+            booksRemoteDataSource.ensureSystemVibes()
+
+            fetchSystemVibeRanking(vibe = vibe).readyBookIds()
+        }
+    }
+
+    private suspend fun fetchSystemVibeRanking(vibe: SystemVibe): SystemVibeRanking {
+        val ranking = booksRemoteDataSource.fetchSystemVibeRanking(
+            vibe = vibe,
+            limit = RECOMMENDED_BOOKS_LIMIT,
+        )
+
+        ranking.details()?.let { details ->
+            booksLocalDataSource.saveSystemVibeDetails(
+                vibe = vibe,
+                details = details,
+            )
+        }
+
+        return ranking
+    }
+
+    private fun SystemVibeRanking.readyBookIds(): List<Int>? = (this as? SystemVibeRanking.Ready)?.bookIds
+
+    private fun SystemVibeRanking.details(): SystemVibeDetails? = when (this) {
+        SystemVibeRanking.Missing -> null
+        is SystemVibeRanking.Generating -> details
+        is SystemVibeRanking.Ready -> details
     }
 
     override fun observeUpcomingBooks(window: UpcomingWindow): Flow<List<Book>> =
@@ -539,7 +680,8 @@ internal class BooksRepositoryImpl(
     private suspend fun refreshRankedBooks(
         maxAge: Duration,
         getFetchedAt: suspend () -> Instant?,
-        fetchIds: suspend () -> List<Int>,
+        fetchIds: suspend () -> List<Int>?,
+        onNotReady: (suspend (now: Instant) -> Unit)? = null,
         idsToKeepOnEmptyResponse: (suspend () -> List<Int>)? = null,
         cachedRankedIds: (suspend () -> List<Int>)? = null,
         replace: suspend (rankedIds: List<Int>, books: List<Book>, now: Instant) -> Unit,
@@ -554,7 +696,15 @@ internal class BooksRepositoryImpl(
             return
         }
 
-        val rankedIds = fetchIds().distinct()
+        val fetchedIds = fetchIds()
+
+        if (fetchedIds == null) {
+            onNotReady?.invoke(now)
+
+            return
+        }
+
+        val rankedIds = fetchedIds.distinct()
 
         // A cached ranking outlives an empty response, which is more likely transient than a feed that emptied.
         // A feed whose entries expire passes the ids still worth keeping.
@@ -615,6 +765,9 @@ internal class BooksRepositoryImpl(
     override suspend fun fetchEditionsByIds(ids: List<Int>): List<BookEdition> {
         return booksRemoteDataSource.fetchEditionsByIds(ids = ids)
     }
+
+    override suspend fun getUnfetchedReaderEditionIds(statuses: Set<BookStatus>): Set<Int> =
+        booksLocalDataSource.getUnfetchedReaderEditionIds(statuses = statuses)
 
     override suspend fun fillEditionLanguages(editionIds: Set<Int>) {
         if (editionIds.isEmpty()) return

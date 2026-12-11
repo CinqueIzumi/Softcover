@@ -23,13 +23,16 @@ import nl.rhaydus.softcover.feature.explore.domain.usecase.DismissContinueSeries
 import nl.rhaydus.softcover.feature.explore.domain.usecase.EnrichDismissedContinueSeriesMetadataUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetBecauseYouReadBooksUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetContinueSeriesBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesBooksCountUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesCountUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetDismissedContinueSeriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetFeaturedUpcomingReleaseUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetMoodTagsUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetPreviousSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksHasMoreUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.GetQueriedBooksUseCase
+import nl.rhaydus.softcover.feature.explore.domain.usecase.ObserveLibraryCopiesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveAllSearchQueriesUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.RemoveSearchQueryUseCase
 import nl.rhaydus.softcover.feature.explore.domain.usecase.SearchByMoodUseCase
@@ -89,7 +92,7 @@ val exploreModule = module {
             getQueriedBooksHasMoreUseCase = get(),
             searchForNameUseCase = get(),
             clearSearchResultsUseCase = get(),
-            getAllUserBooksUseCase = get(),
+            observeLibraryCopiesUseCase = get(),
             removeSearchQueryUseCase = get(),
             removeAllSearchQueriesUseCase = get(),
             markBookAsWantToReadUseCase = get(),
@@ -97,7 +100,7 @@ val exploreModule = module {
             observeTrendingBooksUseCase = get(),
             refreshTrendingBooksUseCase = get(),
             observeTrendingFetchedAtUseCase = get(),
-            observeRecommendedFeedUseCase = get(),
+            observeRecommendedRailsUseCase = get(),
             refreshRecommendedFeedUseCase = get(),
             getContinueSeriesBooksUseCase = get(),
             dismissContinueSeriesBookUseCase = get(),
@@ -172,6 +175,9 @@ val exploreModule = module {
             dismissContinueSeriesBookUseCase = get(),
             dismissContinueSeriesUseCase = get(),
             observeHiddenRecommendationsUseCase = get(),
+            getDismissedContinueSeriesBooksCountUseCase = get(),
+            getDismissedContinueSeriesCountUseCase = get(),
+            observeHiddenRecommendationsCountUseCase = get(),
             hideRecommendedBookUseCase = get(),
             restoreRecommendedBookUseCase = get(),
             enrichDismissedContinueSeriesMetadataUseCase = get(),
@@ -249,6 +255,13 @@ val exploreModule = module {
     }
 
     factory {
+        ObserveLibraryCopiesUseCase(
+            observeOwnedBookIds = get(),
+            observeBooksByIds = get(),
+        )
+    }
+
+    factory {
         DismissContinueSeriesUseCase(exploreRepository = get())
     }
 
@@ -266,6 +279,14 @@ val exploreModule = module {
 
     factory {
         GetDismissedContinueSeriesUseCase(exploreRepository = get())
+    }
+
+    factory {
+        GetDismissedContinueSeriesBooksCountUseCase(exploreRepository = get())
+    }
+
+    factory {
+        GetDismissedContinueSeriesCountUseCase(exploreRepository = get())
     }
 
     factory {

@@ -12,11 +12,8 @@ import nl.rhaydus.softcover.feature.library.presentation.state.LibraryUiState
 import nl.rhaydus.toad.ActionScope
 
 /**
- * Precomputes the Filter sheet's chip models for every tab (`component-contract.md` § 7.2 R9) off
- * [LibraryUiState.filterOptionsByTab], one step downstream of [FilterOptionsCollector] — so this only
- * recomputes when the *available* facet values change, never on a draft toggle inside the sheet
- * (that draft is composition-local and never touches [LibraryUiState]; see [LibraryFilterChips]'s
- * KDoc).
+ * Precomputes the Filter sheet's chip models for every tab off [LibraryUiState.facetsByTab], so it
+ * recomputes only when the *available* facet values change, never on a draft toggle inside the sheet.
  */
 internal class FilterChipModelsCollector : LibraryCollector {
     override suspend fun onLaunch(
@@ -24,7 +21,7 @@ internal class FilterChipModelsCollector : LibraryCollector {
         dependencies: LibraryDependencies,
     ) {
         scope.state
-            .map { state -> FilterChipModelsSnapshot(filterOptionsByTab = state.filterOptionsByTab) }
+            .map { state -> FilterChipModelsSnapshot(facetsByTab = state.facetsByTab) }
             .distinctUntilChanged()
             .collectLatest { snapshot ->
                 val chipsByTab = withContext(dependencies.defaultDispatcher) { snapshot.compute() }

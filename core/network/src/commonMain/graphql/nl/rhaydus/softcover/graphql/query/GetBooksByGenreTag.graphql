@@ -16,6 +16,7 @@
 query GetBooksByGenreTag(
     $genre: String!,
     $limit: Int!,
+    $offset: Int!,
 ) {
     taggable_counts(
         where: {
@@ -26,6 +27,7 @@ query GetBooksByGenreTag(
         }
         order_by: [{ count: desc }]
         limit: $limit
+        offset: $offset
     ) {
         book {
             ...BookDetailFragment

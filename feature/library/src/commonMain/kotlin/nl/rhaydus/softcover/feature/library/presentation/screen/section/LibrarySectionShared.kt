@@ -168,3 +168,5 @@ internal fun LayoutGrid(
         content = content,
     )
 }
+
+internal fun placeholderKey(index: Int): String = "placeholder:$index"

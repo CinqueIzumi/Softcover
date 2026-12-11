@@ -9,10 +9,10 @@ import nl.rhaydus.softcover.core.component.statistic.StatNumberFormat
 import nl.rhaydus.softcover.core.component.statistic.StatNumberSuffix
 import nl.rhaydus.softcover.core.component.statistic.StatNumberUiModel
 import nl.rhaydus.softcover.core.component.statistic.StatNumberVariant
+import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
-import nl.rhaydus.softcover.feature.library.presentation.state.LibraryTabStats
 
 internal val MastheadSubtitleStandIn: PageMastheadSubtitle = countsSubtitle(
     bookCount = 128,
@@ -22,7 +22,7 @@ internal val MastheadSubtitleStandIn: PageMastheadSubtitle = countsSubtitle(
 
 internal data class MastheadSnapshot(
     val visibleTabs: List<LibraryTab>,
-    val tabStatsByTab: Map<String, LibraryTabStats>,
+    val tabStatsByTab: Map<String, ShelfStats>,
     val isLoading: Boolean,
 ) {
     fun mastheads(): ImmutableMap<String, PageMastheadUiModel> = visibleTabs.associate { tab ->

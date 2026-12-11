@@ -281,6 +281,8 @@ Three non-visual seams are **not** app-local — they come from `nl.rhaydus:core
   with a fetched-at stamp. Trending is cached per `TrendingPeriod`; `ObserveTrendingBooksUseCase` and
   `RefreshTrendingBooksUseCase` (`maxAge`) are the one source for Explore, Reading and the widget. Upcoming,
   recent and system vibes (recommendations, top picks) share the same tables under prefixed or named keys.
+  Each system vibe's Hardcover title and description are stored with its ranking in `system_vibes`, and Explore
+  and Library head their rails with them.
 - **External navigation.** A surface outside the app (a widget) opens it through
   `ExternalNavigationRequest` (tab, book, book verdict, Focus Mode), encoded by `AppEntryPoint.intent` as a
   `softcover://open/...` URI whose wire names are never derived from enum names. `ExternalNavigationRequests`
