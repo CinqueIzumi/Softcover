@@ -64,6 +64,7 @@ import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.ReviewParagraph
 import nl.rhaydus.softcover.core.domain.model.ReviewRun
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -7458,6 +7459,11 @@ class BooksRepositoryImplTest {
 
     @Nested
     inner class RefreshRecommendedBooks {
+        private val vibeDetails = SystemVibeDetails(
+            title = "Top Picks",
+            description = "The most popular books we think you'll love.",
+        )
+
         private fun recommendedBook(id: Int): Book = mockk(relaxed = true) {
             every {
                 this@mockk.id
@@ -7491,7 +7497,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = emptyList())
+            } returns SystemVibeRanking.Ready(
+                bookIds = emptyList(),
+                details = vibeDetails,
+            )
         }
 
         @Test
@@ -7536,7 +7545,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(1, 2))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(1, 2),
+                details = vibeDetails,
+            )
 
             // ----- Act -----
             repository.refreshSystemVibeBooks(
@@ -7578,7 +7590,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(2, 1))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(2, 1),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksRemoteDataSource.fetchBooksByIds(ids = any())
@@ -7619,7 +7634,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(1))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(1),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksRemoteDataSource.fetchBooksByIds(ids = any())
@@ -7645,7 +7663,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = emptyList())
+            } returns SystemVibeRanking.Ready(
+                bookIds = emptyList(),
+                details = vibeDetails,
+            )
 
             // ----- Act -----
             repository.refreshSystemVibeBooks(
@@ -7693,6 +7714,13 @@ class BooksRepositoryImplTest {
             }
 
             coVerify(exactly = 0) {
+                booksLocalDataSource.saveSystemVibeDetails(
+                    vibe = any(),
+                    details = any(),
+                )
+            }
+
+            coVerify(exactly = 0) {
                 booksLocalDataSource.replaceSystemVibeBooks(
                     vibe = any(),
                     requestedIds = any(),
@@ -7712,7 +7740,7 @@ class BooksRepositoryImplTest {
                 )
             } returnsMany listOf(
                 SystemVibeRanking.Missing,
-                SystemVibeRanking.Generating,
+                SystemVibeRanking.Generating(details = vibeDetails),
             )
 
             // ----- Act -----
@@ -7735,6 +7763,96 @@ class BooksRepositoryImplTest {
         }
 
         @Test
+        fun `a vibe created by this refresh stores the details of its new row`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeRanking(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returnsMany listOf(
+                SystemVibeRanking.Missing,
+                SystemVibeRanking.Missing,
+                SystemVibeRanking.Generating(details = vibeDetails),
+            )
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.TopPicks,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksRemoteDataSource.ensureSystemVibes()
+            }
+
+            coVerify(exactly = 1) {
+                booksLocalDataSource.saveSystemVibeDetails(
+                    vibe = SystemVibe.TopPicks,
+                    details = vibeDetails,
+                )
+            }
+        }
+
+        @Test
+        fun `a vibe still being generated stores its details`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeRanking(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns SystemVibeRanking.Generating(details = vibeDetails)
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.saveSystemVibeDetails(
+                    vibe = SystemVibe.Recommendations,
+                    details = vibeDetails,
+                )
+            }
+        }
+
+        @Test
+        fun `a ready vibe stores its details`() = runTest {
+            // ----- Arrange -----
+            coEvery {
+                booksRemoteDataSource.fetchSystemVibeRanking(
+                    vibe = any(),
+                    limit = any(),
+                )
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(3),
+                details = vibeDetails,
+            )
+
+            coEvery {
+                booksRemoteDataSource.fetchBooksByIds(ids = any())
+            } returns listOf(recommendedBook(id = 3))
+
+            // ----- Act -----
+            repository.refreshSystemVibeBooks(
+                vibe = SystemVibe.Recommendations,
+                maxAge = 24.hours,
+            )
+
+            // ----- Assert -----
+            coVerify(exactly = 1) {
+                booksLocalDataSource.saveSystemVibeDetails(
+                    vibe = SystemVibe.Recommendations,
+                    details = vibeDetails,
+                )
+            }
+        }
+
+        @Test
         fun `a vibe still being generated is marked as awaiting and keeps its cached ranking`() = runTest {
             // ----- Arrange -----
             coEvery {
@@ -7746,7 +7864,7 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Generating
+            } returns SystemVibeRanking.Generating(details = vibeDetails)
 
             // ----- Act -----
             repository.refreshSystemVibeBooks(
@@ -7794,7 +7912,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(3))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(3),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksRemoteDataSource.fetchBooksByIds(ids = any())
@@ -7894,7 +8015,10 @@ class BooksRepositoryImplTest {
                     vibe = any(),
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(1, 2))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(1, 2),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksLocalDataSource.getExistingUserBookBookIds(ids = any())
@@ -7943,7 +8067,10 @@ class BooksRepositoryImplTest {
                     vibe = SystemVibe.TopPicks,
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(7))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(7),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksRemoteDataSource.fetchBooksByIds(ids = any())
@@ -7989,7 +8116,10 @@ class BooksRepositoryImplTest {
                     vibe = SystemVibe.Recommendations,
                     limit = any(),
                 )
-            } returns SystemVibeRanking.Ready(bookIds = listOf(3))
+            } returns SystemVibeRanking.Ready(
+                bookIds = listOf(3),
+                details = vibeDetails,
+            )
 
             coEvery {
                 booksRemoteDataSource.fetchBooksByIds(ids = any())

@@ -27,6 +27,8 @@ import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListStatsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveListSummariesUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveOwnedBookIdsUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedFeedUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveRecommendedRailsUseCase
+import nl.rhaydus.softcover.core.lists.domain.usecase.ObserveSystemVibeFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RefreshRecommendedFeedUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.RemoveBookFromListUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.ReorderListBooksUseCase
@@ -149,12 +151,21 @@ val listsModule = module {
     }
 
     factory {
-        ObserveRecommendedFeedUseCase(
+        ObserveSystemVibeFeedUseCase(
             getRecommendedBooks = get(),
             observeSystemVibeFetchedAt = get(),
             observeSystemVibeAwaitingGeneration = get(),
+            observeSystemVibeDetails = get(),
             refreshSystemVibeBooks = get(),
         )
+    }
+
+    factory {
+        ObserveRecommendedFeedUseCase(observeSystemVibeFeed = get())
+    }
+
+    factory {
+        ObserveRecommendedRailsUseCase(observeSystemVibeFeed = get())
     }
 
     factory {

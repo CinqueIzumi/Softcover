@@ -39,6 +39,7 @@ internal class UnreleasedCoverOverlaysCollector : ExploreCollector {
                 UnreleasedBadgeModelsSnapshot(
                     featuredUpcomingRelease = it.featuredUpcomingRelease,
                     trendingBooks = it.trendingBooks,
+                    topPicksBooks = it.topPicksBooks,
                     recommendedBooks = it.recommendedBooks,
                     becauseYouReadBooks = it.becauseYouReadBooks,
                     continueSeriesBooks = it.continueSeriesBooks.map { suggestion -> suggestion.book },
@@ -51,6 +52,7 @@ internal class UnreleasedCoverOverlaysCollector : ExploreCollector {
                     it.copy(
                         unreleasedCoverOverlays = (
                             snapshot.trendingBooks +
+                                snapshot.topPicksBooks +
                                 snapshot.recommendedBooks +
                                 snapshot.becauseYouReadBooks +
                                 snapshot.continueSeriesBooks +

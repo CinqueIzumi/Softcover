@@ -25,6 +25,7 @@ class GetRecommendedBooksUseCase internal constructor(
     operator fun invoke(
         vibe: SystemVibe,
         limit: Int,
+        excludedBookIds: Set<Int>,
     ): Flow<List<Book>> = observeSystemVibeBooks(vibe = vibe).flatMapLatest { vibeBooks ->
         if (vibeBooks.isEmpty()) return@flatMapLatest flowOf(emptyList())
 
@@ -35,7 +36,9 @@ class GetRecommendedBooksUseCase internal constructor(
             hiddenRecommendationsRepository.observeHiddenBookIdsAmong(ids = vibeBookIds),
         ) { ownedBookIds, hiddenBookIds ->
             vibeBooks
-                .filterNot { book -> book.id in ownedBookIds || book.id in hiddenBookIds }
+                .filterNot { book ->
+                    book.id in ownedBookIds || book.id in hiddenBookIds || book.id in excludedBookIds
+                }
                 .take(limit)
         }
     }

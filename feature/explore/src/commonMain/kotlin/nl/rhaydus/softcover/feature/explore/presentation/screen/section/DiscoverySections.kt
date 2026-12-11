@@ -11,6 +11,8 @@ import nl.rhaydus.softcover.feature.explore.presentation.action.ExploreAction
 import nl.rhaydus.softcover.feature.explore.presentation.action.OnAddBookToLibraryClickAction
 import nl.rhaydus.softcover.feature.explore.presentation.action.OnRemoveBookFromLibraryClickAction
 import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_FEATURED
+import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_RECOMMENDED
+import nl.rhaydus.softcover.feature.explore.presentation.screen.SURFACE_TOP_PICKS
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreScreenUiState
 
 @Composable
@@ -47,10 +49,28 @@ internal fun DiscoverySections(
 
     Column {
         RecommendedSection(
+            header = state.topPicksHeader,
+            set = state.topPicks.set,
+            visible = state.topPicksVisible,
+            railVisible = state.topPicksRailVisible,
+            coverSurface = SURFACE_TOP_PICKS,
+            onBookClick = onBookClick,
+            runAction = runAction,
+            trailingGap = sectionGap,
+        ) { onCardEvent ->
+            rail(
+                ExploreRail.TOP_PICKS,
+                state.topPicks,
+                onCardEvent,
+            )
+        }
+
+        RecommendedSection(
             header = state.recommendedHeader,
             set = state.recommended.set,
             visible = state.recommendedVisible,
             railVisible = state.recommendedRailVisible,
+            coverSurface = SURFACE_RECOMMENDED,
             onBookClick = onBookClick,
             runAction = runAction,
             trailingGap = sectionGap,

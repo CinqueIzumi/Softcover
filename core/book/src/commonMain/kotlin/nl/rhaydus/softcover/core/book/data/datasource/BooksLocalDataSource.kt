@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.mapper.toModelOrNull
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
+import nl.rhaydus.softcover.core.database.model.SystemVibeEntity
 import nl.rhaydus.softcover.core.database.paging.libraryPagingConfig
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
@@ -38,6 +39,7 @@ import nl.rhaydus.softcover.core.domain.model.ShelfSpot
 import nl.rhaydus.softcover.core.domain.model.ShelfStats
 import nl.rhaydus.softcover.core.domain.model.StatsBook
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UpcomingWindow
@@ -99,6 +101,13 @@ interface BooksLocalDataSource {
     suspend fun markSystemVibeAwaitingGeneration(
         vibe: SystemVibe,
         checkedAt: Instant,
+    )
+
+    fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?>
+
+    suspend fun saveSystemVibeDetails(
+        vibe: SystemVibe,
+        details: SystemVibeDetails,
     )
 
     suspend fun replaceSystemVibeBooks(
@@ -371,6 +380,31 @@ internal class BooksLocalDataSourceImpl(
                 listKey = vibe.toStorageKey(),
                 fetchedAtEpochMillis = checkedAt.toEpochMilliseconds(),
                 awaitingGeneration = true,
+            ),
+        )
+    }
+
+    override fun observeSystemVibeDetails(vibe: SystemVibe): Flow<SystemVibeDetails?> = dao
+        .observeSystemVibe(listKey = vibe.toStorageKey())
+        .map { entity ->
+            entity?.let {
+                SystemVibeDetails(
+                    title = it.title,
+                    description = it.description,
+                )
+            }
+        }
+        .distinctUntilChanged()
+
+    override suspend fun saveSystemVibeDetails(
+        vibe: SystemVibe,
+        details: SystemVibeDetails,
+    ) {
+        dao.upsertSystemVibe(
+            vibe = SystemVibeEntity(
+                listKey = vibe.toStorageKey(),
+                title = details.title,
+                description = details.description,
             ),
         )
     }

@@ -50,6 +50,7 @@ import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelfStatsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveShelvedBookIdsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeAwaitingGenerationUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeBooksUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeDetailsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveTrendingFetchedAtUseCase
@@ -252,6 +253,10 @@ val bookModule = module {
 
     factory {
         ObserveSystemVibeAwaitingGenerationUseCase(booksRepository = get())
+    }
+
+    factory {
+        ObserveSystemVibeDetailsUseCase(booksRepository = get())
     }
 
     factory {

@@ -37,6 +37,7 @@ import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.presentation.model.LibraryTab
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.core.uibinding.session.ConfirmedPause
+import nl.rhaydus.softcover.core.uibinding.vibe.toSectionHeader
 import nl.rhaydus.softcover.feature.library.presentation.collector.MastheadSubtitleStandIn
 import nl.rhaydus.softcover.feature.library.presentation.collector.emptyStatesFor
 import nl.rhaydus.softcover.feature.library.presentation.collector.shelfSidebarFor
@@ -227,7 +228,10 @@ internal data class LibraryUiState(
     val recommendedBooks: ImmutableList<Book> = persistentListOf(),
     val loadingRecommendedBooks: Boolean = true,
     val preparingRecommendedBooks: Boolean = false,
-    val recommendedHeader: SectionHeaderUiModel = SystemVibe.Recommendations.toRecommendedHeader(isLoading = true),
+    val recommendedHeader: SectionHeaderUiModel = null.toSectionHeader(
+        vibe = SystemVibe.Recommendations,
+        isPreparing = false,
+    ),
 
     val recommendedRailByTab: ImmutableMap<String, LibraryRecommendedRail> = persistentMapOf(),
 

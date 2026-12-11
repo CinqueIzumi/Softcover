@@ -64,6 +64,7 @@ import nl.rhaydus.softcover.core.domain.model.ReviewDocument
 import nl.rhaydus.softcover.core.domain.model.ReviewParagraph
 import nl.rhaydus.softcover.core.domain.model.ReviewRun
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UserBook
@@ -1026,6 +1027,11 @@ class BooksRemoteDataSourceImplTest {
 
     @Nested
     inner class FetchSystemVibeRanking {
+        private val details = SystemVibeDetails(
+            title = "Recommendations",
+            description = "Books picked for you based on your reading history.",
+        )
+
         private fun vibeData(
             cachedBookIds: Any,
             booksGeneratedAt: String? = "2026-12-08T08:27:24.000000+00:00",
@@ -1038,6 +1044,14 @@ class BooksRemoteDataSourceImplTest {
                 every {
                     books_generated_at
                 } returns booksGeneratedAt
+
+                every {
+                    title
+                } returns details.title
+
+                every {
+                    description
+                } returns details.description
             }
 
             return mockk {
@@ -1081,7 +1095,7 @@ class BooksRemoteDataSourceImplTest {
         }
 
         @Test
-        fun `returns Generating while Hardcover has not generated the books yet`() = runTest {
+        fun `returns Generating with the vibe's details while Hardcover has not generated the books yet`() = runTest {
             // ----- Arrange -----
             coEvery {
                 apolloClient.safeQuery(
@@ -1100,11 +1114,11 @@ class BooksRemoteDataSourceImplTest {
             )
 
             // ----- Assert -----
-            result shouldBe SystemVibeRanking.Generating
+            result shouldBe SystemVibeRanking.Generating(details = details)
         }
 
         @Test
-        fun `returns the parsed ids capped at the limit`() = runTest {
+        fun `returns the parsed ids capped at the limit with the vibe's details`() = runTest {
             // ----- Arrange -----
             coEvery {
                 apolloClient.safeQuery(
@@ -1120,7 +1134,10 @@ class BooksRemoteDataSourceImplTest {
             )
 
             // ----- Assert -----
-            result shouldBe SystemVibeRanking.Ready(bookIds = listOf(9, 8))
+            result shouldBe SystemVibeRanking.Ready(
+                bookIds = listOf(9, 8),
+                details = details,
+            )
         }
 
         @Test

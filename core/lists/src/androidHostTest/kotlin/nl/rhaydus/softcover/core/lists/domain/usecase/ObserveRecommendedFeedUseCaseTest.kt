@@ -8,13 +8,16 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeAwaitingGenerationUseCase
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeDetailsUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshSystemVibeBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
+import nl.rhaydus.softcover.core.domain.model.SystemVibeDetails
 import nl.rhaydus.softcover.core.lists.domain.model.RecommendedFeed
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -35,6 +38,16 @@ class ObserveRecommendedFeedUseCaseTest {
 
     private val fetchedAt = Instant.fromEpochSeconds(epochSeconds = 1_000)
 
+    private val recommendationDetails = SystemVibeDetails(
+        title = "Recommendations",
+        description = "Books picked for you based on your reading history.",
+    )
+
+    private val topPickDetails = SystemVibeDetails(
+        title = "Top Picks",
+        description = "The most popular books we think you'll love.",
+    )
+
     @BeforeEach
     fun setUp() {
         recommendationBooks = MutableStateFlow(emptyList())
@@ -49,11 +62,21 @@ class ObserveRecommendedFeedUseCaseTest {
         val observeSystemVibeFetchedAt = mockk<ObserveSystemVibeFetchedAtUseCase>()
         val observeSystemVibeAwaitingGeneration = mockk<ObserveSystemVibeAwaitingGenerationUseCase>()
         val refreshSystemVibeBooks = mockk<RefreshSystemVibeBooksUseCase>()
+        val observeSystemVibeDetails = mockk<ObserveSystemVibeDetailsUseCase>()
+
+        every {
+            observeSystemVibeDetails(vibe = SystemVibe.Recommendations)
+        } returns flowOf(recommendationDetails)
+
+        every {
+            observeSystemVibeDetails(vibe = SystemVibe.TopPicks)
+        } returns flowOf(topPickDetails)
 
         every {
             getRecommendedBooks(
                 vibe = SystemVibe.Recommendations,
                 limit = any(),
+                excludedBookIds = any(),
             )
         } returns recommendationBooks
 
@@ -61,6 +84,7 @@ class ObserveRecommendedFeedUseCaseTest {
             getRecommendedBooks(
                 vibe = SystemVibe.TopPicks,
                 limit = any(),
+                excludedBookIds = any(),
             )
         } returns topPickBooks
 
@@ -99,10 +123,13 @@ class ObserveRecommendedFeedUseCaseTest {
         }
 
         useCase = ObserveRecommendedFeedUseCase(
-            getRecommendedBooks = getRecommendedBooks,
-            observeSystemVibeFetchedAt = observeSystemVibeFetchedAt,
-            observeSystemVibeAwaitingGeneration = observeSystemVibeAwaitingGeneration,
-            refreshSystemVibeBooks = refreshSystemVibeBooks,
+            observeSystemVibeFeed = ObserveSystemVibeFeedUseCase(
+                getRecommendedBooks = getRecommendedBooks,
+                observeSystemVibeFetchedAt = observeSystemVibeFetchedAt,
+                observeSystemVibeAwaitingGeneration = observeSystemVibeAwaitingGeneration,
+                observeSystemVibeDetails = observeSystemVibeDetails,
+                refreshSystemVibeBooks = refreshSystemVibeBooks,
+            ),
         )
     }
 
@@ -136,7 +163,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = emptyList(),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
             }
         }
@@ -153,7 +180,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = emptyList(),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -179,7 +206,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(topPick),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.TopPicks,
+                    details = topPickDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -196,6 +223,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 getRecommendedBooks(
                     vibe = SystemVibe.Recommendations,
                     limit = any(),
+                    excludedBookIds = any(),
                 )
             } answers {
                 queries++
@@ -213,7 +241,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(stored),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -239,7 +267,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(recommended),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -260,7 +288,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(topPick),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.TopPicks,
+                    details = topPickDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -280,7 +308,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = emptyList(),
                     isLoading = true,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -304,7 +332,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(topPick),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.TopPicks,
+                    details = topPickDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -322,7 +350,7 @@ class ObserveRecommendedFeedUseCaseTest {
 
             // ----- Act & Assert -----
             useCase(limit = 25).test {
-                awaitItem().source shouldBe SystemVibe.TopPicks
+                awaitItem().details shouldBe topPickDetails
 
                 recommendationBooks.value = listOf(recommended)
 
@@ -330,7 +358,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(recommended),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -357,7 +385,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = emptyList(),
                     isLoading = false,
                     isPreparing = true,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
             }
         }
@@ -393,7 +421,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(topPick),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.TopPicks,
+                    details = topPickDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -419,7 +447,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(recommended),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()
@@ -441,6 +469,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 getRecommendedBooks(
                     vibe = SystemVibe.Recommendations,
                     limit = any(),
+                    excludedBookIds = any(),
                 )
             } answers {
                 val books = if (recommendationAwaitingGeneration.value) emptyList() else listOf(stored)
@@ -457,7 +486,7 @@ class ObserveRecommendedFeedUseCaseTest {
                     books = listOf(stored),
                     isLoading = false,
                     isPreparing = false,
-                    source = SystemVibe.Recommendations,
+                    details = recommendationDetails,
                 )
 
                 cancelAndIgnoreRemainingEvents()

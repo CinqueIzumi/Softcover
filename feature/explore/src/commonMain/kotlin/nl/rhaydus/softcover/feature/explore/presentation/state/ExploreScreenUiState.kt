@@ -23,6 +23,7 @@ import nl.rhaydus.softcover.core.component.topbar.SearchTopBarUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
+import nl.rhaydus.softcover.core.uibinding.vibe.toSectionHeader
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
 import nl.rhaydus.softcover.feature.explore.domain.model.MoodTag
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
@@ -55,6 +56,8 @@ internal data class ExploreScreenUiState(
     // Loading stand-ins until the surface has loaded.
     val trending: BookCardRailUiModel<Book> =
         ExploreRail.TRENDING.toRailModel(set = BookCardSet.standIns(TRENDING_STAND_IN_CARDS)),
+    val topPicks: BookCardRailUiModel<Book> =
+        ExploreRail.TOP_PICKS.toRailModel(set = BookCardSet.standIns(RECOMMENDED_STAND_IN_CARDS)),
     val recommended: BookCardRailUiModel<Book> =
         ExploreRail.RECOMMENDED.toRailModel(set = BookCardSet.standIns(RECOMMENDED_STAND_IN_CARDS)),
     val becauseYouRead: BookCardRailUiModel<Book> =
@@ -77,12 +80,24 @@ internal data class ExploreScreenUiState(
         eyebrow = "Trending this week",
         headline = "What everyone's reading",
     ),
+    val topPicksBooks: ImmutableList<Book> = persistentListOf(),
+    val loadingTopPicksBooks: Boolean = true,
+    val preparingTopPicksBooks: Boolean = false,
+    val topPicksVisible: Boolean = true,
+    val topPicksRailVisible: Boolean = true,
+    val topPicksHeader: SectionHeaderUiModel = null.toSectionHeader(
+        vibe = SystemVibe.TopPicks,
+        isPreparing = false,
+    ),
     val recommendedBooks: ImmutableList<Book> = persistentListOf(),
     val loadingRecommendedBooks: Boolean = true,
     val preparingRecommendedBooks: Boolean = false,
     val recommendedVisible: Boolean = true,
     val recommendedRailVisible: Boolean = true,
-    val recommendedHeader: SectionHeaderUiModel = SystemVibe.Recommendations.toRecommendedHeader(isLoading = true),
+    val recommendedHeader: SectionHeaderUiModel = null.toSectionHeader(
+        vibe = SystemVibe.Recommendations,
+        isPreparing = false,
+    ),
     val continueSeriesBooks: ImmutableList<SeriesSuggestion> = persistentListOf(),
     val loadingContinueSeriesBooks: Boolean = true,
     val upNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(
