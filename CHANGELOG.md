@@ -2,6 +2,16 @@
 
 What changed in each release of Softcover, newest first.
 
+## 3.3.1: Fresh picks
+
+*2026-12-11*
+
+Explore opens on more of what Hardcover picked out for you, and keeps up with a library of any size.
+
+- Top Picks first. Hardcover's Top Picks now open Explore, above Recommended for you, each under the title and description Hardcover gives it. Recommended for you leaves out what Top Picks already show
+- Picks for new readers. When Hardcover has no picks for you yet, Softcover asks it to make some and tells you they are on their way
+- Room for every book. Explore, Reading and the Library stay steady on low-memory phones, however large your library grows
+
 ## 3.3.0: The reading record
 
 *2026-12-08*

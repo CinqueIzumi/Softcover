@@ -55,6 +55,7 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 - See a book's deadline date and the pace it asks of you right on the shelf.
 - **Filter the Library by tag**, your own or Hardcover's, to show only the books that carry a tag or to leave them out.
 - Find a few recommended books on the Want to Read shelf while it is still nearly empty.
+- Scroll a library of any size, even on low-memory phones: shelves load page by page.
 
 ### Reading
 - See currently reading books and audiobooks at a glance.
@@ -74,7 +75,8 @@ A Kotlin Multiplatform app: domain, data, and UI are shared across all three pla
 
 ### Explore
 - Browse trending books on Hardcover.
-- Open Explore on a **Recommended for you** rail built from your Hardcover recommendations, and wave a pick away with *Not for me*.
+- Open Explore on your Hardcover **Top Picks**, followed by a **Recommended for you** rail that leaves out what Top Picks already show, each headed by Hardcover's own title and description, and wave a pick away with *Not for me*.
+- Hardcover prepares picks for readers who have none yet, and Explore says so while they are on their way.
 - Pick up where you left off with an **Up next in your series** shelf for series you're partway through.
 - Hide a suggestion you're not interested in — a single book or a whole series — and the series moves on to the next entry.
 - Review everything you've hidden on the **Hidden suggestions** screen, recommended picks included, and unblock it to bring it back.
@@ -182,6 +184,7 @@ Softcover keeps only its brand layer (tokens, the `SoftcoverIcon` catalog, brand
 | [Apollo](https://www.apollographql.com/docs/kotlin) | 5.0.0 | Multiplatform GraphQL API client |
 | [Apollo Normalized Cache](https://github.com/apollographql/apollo-kotlin-normalized-cache) | 1.0.5 | Normalized in-memory GraphQL cache — cache-first reads and list→detail redirects |
 | [Room](https://developer.android.com/jetpack/androidx/releases/room) | 2.7.2 | Local database for caching books (KMP, bundled SQLite driver) |
+| [Paging](https://developer.android.com/jetpack/androidx/releases/paging) | 3.5.3 | Multiplatform paging of library-sized Room queries into Compose lists |
 | [DataStore](https://developer.android.com/jetpack/androidx/releases/datastore) | 1.2.1 | Key-value storage for settings and search history (okio-backed) |
 | [okio](https://square.github.io/okio/) | 3.9.1 | Multiplatform file I/O |
 | [kotlinx-serialization](https://github.com/Kotlin/kotlinx.serialization) | 1.9.0 | JSON serialization |
