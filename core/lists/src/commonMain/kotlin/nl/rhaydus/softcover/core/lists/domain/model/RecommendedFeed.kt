@@ -10,5 +10,6 @@ import nl.rhaydus.softcover.core.domain.model.SystemVibe
 data class RecommendedFeed(
     val books: List<Book>,
     val isLoading: Boolean,
+    val isPreparing: Boolean,
     val source: SystemVibe,
 )

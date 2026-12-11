@@ -1261,6 +1261,12 @@ interface BookDao {
     @Query("SELECT fetchedAtEpochMillis FROM ranked_list_meta WHERE listKey = :listKey")
     suspend fun getRankedListFetchedAt(listKey: String): Long?
 
+    @Query("SELECT awaitingGeneration FROM ranked_list_meta WHERE listKey = :listKey")
+    fun observeRankedListAwaitingGeneration(listKey: String): Flow<Boolean?>
+
+    @Query("SELECT awaitingGeneration FROM ranked_list_meta WHERE listKey = :listKey")
+    suspend fun getRankedListAwaitingGeneration(listKey: String): Boolean?
+
     @Transaction
     @Query(
         """

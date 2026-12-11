@@ -50,6 +50,7 @@ internal fun DiscoverySections(
             header = state.recommendedHeader,
             set = state.recommended.set,
             visible = state.recommendedVisible,
+            railVisible = state.recommendedRailVisible,
             onBookClick = onBookClick,
             runAction = runAction,
             trailingGap = sectionGap,

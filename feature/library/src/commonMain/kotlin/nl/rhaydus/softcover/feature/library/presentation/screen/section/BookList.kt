@@ -93,7 +93,7 @@ internal fun BookList(
 
                 RecommendedRail(
                     header = state.recommendedHeader,
-                    rail = recommendedRail.rail,
+                    model = recommendedRail,
                     onBookClick = onBookClick,
                     runAction = runAction,
                 )
@@ -484,7 +484,7 @@ internal fun BookList(
             ) {
                 RecommendedRail(
                     header = state.recommendedHeader,
-                    rail = recommendedRail.rail,
+                    model = recommendedRail,
                     onBookClick = onBookClick,
                     runAction = runAction,
                 )

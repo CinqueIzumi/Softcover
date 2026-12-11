@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.book.data.datasource.BookNotFoundException
 import nl.rhaydus.softcover.core.book.data.datasource.BooksLocalDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.BooksRemoteDataSource
 import nl.rhaydus.softcover.core.book.data.datasource.ProgressHistoryLocalDataSource
+import nl.rhaydus.softcover.core.book.data.datasource.SystemVibeRanking
 import nl.rhaydus.softcover.core.book.data.mapper.toDatePeriod
 import nl.rhaydus.softcover.core.book.data.sync.UserBookCacheGate
 import nl.rhaydus.softcover.core.book.domain.model.BookImport
@@ -87,6 +88,8 @@ internal class BooksRepositoryImpl(
     private val recentRefreshMutexes = RecentWindow.entries.associateWith { Mutex() }
 
     private val systemVibeRefreshMutexes = SystemVibe.entries.associateWith { Mutex() }
+
+    private val ensureSystemVibesMutex = Mutex()
 
     private val upcomingRefreshMutexes = UpcomingWindow.entries.associateWith { Mutex() }
 
@@ -558,20 +561,26 @@ internal class BooksRepositoryImpl(
     override fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?> =
         booksLocalDataSource.observeSystemVibeFetchedAt(vibe = vibe)
 
+    override fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean> =
+        booksLocalDataSource.observeSystemVibeAwaitingGeneration(vibe = vibe)
+
     override suspend fun refreshSystemVibeBooks(
         vibe: SystemVibe,
         maxAge: Duration,
     ) = systemVibeRefreshMutexes.getValue(vibe).withLock {
         refreshRankedBooks(
             maxAge = maxAge,
-            getFetchedAt = { booksLocalDataSource.getSystemVibeFetchedAt(vibe = vibe) },
-            fetchIds = {
-                booksRemoteDataSource
-                    .fetchSystemVibeBookIds(
-                        vibe = vibe,
-                        limit = RECOMMENDED_BOOKS_LIMIT,
-                    )
-                    .orEmpty()
+            getFetchedAt = {
+                booksLocalDataSource
+                    .getSystemVibeFetchedAt(vibe = vibe)
+                    .takeUnless { booksLocalDataSource.isSystemVibeAwaitingGeneration(vibe = vibe) }
+            },
+            fetchIds = { fetchSystemVibeBookIds(vibe = vibe) },
+            onNotReady = { now ->
+                booksLocalDataSource.markSystemVibeAwaitingGeneration(
+                    vibe = vibe,
+                    checkedAt = now,
+                )
             },
             idsToKeepOnEmptyResponse = { booksLocalDataSource.getSystemVibeBookIds(vibe = vibe) },
             cachedRankedIds = { booksLocalDataSource.getSystemVibeBookIds(vibe = vibe) },
@@ -585,6 +594,30 @@ internal class BooksRepositoryImpl(
             },
         )
     }
+
+    private suspend fun fetchSystemVibeBookIds(vibe: SystemVibe): List<Int>? {
+        val ranking = booksRemoteDataSource.fetchSystemVibeRanking(
+            vibe = vibe,
+            limit = RECOMMENDED_BOOKS_LIMIT,
+        )
+
+        if (ranking != SystemVibeRanking.Missing) return ranking.readyBookIds()
+
+        return ensureSystemVibesMutex.withLock {
+            val recheckedRanking = booksRemoteDataSource.fetchSystemVibeRanking(
+                vibe = vibe,
+                limit = RECOMMENDED_BOOKS_LIMIT,
+            )
+
+            if (recheckedRanking == SystemVibeRanking.Missing) {
+                booksRemoteDataSource.ensureSystemVibes()
+            }
+
+            recheckedRanking.readyBookIds()
+        }
+    }
+
+    private fun SystemVibeRanking.readyBookIds(): List<Int>? = (this as? SystemVibeRanking.Ready)?.bookIds
 
     override fun observeUpcomingBooks(window: UpcomingWindow): Flow<List<Book>> =
         booksLocalDataSource.observeUpcomingBooks(window = window)
@@ -627,7 +660,8 @@ internal class BooksRepositoryImpl(
     private suspend fun refreshRankedBooks(
         maxAge: Duration,
         getFetchedAt: suspend () -> Instant?,
-        fetchIds: suspend () -> List<Int>,
+        fetchIds: suspend () -> List<Int>?,
+        onNotReady: (suspend (now: Instant) -> Unit)? = null,
         idsToKeepOnEmptyResponse: (suspend () -> List<Int>)? = null,
         cachedRankedIds: (suspend () -> List<Int>)? = null,
         replace: suspend (rankedIds: List<Int>, books: List<Book>, now: Instant) -> Unit,
@@ -642,7 +676,15 @@ internal class BooksRepositoryImpl(
             return
         }
 
-        val rankedIds = fetchIds().distinct()
+        val fetchedIds = fetchIds()
+
+        if (fetchedIds == null) {
+            onNotReady?.invoke(now)
+
+            return
+        }
+
+        val rankedIds = fetchedIds.distinct()
 
         // A cached ranking outlives an empty response, which is more likely transient than a feed that emptied.
         // A feed whose entries expire passes the ids still worth keeping.

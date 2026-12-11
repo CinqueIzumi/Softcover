@@ -1,9 +1,13 @@
 type AuthorIdType {
   author: authors
 
+  dropped_fields: [String]
+
   errors: [String]
 
   id: Int
+
+  warnings: [String]
 }
 
 input AuthorInputType {
@@ -14,6 +18,8 @@ input AuthorInputType {
   born_date: date
 
   born_year: Int
+
+  country_id: Int
 
   curation_status: String
 
@@ -85,6 +91,8 @@ input BookDtoInput {
 
   language_id: Int
 
+  no_isbn: Boolean
+
   page_count: Int
 
   publisher_id: Int
@@ -132,8 +140,56 @@ input BookDtoType {
   title: String
 }
 
+type BookGrowthEntryType {
+  book: books
+
+  book_id: Int!
+
+  current_count: Int!
+
+  gained: Int!
+
+  history: [BookGrowthHistoryPointType]
+
+  percent: Float
+
+  prior_count: Int
+
+  score: Float!
+
+  start_count: Int!
+
+  start_on: date!
+}
+
+type BookGrowthHistoryPointType {
+  count: Int!
+
+  date: date!
+}
+
+type BookGrowthType {
+  as_of: date
+
+  books: [BookGrowthEntryType]
+
+  error: String
+
+  since: date
+}
+
+enum BookGrowthWindow {
+  month
+
+  week
+
+  year
+}
+
 type BookIdType {
   book: books
+
+  dropped_fields: [String]
 
   errors: [String]
 
@@ -246,9 +302,13 @@ input CharacterDtoInput {
 type CharacterIdType {
   character: characters
 
+  dropped_fields: [String]
+
   errors: [String]
 
   id: Int
+
+  warnings: [String]
 }
 
 input CharacterInput {
@@ -311,6 +371,16 @@ input ContributionInputType {
   contributor_role_id: Int
 
   contributor_specialization_id: Int
+
+  primary_override: ContributionPrimaryOverride
+}
+
+enum ContributionPrimaryOverride {
+  inherit
+
+  not_primary
+
+  primary
 }
 
 input CreateBookFromPlatformInput {
@@ -341,6 +411,8 @@ input DatesReadInput {
   finished_at_precision: Int
 
   id: Int
+
+  progress: Float
 
   progress_pages: Int
 
@@ -386,6 +458,10 @@ input DynamicSignalInput {
 }
 
 type EditionIdType {
+  created: Boolean
+
+  dropped_fields: [String]
+
   edition: editions
 
   errors: [String]
@@ -614,6 +690,39 @@ scalar Int
 """
 Boolean expression to compare columns of type "Int". All fields are combined with logical 'AND'.
 """
+input Int_array_comparison_exp {
+  """
+  is the array contained in the given array value
+  """
+  _contained_in: [Int!]
+
+  """
+  does the array contain the given value
+  """
+  _contains: [Int!]
+
+  _eq: [Int!]
+
+  _gt: [Int!]
+
+  _gte: [Int!]
+
+  _in: [[Int!]!]
+
+  _is_null: Boolean
+
+  _lt: [Int!]
+
+  _lte: [Int!]
+
+  _neq: [Int!]
+
+  _nin: [[Int!]!]
+}
+
+"""
+Boolean expression to compare columns of type "Int". All fields are combined with logical 'AND'.
+"""
 input Int_comparison_exp {
   _eq: Int
 
@@ -751,11 +860,31 @@ type NewsletterStatusType {
 }
 
 type OptionalEditionIdType {
+  created: Boolean
+
   edition: editions
 
   errors: [String]
 
   id: Int
+
+  matched_by: String
+
+  throttled: Boolean
+}
+
+type PinDeleteType {
+  success: Boolean!
+}
+
+type PinIdType {
+  errors: [String]
+
+  id: Int
+
+  pin: pins
+
+  position: Int
 }
 
 input PromptAnswerCreateInput {
@@ -789,17 +918,23 @@ type PromptIdType {
 }
 
 type PublisherIdType {
+  dropped_fields: [String]
+
   errors: [String]
 
   id: Int
 
   publisher: publishers
+
+  warnings: [String]
 }
 
 input PublisherInputType {
   canonical_id: Int
 
   curation_status: String
+
+  description: String
 
   locked: Boolean
 
@@ -905,11 +1040,15 @@ type SearchOutput {
 }
 
 type SeriesIdType {
+  dropped_fields: [String]
+
   errors: [String]
 
   id: Int
 
   series: series
+
+  warnings: [String]
 }
 
 input SeriesIdentifiersInput {
@@ -1041,6 +1180,10 @@ type SuccessType {
   success: Boolean!
 }
 
+type SystemVibesType {
+  ids: [Int!]!
+}
+
 input TagsDtoInput {
   ContentWarning: [DtoTag]
 
@@ -1094,6 +1237,8 @@ input UserBookCreateInput {
 
   first_started_reading_date: date
 
+  imported: Boolean
+
   last_read_date: date
 
   media_url: String
@@ -1120,6 +1265,8 @@ input UserBookCreateInput {
 
   reviewed_at: date
 
+  source: UserBookSourceSlug
+
   sponsored_review: Boolean
 
   status_id: Int
@@ -1129,6 +1276,8 @@ input UserBookCreateInput {
   user_date: date
 
   user_start_date: date
+
+  viewed_edition_id: Int
 }
 
 type UserBookDeleteType {
@@ -1155,6 +1304,44 @@ type UserBookReadIdType {
   id: Int
 
   user_book_read: user_book_reads
+}
+
+enum UserBookSourceSlug {
+  author
+
+  book_page
+
+  club
+
+  discover
+
+  discussion
+
+  feed
+
+  home
+
+  list
+
+  other
+
+  profile
+
+  prompt
+
+  search
+
+  series
+
+  similar
+
+  trending
+
+  upcoming
+
+  vibes
+
+  wrapped
 }
 
 input UserBookUpdateInput {
@@ -1221,6 +1408,28 @@ type UserIdType {
   id: Int
 
   user: users
+}
+
+type UserSettingsIdType {
+  errors: [String]
+
+  id: Int
+
+  user_setting: user_settings
+}
+
+input UserSettingsInput {
+  new_release_language_ids: [Int!]
+
+  new_release_reading_format_ids: [Int!]
+
+  pricing_country_code: String
+
+  pricing_currency: String
+
+  pricing_reading_format_ids: [Int!]
+
+  pricing_store_ids: [Int!]
 }
 
 type ValidateReceiptType {
@@ -1849,6 +2058,13 @@ type authors {
   """
   An object relationship
   """
+  country: countries
+
+  country_id: Int
+
+  """
+  An object relationship
+  """
   creator: users
 
   death_date: date
@@ -1936,6 +2152,8 @@ input authors_avg_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_year: order_by
 
   gender_id: order_by
@@ -1982,6 +2200,10 @@ input authors_bool_exp {
   contributions: contributions_bool_exp
 
   contributions_aggregate: contributions_aggregate_bool_exp
+
+  country: countries_bool_exp
+
+  country_id: Int_comparison_exp
 
   creator: users_bool_exp
 
@@ -2044,6 +2266,8 @@ input authors_max_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_date: order_by
 
   death_year: order_by
@@ -2090,6 +2314,8 @@ input authors_min_order_by {
   born_year: order_by
 
   canonical_id: order_by
+
+  country_id: order_by
 
   death_date: order_by
 
@@ -2147,6 +2373,10 @@ input authors_order_by {
   canonical_id: order_by
 
   contributions_aggregate: contributions_aggregate_order_by
+
+  country: countries_order_by
+
+  country_id: order_by
 
   creator: users_order_by
 
@@ -2236,6 +2466,11 @@ enum authors_select_column {
   column name
   """
   canonical_id
+
+  """
+  column name
+  """
+  country_id
 
   """
   column name
@@ -2350,6 +2585,8 @@ input authors_stddev_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_year: order_by
 
   gender_id: order_by
@@ -2375,6 +2612,8 @@ input authors_stddev_pop_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_year: order_by
 
   gender_id: order_by
@@ -2399,6 +2638,8 @@ input authors_stddev_samp_order_by {
   born_year: order_by
 
   canonical_id: order_by
+
+  country_id: order_by
 
   death_year: order_by
 
@@ -2447,6 +2688,8 @@ input authors_stream_cursor_value_input {
   cached_image: jsonb
 
   canonical_id: Int
+
+  country_id: Int
 
   death_date: date
 
@@ -2501,6 +2744,8 @@ input authors_sum_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_year: order_by
 
   gender_id: order_by
@@ -2525,6 +2770,8 @@ input authors_var_pop_order_by {
   born_year: order_by
 
   canonical_id: order_by
+
+  country_id: order_by
 
   death_year: order_by
 
@@ -2551,6 +2798,8 @@ input authors_var_samp_order_by {
 
   canonical_id: order_by
 
+  country_id: order_by
+
   death_year: order_by
 
   gender_id: order_by
@@ -2575,6 +2824,8 @@ input authors_variance_order_by {
   born_year: order_by
 
   canonical_id: order_by
+
+  country_id: order_by
 
   death_year: order_by
 
@@ -4479,113 +4730,6 @@ input book_statuses_stream_cursor_value_input {
   id: smallint
 
   name: String
-}
-
-"""
-columns and relationships of "bookles"
-"""
-type bookles {
-  """
-  An object relationship
-  """
-  book: books
-
-  book_id: Int
-
-  created_at: timestamp
-
-  date: date
-
-  id: bigint!
-}
-
-"""
-Boolean expression to filter rows from the table "bookles". All fields are combined with a logical 'AND'.
-"""
-input bookles_bool_exp {
-  _and: [bookles_bool_exp!]
-
-  _not: bookles_bool_exp
-
-  _or: [bookles_bool_exp!]
-
-  book: books_bool_exp
-
-  book_id: Int_comparison_exp
-
-  created_at: timestamp_comparison_exp
-
-  date: date_comparison_exp
-
-  id: bigint_comparison_exp
-}
-
-"""
-Ordering options when selecting data from "bookles".
-"""
-input bookles_order_by {
-  book: books_order_by
-
-  book_id: order_by
-
-  created_at: order_by
-
-  date: order_by
-
-  id: order_by
-}
-
-"""
-select columns of table "bookles"
-"""
-enum bookles_select_column {
-  """
-  column name
-  """
-  book_id
-
-  """
-  column name
-  """
-  created_at
-
-  """
-  column name
-  """
-  date
-
-  """
-  column name
-  """
-  id
-}
-
-"""
-Streaming cursor of the table "bookles"
-"""
-input bookles_stream_cursor_input {
-  """
-  Stream column input with initial value
-  """
-  initial_value: bookles_stream_cursor_value_input!
-
-  """
-  cursor ordering
-  """
-  ordering: cursor_ordering
-}
-
-"""
-Initial value of the column from where the streaming should start
-"""
-input bookles_stream_cursor_value_input {
-  book_id: Int
-
-  created_at: timestamp
-
-  date: date
-
-  id: bigint
 }
 
 """
@@ -7707,8 +7851,6 @@ input type for updating data in table "collection_import_results"
 """
 input collection_import_results_set_input {
   report: Int
-
-  state: String
 }
 
 """
@@ -7904,6 +8046,8 @@ type collection_imports {
 
   total_count: Int!
 
+  unmatched_count: Int!
+
   updated_at: timestamptz
 
   """
@@ -7961,6 +8105,8 @@ input collection_imports_avg_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   user_id: order_by
 }
 
@@ -8012,6 +8158,8 @@ input collection_imports_bool_exp {
 
   total_count: Int_comparison_exp
 
+  unmatched_count: Int_comparison_exp
+
   updated_at: timestamptz_comparison_exp
 
   user: users_bool_exp
@@ -8053,6 +8201,8 @@ input collection_imports_max_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   updated_at: order_by
 
   user_id: order_by
@@ -8091,6 +8241,8 @@ input collection_imports_min_order_by {
   tag_resolution: order_by
 
   total_count: order_by
+
+  unmatched_count: order_by
 
   updated_at: order_by
 
@@ -8138,6 +8290,8 @@ input collection_imports_order_by {
   tag_resolution: order_by
 
   total_count: order_by
+
+  unmatched_count: order_by
 
   updated_at: order_by
 
@@ -8243,6 +8397,11 @@ enum collection_imports_select_column {
   """
   column name
   """
+  unmatched_count
+
+  """
+  column name
+  """
   updated_at
 
   """
@@ -8271,6 +8430,8 @@ input collection_imports_stddev_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   user_id: order_by
 }
 
@@ -8294,6 +8455,8 @@ input collection_imports_stddev_pop_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   user_id: order_by
 }
 
@@ -8316,6 +8479,8 @@ input collection_imports_stddev_samp_order_by {
   tag_resolution: order_by
 
   total_count: order_by
+
+  unmatched_count: order_by
 
   user_id: order_by
 }
@@ -8375,6 +8540,8 @@ input collection_imports_stream_cursor_value_input {
 
   total_count: Int
 
+  unmatched_count: Int
+
   updated_at: timestamptz
 
   user_id: Int
@@ -8400,6 +8567,8 @@ input collection_imports_sum_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   user_id: order_by
 }
 
@@ -8422,6 +8591,8 @@ input collection_imports_var_pop_order_by {
   tag_resolution: order_by
 
   total_count: order_by
+
+  unmatched_count: order_by
 
   user_id: order_by
 }
@@ -8446,6 +8617,8 @@ input collection_imports_var_samp_order_by {
 
   total_count: order_by
 
+  unmatched_count: order_by
+
   user_id: order_by
 }
 
@@ -8468,6 +8641,8 @@ input collection_imports_variance_order_by {
   tag_resolution: order_by
 
   total_count: order_by
+
+  unmatched_count: order_by
 
   user_id: order_by
 }
@@ -8517,6 +8692,8 @@ type contributions {
 
   id: bigint!
 
+  primary_override: Boolean
+
   updated_at: timestamp!
 }
 
@@ -8530,7 +8707,31 @@ type contributions_aggregate {
 }
 
 input contributions_aggregate_bool_exp {
+  bool_and: contributions_aggregate_bool_exp_bool_and
+
+  bool_or: contributions_aggregate_bool_exp_bool_or
+
   count: contributions_aggregate_bool_exp_count
+}
+
+input contributions_aggregate_bool_exp_bool_and {
+  arguments: contributions_select_column_contributions_aggregate_bool_exp_bool_and_arguments_columns!
+
+  distinct: Boolean
+
+  filter: contributions_bool_exp
+
+  predicate: Boolean_comparison_exp!
+}
+
+input contributions_aggregate_bool_exp_bool_or {
+  arguments: contributions_select_column_contributions_aggregate_bool_exp_bool_or_arguments_columns!
+
+  distinct: Boolean
+
+  filter: contributions_bool_exp
+
+  predicate: Boolean_comparison_exp!
 }
 
 input contributions_aggregate_bool_exp_count {
@@ -8663,6 +8864,8 @@ input contributions_bool_exp {
 
   id: bigint_comparison_exp
 
+  primary_override: Boolean_comparison_exp
+
   updated_at: timestamp_comparison_exp
 }
 
@@ -8788,6 +8991,8 @@ input contributions_order_by {
 
   id: order_by
 
+  primary_override: order_by
+
   updated_at: order_by
 }
 
@@ -8838,7 +9043,32 @@ enum contributions_select_column {
   """
   column name
   """
+  primary_override
+
+  """
+  column name
+  """
   updated_at
+}
+
+"""
+select "contributions_aggregate_bool_exp_bool_and_arguments_columns" columns of table "contributions"
+"""
+enum contributions_select_column_contributions_aggregate_bool_exp_bool_and_arguments_columns {
+  """
+  column name
+  """
+  primary_override
+}
+
+"""
+select "contributions_aggregate_bool_exp_bool_or_arguments_columns" columns of table "contributions"
+"""
+enum contributions_select_column_contributions_aggregate_bool_exp_bool_or_arguments_columns {
+  """
+  column name
+  """
+  primary_override
 }
 
 """
@@ -8965,6 +9195,8 @@ input contributions_stream_cursor_value_input {
   created_at: timestamp
 
   id: bigint
+
+  primary_override: Boolean
 
   updated_at: timestamp
 }
@@ -9093,6 +9325,11 @@ input contributions_variance_order_by {
 columns and relationships of "contributor_role_categories"
 """
 type contributor_role_categories {
+  """
+  An array relationship
+  """
+  contributor_roles("distinct select on columns" distinct_on: [contributor_roles_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_roles_order_by!], "filter the rows returned" where: contributor_roles_bool_exp): [contributor_roles!]!
+
   group: Int!
 
   id: Int!
@@ -9110,6 +9347,8 @@ input contributor_role_categories_bool_exp {
 
   _or: [contributor_role_categories_bool_exp!]
 
+  contributor_roles: contributor_roles_bool_exp
+
   group: Int_comparison_exp
 
   id: Int_comparison_exp
@@ -9121,6 +9360,8 @@ input contributor_role_categories_bool_exp {
 Ordering options when selecting data from "contributor_role_categories".
 """
 input contributor_role_categories_order_by {
+  contributor_roles_aggregate: contributor_roles_aggregate_order_by
+
   group: order_by
 
   id: order_by
@@ -9180,7 +9421,17 @@ columns and relationships of "contributor_role_specializations"
 type contributor_role_specializations {
   blurb: String
 
+  """
+  An object relationship
+  """
+  contributor_role: contributor_roles
+
   contributor_role_id: Int!
+
+  """
+  An object relationship
+  """
+  contributor_specialization: contributor_specializations
 
   contributor_specialization_id: Int!
 
@@ -9188,7 +9439,49 @@ type contributor_role_specializations {
 
   id: Int!
 
+  librarian_instructions: String
+
   primary: Boolean
+
+  quick_list("JSON select path" path: String): jsonb!
+}
+
+"""
+order by aggregate values of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_aggregate_order_by {
+  avg: contributor_role_specializations_avg_order_by
+
+  count: order_by
+
+  max: contributor_role_specializations_max_order_by
+
+  min: contributor_role_specializations_min_order_by
+
+  stddev: contributor_role_specializations_stddev_order_by
+
+  stddev_pop: contributor_role_specializations_stddev_pop_order_by
+
+  stddev_samp: contributor_role_specializations_stddev_samp_order_by
+
+  sum: contributor_role_specializations_sum_order_by
+
+  var_pop: contributor_role_specializations_var_pop_order_by
+
+  var_samp: contributor_role_specializations_var_samp_order_by
+
+  variance: contributor_role_specializations_variance_order_by
+}
+
+"""
+order by avg() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_avg_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9203,7 +9496,11 @@ input contributor_role_specializations_bool_exp {
 
   blurb: String_comparison_exp
 
+  contributor_role: contributor_roles_bool_exp
+
   contributor_role_id: Int_comparison_exp
+
+  contributor_specialization: contributor_specializations_bool_exp
 
   contributor_specialization_id: Int_comparison_exp
 
@@ -9211,13 +9508,17 @@ input contributor_role_specializations_bool_exp {
 
   id: Int_comparison_exp
 
+  librarian_instructions: String_comparison_exp
+
   primary: Boolean_comparison_exp
+
+  quick_list: jsonb_comparison_exp
 }
 
 """
-Ordering options when selecting data from "contributor_role_specializations".
+order by max() on columns of table "contributor_role_specializations"
 """
-input contributor_role_specializations_order_by {
+input contributor_role_specializations_max_order_by {
   blurb: order_by
 
   contributor_role_id: order_by
@@ -9228,7 +9529,49 @@ input contributor_role_specializations_order_by {
 
   id: order_by
 
+  librarian_instructions: order_by
+}
+
+"""
+order by min() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_min_order_by {
+  blurb: order_by
+
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  description: order_by
+
+  id: order_by
+
+  librarian_instructions: order_by
+}
+
+"""
+Ordering options when selecting data from "contributor_role_specializations".
+"""
+input contributor_role_specializations_order_by {
+  blurb: order_by
+
+  contributor_role: contributor_roles_order_by
+
+  contributor_role_id: order_by
+
+  contributor_specialization: contributor_specializations_order_by
+
+  contributor_specialization_id: order_by
+
+  description: order_by
+
+  id: order_by
+
+  librarian_instructions: order_by
+
   primary: order_by
+
+  quick_list: order_by
 }
 
 """
@@ -9263,7 +9606,50 @@ enum contributor_role_specializations_select_column {
   """
   column name
   """
+  librarian_instructions
+
+  """
+  column name
+  """
   primary
+
+  """
+  column name
+  """
+  quick_list
+}
+
+"""
+order by stddev() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_stddev_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
+}
+
+"""
+order by stddev_pop() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_stddev_pop_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
+}
+
+"""
+order by stddev_samp() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_stddev_samp_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9295,7 +9681,55 @@ input contributor_role_specializations_stream_cursor_value_input {
 
   id: Int
 
+  librarian_instructions: String
+
   primary: Boolean
+
+  quick_list: jsonb
+}
+
+"""
+order by sum() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_sum_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
+}
+
+"""
+order by var_pop() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_var_pop_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
+}
+
+"""
+order by var_samp() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_var_samp_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
+}
+
+"""
+order by variance() on columns of table "contributor_role_specializations"
+"""
+input contributor_role_specializations_variance_order_by {
+  contributor_role_id: order_by
+
+  contributor_specialization_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9304,19 +9738,67 @@ columns and relationships of "contributor_roles"
 type contributor_roles {
   blurb: String
 
+  """
+  An object relationship
+  """
+  contributor_role_category: contributor_role_categories
+
   contributor_role_category_id: Int!
+
+  """
+  An array relationship
+  """
+  contributor_role_specializations("distinct select on columns" distinct_on: [contributor_role_specializations_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_role_specializations_order_by!], "filter the rows returned" where: contributor_role_specializations_bool_exp): [contributor_role_specializations!]!
 
   description: String
 
   id: Int!
 
-  important: Int!
+  librarian_instructions: String
 
   name: String!
 
   primary: Boolean!
 
+  quick_list("JSON select path" path: String): jsonb!
+
   slug: String
+}
+
+"""
+order by aggregate values of table "contributor_roles"
+"""
+input contributor_roles_aggregate_order_by {
+  avg: contributor_roles_avg_order_by
+
+  count: order_by
+
+  max: contributor_roles_max_order_by
+
+  min: contributor_roles_min_order_by
+
+  stddev: contributor_roles_stddev_order_by
+
+  stddev_pop: contributor_roles_stddev_pop_order_by
+
+  stddev_samp: contributor_roles_stddev_samp_order_by
+
+  sum: contributor_roles_sum_order_by
+
+  var_pop: contributor_roles_var_pop_order_by
+
+  var_samp: contributor_roles_var_samp_order_by
+
+  variance: contributor_roles_variance_order_by
+}
+
+"""
+order by avg() on columns of table "contributor_roles"
+"""
+input contributor_roles_avg_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9331,25 +9813,31 @@ input contributor_roles_bool_exp {
 
   blurb: String_comparison_exp
 
+  contributor_role_category: contributor_role_categories_bool_exp
+
   contributor_role_category_id: Int_comparison_exp
+
+  contributor_role_specializations: contributor_role_specializations_bool_exp
 
   description: String_comparison_exp
 
   id: Int_comparison_exp
 
-  important: Int_comparison_exp
+  librarian_instructions: String_comparison_exp
 
   name: String_comparison_exp
 
   primary: Boolean_comparison_exp
 
+  quick_list: jsonb_comparison_exp
+
   slug: String_comparison_exp
 }
 
 """
-Ordering options when selecting data from "contributor_roles".
+order by max() on columns of table "contributor_roles"
 """
-input contributor_roles_order_by {
+input contributor_roles_max_order_by {
   blurb: order_by
 
   contributor_role_category_id: order_by
@@ -9358,11 +9846,55 @@ input contributor_roles_order_by {
 
   id: order_by
 
-  important: order_by
+  librarian_instructions: order_by
+
+  name: order_by
+
+  slug: order_by
+}
+
+"""
+order by min() on columns of table "contributor_roles"
+"""
+input contributor_roles_min_order_by {
+  blurb: order_by
+
+  contributor_role_category_id: order_by
+
+  description: order_by
+
+  id: order_by
+
+  librarian_instructions: order_by
+
+  name: order_by
+
+  slug: order_by
+}
+
+"""
+Ordering options when selecting data from "contributor_roles".
+"""
+input contributor_roles_order_by {
+  blurb: order_by
+
+  contributor_role_category: contributor_role_categories_order_by
+
+  contributor_role_category_id: order_by
+
+  contributor_role_specializations_aggregate: contributor_role_specializations_aggregate_order_by
+
+  description: order_by
+
+  id: order_by
+
+  librarian_instructions: order_by
 
   name: order_by
 
   primary: order_by
+
+  quick_list: order_by
 
   slug: order_by
 }
@@ -9394,7 +9926,7 @@ enum contributor_roles_select_column {
   """
   column name
   """
-  important
+  librarian_instructions
 
   """
   column name
@@ -9409,7 +9941,39 @@ enum contributor_roles_select_column {
   """
   column name
   """
+  quick_list
+
+  """
+  column name
+  """
   slug
+}
+
+"""
+order by stddev() on columns of table "contributor_roles"
+"""
+input contributor_roles_stddev_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
+}
+
+"""
+order by stddev_pop() on columns of table "contributor_roles"
+"""
+input contributor_roles_stddev_pop_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
+}
+
+"""
+order by stddev_samp() on columns of table "contributor_roles"
+"""
+input contributor_roles_stddev_samp_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9439,13 +10003,51 @@ input contributor_roles_stream_cursor_value_input {
 
   id: Int
 
-  important: Int
+  librarian_instructions: String
 
   name: String
 
   primary: Boolean
 
+  quick_list: jsonb
+
   slug: String
+}
+
+"""
+order by sum() on columns of table "contributor_roles"
+"""
+input contributor_roles_sum_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
+}
+
+"""
+order by var_pop() on columns of table "contributor_roles"
+"""
+input contributor_roles_var_pop_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
+}
+
+"""
+order by var_samp() on columns of table "contributor_roles"
+"""
+input contributor_roles_var_samp_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
+}
+
+"""
+order by variance() on columns of table "contributor_roles"
+"""
+input contributor_roles_variance_order_by {
+  contributor_role_category_id: order_by
+
+  id: order_by
 }
 
 """
@@ -9454,9 +10056,16 @@ columns and relationships of "contributor_specializations"
 type contributor_specializations {
   blurb: String
 
+  """
+  An array relationship
+  """
+  contributor_role_specializations("distinct select on columns" distinct_on: [contributor_role_specializations_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_role_specializations_order_by!], "filter the rows returned" where: contributor_role_specializations_bool_exp): [contributor_role_specializations!]!
+
   description: String
 
   id: Int!
+
+  librarian_instructions: String
 
   name: String!
 }
@@ -9473,9 +10082,13 @@ input contributor_specializations_bool_exp {
 
   blurb: String_comparison_exp
 
+  contributor_role_specializations: contributor_role_specializations_bool_exp
+
   description: String_comparison_exp
 
   id: Int_comparison_exp
+
+  librarian_instructions: String_comparison_exp
 
   name: String_comparison_exp
 }
@@ -9486,9 +10099,13 @@ Ordering options when selecting data from "contributor_specializations".
 input contributor_specializations_order_by {
   blurb: order_by
 
+  contributor_role_specializations_aggregate: contributor_role_specializations_aggregate_order_by
+
   description: order_by
 
   id: order_by
+
+  librarian_instructions: order_by
 
   name: order_by
 }
@@ -9511,6 +10128,11 @@ enum contributor_specializations_select_column {
   column name
   """
   id
+
+  """
+  column name
+  """
+  librarian_instructions
 
   """
   column name
@@ -9542,6 +10164,8 @@ input contributor_specializations_stream_cursor_value_input {
   description: String
 
   id: Int
+
+  librarian_instructions: String
 
   name: String
 }
@@ -9927,6 +10551,8 @@ type editions {
 
   locked: Boolean!
 
+  no_isbn: Boolean!
+
   normalized_at: timestamp
 
   object_type: String!
@@ -10125,6 +10751,8 @@ input editions_bool_exp {
   lists_count: Int_comparison_exp
 
   locked: Boolean_comparison_exp
+
+  no_isbn: Boolean_comparison_exp
 
   normalized_at: timestamp_comparison_exp
 
@@ -10389,6 +11017,8 @@ input editions_order_by {
 
   locked: order_by
 
+  no_isbn: order_by
+
   normalized_at: order_by
 
   object_type: order_by
@@ -10560,6 +11190,11 @@ enum editions_select_column {
   column name
   """
   locked
+
+  """
+  column name
+  """
+  no_isbn
 
   """
   column name
@@ -10854,6 +11489,8 @@ input editions_stream_cursor_value_input {
   lists_count: Int
 
   locked: Boolean
+
+  no_isbn: Boolean
 
   normalized_at: timestamp
 
@@ -15112,6 +15749,8 @@ type images {
 
   colors("JSON select path" path: String): jsonb
 
+  frame_count: Int!
+
   height: Int
 
   id: bigint!
@@ -15158,6 +15797,8 @@ input images_aggregate_order_by {
 order by avg() on columns of table "images"
 """
 input images_avg_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15183,6 +15824,8 @@ input images_bool_exp {
 
   colors: jsonb_comparison_exp
 
+  frame_count: Int_comparison_exp
+
   height: Int_comparison_exp
 
   id: bigint_comparison_exp
@@ -15204,6 +15847,8 @@ order by max() on columns of table "images"
 input images_max_order_by {
   color: order_by
 
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15224,6 +15869,8 @@ order by min() on columns of table "images"
 """
 input images_min_order_by {
   color: order_by
+
+  frame_count: order_by
 
   height: order_by
 
@@ -15247,6 +15894,8 @@ input images_order_by {
   color: order_by
 
   colors: order_by
+
+  frame_count: order_by
 
   height: order_by
 
@@ -15276,6 +15925,11 @@ enum images_select_column {
   column name
   """
   colors
+
+  """
+  column name
+  """
+  frame_count
 
   """
   column name
@@ -15317,6 +15971,8 @@ enum images_select_column {
 order by stddev() on columns of table "images"
 """
 input images_stddev_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15332,6 +15988,8 @@ input images_stddev_order_by {
 order by stddev_pop() on columns of table "images"
 """
 input images_stddev_pop_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15347,6 +16005,8 @@ input images_stddev_pop_order_by {
 order by stddev_samp() on columns of table "images"
 """
 input images_stddev_samp_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15381,6 +16041,8 @@ input images_stream_cursor_value_input {
 
   colors: jsonb
 
+  frame_count: Int
+
   height: Int
 
   id: bigint
@@ -15400,6 +16062,8 @@ input images_stream_cursor_value_input {
 order by sum() on columns of table "images"
 """
 input images_sum_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15415,6 +16079,8 @@ input images_sum_order_by {
 order by var_pop() on columns of table "images"
 """
 input images_var_pop_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15430,6 +16096,8 @@ input images_var_pop_order_by {
 order by var_samp() on columns of table "images"
 """
 input images_var_samp_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -15445,6 +16113,8 @@ input images_var_samp_order_by {
 order by variance() on columns of table "images"
 """
 input images_variance_order_by {
+  frame_count: order_by
+
   height: order_by
 
   id: order_by
@@ -16368,6 +17038,8 @@ input list_books_bool_exp {
 input type for incrementing numeric columns in table "list_books"
 """
 input list_books_inc_input {
+  edition_id: Int
+
   position: Int
 }
 
@@ -16657,6 +17329,8 @@ enum list_books_select_column_list_books_aggregate_bool_exp_bool_or_arguments_co
 input type for updating data in table "list_books"
 """
 input list_books_set_input {
+  edition_id: Int
+
   position: Int
 
   reason: String
@@ -18261,6 +18935,16 @@ type mutation_root {
   book_normalize(deep: Boolean, id: Int!): BookIdType
 
   """
+  collection_import_result_create_book
+  """
+  collection_import_result_create_book(id: Int!): CollectionImportResultIdType
+
+  """
+  collection_import_result_match
+  """
+  collection_import_result_match(book_id: Int!, edition_id: Int, id: Int!): CollectionImportResultIdType
+
+  """
   collection_import_result_reimport
   """
   collection_import_result_reimport(id: Int!): CollectionImportResultIdType
@@ -18356,19 +19040,19 @@ type mutation_root {
   delete_list_member(list_id: Int!, user_id: Int!): ListMemberDeleteType
 
   """
+  delete_pin
+  """
+  delete_pin(pinnable_id: Int!, pinnable_type: String!): PinDeleteType
+
+  """
+  delete_prompt
+  """
+  delete_prompt(id: Int!): PromptIdType
+
+  """
   delete_prompt_answer
   """
   delete_prompt_answer(id: Int!): PromptAnswerIdType
-
-  """
-  delete data from the table: "prompts"
-  """
-  delete_prompts("filter the rows which have to be deleted" where: prompts_bool_exp!): prompts_mutation_response
-
-  """
-  delete single row from the table: "prompts"
-  """
-  delete_prompts_by_pk(id: Int!): prompts
 
   """
   delete_reading_journal
@@ -18416,6 +19100,11 @@ type mutation_root {
   email_user_delete_confirmation
   """
   email_user_delete_confirmation: SuccessType
+
+  """
+  ensure_system_vibes
+  """
+  ensure_system_vibes: SystemVibesType
 
   """
   insert_author
@@ -18506,6 +19195,11 @@ type mutation_root {
   insert a single row into the table: "notification_settings"
   """
   insert_notification_settings_one("the row to be inserted" object: notification_settings_insert_input!, "upsert condition" on_conflict: notification_settings_on_conflict): notification_settings
+
+  """
+  insert_pin
+  """
+  insert_pin(pinnable_id: Int!, pinnable_type: String!): PinIdType
 
   """
   insert_prompt
@@ -18685,6 +19379,21 @@ type mutation_root {
   update_notification_settings_many("updates to execute, in order" updates: [notification_settings_updates!]!): [notification_settings_mutation_response]
 
   """
+  update data of the table: "pins"
+  """
+  update_pins("increments the numeric columns with given value of the filtered values" _inc: pins_inc_input, "sets the columns of the filtered rows to the given values" _set: pins_set_input, "filter the rows which have to be updated" where: pins_bool_exp!): pins_mutation_response
+
+  """
+  update single row of the table: "pins"
+  """
+  update_pins_by_pk("increments the numeric columns with given value of the filtered values" _inc: pins_inc_input, "sets the columns of the filtered rows to the given values" _set: pins_set_input, pk_columns: pins_pk_columns_input!): pins
+
+  """
+  update multiples rows of table: "pins"
+  """
+  update_pins_many("updates to execute, in order" updates: [pins_updates!]!): [pins_mutation_response]
+
+  """
   update_prompt
   """
   update_prompt(object: UpdatePromptInput!): PromptIdType
@@ -18715,9 +19424,14 @@ type mutation_root {
   update_reading_journal(id: Int!, object: ReadingJournalUpdateType!): ReadingJournalOutput
 
   """
-  update_serie
+  DEPRECATED: alias of update_series (grammatically incorrect singular, #2401). Will be removed after a deprecation window; use update_series.
   """
   update_serie(id: Int!, series: SeriesInputType!): SeriesIdType
+
+  """
+  Update a series (successor to the deprecated update_serie,
+  """
+  update_series(id: Int!, series: SeriesInputType!): SeriesIdType
 
   """
   update_user
@@ -18738,6 +19452,11 @@ type mutation_root {
   update_user_privacy_setting
   """
   update_user_privacy_setting(privacy_setting_id: Int!): UserIdType
+
+  """
+  update_user_settings
+  """
+  update_user_settings(object: UserSettingsInput!): UserSettingsIdType
 
   """
   update_vibe
@@ -20200,6 +20919,209 @@ enum order_by {
 }
 
 """
+columns and relationships of "pins"
+"""
+type pins {
+  created_at: timestamp!
+
+  id: bigint!
+
+  pinnable_id: bigint!
+
+  pinnable_type: String!
+
+  pinned_to_id: bigint!
+
+  pinned_to_type: String!
+
+  position: Int!
+
+  updated_at: timestamp!
+}
+
+"""
+Boolean expression to filter rows from the table "pins". All fields are combined with a logical 'AND'.
+"""
+input pins_bool_exp {
+  _and: [pins_bool_exp!]
+
+  _not: pins_bool_exp
+
+  _or: [pins_bool_exp!]
+
+  created_at: timestamp_comparison_exp
+
+  id: bigint_comparison_exp
+
+  pinnable_id: bigint_comparison_exp
+
+  pinnable_type: String_comparison_exp
+
+  pinned_to_id: bigint_comparison_exp
+
+  pinned_to_type: String_comparison_exp
+
+  position: Int_comparison_exp
+
+  updated_at: timestamp_comparison_exp
+}
+
+"""
+input type for incrementing numeric columns in table "pins"
+"""
+input pins_inc_input {
+  position: Int
+}
+
+"""
+response of any mutation on the table "pins"
+"""
+type pins_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [pins!]!
+}
+
+"""
+Ordering options when selecting data from "pins".
+"""
+input pins_order_by {
+  created_at: order_by
+
+  id: order_by
+
+  pinnable_id: order_by
+
+  pinnable_type: order_by
+
+  pinned_to_id: order_by
+
+  pinned_to_type: order_by
+
+  position: order_by
+
+  updated_at: order_by
+}
+
+"""
+primary key columns input for table: pins
+"""
+input pins_pk_columns_input {
+  id: bigint!
+}
+
+"""
+select columns of table "pins"
+"""
+enum pins_select_column {
+  """
+  column name
+  """
+  created_at
+
+  """
+  column name
+  """
+  id
+
+  """
+  column name
+  """
+  pinnable_id
+
+  """
+  column name
+  """
+  pinnable_type
+
+  """
+  column name
+  """
+  pinned_to_id
+
+  """
+  column name
+  """
+  pinned_to_type
+
+  """
+  column name
+  """
+  position
+
+  """
+  column name
+  """
+  updated_at
+}
+
+"""
+input type for updating data in table "pins"
+"""
+input pins_set_input {
+  position: Int
+}
+
+"""
+Streaming cursor of the table "pins"
+"""
+input pins_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: pins_stream_cursor_value_input!
+
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+
+"""
+Initial value of the column from where the streaming should start
+"""
+input pins_stream_cursor_value_input {
+  created_at: timestamp
+
+  id: bigint
+
+  pinnable_id: bigint
+
+  pinnable_type: String
+
+  pinned_to_id: bigint
+
+  pinned_to_type: String
+
+  position: Int
+
+  updated_at: timestamp
+}
+
+input pins_updates {
+  """
+  increments the numeric columns with given value of the filtered values
+  """
+  _inc: pins_inc_input
+
+  """
+  sets the columns of the filtered rows to the given values
+  """
+  _set: pins_set_input
+
+  """
+  filter the rows which have to be updated
+  """
+  where: pins_bool_exp!
+}
+
+"""
 columns and relationships of "platforms"
 """
 type platforms {
@@ -21431,21 +22353,6 @@ input prompts_min_order_by {
 }
 
 """
-response of any mutation on the table "prompts"
-"""
-type prompts_mutation_response {
-  """
-  number of rows affected by the mutation
-  """
-  affected_rows: Int!
-
-  """
-  data from the rows affected by the mutation
-  """
-  returning: [prompts!]!
-}
-
-"""
 Ordering options when selecting data from "prompts".
 """
 input prompts_order_by {
@@ -21713,6 +22620,8 @@ type publishers {
 
   created_at: timestamp!
 
+  description: String
+
   """
   An array relationship
   """
@@ -21758,6 +22667,8 @@ input publishers_bool_exp {
 
   created_at: timestamp_comparison_exp
 
+  description: String_comparison_exp
+
   editions: editions_bool_exp
 
   editions_count: Int_comparison_exp
@@ -21790,6 +22701,8 @@ input publishers_order_by {
   canonical_id: order_by
 
   created_at: order_by
+
+  description: order_by
 
   editions_aggregate: editions_aggregate_order_by
 
@@ -21829,6 +22742,11 @@ enum publishers_select_column {
   column name
   """
   created_at
+
+  """
+  column name
+  """
+  description
 
   """
   column name
@@ -21903,6 +22821,8 @@ input publishers_stream_cursor_value_input {
   canonical_id: Int
 
   created_at: timestamp
+
+  description: String
 
   editions_count: Int
 
@@ -22017,16 +22937,6 @@ type query_root {
   book_statuses_by_pk(id: smallint!): book_statuses
 
   """
-  fetch data from the table: "bookles"
-  """
-  bookles("distinct select on columns" distinct_on: [bookles_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [bookles_order_by!], "filter the rows returned" where: bookles_bool_exp): [bookles!]!
-
-  """
-  fetch data from the table: "bookles" using primary key columns
-  """
-  bookles_by_pk(id: bigint!): bookles
-
-  """
   An array relationship
   """
   books("distinct select on columns" distinct_on: [books_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [books_order_by!], "filter the rows returned" where: books_bool_exp): [books!]!
@@ -22040,6 +22950,11 @@ type query_root {
   fetch data from the table: "books" using primary key columns
   """
   books_by_pk(id: Int!): books
+
+  """
+  books_growth
+  """
+  books_growth(limit: Int, offset: Int, window: BookGrowthWindow): BookGrowthType
 
   """
   books_trending (from/to are deprecated)
@@ -22102,7 +23017,7 @@ type query_root {
   contributor_role_categories_by_pk(id: Int!): contributor_role_categories
 
   """
-  fetch data from the table: "contributor_role_specializations"
+  An array relationship
   """
   contributor_role_specializations("distinct select on columns" distinct_on: [contributor_role_specializations_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_role_specializations_order_by!], "filter the rows returned" where: contributor_role_specializations_bool_exp): [contributor_role_specializations!]!
 
@@ -22112,7 +23027,7 @@ type query_root {
   contributor_role_specializations_by_pk(id: Int!): contributor_role_specializations
 
   """
-  fetch data from the table: "contributor_roles"
+  An array relationship
   """
   contributor_roles("distinct select on columns" distinct_on: [contributor_roles_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_roles_order_by!], "filter the rows returned" where: contributor_roles_bool_exp): [contributor_roles!]!
 
@@ -22427,6 +23342,16 @@ type query_root {
   notifications_by_pk(id: Int!): notifications
 
   """
+  fetch data from the table: "pins"
+  """
+  pins("distinct select on columns" distinct_on: [pins_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [pins_order_by!], "filter the rows returned" where: pins_bool_exp): [pins!]!
+
+  """
+  fetch data from the table: "pins" using primary key columns
+  """
+  pins_by_pk(id: bigint!): pins
+
+  """
   fetch data from the table: "platforms"
   """
   platforms("distinct select on columns" distinct_on: [platforms_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [platforms_order_by!], "filter the rows returned" where: platforms_bool_exp): [platforms!]!
@@ -22657,6 +23582,16 @@ type query_root {
   fetch data from the table: "user_referrals" using primary key columns
   """
   user_referrals_by_pk(id: bigint!): user_referrals
+
+  """
+  fetch data from the table: "user_settings"
+  """
+  user_settings("distinct select on columns" distinct_on: [user_settings_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [user_settings_order_by!], "filter the rows returned" where: user_settings_bool_exp): [user_settings!]!
+
+  """
+  fetch data from the table: "user_settings" using primary key columns
+  """
+  user_settings_by_pk(id: bigint!): user_settings
 
   """
   fetch data from the table: "user_statuses"
@@ -23850,21 +24785,6 @@ type subscription_root {
   book_statuses_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [book_statuses_stream_cursor_input]!, "filter the rows returned" where: book_statuses_bool_exp): [book_statuses!]!
 
   """
-  fetch data from the table: "bookles"
-  """
-  bookles("distinct select on columns" distinct_on: [bookles_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [bookles_order_by!], "filter the rows returned" where: bookles_bool_exp): [bookles!]!
-
-  """
-  fetch data from the table: "bookles" using primary key columns
-  """
-  bookles_by_pk(id: bigint!): bookles
-
-  """
-  fetch data from the table in a streaming manner: "bookles"
-  """
-  bookles_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [bookles_stream_cursor_input]!, "filter the rows returned" where: bookles_bool_exp): [bookles!]!
-
-  """
   An array relationship
   """
   books("distinct select on columns" distinct_on: [books_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [books_order_by!], "filter the rows returned" where: books_bool_exp): [books!]!
@@ -23965,7 +24885,7 @@ type subscription_root {
   contributor_role_categories_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [contributor_role_categories_stream_cursor_input]!, "filter the rows returned" where: contributor_role_categories_bool_exp): [contributor_role_categories!]!
 
   """
-  fetch data from the table: "contributor_role_specializations"
+  An array relationship
   """
   contributor_role_specializations("distinct select on columns" distinct_on: [contributor_role_specializations_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_role_specializations_order_by!], "filter the rows returned" where: contributor_role_specializations_bool_exp): [contributor_role_specializations!]!
 
@@ -23980,7 +24900,7 @@ type subscription_root {
   contributor_role_specializations_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [contributor_role_specializations_stream_cursor_input]!, "filter the rows returned" where: contributor_role_specializations_bool_exp): [contributor_role_specializations!]!
 
   """
-  fetch data from the table: "contributor_roles"
+  An array relationship
   """
   contributor_roles("distinct select on columns" distinct_on: [contributor_roles_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [contributor_roles_order_by!], "filter the rows returned" where: contributor_roles_bool_exp): [contributor_roles!]!
 
@@ -24425,6 +25345,21 @@ type subscription_root {
   notifications_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [notifications_stream_cursor_input]!, "filter the rows returned" where: notifications_bool_exp): [notifications!]!
 
   """
+  fetch data from the table: "pins"
+  """
+  pins("distinct select on columns" distinct_on: [pins_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [pins_order_by!], "filter the rows returned" where: pins_bool_exp): [pins!]!
+
+  """
+  fetch data from the table: "pins" using primary key columns
+  """
+  pins_by_pk(id: bigint!): pins
+
+  """
+  fetch data from the table in a streaming manner: "pins"
+  """
+  pins_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [pins_stream_cursor_input]!, "filter the rows returned" where: pins_bool_exp): [pins!]!
+
+  """
   fetch data from the table: "platforms"
   """
   platforms("distinct select on columns" distinct_on: [platforms_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [platforms_order_by!], "filter the rows returned" where: platforms_bool_exp): [platforms!]!
@@ -24743,6 +25678,21 @@ type subscription_root {
   fetch data from the table in a streaming manner: "user_referrals"
   """
   user_referrals_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [user_referrals_stream_cursor_input]!, "filter the rows returned" where: user_referrals_bool_exp): [user_referrals!]!
+
+  """
+  fetch data from the table: "user_settings"
+  """
+  user_settings("distinct select on columns" distinct_on: [user_settings_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [user_settings_order_by!], "filter the rows returned" where: user_settings_bool_exp): [user_settings!]!
+
+  """
+  fetch data from the table: "user_settings" using primary key columns
+  """
+  user_settings_by_pk(id: bigint!): user_settings
+
+  """
+  fetch data from the table in a streaming manner: "user_settings"
+  """
+  user_settings_stream("maximum number of rows returned in a single batch" batch_size: Int!, "cursor to stream the results returned by the query" cursor: [user_settings_stream_cursor_input]!, "filter the rows returned" where: user_settings_bool_exp): [user_settings!]!
 
   """
   fetch data from the table: "user_statuses"
@@ -26345,6 +27295,8 @@ input timestamptz_comparison_exp {
 }
 
 input update_user_input {
+  account_activity_comments: Boolean
+
   account_book_club_invites: Boolean
 
   account_book_club_invites_privacy_setting_id: Int
@@ -26366,6 +27318,8 @@ input update_user_input {
   birthdate: date
 
   buddy_read_default_privacy_setting_id: Int
+
+  contributor_role_lists: jsonb
 
   cover: String
 
@@ -29623,12 +30577,12 @@ type user_flags {
   """
   An object relationship
   """
-  user_reported: users!
+  user_reported: users
 
   """
   An object relationship
   """
-  user_submitted: users!
+  user_submitted: users
 }
 
 """
@@ -30187,6 +31141,217 @@ input user_referrals_stream_cursor_value_input {
 }
 
 """
+columns and relationships of "user_settings"
+"""
+type user_settings {
+  contributor_role_lists("JSON select path" path: String): jsonb!
+
+  created_at: timestamp!
+
+  id: bigint!
+
+  new_release_language_ids: [Int!]!
+
+  new_release_reading_format_ids: [Int!]!
+
+  pricing_country_code: String
+
+  pricing_currency: String
+
+  pricing_reading_format_ids: [Int!]!
+
+  pricing_store_ids: [Int!]
+
+  shelf_showdown("JSON select path" path: String): jsonb!
+
+  updated_at: timestamp!
+
+  """
+  An object relationship
+  """
+  user: users
+
+  user_id: Int!
+}
+
+"""
+Boolean expression to filter rows from the table "user_settings". All fields are combined with a logical 'AND'.
+"""
+input user_settings_bool_exp {
+  _and: [user_settings_bool_exp!]
+
+  _not: user_settings_bool_exp
+
+  _or: [user_settings_bool_exp!]
+
+  contributor_role_lists: jsonb_comparison_exp
+
+  created_at: timestamp_comparison_exp
+
+  id: bigint_comparison_exp
+
+  new_release_language_ids: Int_array_comparison_exp
+
+  new_release_reading_format_ids: Int_array_comparison_exp
+
+  pricing_country_code: String_comparison_exp
+
+  pricing_currency: String_comparison_exp
+
+  pricing_reading_format_ids: Int_array_comparison_exp
+
+  pricing_store_ids: Int_array_comparison_exp
+
+  shelf_showdown: jsonb_comparison_exp
+
+  updated_at: timestamp_comparison_exp
+
+  user: users_bool_exp
+
+  user_id: Int_comparison_exp
+}
+
+"""
+Ordering options when selecting data from "user_settings".
+"""
+input user_settings_order_by {
+  contributor_role_lists: order_by
+
+  created_at: order_by
+
+  id: order_by
+
+  new_release_language_ids: order_by
+
+  new_release_reading_format_ids: order_by
+
+  pricing_country_code: order_by
+
+  pricing_currency: order_by
+
+  pricing_reading_format_ids: order_by
+
+  pricing_store_ids: order_by
+
+  shelf_showdown: order_by
+
+  updated_at: order_by
+
+  user: users_order_by
+
+  user_id: order_by
+}
+
+"""
+select columns of table "user_settings"
+"""
+enum user_settings_select_column {
+  """
+  column name
+  """
+  contributor_role_lists
+
+  """
+  column name
+  """
+  created_at
+
+  """
+  column name
+  """
+  id
+
+  """
+  column name
+  """
+  new_release_language_ids
+
+  """
+  column name
+  """
+  new_release_reading_format_ids
+
+  """
+  column name
+  """
+  pricing_country_code
+
+  """
+  column name
+  """
+  pricing_currency
+
+  """
+  column name
+  """
+  pricing_reading_format_ids
+
+  """
+  column name
+  """
+  pricing_store_ids
+
+  """
+  column name
+  """
+  shelf_showdown
+
+  """
+  column name
+  """
+  updated_at
+
+  """
+  column name
+  """
+  user_id
+}
+
+"""
+Streaming cursor of the table "user_settings"
+"""
+input user_settings_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: user_settings_stream_cursor_value_input!
+
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+
+"""
+Initial value of the column from where the streaming should start
+"""
+input user_settings_stream_cursor_value_input {
+  contributor_role_lists: jsonb
+
+  created_at: timestamp
+
+  id: bigint
+
+  new_release_language_ids: [Int!]
+
+  new_release_reading_format_ids: [Int!]
+
+  pricing_country_code: String
+
+  pricing_currency: String
+
+  pricing_reading_format_ids: [Int!]
+
+  pricing_store_ids: [Int!]
+
+  shelf_showdown: jsonb
+
+  updated_at: timestamp
+
+  user_id: Int
+}
+
+"""
 columns and relationships of "user_statuses"
 """
 type user_statuses {
@@ -30498,6 +31663,11 @@ type users {
   """
   user_flags("distinct select on columns" distinct_on: [user_flags_select_column!], "limit the number of rows returned" limit: Int, "skip the first n rows. Use only with order_by" offset: Int, "sort the rows by one or more columns" order_by: [user_flags_order_by!], "filter the rows returned" where: user_flags_bool_exp): [user_flags!]!
 
+  """
+  An object relationship
+  """
+  user_setting: user_settings
+
   username: citext
 }
 
@@ -30786,6 +31956,8 @@ input users_bool_exp {
   user_books_aggregate: user_books_aggregate_bool_exp
 
   user_flags: user_flags_bool_exp
+
+  user_setting: user_settings_bool_exp
 
   username: citext_comparison_exp
 }
@@ -31095,6 +32267,8 @@ input users_order_by {
   user_books_aggregate: user_books_aggregate_order_by
 
   user_flags_aggregate: user_flags_aggregate_order_by
+
+  user_setting: user_settings_order_by
 
   username: order_by
 }

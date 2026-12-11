@@ -12,6 +12,7 @@ import kotlinx.datetime.todayIn
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.common.AppLog
 import nl.rhaydus.softcover.CreateBookMutation
+import nl.rhaydus.softcover.EnsureSystemVibesMutation
 import nl.rhaydus.softcover.GetBookByIdQuery
 import nl.rhaydus.softcover.GetBookByIdQuery.Data.Book.Companion.bookDetailFragment
 import nl.rhaydus.softcover.GetBookIdByEditionIdQuery
@@ -134,13 +135,15 @@ interface BooksRemoteDataSource {
     ): List<Int>
 
     /**
-     * Ids of up to [limit] books from the reader's [vibe], best match first, or `null` when
-     * Hardcover has not generated one yet. Throws when the vibe's id list is malformed.
+     * The reader's [vibe] as Hardcover holds it: [SystemVibeRanking.Ready] with up to [limit] book ids, best
+     * match first, once generated. Throws when the vibe's id list is malformed.
      */
-    suspend fun fetchSystemVibeBookIds(
+    suspend fun fetchSystemVibeRanking(
         vibe: SystemVibe,
         limit: Int,
-    ): List<Int>?
+    ): SystemVibeRanking
+
+    suspend fun ensureSystemVibes()
 
     suspend fun markBookAsWantToRead(
         bookId: Int,
@@ -515,10 +518,10 @@ internal class BooksRemoteDataSourceImpl(
             .map { it.id }
     }
 
-    override suspend fun fetchSystemVibeBookIds(
+    override suspend fun fetchSystemVibeRanking(
         vibe: SystemVibe,
         limit: Int,
-    ): List<Int>? {
+    ): SystemVibeRanking {
         val userId = getUserIdUseCase().getOrThrow()
 
         val row = apolloClient
@@ -531,12 +534,20 @@ internal class BooksRemoteDataSourceImpl(
             )
             .vibes
             .firstOrNull()
-            ?: return null
+            ?: return SystemVibeRanking.Missing
 
-        return parseCachedBookIds(
-            cachedBookIds = row.cached_book_ids,
-            limit = limit,
+        if (row.books_generated_at == null) return SystemVibeRanking.Generating
+
+        return SystemVibeRanking.Ready(
+            bookIds = parseCachedBookIds(
+                cachedBookIds = row.cached_book_ids,
+                limit = limit,
+            ),
         )
+    }
+
+    override suspend fun ensureSystemVibes() {
+        apolloClient.safeMutation(mutation = EnsureSystemVibesMutation())
     }
 
     override suspend fun getEditionsByBookId(

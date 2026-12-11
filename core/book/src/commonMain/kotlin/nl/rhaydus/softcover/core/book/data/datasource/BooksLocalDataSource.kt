@@ -20,6 +20,7 @@ import nl.rhaydus.softcover.core.database.mapper.statsBooksOf
 import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.mapper.toModelOrNull
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
+import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
 import nl.rhaydus.softcover.core.database.paging.libraryPagingConfig
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
@@ -90,6 +91,15 @@ interface BooksLocalDataSource {
     fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
 
     suspend fun getSystemVibeFetchedAt(vibe: SystemVibe): Instant?
+
+    fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean>
+
+    suspend fun isSystemVibeAwaitingGeneration(vibe: SystemVibe): Boolean
+
+    suspend fun markSystemVibeAwaitingGeneration(
+        vibe: SystemVibe,
+        checkedAt: Instant,
+    )
 
     suspend fun replaceSystemVibeBooks(
         vibe: SystemVibe,
@@ -343,6 +353,27 @@ internal class BooksLocalDataSourceImpl(
     override suspend fun getSystemVibeFetchedAt(vibe: SystemVibe): Instant? = dao
         .getRankedListFetchedAt(listKey = vibe.toStorageKey())
         ?.let(Instant::fromEpochMilliseconds)
+
+    override fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean> = dao
+        .observeRankedListAwaitingGeneration(listKey = vibe.toStorageKey())
+        .map { awaiting -> awaiting == true }
+        .distinctUntilChanged()
+
+    override suspend fun isSystemVibeAwaitingGeneration(vibe: SystemVibe): Boolean = dao
+        .getRankedListAwaitingGeneration(listKey = vibe.toStorageKey()) == true
+
+    override suspend fun markSystemVibeAwaitingGeneration(
+        vibe: SystemVibe,
+        checkedAt: Instant,
+    ) {
+        dao.upsertRankedListMeta(
+            meta = RankedListMetaEntity(
+                listKey = vibe.toStorageKey(),
+                fetchedAtEpochMillis = checkedAt.toEpochMilliseconds(),
+                awaitingGeneration = true,
+            ),
+        )
+    }
 
     override suspend fun replaceSystemVibeBooks(
         vibe: SystemVibe,

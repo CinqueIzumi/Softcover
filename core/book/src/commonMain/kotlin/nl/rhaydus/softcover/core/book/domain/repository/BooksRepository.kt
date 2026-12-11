@@ -210,6 +210,8 @@ interface BooksRepository {
     /** When [vibe] was last fetched, or `null` if a fetch has never completed. */
     fun observeSystemVibeFetchedAt(vibe: SystemVibe): Flow<Instant?>
 
+    fun observeSystemVibeAwaitingGeneration(vibe: SystemVibe): Flow<Boolean>
+
     /**
      * Checks the ranked ids only when the last completed fetch is older than [maxAge]. The books are
      * re-fetched only when the ranking changed, or when [maxAge] is [Duration.ZERO].

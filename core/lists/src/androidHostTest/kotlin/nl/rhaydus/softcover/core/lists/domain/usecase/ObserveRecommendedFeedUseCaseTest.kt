@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeAwaitingGenerationUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveSystemVibeFetchedAtUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.RefreshSystemVibeBooksUseCase
 import nl.rhaydus.softcover.core.domain.model.Book
@@ -25,6 +26,8 @@ class ObserveRecommendedFeedUseCaseTest {
     private lateinit var topPickBooks: MutableStateFlow<List<Book>>
     private lateinit var recommendationFetchedAt: MutableStateFlow<Instant?>
     private lateinit var topPickFetchedAt: MutableStateFlow<Instant?>
+    private lateinit var recommendationAwaitingGeneration: MutableStateFlow<Boolean>
+    private lateinit var topPickAwaitingGeneration: MutableStateFlow<Boolean>
     private lateinit var recommendationRefresh: CompletableDeferred<Result<Unit>>
     private lateinit var topPickRefresh: CompletableDeferred<Result<Unit>>
     private lateinit var getRecommendedBooks: GetRecommendedBooksUseCase
@@ -38,10 +41,13 @@ class ObserveRecommendedFeedUseCaseTest {
         topPickBooks = MutableStateFlow(emptyList())
         recommendationFetchedAt = MutableStateFlow(null)
         topPickFetchedAt = MutableStateFlow(null)
+        recommendationAwaitingGeneration = MutableStateFlow(false)
+        topPickAwaitingGeneration = MutableStateFlow(false)
         recommendationRefresh = CompletableDeferred()
         topPickRefresh = CompletableDeferred()
         getRecommendedBooks = mockk<GetRecommendedBooksUseCase>()
         val observeSystemVibeFetchedAt = mockk<ObserveSystemVibeFetchedAtUseCase>()
+        val observeSystemVibeAwaitingGeneration = mockk<ObserveSystemVibeAwaitingGenerationUseCase>()
         val refreshSystemVibeBooks = mockk<RefreshSystemVibeBooksUseCase>()
 
         every {
@@ -66,6 +72,14 @@ class ObserveRecommendedFeedUseCaseTest {
             observeSystemVibeFetchedAt(vibe = SystemVibe.TopPicks)
         } returns topPickFetchedAt
 
+        every {
+            observeSystemVibeAwaitingGeneration(vibe = SystemVibe.Recommendations)
+        } returns recommendationAwaitingGeneration
+
+        every {
+            observeSystemVibeAwaitingGeneration(vibe = SystemVibe.TopPicks)
+        } returns topPickAwaitingGeneration
+
         coEvery {
             refreshSystemVibeBooks(
                 vibe = SystemVibe.Recommendations,
@@ -87,6 +101,7 @@ class ObserveRecommendedFeedUseCaseTest {
         useCase = ObserveRecommendedFeedUseCase(
             getRecommendedBooks = getRecommendedBooks,
             observeSystemVibeFetchedAt = observeSystemVibeFetchedAt,
+            observeSystemVibeAwaitingGeneration = observeSystemVibeAwaitingGeneration,
             refreshSystemVibeBooks = refreshSystemVibeBooks,
         )
     }
@@ -120,6 +135,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = emptyList(),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
             }
@@ -136,6 +152,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = emptyList(),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
 
@@ -161,6 +178,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(topPick),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.TopPicks,
                 )
 
@@ -194,6 +212,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(stored),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
 
@@ -219,6 +238,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(recommended),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
 
@@ -239,6 +259,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(topPick),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.TopPicks,
                 )
 
@@ -258,6 +279,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = emptyList(),
                     isLoading = true,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
 
@@ -281,6 +303,7 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(topPick),
                     isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.TopPicks,
                 )
 
@@ -306,6 +329,134 @@ class ObserveRecommendedFeedUseCaseTest {
                 awaitItem() shouldBe RecommendedFeed(
                     books = listOf(recommended),
                     isLoading = false,
+                    isPreparing = false,
+                    source = SystemVibe.Recommendations,
+                )
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Nested
+    inner class Preparing {
+        @Test
+        fun `is preparing once the refreshes settle with a vibe still being generated`() = runTest {
+            // ----- Arrange -----
+            val feed = useCase(limit = 25)
+
+            // ----- Act & Assert -----
+            feed.test {
+                awaitItem().isLoading shouldBe true
+
+                recommendationAwaitingGeneration.value = true
+                recommendationRefresh.complete(Result.success(Unit))
+                topPickRefresh.complete(Result.success(Unit))
+
+                expectMostRecentItem() shouldBe RecommendedFeed(
+                    books = emptyList(),
+                    isLoading = false,
+                    isPreparing = true,
+                    source = SystemVibe.Recommendations,
+                )
+            }
+        }
+
+        @Test
+        fun `is preparing straight away when the cached vibes are still being generated`() = runTest {
+            // ----- Arrange -----
+            recommendationFetchedAt.value = fetchedAt
+            topPickFetchedAt.value = fetchedAt
+            recommendationAwaitingGeneration.value = true
+            topPickAwaitingGeneration.value = true
+
+            // ----- Act & Assert -----
+            useCase(limit = 25).test {
+                awaitItem().isPreparing shouldBe true
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        @Test
+        fun `shows Top Picks instead of preparing when only the recommendations are being generated`() = runTest {
+            // ----- Arrange -----
+            val topPick = mockk<Book>()
+            recommendationFetchedAt.value = fetchedAt
+            topPickFetchedAt.value = fetchedAt
+            recommendationAwaitingGeneration.value = true
+            topPickBooks.value = listOf(topPick)
+
+            // ----- Act & Assert -----
+            useCase(limit = 25).test {
+                awaitItem() shouldBe RecommendedFeed(
+                    books = listOf(topPick),
+                    isLoading = false,
+                    isPreparing = false,
+                    source = SystemVibe.TopPicks,
+                )
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        @Test
+        fun `stops preparing once the generated books arrive`() = runTest {
+            // ----- Arrange -----
+            val recommended = mockk<Book>()
+            recommendationFetchedAt.value = fetchedAt
+            topPickFetchedAt.value = fetchedAt
+            recommendationAwaitingGeneration.value = true
+
+            // ----- Act & Assert -----
+            useCase(limit = 25).test {
+                awaitItem().isPreparing shouldBe true
+
+                recommendationAwaitingGeneration.value = false
+                recommendationBooks.value = listOf(recommended)
+
+                expectMostRecentItem() shouldBe RecommendedFeed(
+                    books = listOf(recommended),
+                    isLoading = false,
+                    isPreparing = false,
+                    source = SystemVibe.Recommendations,
+                )
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Nested
+    inner class PreparingToReady {
+        @Test
+        fun `goes straight from preparing to the books without an empty settled feed in between`() = runTest {
+            // ----- Arrange -----
+            val stored = mockk<Book>()
+            recommendationFetchedAt.value = fetchedAt
+            topPickFetchedAt.value = fetchedAt
+            recommendationAwaitingGeneration.value = true
+
+            every {
+                getRecommendedBooks(
+                    vibe = SystemVibe.Recommendations,
+                    limit = any(),
+                )
+            } answers {
+                val books = if (recommendationAwaitingGeneration.value) emptyList() else listOf(stored)
+                flow { emit(books) }
+            }
+
+            // ----- Act & Assert -----
+            useCase(limit = 25).test {
+                awaitItem().isPreparing shouldBe true
+
+                recommendationAwaitingGeneration.value = false
+
+                awaitItem() shouldBe RecommendedFeed(
+                    books = listOf(stored),
+                    isLoading = false,
+                    isPreparing = false,
                     source = SystemVibe.Recommendations,
                 )
 

@@ -79,8 +79,9 @@ internal data class ExploreScreenUiState(
     ),
     val recommendedBooks: ImmutableList<Book> = persistentListOf(),
     val loadingRecommendedBooks: Boolean = true,
-    // Built off the recommended fields above by `BookCardModelsCollector`; false collapses the section.
+    val preparingRecommendedBooks: Boolean = false,
     val recommendedVisible: Boolean = true,
+    val recommendedRailVisible: Boolean = true,
     val recommendedHeader: SectionHeaderUiModel = SystemVibe.Recommendations.toRecommendedHeader(isLoading = true),
     val continueSeriesBooks: ImmutableList<SeriesSuggestion> = persistentListOf(),
     val loadingContinueSeriesBooks: Boolean = true,
