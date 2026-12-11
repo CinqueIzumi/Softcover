@@ -21,6 +21,13 @@ Explore recommends from more of your reading, and opens on phones with less memo
 - **Two kinds of picks.** Explore shows the books picked for you next to the ones based on what you've read lately.
 - **Lighter Explore.** Explore no longer runs out of memory on phones with less of it.
 
+## 3.3.2: The long shelf
+
+Softcover stays light however many books you have tracked.
+
+- **Room for every book.** Every screen opens without running out of memory, even with tens of thousands of books.
+- **Quicker stats.** The Reading Atlas shows your numbers within seconds on a large library.
+
 ## 3.4.0: Passages, logs & the calendar
 
 - **Quick-add a quote** while you're reading, and a **Notes & Highlights** inbox you can search across every quote you've saved.
