@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.feature.explore.presentation.collector
 
 import kotlinx.collections.immutable.toImmutableList
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.vibe.toSectionHeader
 import nl.rhaydus.softcover.feature.explore.presentation.event.ExploreEvent
 import nl.rhaydus.softcover.feature.explore.presentation.screenmodel.ExploreDependencies
@@ -23,11 +24,15 @@ internal class RecommendedBooksCollector : ExploreCollector {
                         topPicksBooks = topPicks.books.toImmutableList(),
                         loadingTopPicksBooks = topPicks.isLoading,
                         preparingTopPicksBooks = topPicks.isPreparing,
-                        topPicksHeader = topPicks.details.toSectionHeader(isPreparing = topPicks.isPreparing),
+                        topPicksHeader = topPicks.details.toSectionHeader(
+                            vibe = SystemVibe.TopPicks,
+                            isPreparing = topPicks.isPreparing,
+                        ),
                         recommendedBooks = recommendations.books.toImmutableList(),
                         loadingRecommendedBooks = recommendations.isLoading,
                         preparingRecommendedBooks = recommendations.isPreparing,
                         recommendedHeader = recommendations.details.toSectionHeader(
+                            vibe = SystemVibe.Recommendations,
                             isPreparing = recommendations.isPreparing,
                         ),
                     )

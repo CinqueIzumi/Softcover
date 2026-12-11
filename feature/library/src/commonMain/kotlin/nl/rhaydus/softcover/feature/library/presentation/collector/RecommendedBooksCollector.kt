@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.feature.library.presentation.collector
 
 import kotlinx.collections.immutable.toImmutableList
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.vibe.toSectionHeader
 import nl.rhaydus.softcover.feature.library.presentation.event.LibraryEvent
 import nl.rhaydus.softcover.feature.library.presentation.screenmodel.LibraryDependencies
@@ -20,7 +21,10 @@ internal class RecommendedBooksCollector : LibraryCollector {
                         recommendedBooks = feed.books.toImmutableList(),
                         loadingRecommendedBooks = feed.isLoading,
                         preparingRecommendedBooks = feed.isPreparing,
-                        recommendedHeader = feed.details.toSectionHeader(isPreparing = feed.isPreparing),
+                        recommendedHeader = feed.details.toSectionHeader(
+                            vibe = SystemVibe.Recommendations,
+                            isPreparing = feed.isPreparing,
+                        ),
                     )
                 }
             }

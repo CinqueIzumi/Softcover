@@ -18,6 +18,10 @@ import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.lists.domain.model.RecommendedFeed
 import kotlin.time.Duration.Companion.hours
 
+/**
+ * Cached feed of one vibe. Collecting also refreshes the vibe when its cache is older than [MAX_AGE]; the refresh
+ * is never awaited, so cached books are emitted straight away.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveSystemVibeFeedUseCase internal constructor(
     private val getRecommendedBooks: GetRecommendedBooksUseCase,

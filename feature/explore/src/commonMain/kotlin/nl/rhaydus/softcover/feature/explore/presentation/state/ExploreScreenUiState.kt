@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.component.state.EmptyStateUiModel
 import nl.rhaydus.softcover.core.component.topbar.SearchTopBarUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.SystemVibe
 import nl.rhaydus.softcover.core.uibinding.masthead.mastheadRefreshFor
 import nl.rhaydus.softcover.core.uibinding.vibe.toSectionHeader
 import nl.rhaydus.softcover.feature.explore.domain.model.ExploreSortMode
@@ -84,13 +85,19 @@ internal data class ExploreScreenUiState(
     val preparingTopPicksBooks: Boolean = false,
     val topPicksVisible: Boolean = true,
     val topPicksRailVisible: Boolean = true,
-    val topPicksHeader: SectionHeaderUiModel = null.toSectionHeader(isPreparing = false),
+    val topPicksHeader: SectionHeaderUiModel = null.toSectionHeader(
+        vibe = SystemVibe.TopPicks,
+        isPreparing = false,
+    ),
     val recommendedBooks: ImmutableList<Book> = persistentListOf(),
     val loadingRecommendedBooks: Boolean = true,
     val preparingRecommendedBooks: Boolean = false,
     val recommendedVisible: Boolean = true,
     val recommendedRailVisible: Boolean = true,
-    val recommendedHeader: SectionHeaderUiModel = null.toSectionHeader(isPreparing = false),
+    val recommendedHeader: SectionHeaderUiModel = null.toSectionHeader(
+        vibe = SystemVibe.Recommendations,
+        isPreparing = false,
+    ),
     val continueSeriesBooks: ImmutableList<SeriesSuggestion> = persistentListOf(),
     val loadingContinueSeriesBooks: Boolean = true,
     val upNextHeader: SectionHeaderUiModel = SectionHeaderUiModel.Section(

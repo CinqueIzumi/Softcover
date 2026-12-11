@@ -123,5 +123,25 @@ class ObserveRecommendedRailsUseCaseTest {
                 expectMostRecentItem().recommendations.books shouldBe listOf(shared, ownOnly)
             }
         }
+
+        @Test
+        fun `recommendations wait for Top Picks to load before showing a book Top Picks will claim`() = runTest {
+            // ----- Arrange -----
+            val shared = book(id = 1)
+            val ownOnly = book(id = 2)
+            recommendationBooks.value = listOf(shared, ownOnly)
+            topPicks.value = feed().copy(isLoading = true)
+
+            // ----- Act & Assert -----
+            useCase(limit = 25).test {
+                expectNoEvents()
+
+                topPicks.value = feed(books = listOf(shared))
+
+                awaitItem().recommendations.books shouldBe listOf(ownOnly)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
     }
 }
