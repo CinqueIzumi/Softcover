@@ -38,7 +38,7 @@ class RecommendedRailCollectorTest {
     private fun book(id: Int) = Book(
         id = id,
         canonicalId = null,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

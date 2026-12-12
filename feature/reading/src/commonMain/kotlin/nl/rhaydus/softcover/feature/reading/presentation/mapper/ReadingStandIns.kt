@@ -111,7 +111,7 @@ private val FEATURED_STAND_IN_EDITION = BookEdition(
 
 internal val FEATURED_STAND_IN_BOOK = Book(
     id = -1,
-    title = "The Name of the Wind",
+    bookTitle = "The Name of the Wind",
     editions = listOf(FEATURED_STAND_IN_EDITION),
     defaultEdition = FEATURED_STAND_IN_EDITION,
     rating = 0.0,

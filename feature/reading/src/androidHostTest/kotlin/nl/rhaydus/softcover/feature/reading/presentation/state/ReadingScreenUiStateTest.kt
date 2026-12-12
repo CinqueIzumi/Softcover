@@ -30,7 +30,7 @@ class ReadingScreenUiStateTest {
 
     private fun book(id: Int): Book = FEATURED_STAND_IN_BOOK.copy(
         id = id,
-        title = "Title $id",
+        bookTitle = "Title $id",
     )
 
     private fun loadedHeader(): SectionHeaderUiModel = SectionHeaderUiModel.Section(eyebrow = "Loaded eyebrow")

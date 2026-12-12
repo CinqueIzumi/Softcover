@@ -47,7 +47,7 @@ class TopAuthorsMapperTest {
             } returns id
 
             every {
-                title
+                displayTitle
             } returns "A Wizard of Earthsea"
 
             every {

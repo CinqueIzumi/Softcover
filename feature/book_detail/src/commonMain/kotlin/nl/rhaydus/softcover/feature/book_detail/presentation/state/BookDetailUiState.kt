@@ -93,7 +93,7 @@ internal data class BookDetailUiState(
      * Opaque and titled with the book. Desktop's bar, mobile's bar once the hero has scrolled away,
      * and the offline placeholder's bar, which has no hero to sit over.
      */
-    val topBar: TopBarUiModel = topBarFor(book = null),
+    val topBar: TopBarUiModel = topBarFor(title = null),
     val initialCover: BookInitialCover? = null,
     val fabMenuExpanded: Boolean = false,
     val editionSheetRequested: Boolean = false,
@@ -440,7 +440,11 @@ internal data class BookDetailUiState(
         }
 
     val heroTitle: String?
-        get() = book?.title ?: initialCover?.title
+        get() {
+            val pickedEdition = scannedEdition ?: previewEdition?.takeIf { book?.userBook == null }
+
+            return book?.let { book -> pickedEdition?.let(book::titleIn) ?: book.displayTitle } ?: initialCover?.title
+        }
 
     val heroReleaseYear: Int?
         get() = displayedEdition?.releaseYear.takeIf { it != -1 } ?: book?.releaseYear

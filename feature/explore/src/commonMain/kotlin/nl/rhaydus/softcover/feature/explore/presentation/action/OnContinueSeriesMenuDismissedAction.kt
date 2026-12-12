@@ -37,7 +37,7 @@ internal class OnContinueSeriesMenuDismissedAction : ExploreAction {
             ContinueSeriesDismissalKind.THIS_BOOK -> OnDismissContinueSeriesBookAction(
                 book = DismissedSeriesBook(
                     bookId = book.id,
-                    title = book.title,
+                    title = book.bookTitle,
                     coverUrl = book.coverUrl,
                     authorText = authorText,
                     seriesName = series.name,

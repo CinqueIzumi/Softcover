@@ -285,7 +285,7 @@ internal fun UserBookFragment.toBook(): Book? {
     return Book(
         id = listFragment.id,
         canonicalId = listFragment.canonicalIdOrNull(),
-        title = listFragment.title.orEmpty(),
+        bookTitle = listFragment.title.orEmpty(),
         editions = editions,
         defaultEdition = null,
         rating = listFragment.roundedRating(),
@@ -322,7 +322,7 @@ fun BookDetailFragment.toBook(): Book? {
     return Book(
         id = listFragment.id,
         canonicalId = listFragment.canonicalIdOrNull(),
-        title = listFragment.title.orEmpty(),
+        bookTitle = listFragment.title.orEmpty(),
         editions = editions,
         defaultEdition = defaultEdition,
         rating = listFragment.roundedRating(),

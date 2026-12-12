@@ -59,7 +59,7 @@ internal object ExploreMockData {
         return Book(
             id = id,
             canonicalId = null,
-            title = title,
+            bookTitle = title,
             editions = listOf(edition),
             defaultEdition = edition,
             rating = rating,

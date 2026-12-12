@@ -75,7 +75,7 @@ class ContinueSeriesBooksCollectorTest {
         bookSeries: BookSeries? = null,
     ): Book = Book(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

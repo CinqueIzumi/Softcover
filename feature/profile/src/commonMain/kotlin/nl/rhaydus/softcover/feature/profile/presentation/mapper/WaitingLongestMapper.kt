@@ -88,7 +88,7 @@ private fun WaitingBook.waitingRow(
                 ),
             ),
             text = BookCardContent(
-                title = book.title,
+                title = book.displayTitle,
                 eyebrow = BookCardEyebrow(text = "$prefix ${sinceFormat.format(since)}"),
                 byline = byline(author = book.authorString),
                 titleTransitionKey = if (sharesTransition) {

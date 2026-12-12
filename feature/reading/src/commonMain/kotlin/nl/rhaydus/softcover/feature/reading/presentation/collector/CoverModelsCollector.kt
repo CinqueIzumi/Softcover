@@ -54,7 +54,7 @@ internal class CoverModelsCollector : ReadingCollector {
                         verdictCover = snapshot.verdictBook?.let { book ->
                             book.currentEdition.toCoverUiModel(
                                 defaultEdition = book.currentEdition,
-                                coverlessTitle = book.title,
+                                coverlessTitle = book.displayTitle,
                                 variant = CoverVariant.Jacket,
                                 fallbackCoverUrl = book.coverUrl,
                             )

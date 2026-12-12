@@ -868,7 +868,7 @@ internal class BooksRemoteDataSourceImpl(
         editions = editions.map { it.copy(bookId = canonical.id) },
         defaultEdition = defaultEdition?.copy(bookId = canonical.id),
         canonicalId = null,
-        title = canonical.title,
+        bookTitle = canonical.bookTitle,
         rating = canonical.rating,
         description = canonical.description,
         releaseYear = canonical.releaseYear,

@@ -18,7 +18,7 @@ internal class DidNotFinishReasonSheetCollector : BookDetailCollector {
         dependencies: BookDetailDependencies,
     ) {
         scope.state
-            .map { it.book?.title to it.didNotFinishReasonDraft }
+            .map { it.book?.displayTitle to it.didNotFinishReasonDraft }
             .distinctUntilChanged()
             .collectLatest { (title, draft) ->
                 scope.setState { state ->

@@ -11,7 +11,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import nl.rhaydus.softcover.core.component.callout.CalloutUiModel
 import nl.rhaydus.softcover.core.component.callout.CalloutVariant
-import nl.rhaydus.softcover.core.component.topbar.TopBarSurface
 import nl.rhaydus.softcover.core.component.verdict.VerdictBlockUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
 import nl.rhaydus.softcover.core.domain.model.BookEdition
@@ -448,7 +447,7 @@ class BookDetailUiStateTest {
         seriesText: String? = null,
     ): Book = mockk<Book>().also { mock ->
         every {
-            mock.title
+            mock.displayTitle
         } returns title
 
         every {
@@ -512,6 +511,58 @@ class BookDetailUiStateTest {
             // ----- Assert -----
             title shouldBe "Dune"
             rating shouldBe 4.5
+        }
+
+        @Test
+        fun `a previewed edition titles the hero of an off-shelf book`() {
+            // ----- Arrange -----
+            val preview = PreviewData.baseEdition.copy(
+                id = 77,
+                title = "A Sombra do Vento",
+            )
+
+            val state = buildBookDetailUiState().copy(
+                book = PreviewData.baseBook.copy(
+                    bookTitle = "The Shadow of the Wind",
+                    userBook = null,
+                ),
+                previewEdition = preview,
+            )
+
+            // ----- Act -----
+            val result = state.heroTitle
+
+            // ----- Assert -----
+            result shouldBe "A Sombra do Vento"
+        }
+
+        @Test
+        fun `a shelved book keeps its own edition's title over a leftover preview`() {
+            // ----- Arrange -----
+            val own = PreviewData.baseEdition.copy(
+                id = 12,
+                title = "La Sombra del Viento",
+            )
+
+            val preview = PreviewData.baseEdition.copy(
+                id = 77,
+                title = "A Sombra do Vento",
+            )
+
+            val state = buildBookDetailUiState().copy(
+                book = PreviewData.baseBook.copy(
+                    bookTitle = "The Shadow of the Wind",
+                    editions = listOf(own),
+                    userBook = PreviewData.baseBook.userBook?.copy(editionId = own.id),
+                ),
+                previewEdition = preview,
+            )
+
+            // ----- Act -----
+            val result = state.heroTitle
+
+            // ----- Assert -----
+            result shouldBe "La Sombra del Viento"
         }
 
         @Test
@@ -706,7 +757,7 @@ class BookDetailUiStateTest {
                 currentEdition = null,
             ).also { mock ->
                 every {
-                    mock.title
+                    mock.displayTitle
                 } returns "Piranesi"
             }
 
@@ -727,7 +778,7 @@ class BookDetailUiStateTest {
                 currentEdition = null,
             ).also { mock ->
                 every {
-                    mock.title
+                    mock.displayTitle
                 } returns "Piranesi"
             }
 
@@ -750,50 +801,6 @@ class BookDetailUiStateTest {
 
             // ----- Assert -----
             result.pendingShelfStatus shouldBe BookStatus.Read
-        }
-
-        @Test
-        fun `writes the book and a top bar titled with it`() {
-            // ----- Arrange -----
-            val book = stubBook(
-                userBook = null,
-                currentEdition = null,
-            ).also { mock ->
-                every {
-                    mock.title
-                } returns "Piranesi"
-            }
-
-            // ----- Act -----
-            val result = buildBookDetailUiState().withBook(book = book)
-
-            // ----- Assert -----
-            result.book shouldBe book
-            result.topBar.title shouldBe "Piranesi"
-            result.topBar.surface shouldBe TopBarSurface.Opaque
-        }
-
-        @Test
-        fun `clears the top bar title when the book goes away`() {
-            // ----- Arrange -----
-            val book = stubBook(
-                userBook = null,
-                currentEdition = null,
-            ).also { mock ->
-                every {
-                    mock.title
-                } returns "Piranesi"
-            }
-
-            val state = buildBookDetailUiState().withBook(book = book)
-
-            // ----- Act -----
-            val result = state.withBook(book = null)
-
-            // ----- Assert -----
-            result.book.shouldBeNull()
-            result.topBar.title.shouldBeNull()
-            result.topBar.surface shouldBe TopBarSurface.Opaque
         }
     }
 

@@ -27,6 +27,7 @@ import kotlin.math.roundToInt
  * mask inline spoiler spans itself, exactly as the book-detail screen does.
  */
 internal fun Book.toReadingUpdateShareCardUiModel(
+    title: String = displayTitle,
     edition: BookEdition?,
     username: String?,
     avatarUrl: String?,

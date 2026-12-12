@@ -68,7 +68,7 @@ class BookShareCardMapperTest {
         tags: List<Tag> = emptyList(),
     ): Book = mockk {
         every {
-            this@mockk.title
+            this@mockk.displayTitle
         } returns title
 
         every {

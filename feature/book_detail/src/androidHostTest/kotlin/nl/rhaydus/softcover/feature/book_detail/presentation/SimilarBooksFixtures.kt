@@ -9,7 +9,7 @@ internal fun buildSimilarBook(
 ): Book = Book(
     id = id,
     canonicalId = canonicalId,
-    title = "Book $id",
+    bookTitle = "Book $id",
     editions = emptyList(),
     defaultEdition = null,
     rating = 0.0,

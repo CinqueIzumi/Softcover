@@ -21,7 +21,7 @@ internal class HowItFeltSheetCollector : BookDetailCollector {
         val snapshotFlow = scope.state
             .map {
                 HowItFeltSheetSnapshot(
-                    bookTitle = it.book?.title,
+                    bookTitle = it.book?.displayTitle,
                     draft = it.howItFeltDraft,
                 )
             }

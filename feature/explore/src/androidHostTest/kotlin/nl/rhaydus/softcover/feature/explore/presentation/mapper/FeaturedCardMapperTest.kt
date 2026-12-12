@@ -49,7 +49,7 @@ class FeaturedCardMapperTest {
         userBook: UserBook? = null,
     ): Book = Book(
         id = 7,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

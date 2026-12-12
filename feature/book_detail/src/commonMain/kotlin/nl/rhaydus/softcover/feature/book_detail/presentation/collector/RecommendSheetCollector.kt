@@ -19,7 +19,7 @@ internal class RecommendSheetCollector : BookDetailCollector {
         dependencies: BookDetailDependencies,
     ) {
         combine(
-            scope.state.map { it.book?.title to it.recommendSheet.draft },
+            scope.state.map { it.book?.displayTitle to it.recommendSheet.draft },
             dependencies.observeRecommendersUseCase(),
             dependencies.observeLibraryRecommendationCountsUseCase(),
         ) { (title, draft), recommenders, counts ->

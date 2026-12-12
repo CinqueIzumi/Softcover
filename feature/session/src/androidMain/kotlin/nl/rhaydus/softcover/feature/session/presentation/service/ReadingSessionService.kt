@@ -170,7 +170,7 @@ internal class ReadingSessionService : Service() {
     }
 
     private fun buildNotification(active: ActiveSession?): Notification {
-        val title = active?.book?.title ?: getString(R.string.session_notification_default_title)
+        val title = active?.book?.displayTitle ?: getString(R.string.session_notification_default_title)
         val author = active?.book?.authors?.firstOrNull()?.name.orEmpty()
         val isPaused = active?.session?.isPaused == true
         val elapsed = active?.session?.readingDuration() ?: Duration.ZERO

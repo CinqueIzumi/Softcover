@@ -331,7 +331,7 @@ class BookEntityMapperTest {
         } returns id
 
         every {
-            this@mockk.title
+            this@mockk.bookTitle
         } returns title
 
         every {
@@ -1471,7 +1471,7 @@ class BookEntityMapperTest {
 
             // ----- Assert -----
             result.id shouldBe 1
-            result.title shouldBe "Test Book"
+            result.bookTitle shouldBe "Test Book"
             result.rating shouldBe 4.2
             result.description shouldBe "A great book."
             result.releaseYear shouldBe 2019

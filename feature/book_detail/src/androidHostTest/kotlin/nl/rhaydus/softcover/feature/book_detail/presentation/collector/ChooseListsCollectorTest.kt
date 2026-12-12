@@ -172,7 +172,7 @@ class ChooseListsCollectorTest {
             val rowIds = stateFlow.value.chooseListsSheet?.rows.orEmpty().map { it.listId }
             rowIds shouldNotContain ownedList.id
             rowIds shouldBe listOf(customList.id)
-            stateFlow.value.chooseListsSheet?.scaffold?.header?.section?.headlineText shouldBe "Shelve ${book.title}"
+            stateFlow.value.chooseListsSheet?.scaffold?.header?.section?.headlineText shouldBe "Shelve ${book.displayTitle}"
             job.cancel()
         }
 

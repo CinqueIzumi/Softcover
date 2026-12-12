@@ -58,7 +58,7 @@ internal fun BookSeries.toEntity(): BookSeriesEntity = BookSeriesEntity(
 
 internal fun Book.toEntity(): BookEntity = BookEntity(
     id = id,
-    title = title,
+    title = bookTitle,
     rating = rating,
     headline = headline,
     description = description,
@@ -274,7 +274,7 @@ fun BookFullEntity.toModel(): Book {
 
     return Book(
         id = book.id,
-        title = book.title,
+        bookTitle = book.title,
         editions = uiEditions,
         defaultEdition = defaultEdition,
         rating = book.rating,

@@ -26,7 +26,7 @@ class RecommenderPageMapperTest {
         val base = readBook(id = id)
 
         return base.copy(
-            title = title,
+            bookTitle = title,
             userBook = base.userBook?.copy(
                 status = status,
                 rating = rating,

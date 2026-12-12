@@ -64,7 +64,7 @@ class RecommenderContentCollectorTest {
                 } returns index + 1
 
                 every {
-                    title
+                    displayTitle
                 } returns "Book ${index + 1}"
 
                 every {

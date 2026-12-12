@@ -17,7 +17,7 @@ class VerdictSheetMapperTest {
     private val review = RichTextUiModel.previews.getValue("Plain prose")
     private val cover = CoverUiModel(
         source = null,
-        coverlessTitle = book.title,
+        coverlessTitle = book.displayTitle,
         variant = CoverVariant.Jacket,
     )
 
@@ -38,7 +38,7 @@ class VerdictSheetMapperTest {
             )
 
             // ----- Assert -----
-            result.scaffold.header.shouldNotBeNull().section.headlineText shouldBe "You finished ${book.title}."
+            result.scaffold.header.shouldNotBeNull().section.headlineText shouldBe "You finished ${book.displayTitle}."
             result.scaffold.header.shouldNotBeNull().section.description.shouldNotBeNull()
             result.scaffold.dismissLabel shouldBe "Not now"
             result.scaffold.footer?.primary?.label shouldBe "Save"
@@ -59,7 +59,7 @@ class VerdictSheetMapperTest {
             )
 
             // ----- Assert -----
-            result.scaffold.header.shouldNotBeNull().section.headlineText shouldBe "Your take on ${book.title}."
+            result.scaffold.header.shouldNotBeNull().section.headlineText shouldBe "Your take on ${book.displayTitle}."
             result.scaffold.header.shouldNotBeNull().section.description.shouldBeNull()
             result.scaffold.dismissLabel shouldBe "Cancel"
             result.scaffold.footer?.primary?.label shouldBe "Save changes"

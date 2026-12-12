@@ -25,7 +25,7 @@ internal class HowItReadSheetCollector : BookDetailCollector {
         scope.state
             .map {
                 HowItReadSheetSnapshot(
-                    bookTitle = it.book?.title,
+                    bookTitle = it.book?.displayTitle,
                     draft = it.howItReadDraft,
                 )
             }

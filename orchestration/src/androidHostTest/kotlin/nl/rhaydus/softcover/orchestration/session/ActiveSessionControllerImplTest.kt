@@ -114,7 +114,7 @@ class ActiveSessionControllerImplTest {
         } returns status
 
         every {
-            book.title
+            book.displayTitle
         } returns "Stub Book"
 
         every {

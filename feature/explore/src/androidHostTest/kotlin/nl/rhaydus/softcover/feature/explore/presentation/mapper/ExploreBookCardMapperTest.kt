@@ -55,7 +55,7 @@ class ExploreBookCardMapperTest {
         usersCount: Int = 0,
     ): Book = Book(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = null,
         rating = rating,

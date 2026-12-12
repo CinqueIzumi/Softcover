@@ -849,7 +849,7 @@ class AtlasScopedSectionsCollectorTest {
                 } returns 1
 
                 every {
-                    title
+                    displayTitle
                 } returns "Longest"
 
                 every {
@@ -871,7 +871,7 @@ class AtlasScopedSectionsCollectorTest {
                 } returns 2
 
                 every {
-                    title
+                    displayTitle
                 } returns "Quickest"
 
                 every {

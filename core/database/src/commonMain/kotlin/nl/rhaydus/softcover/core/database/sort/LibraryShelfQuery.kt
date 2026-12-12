@@ -26,10 +26,27 @@ private const val FINISH_DATE =
 
 private const val FINISH_YEAR = "CAST(substr($FINISH_DATE, 1, 4) AS INTEGER)"
 
-private const val CURRENT_EDITION_ID = """
+private const val OWN_EDITION_ID = """
     COALESCE(
         (SELECT id FROM book_editions WHERE id = ub.editionId AND bookId = b.id),
-        (SELECT id FROM book_edition_view WHERE bookId = b.id AND isOwned ORDER BY id LIMIT 1),
+        (SELECT id FROM book_edition_view WHERE bookId = b.id AND isOwned ORDER BY id LIMIT 1)
+    )
+"""
+
+private const val TITLE_WHITESPACE =
+    "char(9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, " +
+        "8232, 8233, 8239, 8287, 12288)"
+
+internal const val BOOK_DISPLAY_TITLE = """
+    COALESCE(
+        NULLIF(TRIM((SELECT title FROM book_editions WHERE id = $OWN_EDITION_ID), $TITLE_WHITESPACE), ''),
+        b.title
+    )
+"""
+
+private const val CURRENT_EDITION_ID = """
+    COALESCE(
+        $OWN_EDITION_ID,
         (SELECT id FROM book_editions WHERE id = b.defaultEditionId AND bookId = b.id),
         (SELECT id FROM book_editions WHERE bookId = b.id ORDER BY id LIMIT 1)
     )
@@ -228,7 +245,7 @@ internal object LibraryShelfQuery {
         .bookMembership(shelf = shelf)
         .search(
             query = query,
-            titleColumn = "b.title",
+            titleColumns = listOf(BOOK_DISPLAY_TITLE, "b.title"),
             authorMatch = "SELECT 1 FROM book_author_cross_ref x INNER JOIN authors a ON a.id = x.authorId WHERE x.bookId = b.id",
         )
         .bookFilters(filters = query.filters)
@@ -266,7 +283,7 @@ internal object LibraryShelfQuery {
 
     private fun SqlStatement.listSearchAndFilters(query: ShelfQuery): SqlStatement = search(
         query = query,
-        titleColumn = "se.title",
+        titleColumns = listOf("se.title", "b.title"),
         authorMatch = "SELECT 1 FROM edition_author_cross_ref x INNER JOIN authors a ON a.id = x.authorId WHERE x.editionId = se.id",
     )
         .bookFilters(filters = query.filters)
@@ -278,7 +295,7 @@ internal object LibraryShelfQuery {
 
     private fun SqlStatement.search(
         query: ShelfQuery,
-        titleColumn: String,
+        titleColumns: List<String>,
         authorMatch: String,
     ): SqlStatement {
         val term = query.search.trim()
@@ -287,9 +304,11 @@ internal object LibraryShelfQuery {
 
         val pattern = "%${term.escapeLike()}%"
 
-        return sql(" AND ($titleColumn LIKE ")
-            .arg(value = pattern)
-            .sql(" ESCAPE '\\' OR EXISTS ($authorMatch AND a.name LIKE ")
+        return titleColumns
+            .fold(sql(" AND (")) { statement, column ->
+                statement.sql("$column LIKE ").arg(value = pattern).sql(" ESCAPE '\\' OR ")
+            }
+            .sql("EXISTS ($authorMatch AND a.name LIKE ")
             .arg(value = pattern)
             .sql(" ESCAPE '\\'))")
     }

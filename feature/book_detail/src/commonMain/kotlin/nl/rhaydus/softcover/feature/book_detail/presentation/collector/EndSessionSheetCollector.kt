@@ -21,7 +21,7 @@ internal class EndSessionSheetCollector : BookDetailCollector {
             .map { state ->
                 Pair(
                     state.endSessionRequest,
-                    state.book?.title,
+                    state.book?.displayTitle,
                 )
             }
             .distinctUntilChanged()

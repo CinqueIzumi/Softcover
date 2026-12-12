@@ -88,7 +88,7 @@ class EndSessionSheetCollectorTest {
 
             // ----- Assert -----
             stateFlow.value.endSessionSheet.modelOrNull shouldBe endSessionSheetScaffold(
-                bookTitle = stateFlow.value.book?.title,
+                bookTitle = stateFlow.value.book?.displayTitle,
                 targetStatus = SessionEndingStatus.DidNotFinish,
             )
         }

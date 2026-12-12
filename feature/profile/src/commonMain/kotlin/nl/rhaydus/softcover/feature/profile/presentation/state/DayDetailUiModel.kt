@@ -134,7 +134,7 @@ internal data class DayDetailUiModel(
             title: String,
         ): Book = Book(
             id = id,
-            title = title,
+            bookTitle = title,
             editions = emptyList(),
             defaultEdition = null,
             rating = 4.2,

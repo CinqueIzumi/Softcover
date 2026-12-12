@@ -131,7 +131,7 @@ class ReadingUpdateShareCardMapperTest {
     ): Book = Book(
         id = 1,
         canonicalId = null,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = defaultEdition,
         rating = 4.0,

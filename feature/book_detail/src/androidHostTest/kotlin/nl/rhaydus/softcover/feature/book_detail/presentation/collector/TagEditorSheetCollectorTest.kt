@@ -50,7 +50,7 @@ class TagEditorSheetCollectorTest {
 
     private fun bookTitled(title: String): Book = mockk<Book>().also {
         every {
-            it.title
+            it.displayTitle
         } returns title
     }
 

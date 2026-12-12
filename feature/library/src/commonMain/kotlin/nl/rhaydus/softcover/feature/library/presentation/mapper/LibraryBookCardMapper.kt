@@ -87,7 +87,7 @@ internal fun Book.toBookCard(
                     badge = badgedDeadline?.toCountdownCoverOverlayUiModel(),
                 ),
                 text = BookCardContent(
-                    title = title,
+                    title = displayTitle,
                     byline = byline(author = authorString),
                     titleTransitionKey = transitionKey(
                         element = BookTransitionElement.Title,
@@ -105,7 +105,7 @@ internal fun Book.toBookCard(
         LibraryGridLayout.LIST_COMPACT -> {
             variant = libraryCompactRow(
                 text = BookCardContent(
-                    title = title,
+                    title = displayTitle,
                     byline = byline(author = authorString),
                     titleTransitionKey = transitionKey(
                         element = BookTransitionElement.Title,
@@ -132,7 +132,7 @@ internal fun Book.toBookCard(
                     ),
                 ),
                 text = BookCardContent(
-                    title = title,
+                    title = displayTitle,
                     eyebrow = seriesEyebrow(seriesText = seriesText),
                     byline = byline(author = authorString),
                     titleTransitionKey = transitionKey(

@@ -44,7 +44,7 @@ class OnMostQuotedBookTappedActionTest {
                     } returns 42
 
                     every {
-                        title
+                        displayTitle
                     } returns "The Dispossessed"
 
                     every {

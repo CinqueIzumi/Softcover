@@ -27,7 +27,7 @@ internal class EndSessionPauseSheetCollector : LibraryCollector {
             .map { it.activeSessionBookId }
             .distinctUntilChanged()
             .flatMapLatest { id -> dependencies.observeBooks(ids = listOfNotNull(id)) }
-            .map { books -> books.firstOrNull()?.title }
+            .map { books -> books.firstOrNull()?.displayTitle }
 
         combine(
             scope.state.map { it.endSessionPauseBookIds.isNotEmpty() },

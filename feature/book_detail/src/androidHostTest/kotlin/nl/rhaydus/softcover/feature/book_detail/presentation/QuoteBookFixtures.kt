@@ -76,7 +76,11 @@ internal fun buildQuoteBook(
         } returns id
 
         every {
-            it.title
+            it.displayTitle
+        } returns title
+
+        every {
+            it.bookTitle
         } returns title
 
         every {

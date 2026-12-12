@@ -37,7 +37,7 @@ fun BookEdition?.toCoverUiModel(
 
 /**
  * Convenience for the features that all want the same cover for a [Book]: [Book.currentEdition]
- * over [Book.defaultEdition] over [Book.coverUrl], titled with [Book.title]. Exists so those call
+ * over [Book.defaultEdition] over [Book.coverUrl], titled with [Book.displayTitle]. Exists so those call
  * sites cannot diverge on the fallback ladder — each one mapping its own `Book -> CoverUiModel`
  * inline would be a separate chance to pick a different edition or forget the fallback URL.
  *
@@ -50,7 +50,7 @@ fun Book.toCoverUiModel(
     transitionSurface: String? = null,
 ): CoverUiModel = currentEdition.toCoverUiModel(
     defaultEdition = defaultEdition,
-    coverlessTitle = title,
+    coverlessTitle = displayTitle,
     variant = variant,
     fallbackCoverUrl = coverUrl,
     sharedTransitionKey = if (shareTransition) {
