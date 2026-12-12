@@ -109,13 +109,13 @@ private fun TagSourceTop(
             Spacer(modifier = Modifier.height(Spacing.sm))
 
             ExpandableFlowRow(
-                itemCount = summary.chosenChips.size,
-                key = { index -> summary.chosenChips[index].label },
+                items = summary.chosenChips,
+                key = { it.label },
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) { index ->
+            ) { chip ->
                 Chip(
-                    model = summary.chosenChips[index],
+                    model = chip,
                     onEvent = hapticChipEvent,
                 )
             }
@@ -193,8 +193,8 @@ private fun TagSourceBody(
 
         if (summary.tagChips.isNotEmpty()) {
             ExpandableFlowRow(
-                itemCount = summary.tagChips.size,
-                key = { index -> summary.tagChips[index].key },
+                items = summary.tagChips,
+                key = { it.key },
                 collapsedLines = 2,
                 expansion = FlowRowExpansion.Progressive(linesPerExpand = 2),
                 collapsible = true,
@@ -220,9 +220,9 @@ private fun TagSourceBody(
                         },
                     )
                 },
-            ) { index ->
+            ) { chip ->
                 Chip(
-                    model = summary.tagChips[index],
+                    model = chip,
                     onEvent = hapticChipEvent,
                 )
             }
