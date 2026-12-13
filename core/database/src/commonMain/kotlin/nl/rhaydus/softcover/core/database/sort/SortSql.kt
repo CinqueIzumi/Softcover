@@ -13,21 +13,12 @@ import nl.rhaydus.softcover.core.domain.model.SortDirection
  * - `ub`  → `user_books` (LEFT JOIN for All tab, INNER JOIN for status tabs)
  *
  * Null-handling notes:
- * - `DATE_ADDED` and `DATE_FINISHED` leave SQLite's
- *   default null ordering in place (nulls first on ASC, last on DESC).
+ * - `DATE_ADDED` leaves SQLite's default null ordering in place (nulls first on ASC, last on DESC).
+ * - `DATE_FINISHED` sorts books without a finish date last in both directions.
  * - `RELEASE_DATE` and `DEADLINE_URGENCY` `COALESCE` to a large ISO-date literal so nulls land "after" all real
  *   values in ASC order — i.e. unscheduled books sink to the bottom when sorting soonest-first.
  * - `RATING`, `PROGRESS` and `PAGE_COUNT` `COALESCE` to 0 so books
  *   without a value sort with the smallest end.
- * - `DATE_FINISHED` resolves its value from a `COALESCE` chain whose candidates are a mix of plain
- *   ISO dates (`finishedAt`, `lastReadDate` → `YYYY-MM-DD`) and ISO datetimes (the finished-journal
- *   `actionAt` and `createdAt` → `YYYY-MM-DDTHH:MM:SS`). The two datetimes are stored in UTC and
- *   converted with `'localtime'` so they bucket into the same calendar day the user sees, except a
- *   midnight-UTC `actionAt`, which keeps its date to match `utcJournalTimeToLocalDate`.
- *   Cross-row comparison is lexicographic, so ordering is exact at year/month/day granularity; two
- *   books that resolve to the same calendar day via different-shaped strings may tie-break
- *   inconsistently. Accepted because the sort and the `LibraryStats.finishedYear()` filter it mirrors
- *   both operate at year granularity.
  */
 fun LibrarySortMode.toOrderByFragment(direction: SortDirection): String {
     val dir = direction.sqlKeyword()
@@ -36,21 +27,8 @@ fun LibrarySortMode.toOrderByFragment(direction: SortDirection): String {
         LibrarySortMode.DATE_ADDED ->
             "ub.dateAdded $dir"
 
-        LibrarySortMode.DATE_FINISHED -> """
-            COALESCE(
-                (SELECT MAX(finishedAt) FROM user_book_reads
-                    WHERE userBookId = ub.id AND finishedAt IS NOT NULL),
-                ub.lastReadDate,
-                (SELECT CASE
-                        WHEN strftime('%H:%M:%f', MAX(actionAt)) = '00:00:00.000'
-                            THEN strftime('%Y-%m-%dT%H:%M:%S', MAX(actionAt))
-                        ELSE strftime('%Y-%m-%dT%H:%M:%S', MAX(actionAt), 'localtime')
-                    END
-                    FROM reading_journals
-                    WHERE userBookId = ub.id AND event = 'user_book_read_finished'),
-                strftime('%Y-%m-%dT%H:%M:%S', ub.createdAt, 'localtime')
-            ) $dir
-        """.trimIndent()
+        LibrarySortMode.DATE_FINISHED ->
+            "($FINISH_DATE IS NULL) ASC, $FINISH_DATE $dir, ub.dateAdded $dir"
 
         LibrarySortMode.TITLE ->
             "$BOOK_DISPLAY_TITLE COLLATE NOCASE $dir"

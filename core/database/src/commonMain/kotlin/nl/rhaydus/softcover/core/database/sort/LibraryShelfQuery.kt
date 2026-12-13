@@ -21,7 +21,7 @@ private const val FINISHED_READ_DATE = "(CASE WHEN $NEWEST_FINISHED_AT GLOB $DAT
 
 private const val LAST_READ_DATE = "(CASE WHEN ub.lastReadDate GLOB $DATE_PATTERN THEN ub.lastReadDate END)"
 
-private const val FINISH_DATE =
+internal const val FINISH_DATE =
     "MAX(COALESCE($FINISHED_READ_DATE, $LAST_READ_DATE), COALESCE($LAST_READ_DATE, $FINISHED_READ_DATE))"
 
 private const val FINISH_YEAR = "CAST(substr($FINISH_DATE, 1, 4) AS INTEGER)"

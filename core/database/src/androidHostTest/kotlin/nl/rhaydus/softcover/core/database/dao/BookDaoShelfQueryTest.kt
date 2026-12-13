@@ -23,6 +23,7 @@ import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
+import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
@@ -86,6 +87,7 @@ class BookDaoShelfQueryTest {
         editionId: Int? = null,
         lastReadDate: String? = null,
         createdAt: String? = null,
+        dateAdded: String = "2024-01-01",
     ) = dao.cacheBook(
         book = Book(
             id = id,
@@ -106,7 +108,7 @@ class BookDaoShelfQueryTest {
                 UserBook(
                     id = id * 10,
                     status = it,
-                    dateAdded = "2024-01-01",
+                    dateAdded = dateAdded,
                     createdAt = createdAt,
                     privacySettingId = 1,
                     reviewHasSpoilers = false,
@@ -1614,6 +1616,101 @@ class BookDaoShelfQueryTest {
 
             // ----- Assert -----
             plan.fullScans() shouldBe emptyList()
+        }
+    }
+
+    @Nested
+    inner class ReadingDateSort {
+        private fun byReadingDate(direction: SortDirection) = ShelfQuery(
+            sort = LibrarySortSettings(
+                mode = LibrarySortMode.DATE_FINISHED,
+                direction = direction,
+            ),
+        )
+
+        @Test
+        fun `books with no finish date sort after the dated ones in both directions, by date added`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            book(
+                id = 1,
+                status = BookStatus.Read,
+            )
+
+            book(
+                id = 2,
+                status = BookStatus.Read,
+                lastReadDate = "2024-02-01",
+            )
+
+            book(
+                id = 3,
+                status = BookStatus.Read,
+                createdAt = "2026-03-01T10:00:00Z",
+                dateAdded = "2023-05-01",
+            )
+
+            book(
+                id = 4,
+                status = BookStatus.Read,
+                dateAdded = "2026-01-01",
+            )
+
+            finishedRead(
+                id = 1,
+                bookId = 1,
+                finishedAt = "2025-06-01",
+            )
+
+            dao.insertJournals(
+                listOf(
+                    ReadingJournalEntity(
+                        userBookId = 30,
+                        event = "user_book_read_finished",
+                        actionAt = "2026-03-01T10:00:00Z",
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val descending = shelfIds(query = byReadingDate(direction = SortDirection.DESCENDING))
+            val ascending = shelfIds(query = byReadingDate(direction = SortDirection.ASCENDING))
+
+            // ----- Assert -----
+            descending shouldContainExactly listOf(1, 2, 4, 3)
+            ascending shouldContainExactly listOf(2, 1, 3, 4)
+        }
+
+        @Test
+        fun `a book sorts by the later of its newest finished read and its last read date`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            book(
+                id = 1,
+                status = BookStatus.Read,
+                lastReadDate = "2023-01-01",
+            )
+
+            book(
+                id = 2,
+                status = BookStatus.Read,
+            )
+
+            finishedRead(
+                id = 1,
+                bookId = 1,
+                finishedAt = "2021-03-01",
+            )
+
+            finishedRead(
+                id = 2,
+                bookId = 2,
+                finishedAt = "2022-06-01",
+            )
+
+            // ----- Act -----
+            val ids = shelfIds(query = byReadingDate(direction = SortDirection.DESCENDING))
+
+            // ----- Assert -----
+            ids shouldContainExactly listOf(1, 2)
         }
     }
 
