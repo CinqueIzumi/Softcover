@@ -2,7 +2,7 @@
 
 What we're building next for [Softcover](https://github.com/CinqueIzumi/Softcover), grouped into small themes in the order we plan to ship them. This is the public view of our plan.
 
-**Current release: 3.3.1.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.1 opens Explore on Hardcover's Top Picks, asks Hardcover for picks when you have none yet, and keeps even a very large library steady on low-memory phones. It follows 3.3.0, the reading record: note how a book read and felt, then see it all in a Reading Atlas of eight chapters.
+**Current release: 3.3.2.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.2 titles every book by the edition behind its cover, keeps the tag editor open while you type, and sorts undated reads last. It follows 3.3.1, which opens Explore on Hardcover's Top Picks and keeps even a very large library steady on low-memory phones.
 
 A few honest caveats:
 - **These are plans, not promises.** Themes are listed in the order we intend to ship them, but order can shift and some items may move, merge, or change shape.
@@ -13,14 +13,7 @@ A few honest caveats:
 
 ---
 
-## Next up: 3.3.2: The long shelf
-
-Softcover stays light however many books you have tracked.
-
-- **Room for every book.** Every screen opens without running out of memory, even with tens of thousands of books.
-- **Quicker stats.** The Reading Atlas shows your numbers within seconds on a large library.
-
-## Your record, safe
+## Next up: Your record, safe
 
 - **Export and import** everything you record privately (moods, traits, where you got it, what you paid, who recommended it, why you stopped) as a file you keep, so none of it is ever one lost phone away from gone.
 - **Edit or remove** the reading updates you've logged, and change when they happened.
