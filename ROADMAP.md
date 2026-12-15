@@ -2,7 +2,7 @@
 
 What we're building next for [Softcover](https://github.com/CinqueIzumi/Softcover), grouped by the version it's planned to land in. This is the public view of our plan.
 
-**Current release: 3.3.0.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.0 is the reading record: note how a book read and felt, where your copy came from and who recommended it, then see it all in a Reading Atlas of eight chapters. It also brings Hardcover's recommendations to Explore and lets you sign in with Hardcover instead of pasting an API key.
+**Current release: 3.3.1.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.1 opens Explore on Hardcover's Top Picks, asks Hardcover for picks when you have none yet, and keeps even a very large library steady on low-memory phones. It follows 3.3.0, the reading record: note how a book read and felt, then see it all in a Reading Atlas of eight chapters.
 
 A few honest caveats:
 - **These are plans, not promises.** Versions are listed in the order we intend to ship them, but order can shift and some items may move, merge, or change shape.
@@ -12,14 +12,6 @@ A few honest caveats:
 > Reading this inside the app? It's the same file, fetched live, so it's always current.
 
 ---
-
-## 3.3.1: Fresh picks
-
-Explore recommends from more of your reading, and opens on phones with less memory to spare.
-
-- **Recommendations from day one.** Your recommendations are ready without first visiting Discover on Hardcover.
-- **Two kinds of picks.** Explore shows the books picked for you next to the ones based on what you've read lately.
-- **Lighter Explore.** Explore no longer runs out of memory on phones with less of it.
 
 ## 3.3.2: The long shelf
 
@@ -52,7 +44,7 @@ Softcover stays light however many books you have tracked.
 
 ## 3.6.0: Discover more
 
-Browse Explore by **genre or mood**; separate **New & Noteworthy** from **Most Anticipated**; an **Award winners** carousel and a curated **Lists** carousel; gentle nudges for series you've stalled on; and **Audience** (YA / Middle Grade / New Adult) as its own filter, separate from genre.
+Browse Explore by **genre or mood**; separate **New & Noteworthy** from **Most Anticipated**; an **Award winners** carousel and a **Featured lists** tile that opens the curated lists on the Lists screen; gentle nudges for series you've stalled on; and **Audience** (YA / Middle Grade / New Adult) as its own filter, separate from genre.
 
 ## 3.7.0: Recommendations & search
 
@@ -92,5 +84,4 @@ Motion and polish: long-press cover peek, hero parallax, a collapsing bottom bar
 
 Ideas we like but haven't committed to a release; they may land later, change shape, or not happen:
 
-- **Smart shelves**: virtual tabs like "owned & unread" or "started but stalled" (now that library filtering has shipped, we're weighing whether these add anything on top of it).
 - **Book club / group reading**: a deliberate step further into the social arc beyond the Friend Feed.
