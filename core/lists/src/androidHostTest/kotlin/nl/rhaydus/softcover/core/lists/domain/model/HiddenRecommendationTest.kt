@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 class HiddenRecommendationTest {
     private fun book(authors: List<Author>): Book = PreviewData.baseBook.copy(
         id = 3,
-        title = "The Tombs of Atuan",
+        bookTitle = "The Tombs of Atuan",
         coverUrl = "https://covers.test/3.jpg",
         editions = emptyList(),
         defaultEdition = null,

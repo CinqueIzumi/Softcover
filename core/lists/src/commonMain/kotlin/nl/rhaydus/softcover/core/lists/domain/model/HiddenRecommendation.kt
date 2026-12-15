@@ -11,7 +11,7 @@ data class HiddenRecommendation(
 
 fun Book.toHiddenRecommendation(): HiddenRecommendation = HiddenRecommendation(
     bookId = id,
-    title = title,
+    title = displayTitle,
     coverUrl = coverUrl,
     authorText = authorString.takeIf { it.isNotBlank() },
 )

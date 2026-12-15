@@ -37,7 +37,7 @@ class BylineColumnCardMapperTest {
         authors: List<Author> = emptyList(),
     ): Book = Book(
         id = id,
-        title = "Piranesi",
+        bookTitle = "Piranesi",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

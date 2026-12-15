@@ -57,7 +57,7 @@ class EndSessionPauseSheetCollectorTest {
         } returns id
 
         every {
-            book.title
+            book.displayTitle
         } returns title
     }
 

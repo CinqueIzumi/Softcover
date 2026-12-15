@@ -28,7 +28,7 @@ internal fun Book.toRecommendedCard(): BookCardUiModel = BookCardUiModel(
             ),
         ),
         text = BookCardContent(
-            title = title,
+            title = displayTitle,
             byline = byline(author = authorString),
             titleTransitionKey = transitionKey(element = BookTransitionElement.Title),
         ),

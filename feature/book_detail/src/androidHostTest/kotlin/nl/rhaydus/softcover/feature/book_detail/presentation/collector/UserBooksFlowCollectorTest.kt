@@ -121,7 +121,7 @@ class UserBooksFlowCollectorTest {
         userBook: UserBook? = null,
     ): Book = Book(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = editions,
         defaultEdition = null,
         rating = rating,
@@ -262,7 +262,7 @@ class UserBooksFlowCollectorTest {
 
             // ----- Assert -----
             val resultBook = stateFlow.value.book.shouldNotBeNull()
-            resultBook.title shouldBe "Remote Title"
+            resultBook.bookTitle shouldBe "Remote Title"
             resultBook.rating shouldBe 4.5
             resultBook.description shouldBe "Remote description"
             job.cancel()

@@ -39,7 +39,7 @@ class FeaturedBookMapperTest {
         positionsInSeries: List<Double> = emptyList(),
     ): Book = Book(
         id = 7,
-        title = "Some Title",
+        bookTitle = "Some Title",
         editions = emptyList(),
         defaultEdition = defaultEdition,
         rating = 0.0,

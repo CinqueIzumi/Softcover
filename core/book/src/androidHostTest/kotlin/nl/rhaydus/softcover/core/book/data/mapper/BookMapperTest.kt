@@ -1115,7 +1115,7 @@ class BookMapperTest {
 
             // ----- Assert -----
             result.id shouldBe 100
-            result.title shouldBe "My Book"
+            result.bookTitle shouldBe "My Book"
             result.rating shouldBe 4.3
             result.coverUrl shouldBe "https://example.com/cover.jpg"
             result.releaseYear shouldBe 2020
@@ -1264,7 +1264,7 @@ class BookMapperTest {
             val result = fragment.toBook().shouldNotBeNull()
 
             // ----- Assert -----
-            result.title shouldBe ""
+            result.bookTitle shouldBe ""
             result.rating shouldBe 0.0
             result.description shouldBe ""
             result.headline shouldBe ""

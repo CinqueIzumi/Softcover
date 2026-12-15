@@ -62,7 +62,7 @@ internal fun Book.toAlsoReadingCard(
                 ),
             ),
             text = BookCardContent(
-                title = title,
+                title = displayTitle,
                 titleTransitionKey = transitionKey(
                     element = BookTransitionElement.Title,
                 ),
@@ -120,7 +120,7 @@ internal fun Book.toPickUpNextCard(): BookCardUiModel = BookCardUiModel(
             ),
         ),
         text = BookCardContent(
-            title = title,
+            title = displayTitle,
             titleTransitionKey = transitionKey(
                 element = BookTransitionElement.Title,
             ),

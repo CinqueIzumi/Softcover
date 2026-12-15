@@ -26,7 +26,7 @@ class CoverMapperTest {
         defaultEdition: BookEdition?,
         coverUrl: String = "",
     ): Book = PreviewData.baseBook.copy(
-        title = "Earthsea",
+        bookTitle = "Earthsea",
         editions = emptyList(),
         defaultEdition = defaultEdition,
         coverUrl = coverUrl,

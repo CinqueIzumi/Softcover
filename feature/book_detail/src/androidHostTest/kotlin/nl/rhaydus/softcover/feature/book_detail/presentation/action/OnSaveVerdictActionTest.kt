@@ -67,7 +67,7 @@ class OnSaveVerdictActionTest {
         } returns id
 
         every {
-            mock.title
+            mock.displayTitle
         } returns "Piranesi"
 
         every {

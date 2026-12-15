@@ -26,7 +26,7 @@ internal class WhereYouGotItSheetCollector : BookDetailCollector {
         val currencies = dependencies.getCurrenciesUseCase()
 
         combine(
-            scope.state.map { it.book?.title to it.whereYouGotItDraft },
+            scope.state.map { it.book?.displayTitle to it.whereYouGotItDraft },
             dependencies.getUsualCurrencyAsFlowUseCase().map { it.code },
         ) { (title, draft), usualCode ->
             WhereYouGotItSheetSnapshot(

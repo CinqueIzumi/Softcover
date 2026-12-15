@@ -160,7 +160,7 @@ private fun BookDetailScreenReadingPreview() {
                 state = BookDetailUiState(
                     bookId = book.id,
                     book = book,
-                    topBar = topBarFor(book = book),
+                    topBar = topBarFor(title = book.displayTitle),
                     loadingBookDetails = true,
                 ),
                 runAction = {},
@@ -189,7 +189,7 @@ private fun BookDetailScreenNonePreview() {
                 state = BookDetailUiState(
                     bookId = book.id,
                     book = book,
-                    topBar = topBarFor(book = book),
+                    topBar = topBarFor(title = book.displayTitle),
                     loadingBookDetails = false,
                 ),
                 runAction = {},
@@ -218,7 +218,7 @@ private fun BookDetailScreenDnfPreview() {
                 state = BookDetailUiState(
                     bookId = book.id,
                     book = book,
-                    topBar = topBarFor(book = book),
+                    topBar = topBarFor(title = book.displayTitle),
                     loadingBookDetails = false,
                 ),
                 runAction = {},
@@ -247,7 +247,7 @@ private fun BookDetailScreenWantToReadPreview() {
                 state = BookDetailUiState(
                     bookId = book.id,
                     book = book,
-                    topBar = topBarFor(book = book),
+                    topBar = topBarFor(title = book.displayTitle),
                     loadingBookDetails = false,
                 ),
                 runAction = {},
@@ -276,7 +276,7 @@ private fun BookDetailScreenReadPreview() {
                 state = BookDetailUiState(
                     bookId = book.id,
                     book = book,
-                    topBar = topBarFor(book = book),
+                    topBar = topBarFor(title = book.displayTitle),
                     loadingBookDetails = false,
                 ),
                 runAction = {},

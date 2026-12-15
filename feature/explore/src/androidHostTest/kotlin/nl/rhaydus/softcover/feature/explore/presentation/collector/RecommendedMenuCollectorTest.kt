@@ -87,7 +87,7 @@ class RecommendedMenuCollectorTest {
             // ----- Assert -----
             val header = stateFlow.value.recommendedMenu.modelOrNull.shouldNotBeNull().scaffold.header.shouldNotBeNull()
             header.section.eyebrow shouldBe eyebrow
-            header.section.headlineText shouldBe book.title
+            header.section.headlineText shouldBe book.displayTitle
             job.cancel()
         }
 
@@ -111,7 +111,7 @@ class RecommendedMenuCollectorTest {
             // ----- Assert -----
             val header = stateFlow.value.recommendedMenu.modelOrNull.shouldNotBeNull().scaffold.header.shouldNotBeNull()
             header.section.eyebrow shouldBe "Top Picks"
-            header.section.headlineText shouldBe book.title
+            header.section.headlineText shouldBe book.displayTitle
             job.cancel()
         }
 
@@ -232,7 +232,7 @@ class RecommendedMenuCollectorTest {
             stateFlow.value = stateFlow.value.copy(recommendedMenuBookId = null)
 
             // ----- Act -----
-            stateFlow.value = stateFlow.value.copy(recommendedBooks = persistentListOf(book.copy(title = "Updated")))
+            stateFlow.value = stateFlow.value.copy(recommendedBooks = persistentListOf(book.copy(bookTitle = "Updated")))
 
             // ----- Assert -----
             stateFlow.value.recommendedMenu.isClosing shouldBe true

@@ -15,7 +15,7 @@ class ContinueSeriesMenuSheetMapperTest {
     private val suggestion = seriesSuggestion(
         book = PreviewData.baseBook.copy(
             id = 3,
-            title = "The Tombs of Atuan",
+            bookTitle = "The Tombs of Atuan",
             bookSeries = BookSeries(
                 id = 9,
                 name = "Earthsea Audio",

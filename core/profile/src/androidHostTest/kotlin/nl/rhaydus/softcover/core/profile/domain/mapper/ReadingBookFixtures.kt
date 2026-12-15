@@ -36,7 +36,7 @@ internal fun readBook(
     ),
 ): Book = Book(
     id = id,
-    title = "Book $id",
+    bookTitle = "Book $id",
     editions = editions,
     defaultEdition = null,
     rating = 0.0,

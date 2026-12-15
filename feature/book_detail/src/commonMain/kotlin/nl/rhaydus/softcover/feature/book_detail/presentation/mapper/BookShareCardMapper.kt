@@ -14,6 +14,7 @@ import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
 import kotlin.math.roundToInt
 
 internal fun Book.toBookShareCardUiModel(
+    title: String = displayTitle,
     edition: BookEdition?,
     format: ShareCardFormat,
     selectedTags: Set<String> = emptySet(),

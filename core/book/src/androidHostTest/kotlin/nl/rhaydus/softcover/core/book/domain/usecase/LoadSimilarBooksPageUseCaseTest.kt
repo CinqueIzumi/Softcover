@@ -31,7 +31,7 @@ class LoadSimilarBooksPageUseCaseTest {
     ): Book = Book(
         id = id,
         canonicalId = canonicalId,
-        title = "Title",
+        bookTitle = "Title",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

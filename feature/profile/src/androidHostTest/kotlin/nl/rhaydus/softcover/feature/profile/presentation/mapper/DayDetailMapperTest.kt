@@ -39,7 +39,7 @@ class DayDetailMapperTest {
 
     private fun book(id: Int): Book = Book(
         id = id,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = emptyList(),
         defaultEdition = null,
         rating = 4.0,

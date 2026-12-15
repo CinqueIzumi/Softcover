@@ -26,7 +26,7 @@ data class BookInitialCover(
             defaultEdition = book.defaultEdition,
             fallbackCoverUrl = book.coverUrl,
             userBook = book.userBook,
-            title = book.title,
+            title = book.displayTitle,
             seriesText = book.seriesText.orEmpty(),
             rating = book.rating,
         )
@@ -43,7 +43,7 @@ data class BookInitialCover(
             currentEdition = edition,
             defaultEdition = null,
             fallbackCoverUrl = null,
-            title = edition.title,
+            title = edition.title?.takeIf { it.isNotBlank() },
         )
     }
 }

@@ -126,7 +126,7 @@ class ContinueSeriesMenuCollectorTest {
             }
 
             stateFlow.value = stateWith(requestedBookId = 5)
-            val renamed = suggestion.copy(book = suggestion.book.copy(title = "A renamed title"))
+            val renamed = suggestion.copy(book = suggestion.book.copy(bookTitle = "A renamed title"))
 
             // ----- Act -----
             stateFlow.value = stateWith(
@@ -185,7 +185,7 @@ class ContinueSeriesMenuCollectorTest {
             stateFlow.value = stateFlow.value.copy(continueSeriesMenuBookId = null)
 
             // ----- Act -----
-            val updated = suggestion.copy(book = suggestion.book.copy(title = "Updated"))
+            val updated = suggestion.copy(book = suggestion.book.copy(bookTitle = "Updated"))
 
             stateFlow.value = stateFlow.value.copy(continueSeriesBooks = persistentListOf(updated))
 

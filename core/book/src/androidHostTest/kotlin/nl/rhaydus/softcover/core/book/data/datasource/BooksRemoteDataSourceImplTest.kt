@@ -2005,13 +2005,13 @@ class BooksRemoteDataSourceImplTest {
             val original = baseBook.copy(
                 id = 10,
                 canonicalId = 20,
-                title = "Original Title",
+                bookTitle = "Original Title",
                 ratingsCount = 5,
             )
 
             val canonical = baseBook.copy(
                 id = 20,
-                title = "Canonical Title",
+                bookTitle = "Canonical Title",
                 rating = 4.5,
                 description = "Canonical description",
                 releaseYear = 2020,
@@ -2039,7 +2039,7 @@ class BooksRemoteDataSourceImplTest {
             // ----- Assert -----
             result.id shouldBe canonical.id
             result.canonicalId shouldBe null
-            result.title shouldBe canonical.title
+            result.bookTitle shouldBe canonical.bookTitle
             result.rating shouldBe canonical.rating
             result.description shouldBe canonical.description
             result.releaseYear shouldBe canonical.releaseYear

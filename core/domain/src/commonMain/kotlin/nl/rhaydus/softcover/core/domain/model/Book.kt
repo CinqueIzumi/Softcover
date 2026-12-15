@@ -8,7 +8,7 @@ import kotlin.time.Clock
 data class Book(
     val id: Int,
     val canonicalId: Int? = null,
-    val title: String,
+    val bookTitle: String,
     val editions: List<BookEdition>,
     val defaultEdition: BookEdition?,
     val rating: Double,
@@ -54,17 +54,19 @@ data class Book(
     val readerEdition: BookEdition?
         get() = editions.firstOrNull { it.id == userBook?.editionId }
 
-    val displayTitle: String
-        get() = titleIn(currentEdition)
+    val ownEdition: BookEdition?
+        get() = readerEdition ?: editions.filter { it.owned }.minByOrNull { it.id }
 
-    fun titleIn(edition: BookEdition?): String = edition?.title?.takeIf { it.isNotBlank() } ?: title
+    val displayTitle: String
+        get() = titleIn(ownEdition)
+
+    fun titleIn(edition: BookEdition?): String = edition?.title?.takeIf { it.isNotBlank() } ?: bookTitle
 
     fun authorsIn(edition: BookEdition?): String = edition?.authorString?.takeIf { it.isNotBlank() }
         ?: authors.joinToString(", ") { it.name }
 
     val currentEdition: BookEdition?
-        get() = readerEdition
-            ?: editions.firstOrNull { it.owned }
+        get() = ownEdition
             ?: defaultEdition
             ?: editions.firstOrNull()
 

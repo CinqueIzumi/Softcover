@@ -102,7 +102,7 @@ class BookDaoStatsRowsTest {
         editions: List<BookEdition> = emptyList(),
     ) = Book(
         id = id,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = editions,
         defaultEdition = null,
         rating = 0.0,

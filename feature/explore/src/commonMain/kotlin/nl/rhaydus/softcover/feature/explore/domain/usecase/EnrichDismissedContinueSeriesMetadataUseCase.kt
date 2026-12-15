@@ -78,7 +78,7 @@ class EnrichDismissedContinueSeriesMetadataUseCase(
             exploreRepository.dismissContinueSeriesBook(
                 book = DismissedSeriesBook(
                     bookId = book.bookId,
-                    title = fetched.title,
+                    title = fetched.bookTitle,
                     coverUrl = fetched.coverUrl,
                     authorText = fetched.authorString,
                     seriesName = membership?.series?.name,

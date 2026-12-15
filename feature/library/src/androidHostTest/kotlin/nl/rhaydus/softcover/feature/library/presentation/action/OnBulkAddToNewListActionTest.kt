@@ -93,7 +93,7 @@ class OnBulkAddToNewListActionTest {
     ): Book = Book(
         id = id,
         canonicalId = null,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = emptyList(),
         defaultEdition = edition,
         rating = 0.0,

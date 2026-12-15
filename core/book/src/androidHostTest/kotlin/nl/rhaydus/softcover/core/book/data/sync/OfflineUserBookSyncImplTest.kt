@@ -150,7 +150,7 @@ class OfflineUserBookSyncImplTest {
         userBookRead: UserBookRead? = null,
     ): Book = Book(
         id = 100,
-        title = "Test Book",
+        bookTitle = "Test Book",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

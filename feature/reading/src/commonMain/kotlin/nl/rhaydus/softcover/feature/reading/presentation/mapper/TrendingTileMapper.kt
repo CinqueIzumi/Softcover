@@ -6,7 +6,7 @@ import nl.rhaydus.softcover.core.uibinding.cover.toCoverUiModel
 import nl.rhaydus.softcover.feature.reading.presentation.state.TrendingTileUiModel
 
 internal fun Book.toTrendingTileUiModel(): TrendingTileUiModel = TrendingTileUiModel(
-    title = title,
+    title = displayTitle,
     author = authors.firstOrNull()?.name,
     cover = toCoverUiModel(
         variant = CoverVariant.Tile,

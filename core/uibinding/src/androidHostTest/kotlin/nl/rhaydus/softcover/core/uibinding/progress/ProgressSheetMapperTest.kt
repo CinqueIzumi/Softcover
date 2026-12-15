@@ -287,7 +287,7 @@ class ProgressSheetMapperTest {
             )
 
             val book = PreviewData.baseBook.copy(
-                title = "The Starless Sea",
+                bookTitle = "The Starless Sea",
                 editions = listOf(edition),
                 userBook = PreviewData.baseBook.userBook?.copy(editionId = edition.id),
             )
@@ -300,7 +300,7 @@ class ProgressSheetMapperTest {
         }
 
         @Test
-        fun `header headline is the current edition's title when the reader has no edition`() {
+        fun `header headline keeps the book title when the reader has no edition and owns none`() {
             // ----- Arrange -----
             val edition = PreviewData.baseEdition.copy(
                 id = 77,
@@ -308,7 +308,7 @@ class ProgressSheetMapperTest {
             )
 
             val book = PreviewData.baseBook.copy(
-                title = "The Starless Sea",
+                bookTitle = "The Starless Sea",
                 editions = listOf(edition),
                 defaultEdition = null,
                 userBook = PreviewData.baseBook.userBook?.copy(editionId = null),
@@ -318,7 +318,7 @@ class ProgressSheetMapperTest {
             val scaffold = book.toProgressSheetUiModel(selectedTab = ProgressSheetTab.PAGE).scaffold
 
             // ----- Assert -----
-            scaffold.header.shouldNotBeNull().section.headlineText shouldBe "Some Other Edition"
+            scaffold.header.shouldNotBeNull().section.headlineText shouldBe "The Starless Sea"
         }
 
         @Test

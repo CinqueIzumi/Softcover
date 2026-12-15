@@ -118,7 +118,7 @@ internal fun Book.toQuoteSheetUiModel(
         privacy = QuoteSheetUiModel.privacyFor(selected = draft.privacy.toQuotePrivacyOption()),
         whenRead = draft.readAt.toWhenReadUiModel(now = now),
         scaffold = QuoteSheetUiModel.scaffoldFor(
-            bookTitle = title,
+            bookTitle = displayTitle,
             canSave = draft.text.isNotBlank(),
         ).copy(dismissible = draft.changed.not()),
     )

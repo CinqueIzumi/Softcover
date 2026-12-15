@@ -48,7 +48,7 @@ class BookTest {
     ): Book = Book(
         id = 1,
         canonicalId = null,
-        title = "Test Book",
+        bookTitle = "Test Book",
         editions = editions,
         defaultEdition = defaultEdition,
         rating = 4.0,
@@ -170,7 +170,31 @@ class BookTest {
         }
 
         @Test
-        fun `uses the default edition's title when nothing is owned`() {
+        fun `uses the lowest-id owned edition's title when several are owned`() {
+            // ----- Arrange -----
+            val lower = buildEdition(
+                id = 1,
+                owned = true,
+                title = "Lower Title",
+            )
+
+            val higher = buildEdition(
+                id = 2,
+                owned = true,
+                title = "Higher Title",
+            )
+
+            val book = buildBook(editions = listOf(higher, lower))
+
+            // ----- Act -----
+            val result = book.displayTitle
+
+            // ----- Assert -----
+            result shouldBe "Lower Title"
+        }
+
+        @Test
+        fun `keeps the book title over the default edition's title when nothing is owned`() {
             // ----- Arrange -----
             val first = buildEdition(
                 id = 1,
@@ -191,11 +215,11 @@ class BookTest {
             val result = book.displayTitle
 
             // ----- Assert -----
-            result shouldBe "Default Title"
+            result shouldBe "Test Book"
         }
 
         @Test
-        fun `uses the first edition's title when there is no reader, owned or default edition`() {
+        fun `keeps the book title when there is no reader, owned or default edition`() {
             // ----- Arrange -----
             val book = buildBook(
                 editions = listOf(
@@ -214,11 +238,11 @@ class BookTest {
             val result = book.displayTitle
 
             // ----- Assert -----
-            result shouldBe "First Title"
+            result shouldBe "Test Book"
         }
 
         @Test
-        fun `falls back to the book title when the current edition's title is blank`() {
+        fun `falls back to the book title when the owned edition's title is blank`() {
             // ----- Arrange -----
             val book = buildBook(
                 editions = listOf(
@@ -431,20 +455,20 @@ class BookTest {
         }
 
         @Test
-        fun `returns first owned edition when userBook is null and multiple editions are owned`() {
+        fun `returns the lowest-id owned edition when userBook is null and multiple editions are owned`() {
             // ----- Arrange -----
-            val firstOwnedEdition = buildEdition(
+            val lowerOwnedEdition = buildEdition(
                 id = 10,
                 owned = true,
             )
 
-            val secondOwnedEdition = buildEdition(
+            val higherOwnedEdition = buildEdition(
                 id = 20,
                 owned = true,
             )
 
             val book = buildBook(
-                editions = listOf(firstOwnedEdition, secondOwnedEdition),
+                editions = listOf(higherOwnedEdition, lowerOwnedEdition),
                 userBook = null,
             )
 
@@ -452,7 +476,7 @@ class BookTest {
             val result = book.currentEdition
 
             // ----- Assert -----
-            result shouldBe firstOwnedEdition
+            result shouldBe lowerOwnedEdition
         }
 
         @Test

@@ -52,7 +52,7 @@ internal fun Book.toFeaturedCard(
     badge = badge,
     readersLabel = "${formatGroupedNumber(usersCount)} readers waiting",
     cover = cover,
-    title = title,
+    title = displayTitle,
     byline = "By $authorString".uppercase(),
     description = headline.takeIf(String::isNotBlank),
     inLibrary = userBook != null,

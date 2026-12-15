@@ -5,7 +5,7 @@ import nl.rhaydus.softcover.feature.reading.presentation.state.FeaturedBookUiMod
 
 internal fun Book.toFeaturedBookUiModel(): FeaturedBookUiModel = FeaturedBookUiModel(
     id = id,
-    title = title,
+    title = displayTitle,
     seriesText = seriesText,
     authors = currentEdition?.authorString,
     isAudiobook = currentEdition?.isAudiobook == true,

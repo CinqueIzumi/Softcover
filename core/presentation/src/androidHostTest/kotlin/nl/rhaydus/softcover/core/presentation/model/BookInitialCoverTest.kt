@@ -34,7 +34,7 @@ class BookInitialCoverTest {
         } returns null
 
         every {
-            this@mockk.title
+            this@mockk.displayTitle
         } returns title
 
         every {
@@ -81,7 +81,7 @@ class BookInitialCoverTest {
         } returns null
 
         every {
-            title
+            displayTitle
         } returns "Dune"
 
         every {
@@ -213,6 +213,22 @@ class BookInitialCoverTest {
             result.title shouldBe "Dune (Deluxe)"
             result.seriesText.shouldBeNull()
             result.rating.shouldBeNull()
+        }
+
+        @Test
+        fun `leaves the title unknown when the edition's title is blank`() {
+            // ----- Arrange -----
+            val edition = mockk<BookEdition> {
+                every {
+                    title
+                } returns "  "
+            }
+
+            // ----- Act -----
+            val result = BookInitialCover.fromEdition(edition = edition)
+
+            // ----- Assert -----
+            result.title.shouldBeNull()
         }
     }
 }

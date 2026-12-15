@@ -32,7 +32,7 @@ class RecommenderContentMapperTest {
             } returns id
 
             every {
-                title
+                displayTitle
             } returns "Book $id"
 
             every {

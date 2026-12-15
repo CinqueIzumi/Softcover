@@ -20,7 +20,7 @@ class RandomPickBookTest {
 
     private val book = Book(
         id = 1,
-        title = "Book title",
+        bookTitle = "Book title",
         editions = listOf(userEdition),
         defaultEdition = null,
         rating = 0.0,

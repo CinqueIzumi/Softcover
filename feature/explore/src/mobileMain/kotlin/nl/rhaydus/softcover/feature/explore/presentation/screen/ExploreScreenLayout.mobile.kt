@@ -436,7 +436,7 @@ private fun OfflineExploreScreenPreview() {
 private fun ActiveExploreScreenPreview() {
     val queriedBooks = listOf(
         PreviewData.baseBook.copy(
-            title = "Last to Leave the Room",
+            bookTitle = "Last to Leave the Room",
             defaultEdition = PreviewData.baseEdition.copy(releaseYear = 2023),
             rating = 3.7,
             bookSeries = BookSeries(
@@ -447,7 +447,7 @@ private fun ActiveExploreScreenPreview() {
         ),
         PreviewData.baseBook.copy(
             id = 2,
-            title = "The Last to Leave",
+            bookTitle = "The Last to Leave",
             defaultEdition = PreviewData.baseEdition.copy(releaseYear = 2021),
             rating = 4.2,
             userBook = PreviewData.baseBook.userBook,
@@ -460,13 +460,13 @@ private fun ActiveExploreScreenPreview() {
         ),
         PreviewData.baseBook.copy(
             id = 3,
-            title = "Last One to Leave",
+            bookTitle = "Last One to Leave",
             defaultEdition = PreviewData.baseEdition.copy(releaseYear = 2022),
             rating = 4.0,
         ),
         PreviewData.baseBook.copy(
             id = 4,
-            title = "Will the Last Person To Leave the Planet Please Shut Off the Sun",
+            bookTitle = "Will the Last Person To Leave the Planet Please Shut Off the Sun",
             defaultEdition = PreviewData.baseEdition.copy(releaseYear = 2021),
             rating = 0.0,
         ),

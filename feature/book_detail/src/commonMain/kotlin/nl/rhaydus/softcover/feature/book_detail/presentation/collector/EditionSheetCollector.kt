@@ -34,7 +34,7 @@ internal class EditionSheetCollector : BookDetailCollector {
         scope.state
             .map {
                 EditionSheetSnapshot(
-                    bookTitle = it.book?.title,
+                    bookTitle = it.book?.displayTitle,
                     currentEdition = it.displayedEdition,
                     editions = it.filteredEditions,
                     selectedEditionId = it.selectedEditionId,

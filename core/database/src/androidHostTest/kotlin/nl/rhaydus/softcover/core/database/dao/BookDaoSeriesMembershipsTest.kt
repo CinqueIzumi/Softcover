@@ -55,7 +55,7 @@ class BookDaoSeriesMembershipsTest {
 
     private fun book(memberships: List<SeriesMembership>) = Book(
         id = 7,
-        title = "The Shooting Star",
+        bookTitle = "The Shooting Star",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

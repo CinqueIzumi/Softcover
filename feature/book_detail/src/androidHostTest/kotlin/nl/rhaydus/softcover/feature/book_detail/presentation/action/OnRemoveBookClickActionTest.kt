@@ -57,7 +57,7 @@ class OnRemoveBookClickActionTest {
     private fun buildBook(id: Int): Book = Book(
         id = id,
         canonicalId = null,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = persistentListOf(),
         defaultEdition = null,
         rating = 0.0,

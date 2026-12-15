@@ -53,7 +53,7 @@ class VerdictSheetCollectorTest {
 
     private fun cover(): CoverUiModel = CoverUiModel(
         source = null,
-        coverlessTitle = PreviewData.baseBook.title,
+        coverlessTitle = PreviewData.baseBook.displayTitle,
         variant = CoverVariant.Tile,
     )
 
@@ -83,7 +83,7 @@ class VerdictSheetCollectorTest {
 
         return mockk {
             every {
-                this@mockk.title
+                this@mockk.displayTitle
             } returns "Piranesi"
 
             every {

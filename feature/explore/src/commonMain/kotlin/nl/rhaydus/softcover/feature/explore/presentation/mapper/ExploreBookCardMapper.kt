@@ -30,7 +30,7 @@ internal fun Book.toTrendingCard(
     cover = cover,
     coverBadge = coverBadge,
     text = BookCardContent(
-        title = title,
+        title = displayTitle,
         titleTransitionKey = transitionKey(
             element = BookTransitionElement.Title,
             surface = transitionSurface,
@@ -63,7 +63,7 @@ internal fun Book.toUpNextCard(
     cover = cover,
     coverBadge = coverBadge,
     text = BookCardContent(
-        title = title,
+        title = displayTitle,
         titleTransitionKey = transitionKey(
             element = BookTransitionElement.Title,
             surface = transitionSurface,
@@ -90,7 +90,7 @@ internal fun Book.toSearchResultCard(
             size = BookCardVariant.Row.Size.Standard,
             lead = BookCardLead.Cover(cover = BookCardCover(model = cover)),
             text = BookCardContent(
-                title = title,
+                title = displayTitle,
                 titleTransitionKey = transitionKey(
                     element = BookTransitionElement.Title,
                     surface = transitionSurface,

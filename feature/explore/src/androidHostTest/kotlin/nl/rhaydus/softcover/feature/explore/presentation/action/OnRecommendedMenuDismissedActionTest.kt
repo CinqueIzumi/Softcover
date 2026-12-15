@@ -72,7 +72,7 @@ class OnRecommendedMenuDismissedActionTest {
 
     private fun book(authors: List<Author> = emptyList()): Book = PreviewData.baseBook.copy(
         id = 3,
-        title = "The Tombs of Atuan",
+        bookTitle = "The Tombs of Atuan",
         coverUrl = "https://covers.test/3.jpg",
         editions = emptyList(),
         defaultEdition = null,

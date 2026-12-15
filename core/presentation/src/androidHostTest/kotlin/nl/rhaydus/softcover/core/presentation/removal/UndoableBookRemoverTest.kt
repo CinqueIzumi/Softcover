@@ -102,7 +102,7 @@ class UndoableBookRemoverTest {
 
     private fun buildBook(id: Int): Book = mockk<Book>().also { book ->
         every {
-            book.title
+            book.displayTitle
         } returns "Book $id"
     }
 

@@ -36,7 +36,7 @@ class BookDeadlineMapperTest {
         read: UserBookRead? = null,
     ): Book = Book(
         id = 1,
-        title = "Title",
+        bookTitle = "Title",
         editions = emptyList(),
         defaultEdition = if (hasEdition) {
             BookEdition(

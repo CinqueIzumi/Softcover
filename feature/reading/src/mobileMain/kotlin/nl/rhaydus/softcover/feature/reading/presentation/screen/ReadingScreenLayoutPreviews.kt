@@ -55,7 +55,7 @@ private fun previewBook(
 
     return PreviewData.baseBook.copy(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = listOf(edition),
         defaultEdition = edition,
         authors = edition.authors,

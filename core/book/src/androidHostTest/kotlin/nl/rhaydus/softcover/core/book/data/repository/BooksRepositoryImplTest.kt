@@ -2285,7 +2285,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 42,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -2529,7 +2529,7 @@ class BooksRepositoryImplTest {
             isShelved: Boolean = true,
         ): Book = Book(
             id = 42,
-            title = "Test Book",
+            bookTitle = "Test Book",
             editions = emptyList(),
             defaultEdition = null,
             rating = 0.0,
@@ -3091,7 +3091,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 10,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3265,7 +3265,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3333,7 +3333,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3401,7 +3401,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3465,7 +3465,7 @@ class BooksRepositoryImplTest {
                 // The cached snapshot already reflects that the book was finished.
                 val cachedBook = Book(
                     id = bookId,
-                    title = "Test Book",
+                    bookTitle = "Test Book",
                     editions = emptyList(),
                     defaultEdition = null,
                     rating = 0.0,
@@ -3489,7 +3489,7 @@ class BooksRepositoryImplTest {
                 // screen's finish -> verdict prompt flow).
                 val passedBook = Book(
                     id = bookId,
-                    title = "Test Book",
+                    bookTitle = "Test Book",
                     editions = emptyList(),
                     defaultEdition = null,
                     rating = 0.0,
@@ -3648,7 +3648,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 10,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3715,7 +3715,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3733,7 +3733,7 @@ class BooksRepositoryImplTest {
 
             val snapshot = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3809,7 +3809,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3827,7 +3827,7 @@ class BooksRepositoryImplTest {
 
             val snapshot = Book(
                 id = bookId,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -3960,7 +3960,7 @@ class BooksRepositoryImplTest {
                 // The cached snapshot already reflects that the book was finished.
                 val cachedBook = Book(
                     id = bookId,
-                    title = "Test Book",
+                    bookTitle = "Test Book",
                     editions = emptyList(),
                     defaultEdition = null,
                     rating = 0.0,
@@ -3983,7 +3983,7 @@ class BooksRepositoryImplTest {
                 // screen's finish -> verdict prompt flow).
                 val passedBook = Book(
                     id = bookId,
-                    title = "Test Book",
+                    bookTitle = "Test Book",
                     editions = emptyList(),
                     defaultEdition = null,
                     rating = 0.0,
@@ -5408,7 +5408,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 42,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -5883,7 +5883,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 42,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -5965,7 +5965,7 @@ class BooksRepositoryImplTest {
 
             val book = Book(
                 id = 42,
-                title = "Test Book",
+                bookTitle = "Test Book",
                 editions = emptyList(),
                 defaultEdition = null,
                 rating = 0.0,
@@ -6408,7 +6408,7 @@ class BooksRepositoryImplTest {
             userBookReadId: Int = 1,
         ): Book = Book(
             id = 42,
-            title = "Test Book",
+            bookTitle = "Test Book",
             editions = emptyList(),
             defaultEdition = null,
             rating = 0.0,
@@ -8172,7 +8172,7 @@ class BooksRepositoryImplTest {
 
         private fun readingBook(journals: List<ReadingJournal> = emptyList()): Book = Book(
             id = 42,
-            title = "Test Book",
+            bookTitle = "Test Book",
             editions = emptyList(),
             defaultEdition = null,
             rating = 0.0,
@@ -8613,7 +8613,7 @@ class BooksRepositoryImplTest {
 
         private fun readingBook(): Book = Book(
             id = 42,
-            title = "Test Book",
+            bookTitle = "Test Book",
             editions = emptyList(),
             defaultEdition = null,
             rating = 0.0,
@@ -8998,7 +8998,7 @@ class BooksRepositoryImplTest {
         fun `a progress send the server accepted still returns the server book when marking the history row synced fails`() = runTest {
             // ----- Arrange -----
             val book = readingBook()
-            val serverBook = book.copy(title = "Server Book")
+            val serverBook = book.copy(bookTitle = "Server Book")
             val snapshot = stubBook(userBookId = 7)
             stubInsertPending()
 
@@ -9043,7 +9043,7 @@ class BooksRepositoryImplTest {
         fun `a progress send the server accepted still returns the server book when settling the queue row fails`() = runTest {
             // ----- Arrange -----
             val book = readingBook()
-            val serverBook = book.copy(title = "Server Book")
+            val serverBook = book.copy(bookTitle = "Server Book")
             val snapshot = stubBook(userBookId = 7)
             stubInsertPending()
 
@@ -9320,7 +9320,7 @@ class BooksRepositoryImplTest {
     inner class WriteCancellation {
         private fun readingBook(): Book = Book(
             id = 42,
-            title = "Test Book",
+            bookTitle = "Test Book",
             editions = emptyList(),
             defaultEdition = null,
             rating = 0.0,

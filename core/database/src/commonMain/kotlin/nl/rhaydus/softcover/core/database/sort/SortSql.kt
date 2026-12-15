@@ -53,7 +53,7 @@ fun LibrarySortMode.toOrderByFragment(direction: SortDirection): String {
         """.trimIndent()
 
         LibrarySortMode.TITLE ->
-            "b.title COLLATE NOCASE $dir"
+            "$BOOK_DISPLAY_TITLE COLLATE NOCASE $dir"
 
         LibrarySortMode.AUTHOR -> """
             COALESCE(

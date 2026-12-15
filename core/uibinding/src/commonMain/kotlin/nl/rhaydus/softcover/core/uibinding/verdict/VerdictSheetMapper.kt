@@ -42,7 +42,7 @@ fun Book.toVerdictSheetUiModel(
         VerdictSheetContext.FINISHED -> Triple(
             SectionHeaderUiModel.Section(
                 eyebrow = "The last page",
-                headline = "You finished $title.",
+                headline = "You finished $displayTitle.",
                 description = "Add a rating or a few words. Both are optional.",
             ),
             "Not now",
@@ -52,7 +52,7 @@ fun Book.toVerdictSheetUiModel(
         VerdictSheetContext.EDIT -> Triple(
             SectionHeaderUiModel.Section(
                 eyebrow = "Your verdict",
-                headline = "Your take on $title.",
+                headline = "Your take on $displayTitle.",
             ),
             "Cancel",
             "Save changes",

@@ -47,7 +47,7 @@ class CoverModelsCollectorTest {
         authors: List<Author>,
     ): Book = FEATURED_STAND_IN_BOOK.copy(
         id = id,
-        title = title,
+        bookTitle = title,
         authors = authors,
     )
 

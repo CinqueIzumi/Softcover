@@ -166,7 +166,7 @@ class ShareCardsCollectorTest {
         } returns id
 
         every {
-            this@mockk.title
+            this@mockk.displayTitle
         } returns title
 
         every {
