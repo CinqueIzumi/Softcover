@@ -2,6 +2,16 @@
 
 What changed in each release of Softcover, newest first.
 
+## 3.3.2: Finer details
+
+*2026-12-15*
+
+A few fixes so your books read the way you tracked them.
+
+- The right title on every cover. A book you read in translation carries that edition's title next to its cover
+- The tag editor stays open. Pick a suggestion, keep typing, and the app no longer closes on you
+- Undated reads sort last. Sorting by reading date puts books with no finish date after the dated ones, so a backfilled read no longer lands among this year's
+
 ## 3.3.1: Fresh picks
 
 *2026-12-11*

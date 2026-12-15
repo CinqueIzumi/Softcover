@@ -28,7 +28,7 @@ Steps:
 
    **Why it belongs here:** releases tag the merge commit on `main`, so the entry must be part of the release PR before the tag exists. The app fetches `CHANGELOG.md` from `main`, and the release workflow publishes this same entry as the GitHub Release body (and fails the release if it is missing).
 
-6. **Close the shipped milestone.** If a GitHub milestone matches the version being released, ask the user to confirm, then close it (`gh api -X PATCH repos/{owner}/{repo}/milestones/{n} -f state=closed`). This is the one live GitHub write in an otherwise local skill, so confirm first; it is trivially reversible by reopening.
+6. **Rename and close the shipped milestone.** Milestones are named by theme, so ask the user which open milestone this release ships (the patch milestone already carries the version as its title). Confirm, then rename a theme milestone to "<version>: <theme>" and close it in one call (`gh api -X PATCH repos/{owner}/{repo}/milestones/{n} -f title="<version>: <theme>" -f state=closed`); a patch milestone only closes. These are the only live GitHub writes in an otherwise local skill, so confirm first; they are trivially reversible.
 
    **Why it belongs here:** the public roadmap is built from *open* milestones, so leaving it open makes `ROADMAP.md` name the new version as the current release **and** list it as a future release in the same file. Skipping this ships a self-contradictory roadmap to the in-app Roadmap screen.
 
@@ -43,7 +43,7 @@ Steps:
 
 9. **Remind the user to verify R8 after the tag is pushed.** On the tag run, the `R8 release smoke` job must have passed, the `Softcover-<tag>-mapping.txt` file must be attached to the GitHub release, and the mapping must be visible under the release in Play Console. Details in `docs/reference/r8.md`.
 
-10. Report a consolidated summary: README changes, the check result, the version transition (e.g. `versionName / MARKETING_VERSION / packageVersion: 2.4.0 → 2.5.0, versionCode / CURRENT_PROJECT_VERSION: 29 → 30`), which milestone was closed, the new `CHANGELOG.md` entry (headline and bullets), and the new "what shipped" sentence.
+10. Report a consolidated summary: README changes, the check result, the version transition (e.g. `versionName / MARKETING_VERSION / packageVersion: 2.4.0 → 2.5.0, versionCode / CURRENT_PROJECT_VERSION: 29 → 30`), which milestone was renamed and closed, the new `CHANGELOG.md` entry (headline and bullets), and the new "what shipped" sentence.
 
 Do not create a commit or tag. Do not write Google Play release notes. Never hand-edit
 `ROADMAP.md` — it is generated; change `header.md` or a milestone description and regenerate.
