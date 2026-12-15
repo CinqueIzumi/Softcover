@@ -24,8 +24,8 @@ android {
         applicationId = "nl.rhaydus.softcover"
         minSdk = 26
         targetSdk = 37
-        versionCode = 45
-        versionName = "3.3.1"
+        versionCode = 46
+        versionName = "3.3.2"
     }
 
     // Release signing is configured only when a keystore is supplied via the environment (CI decodes

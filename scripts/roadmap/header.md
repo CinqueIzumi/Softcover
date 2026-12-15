@@ -2,7 +2,7 @@
 
 What we're building next for [Softcover](https://github.com/CinqueIzumi/Softcover), grouped by the version it's planned to land in. This is the public view of our plan.
 
-**Current release: {{CURRENT_VERSION}}.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.1 opens Explore on Hardcover's Top Picks, asks Hardcover for picks when you have none yet, and keeps even a very large library steady on low-memory phones. It follows 3.3.0, the reading record: note how a book read and felt, then see it all in a Reading Atlas of eight chapters.
+**Current release: {{CURRENT_VERSION}}.** Softcover runs on Android, iPhone, iPad and desktop. 3.3.2 titles every book by the edition behind its cover, keeps the tag editor open while you type, and sorts undated reads last. It follows 3.3.1, which opens Explore on Hardcover's Top Picks and keeps even a very large library steady on low-memory phones.
 
 A few honest caveats:
 - **These are plans, not promises.** Versions are listed in the order we intend to ship them, but order can shift and some items may move, merge, or change shape.
