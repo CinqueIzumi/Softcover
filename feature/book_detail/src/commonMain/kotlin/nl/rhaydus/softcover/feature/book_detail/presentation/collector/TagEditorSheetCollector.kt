@@ -25,7 +25,7 @@ internal class TagEditorSheetCollector : BookDetailCollector {
         scope.state
             .map {
                 TagEditorSheetSnapshot(
-                    bookTitle = it.book?.title,
+                    bookTitle = it.book?.displayTitle,
                     cover = it.tagEditorCover,
                     categoryChips = it.tagEditorCategoryChips,
                     selectedCategoryKey = it.tagEditorCategory.name,

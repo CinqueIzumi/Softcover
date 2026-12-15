@@ -21,6 +21,7 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.state.shareTagPicke
 
 internal data class ShareCardsSnapshot(
     val book: Book?,
+    val heroTitle: String?,
     val edition: BookEdition?,
     val username: String?,
     val avatarUrl: String?,
@@ -34,6 +35,7 @@ internal data class ShareCardsSnapshot(
 
 internal fun BookDetailUiState.shareCardsSnapshot(): ShareCardsSnapshot = ShareCardsSnapshot(
     book = book.takeIf { shareSheetRequested && hasResolvedShareInputs() },
+    heroTitle = heroTitle,
     edition = displayedEdition,
     username = currentUser?.username,
     avatarUrl = currentUser?.avatarUrl,
@@ -54,7 +56,10 @@ private fun BookDetailUiState.hasResolvedShareInputs(): Boolean {
 internal fun ShareCardsSnapshot.toShareSheetUiModel(progress: ShareCaptureProgress): ShareSheetUiModel? {
     val book = book ?: return null
 
+    val title = heroTitle ?: return null
+
     fun updateCardAt(format: ShareCardFormat) = book.toReadingUpdateShareCardUiModel(
+        title = title,
         edition = edition,
         username = username,
         avatarUrl = avatarUrl,
@@ -73,6 +78,7 @@ internal fun ShareCardsSnapshot.toShareSheetUiModel(progress: ShareCaptureProgre
     fun cardAt(format: ShareCardFormat): ShareCardUiModel =
         updateCardAt(format).takeIf { variant == ShareCardVariant.MY_UPDATE }
             ?: book.toBookShareCardUiModel(
+                title = title,
                 edition = edition,
                 format = format,
                 selectedTags = selectedBookTags,
@@ -86,7 +92,7 @@ internal fun ShareCardsSnapshot.toShareSheetUiModel(progress: ShareCaptureProgre
 
     return shareSheetFor(
         card = if (size == ShareCardSize.STORY) storyCard else cardAt(size.format),
-        bookTitle = book.title,
+        bookTitle = title,
         variant = variant,
         hasUpdateCard = hasUpdateCard,
         size = size,

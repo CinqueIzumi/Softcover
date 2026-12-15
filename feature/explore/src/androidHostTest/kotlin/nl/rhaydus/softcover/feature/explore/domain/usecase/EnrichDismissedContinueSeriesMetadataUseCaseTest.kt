@@ -103,7 +103,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
         return PreviewData.baseBook.copy(
             id = id,
-            title = "Book $id",
+            bookTitle = "Book $id",
             coverUrl = "https://example.com/$id.jpg",
             bookSeries = series,
             seriesMemberships = listOf(
@@ -172,7 +172,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
             val fetched = PreviewData.baseBook.copy(
                 id = 42,
-                title = "Dune",
+                bookTitle = "Dune",
                 coverUrl = "https://example.com/dune.jpg",
                 bookSeries = BookSeries(
                     id = 5,
@@ -231,7 +231,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
             val fetched = PreviewData.baseBook.copy(
                 id = 77,
-                title = "Already Has Title",
+                bookTitle = "Already Has Title",
                 coverUrl = "https://example.com/77.jpg",
                 bookSeries = BookSeries(
                     id = 9,
@@ -291,7 +291,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
         private val bookInBothSeries = PreviewData.baseBook.copy(
             id = 5,
-            title = "The Calculus Affair",
+            bookTitle = "The Calculus Affair",
             coverUrl = "https://example.com/5.jpg",
             bookSeries = tintin,
             positionsInSeries = listOf(18.0),
@@ -483,7 +483,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
             val seed = PreviewData.baseBook.copy(
                 id = 4,
-                title = "Untitled Series Seed",
+                bookTitle = "Untitled Series Seed",
                 coverUrl = "https://example.com/seed.jpg",
                 bookSeries = null,
             )
@@ -572,7 +572,7 @@ class EnrichDismissedContinueSeriesMetadataUseCaseTest {
 
             val fetched = PreviewData.baseBook.copy(
                 id = 2,
-                title = "Neuromancer",
+                bookTitle = "Neuromancer",
                 coverUrl = "https://example.com/neuromancer.jpg",
                 bookSeries = null,
             )

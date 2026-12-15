@@ -17,7 +17,9 @@ import nl.rhaydus.designsystem.util.SnackBarManager
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
 import nl.rhaydus.softcover.core.domain.model.Author
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookSeries
+import nl.rhaydus.softcover.core.domain.preview.PreviewData
 import nl.rhaydus.softcover.feature.explore.domain.model.DismissedSeriesBook
 import nl.rhaydus.softcover.feature.explore.domain.model.SeriesSuggestion
 import nl.rhaydus.softcover.feature.explore.domain.usecase.DismissContinueSeriesBookUseCase
@@ -98,11 +100,12 @@ class OnContinueSeriesMenuDismissedActionTest {
     private fun suggestion(
         authors: List<Author> = emptyList(),
         positions: List<Double> = listOf(2.0),
+        editions: List<BookEdition> = emptyList(),
     ): SeriesSuggestion = seriesSuggestion(
         book = Book(
             id = 3,
-            title = "The Tombs of Atuan",
-            editions = emptyList(),
+            bookTitle = "The Tombs of Atuan",
+            editions = editions,
             defaultEdition = null,
             rating = 0.0,
             description = "",
@@ -181,6 +184,37 @@ class OnContinueSeriesMenuDismissedActionTest {
                         seriesPosition = 3.0,
                     ),
                 )
+            }
+        }
+
+        @Test
+        fun `stores the book title rather than an owned edition's title`() = runTest {
+            // ----- Arrange -----
+            pend(
+                bookId = 3,
+                kind = ContinueSeriesDismissalKind.THIS_BOOK,
+                suggestions = listOf(
+                    suggestion(
+                        editions = listOf(
+                            PreviewData.baseEdition.copy(
+                                id = 31,
+                                title = "Les Tombeaux d'Atuan",
+                                owned = true,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            OnContinueSeriesMenuDismissedAction().execute(
+                dependencies = dependencies,
+                scope = scope,
+            )
+
+            // ----- Assert -----
+            coVerify {
+                dismissBookUseCase(book = match { it.title == "The Tombs of Atuan" })
             }
         }
 

@@ -169,6 +169,7 @@ class CoverModelsSnapshotTest {
             displayedEdition: BookEdition? = null,
         ): CoverModelsSnapshot = CoverModelsSnapshot(
             book = book,
+            title = book?.displayTitle,
             displayedEdition = displayedEdition,
             editions = persistentListOf(),
             initialCover = null,
@@ -179,7 +180,7 @@ class CoverModelsSnapshotTest {
 
         private fun stubBook(): Book = mockk {
             every {
-                title
+                displayTitle
             } returns "Piranesi"
 
             every {

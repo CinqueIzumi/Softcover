@@ -24,7 +24,7 @@ internal fun recommendedMenuSheetScaffoldFor(
     header = SheetHeaderUiModel(
         section = SectionHeaderUiModel.Section(
             eyebrow = eyebrow,
-            headline = book.title,
+            headline = book.displayTitle,
         ),
     ),
     footer = SheetFooterUiModel.Stacked(
@@ -40,7 +40,7 @@ internal fun continueSeriesMenuSheetScaffoldFor(suggestion: SeriesSuggestion): S
     header = SheetHeaderUiModel(
         section = SectionHeaderUiModel.Section(
             eyebrow = suggestion.membership.series.name,
-            headline = suggestion.book.title,
+            headline = suggestion.book.displayTitle,
         ),
     ),
     footer = SheetFooterUiModel.Stacked(

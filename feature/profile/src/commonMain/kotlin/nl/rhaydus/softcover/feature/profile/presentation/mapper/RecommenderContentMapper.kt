@@ -136,7 +136,7 @@ private fun RecommendedBook.toRow(group: RecommenderGroup): Pair<BookCardUiModel
                 ),
             ),
             text = BookCardContent(
-                title = book.title,
+                title = book.displayTitle,
                 byline = byline(author = book.authorString),
             ),
             note = note?.trim()?.takeIf { it.isNotEmpty() }?.let { "“$it”" },

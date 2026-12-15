@@ -55,7 +55,7 @@ class BookDaoInProgressTest {
         status: BookStatus,
     ) = Book(
         id = id,
-        title = "Book $id",
+        bookTitle = "Book $id",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,

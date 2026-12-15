@@ -76,7 +76,7 @@ class LibraryPageCardMapperTest {
         } returns id
 
         every {
-            book.title
+            book.displayTitle
         } returns "Title $id"
 
         every {

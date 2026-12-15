@@ -100,7 +100,7 @@ class ReadingBookCardMapperTest {
         readingFormat: ReadingFormat? = null,
     ): Book = Book(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = authors?.let {
             edition(

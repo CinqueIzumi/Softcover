@@ -68,7 +68,7 @@ internal class OnSaveQuoteAction : BookDetailAction {
                 privacy = draft.privacy,
                 actionAt = draft.readAt?.toInstant(TimeZone.currentSystemDefault()),
                 position = position,
-                bookTitle = book.title,
+                bookTitle = book.bookTitle,
                 editionTitle = book.currentEdition?.title,
                 editionCoverUrl = book.currentEdition?.url,
             )

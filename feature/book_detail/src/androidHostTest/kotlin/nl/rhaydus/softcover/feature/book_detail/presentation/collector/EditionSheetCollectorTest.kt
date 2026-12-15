@@ -49,7 +49,7 @@ class EditionSheetCollectorTest {
 
     private fun offShelfBook(title: String): Book = mockk<Book>().also {
         every {
-            it.title
+            it.displayTitle
         } returns title
 
         every {

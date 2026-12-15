@@ -42,7 +42,7 @@ class OnEditVerdictDraftActionTest {
 
     private fun stubBook(): Book = mockk<Book>().also { mock ->
         every {
-            mock.title
+            mock.displayTitle
         } returns "Piranesi"
 
         every {

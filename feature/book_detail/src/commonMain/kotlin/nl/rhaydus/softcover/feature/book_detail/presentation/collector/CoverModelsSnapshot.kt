@@ -16,6 +16,7 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.state.BookDetailUiS
  */
 internal data class CoverModelsSnapshot(
     val book: Book?,
+    val title: String?,
     val displayedEdition: BookEdition?,
     val editions: List<BookEdition>,
     val initialCover: BookInitialCover?,
@@ -26,6 +27,7 @@ internal data class CoverModelsSnapshot(
 
 internal fun BookDetailUiState.toCoverModelsSnapshot(): CoverModelsSnapshot = CoverModelsSnapshot(
     book = book,
+    title = heroTitle,
     displayedEdition = displayedEdition,
     editions = editions,
     initialCover = initialCover,
@@ -53,7 +55,7 @@ internal fun CoverModelsSnapshot.toCoverModels(): CoverModels {
 
     val hero = edition.toCoverUiModel(
         defaultEdition = fallbackEdition,
-        coverlessTitle = book?.title,
+        coverlessTitle = title,
         variant = CoverVariant.Rounded,
         fallbackCoverUrl = fallbackCoverUrl,
         isLoading = coverIsLoading,
@@ -72,7 +74,7 @@ internal fun CoverModelsSnapshot.toCoverModels(): CoverModels {
 
     val fullScreen = edition.toCoverUiModel(
         defaultEdition = fallbackEdition,
-        coverlessTitle = book?.title,
+        coverlessTitle = title,
         variant = CoverVariant.Flat,
         fallbackCoverUrl = fallbackCoverUrl,
         isLoading = coverIsLoading,

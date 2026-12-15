@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.fullScans
+import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
@@ -22,6 +23,7 @@ import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
 import nl.rhaydus.softcover.core.database.model.BookUserTagEntity
 import nl.rhaydus.softcover.core.database.model.EditionAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.ListBookEntity
+import nl.rhaydus.softcover.core.database.model.ReadingJournalEntity
 import nl.rhaydus.softcover.core.database.model.ShelfManualOrderEntity
 import nl.rhaydus.softcover.core.database.model.TagEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
@@ -85,10 +87,11 @@ class BookDaoShelfQueryTest {
         editionId: Int? = null,
         lastReadDate: String? = null,
         createdAt: String? = null,
+        dateAdded: String = "2024-01-01",
     ) = dao.cacheBook(
         book = Book(
             id = id,
-            title = title,
+            bookTitle = title,
             editions = emptyList(),
             defaultEdition = null,
             rating = rating,
@@ -105,7 +108,7 @@ class BookDaoShelfQueryTest {
                 UserBook(
                     id = id * 10,
                     status = it,
-                    dateAdded = "2024-01-01",
+                    dateAdded = dateAdded,
                     createdAt = createdAt,
                     privacySettingId = 1,
                     reviewHasSpoilers = false,
@@ -780,6 +783,124 @@ class BookDaoShelfQueryTest {
     }
 
     @Nested
+    inner class BookShelfShownTitle {
+        private suspend fun shownTitleFixture() {
+            book(
+                id = 1,
+                title = "The Shadow of the Wind",
+                status = BookStatus.Read,
+                editionId = 11,
+            )
+
+            edition(
+                id = 11,
+                bookId = 1,
+                title = "La Sombra del Viento",
+            )
+
+            book(
+                id = 2,
+                title = "Middlemarch",
+                status = BookStatus.Read,
+            )
+
+            book(
+                id = 3,
+                title = "Anna Karenina",
+                status = BookStatus.Read,
+            )
+
+            edition(
+                id = 32,
+                bookId = 3,
+                title = "Zuzana",
+            )
+
+            edition(
+                id = 31,
+                bookId = 3,
+                title = "Betty",
+            )
+
+            own(
+                editionId = 32,
+                bookId = 3,
+            )
+
+            listBook(
+                listBookId = OWNED_LIST_ID * 1000 + 31,
+                listId = OWNED_LIST_ID,
+                bookId = 3,
+                editionId = 31,
+            )
+
+            book(
+                id = 4,
+                title = "Circe",
+                status = BookStatus.Read,
+                editionId = 41,
+            )
+
+            edition(
+                id = 41,
+                bookId = 4,
+                title = "\u00A0\u2003 ",
+            )
+
+            edition(
+                id = 42,
+                bookId = 4,
+                title = "Aardvark",
+            )
+
+            listBook(
+                listBookId = OWNED_LIST_ID * 1000 + 42,
+                listId = OWNED_LIST_ID,
+                bookId = 4,
+                editionId = 42,
+            )
+        }
+
+        @Test
+        fun `a title sort reads the title each book shows`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            shownTitleFixture()
+
+            // ----- Act -----
+            val rows = dao.shelfBooksPagingSource(
+                shelf = readShelf,
+                query = titleAscending,
+            ).loadAll()
+
+            // ----- Assert -----
+            rows.map { it.book.book.id } shouldContainExactly listOf(3, 4, 1, 2)
+
+            rows.map { it.book.toModel().displayTitle } shouldContainExactly listOf(
+                "Betty",
+                "Circe",
+                "La Sombra del Viento",
+                "Middlemarch",
+            )
+        }
+
+        @Test
+        fun `search matches the shown title or the book title, not another edition's`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            shownTitleFixture()
+
+            // ----- Act -----
+            val byShownTitle = shelfIds(query = titleAscending.copy(search = "sombra"))
+            val byBookTitle = shelfIds(query = titleAscending.copy(search = "shadow"))
+            val byOtherEdition = shelfIds(query = titleAscending.copy(search = "zuzana"))
+
+            // ----- Assert -----
+            byShownTitle shouldContainExactly listOf(1)
+            byBookTitle shouldContainExactly listOf(1)
+            byOtherEdition shouldContainExactly emptyList()
+        }
+    }
+
+    @Nested
     inner class BookShelfStatsAndFacets {
         @Test
         fun `stats count the filtered books and sum their current edition pages`() = runTest(testDispatcher) {
@@ -1195,7 +1316,7 @@ class BookDaoShelfQueryTest {
         }
 
         @Test
-        fun `search on a list matches the shown edition's title and authors`() = runTest(testDispatcher) {
+        fun `search on a list matches the shown edition's title, the book title and the edition's authors`() = runTest(testDispatcher) {
             // ----- Arrange -----
             list(id = 7)
 
@@ -1278,7 +1399,7 @@ class BookDaoShelfQueryTest {
             )
 
             // ----- Assert -----
-            bookTitle shouldContainExactly emptyList()
+            bookTitle shouldContainExactly listOf(1)
             editionTitle shouldContainExactly listOf(1)
             bookAuthor shouldContainExactly emptyList()
             editionAuthor shouldContainExactly listOf(2)
@@ -1495,6 +1616,101 @@ class BookDaoShelfQueryTest {
 
             // ----- Assert -----
             plan.fullScans() shouldBe emptyList()
+        }
+    }
+
+    @Nested
+    inner class ReadingDateSort {
+        private fun byReadingDate(direction: SortDirection) = ShelfQuery(
+            sort = LibrarySortSettings(
+                mode = LibrarySortMode.DATE_FINISHED,
+                direction = direction,
+            ),
+        )
+
+        @Test
+        fun `books with no finish date sort after the dated ones in both directions, by date added`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            book(
+                id = 1,
+                status = BookStatus.Read,
+            )
+
+            book(
+                id = 2,
+                status = BookStatus.Read,
+                lastReadDate = "2024-02-01",
+            )
+
+            book(
+                id = 3,
+                status = BookStatus.Read,
+                createdAt = "2026-03-01T10:00:00Z",
+                dateAdded = "2023-05-01",
+            )
+
+            book(
+                id = 4,
+                status = BookStatus.Read,
+                dateAdded = "2026-01-01",
+            )
+
+            finishedRead(
+                id = 1,
+                bookId = 1,
+                finishedAt = "2025-06-01",
+            )
+
+            dao.insertJournals(
+                listOf(
+                    ReadingJournalEntity(
+                        userBookId = 30,
+                        event = "user_book_read_finished",
+                        actionAt = "2026-03-01T10:00:00Z",
+                    ),
+                ),
+            )
+
+            // ----- Act -----
+            val descending = shelfIds(query = byReadingDate(direction = SortDirection.DESCENDING))
+            val ascending = shelfIds(query = byReadingDate(direction = SortDirection.ASCENDING))
+
+            // ----- Assert -----
+            descending shouldContainExactly listOf(1, 2, 4, 3)
+            ascending shouldContainExactly listOf(2, 1, 3, 4)
+        }
+
+        @Test
+        fun `a book sorts by the later of its newest finished read and its last read date`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            book(
+                id = 1,
+                status = BookStatus.Read,
+                lastReadDate = "2023-01-01",
+            )
+
+            book(
+                id = 2,
+                status = BookStatus.Read,
+            )
+
+            finishedRead(
+                id = 1,
+                bookId = 1,
+                finishedAt = "2021-03-01",
+            )
+
+            finishedRead(
+                id = 2,
+                bookId = 2,
+                finishedAt = "2022-06-01",
+            )
+
+            // ----- Act -----
+            val ids = shelfIds(query = byReadingDate(direction = SortDirection.DESCENDING))
+
+            // ----- Assert -----
+            ids shouldContainExactly listOf(1, 2)
         }
     }
 

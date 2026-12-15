@@ -62,7 +62,7 @@ class LibraryBookCardMapperTest {
         } returns rating
 
         every {
-            book.title
+            book.displayTitle
         } returns "Title"
 
         every {

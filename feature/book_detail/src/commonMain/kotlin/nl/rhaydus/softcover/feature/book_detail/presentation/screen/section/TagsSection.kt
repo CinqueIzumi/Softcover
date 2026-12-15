@@ -80,8 +80,8 @@ internal fun TagsSection(
                     Spacer(modifier = Modifier.height(Spacing.sm))
 
                     ExpandableFlowRow(
-                        itemCount = group.chips.size,
-                        key = { index -> group.chips[index].key },
+                        items = group.chips,
+                        key = { it.key },
                         modifier = Modifier.animateContentSize(
                             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         ),
@@ -110,9 +110,9 @@ internal fun TagsSection(
                                 },
                             )
                         },
-                    ) { index ->
+                    ) { chip ->
                         Chip(
-                            model = group.chips[index],
+                            model = chip,
                             onEvent = { event ->
                                 if (event is ChipEvent.Clicked) {
                                     runAction(OnRevealTagSpoilerAction(key = event.key))

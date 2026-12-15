@@ -70,7 +70,7 @@ internal fun toRecommenderPage(
     read = picks
         .filter { it.book.status == BookStatus.Read }
         .sortedWith(
-            compareByDescending<RecommendedBook> { it.rating }.thenBy { it.book.title },
+            compareByDescending<RecommendedBook> { it.rating }.thenBy { it.book.displayTitle },
         ),
     didNotFinish = picks
         .filter { it.book.status == BookStatus.DidNotFinish }

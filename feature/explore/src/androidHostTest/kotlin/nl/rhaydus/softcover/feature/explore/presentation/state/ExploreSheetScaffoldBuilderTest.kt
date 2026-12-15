@@ -17,7 +17,7 @@ class ExploreSheetScaffoldBuilderTest {
             // ----- Arrange -----
             val suggestion = seriesSuggestion(
                 book = PreviewData.baseBook.copy(
-                    title = "The Final Empire",
+                    bookTitle = "The Final Empire",
                     bookSeries = BookSeries(
                         id = 2,
                         name = "Cosmere",

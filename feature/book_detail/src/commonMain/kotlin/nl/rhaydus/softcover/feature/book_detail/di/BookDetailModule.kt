@@ -71,6 +71,7 @@ import nl.rhaydus.softcover.feature.book_detail.presentation.collector.TagEditor
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.TagNamingFieldCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.TagSuggestionsCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.TagVocabularySyncCollector
+import nl.rhaydus.softcover.feature.book_detail.presentation.collector.TopBarCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.UnreleasedBadgeCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.UserBooksFlowCollector
 import nl.rhaydus.softcover.feature.book_detail.presentation.collector.UserListsFlowCollector
@@ -151,6 +152,7 @@ val bookDetailModule = module {
     factory { WhereYouGotItSheetCollector() } bind BookDetailCollector::class
     factory { RecommendSheetCollector() } bind BookDetailCollector::class
     factory { DidNotFinishReasonSheetCollector() } bind BookDetailCollector::class
+    factory { TopBarCollector() } bind BookDetailCollector::class
 
     single<BookReviewsRemoteDataSource> {
         BookReviewsRemoteDataSourceImpl(apolloClient = get())

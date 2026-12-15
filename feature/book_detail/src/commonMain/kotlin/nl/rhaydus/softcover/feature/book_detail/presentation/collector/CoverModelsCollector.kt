@@ -32,7 +32,7 @@ internal class CoverModelsCollector : BookDetailCollector {
                 val edition = snapshot.displayedEdition
                 val fallbackEdition = snapshot.book?.defaultEdition ?: snapshot.initialCover?.defaultEdition
                 val fallbackCoverUrl = snapshot.book?.coverUrl ?: snapshot.initialCover?.fallbackCoverUrl
-                val title = snapshot.book?.title
+                val title = snapshot.title
                 val covers = snapshot.toCoverModels()
 
                 scope.setState {

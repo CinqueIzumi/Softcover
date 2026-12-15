@@ -190,11 +190,11 @@ internal fun FacetChipLine(
 ) {
     if (LocalModalSheetForm.current == ModalSheetForm.PANEL) {
         ExpandableFlowRow(
-            itemCount = chips.size,
-            key = { index -> chips[index].key },
-        ) { index ->
+            items = chips,
+            key = { it.key },
+        ) { chip ->
             Chip(
-                model = chips[index],
+                model = chip,
                 onEvent = onChipEvent,
             )
         }

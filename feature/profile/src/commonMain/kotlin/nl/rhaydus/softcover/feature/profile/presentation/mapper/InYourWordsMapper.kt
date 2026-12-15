@@ -138,14 +138,14 @@ private fun MostQuotedBook.toUiModel(): MostQuotedUiModel {
     return MostQuotedUiModel(
         title = MOST_QUOTED_TITLE,
         caption = if (quoteCount == 1) {
-            "You saved $lines from ${book.title}."
+            "You saved $lines from ${book.displayTitle}."
         } else {
-            "You saved $lines from ${book.title}. This one first."
+            "You saved $lines from ${book.displayTitle}. This one first."
         },
         card = QuoteCardUiModel.Book(
             text = firstQuote.text,
             cover = book.toCoverUiModel(variant = CoverVariant.Flat),
-            title = book.title,
+            title = book.displayTitle,
             caption = author?.let { "$it · $quotes" } ?: quotes,
         ),
         bookId = book.id,

@@ -240,7 +240,7 @@ internal fun previewRecordBook(
     title: String,
 ): Book = Book(
     id = id,
-    title = title,
+    bookTitle = title,
     editions = emptyList(),
     defaultEdition = null,
     rating = 4.2,
@@ -317,7 +317,7 @@ private fun previewRanking(
     averageRating = averageRating,
     leadBook = PreviewData.baseBook.copy(
         id = id,
-        title = leadTitle,
+        bookTitle = leadTitle,
     ),
 )
 

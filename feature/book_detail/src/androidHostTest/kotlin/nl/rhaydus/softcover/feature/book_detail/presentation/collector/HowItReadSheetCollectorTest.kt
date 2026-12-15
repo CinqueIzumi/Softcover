@@ -45,7 +45,7 @@ class HowItReadSheetCollectorTest {
 
     private fun titledBook(title: String = "Piranesi"): Book = mockk<Book>().also {
         every {
-            it.title
+            it.displayTitle
         } returns title
     }
 

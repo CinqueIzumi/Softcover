@@ -41,7 +41,7 @@ class RandomPickWidgetModelsTest {
 
     private fun book(id: Int): Book = realBook().copy(
         id = id,
-        title = "Title $id",
+        bookTitle = "Title $id",
         authors = listOf(
             Author(
                 id = id,
@@ -78,7 +78,7 @@ class RandomPickWidgetModelsTest {
 
     private fun realBook(): Book = Book(
         id = 4,
-        title = "Book title",
+        bookTitle = "Book title",
         editions = emptyList(),
         defaultEdition = null,
         rating = 0.0,
@@ -339,7 +339,7 @@ class RandomPickWidgetModelsTest {
                 titles += awaitItem().content.shouldBeInstanceOf<RandomPickWidgetUiModel.Content.Picked>().title
 
                 picked.value = RandomPickBook(
-                    book = book(3).copy(title = "Retitled"),
+                    book = book(3).copy(bookTitle = "Retitled"),
                     listEdition = null,
                 )
 

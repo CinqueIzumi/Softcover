@@ -68,7 +68,7 @@ class UndoableBookRemover internal constructor(
     }
 
     private fun List<Book>.removedMessage(): String = when (size) {
-        1 -> "Removed ${first().title}"
+        1 -> "Removed ${first().displayTitle}"
         else -> "Removed $size books"
     }
 }

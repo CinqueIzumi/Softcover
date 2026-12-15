@@ -38,7 +38,7 @@ internal class ChooseListsCollector : BookDetailCollector {
                     snapshot.listSummaries.inLibraryTabOrder(snapshot.tabOrder).toChooseListsUiModel(
                         entries = snapshot.listEntries,
                         bookId = book.id,
-                        bookTitle = book.title,
+                        bookTitle = book.displayTitle,
                         cover = book.toCoverUiModel(variant = CoverVariant.Jacket),
                         listsBeingMutated = snapshot.listsBeingMutated,
                         previous = scope.currentState.chooseListsSheet,

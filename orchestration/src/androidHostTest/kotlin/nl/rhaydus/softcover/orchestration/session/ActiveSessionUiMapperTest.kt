@@ -18,7 +18,7 @@ class ActiveSessionUiMapperTest {
         } returns 42
 
         every {
-            title
+            displayTitle
         } returns "Piranesi"
 
         every {

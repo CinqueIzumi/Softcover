@@ -12,7 +12,7 @@ internal fun toActiveSessionUiModel(
     session: ReadingSession,
     book: Book,
 ): ActiveSessionUiModel = ActiveSessionUiModel(
-    title = book.title,
+    title = book.displayTitle,
     author = book.authors.firstOrNull()?.name,
     isPaused = session.isPaused,
     startedAtEpochMs = session.startedAt.toEpochMilliseconds(),

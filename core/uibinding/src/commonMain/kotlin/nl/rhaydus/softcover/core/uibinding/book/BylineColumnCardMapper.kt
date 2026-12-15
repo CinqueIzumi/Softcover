@@ -28,7 +28,7 @@ fun Book.toBylineColumnCard(
             )
         },
         text = BookCardContent(
-            title = title,
+            title = displayTitle,
             titleTransitionKey = transitionKey(
                 element = BookTransitionElement.Title,
                 surface = transitionSurface,

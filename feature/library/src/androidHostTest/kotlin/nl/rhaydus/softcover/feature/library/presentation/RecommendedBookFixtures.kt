@@ -14,7 +14,7 @@ internal fun recommendedBook(
 ) = Book(
     id = id,
     canonicalId = null,
-    title = title,
+    bookTitle = title,
     editions = emptyList(),
     defaultEdition = null,
     rating = 0.0,

@@ -13,7 +13,7 @@ internal fun recommendedMenuSheetFor(
 ): RecommendedMenuSheetUiModel = RecommendedMenuSheetUiModel(
     scaffold = recommendedMenuSheetScaffoldFor(
         eyebrow = eyebrow,
-        title = book.title,
+        title = book.displayTitle,
     ),
     hideOption = SheetActionRowUiModel(
         key = PendingRecommendedHide(bookId = book.id),

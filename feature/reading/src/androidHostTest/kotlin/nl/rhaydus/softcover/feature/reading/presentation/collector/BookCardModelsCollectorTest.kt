@@ -43,7 +43,7 @@ class BookCardModelsCollectorTest {
 
     private fun book(id: Int): Book = Book(
         id = id,
-        title = "Title $id",
+        bookTitle = "Title $id",
         editions = emptyList(),
         defaultEdition = BookEdition(
             id = 100 + id,

@@ -61,13 +61,13 @@ internal fun TagEditorAddBlock(
             // part-unfurled to the same depth, having never asked for it.
             key(selectedCategoryKey) {
                 ExpandableFlowRow(
-                    itemCount = suggestionChips.size,
-                    key = { index -> suggestionChips[index].key },
+                    items = suggestionChips,
+                    key = { it.key },
                     expansion = FlowRowExpansion.Progressive(linesPerExpand = 3),
                     collapsible = true,
-                ) { index ->
+                ) { chip ->
                     Chip(
-                        model = suggestionChips[index],
+                        model = chip,
                         onEvent = onSuggestionChipEvent,
                     )
                 }

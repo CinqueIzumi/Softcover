@@ -87,7 +87,7 @@ class VerdictSheetCollectorTest {
 
         return mockk {
             every {
-                this@mockk.title
+                this@mockk.displayTitle
             } returns title
 
             every {

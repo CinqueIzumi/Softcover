@@ -59,7 +59,7 @@ class FeaturedProgressMapperTest {
         userBookRead: UserBookRead? = null,
     ): Book = Book(
         id = 1,
-        title = "Title",
+        bookTitle = "Title",
         editions = editions,
         defaultEdition = defaultEdition,
         rating = 0.0,

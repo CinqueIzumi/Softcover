@@ -121,7 +121,7 @@ private fun Book.recordCard(
                 ),
             ),
             text = BookCardContent(
-                title = title,
+                title = displayTitle,
                 eyebrow = BookCardEyebrow(text = eyebrow),
                 supportingLines = persistentListOf(persistentListOf(BookCardLinePart.Text(text = line))),
                 titleTransitionKey = if (sharesTransition) {

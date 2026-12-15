@@ -88,7 +88,7 @@ class BookCardModelsCollectorTest {
         rating: Double = 0.0,
     ): Book = Book(
         id = id,
-        title = title,
+        bookTitle = title,
         editions = emptyList(),
         defaultEdition = null,
         rating = rating,

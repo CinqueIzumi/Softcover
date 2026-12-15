@@ -126,7 +126,7 @@ private fun ReadingDayBook.toRow(book: Book?): Pair<BookCardUiModel, DayDetailBo
     )
 
     val text = BookCardContent(
-        title = book?.title ?: MISSING_BOOK_TITLE,
+        title = book?.displayTitle ?: MISSING_BOOK_TITLE,
         supportingLines = persistentListOf(
             persistentListOf(BookCardLinePart.Text(text = caption())),
         ),

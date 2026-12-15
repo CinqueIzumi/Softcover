@@ -36,7 +36,7 @@ object PreviewData {
 
     val baseBook = Book(
         id = 1,
-        title = "Last to leave the Room",
+        bookTitle = "Last to leave the Room",
         rating = 3.7,
         releaseYear = 2023,
         headline = "A sinking city, a door that shouldn't exist, and a copy of yourself that passes every test.",

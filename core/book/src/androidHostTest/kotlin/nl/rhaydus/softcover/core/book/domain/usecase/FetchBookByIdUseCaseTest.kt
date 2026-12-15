@@ -49,7 +49,7 @@ class FetchBookByIdUseCaseTest {
         editions: List<BookEdition> = emptyList(),
     ): Book = Book(
         id = id,
-        title = "Title",
+        bookTitle = "Title",
         editions = editions,
         defaultEdition = null,
         rating = 0.0,
