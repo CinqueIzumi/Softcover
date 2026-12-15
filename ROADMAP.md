@@ -13,14 +13,7 @@ A few honest caveats:
 
 ---
 
-## Next up: 3.3.2: The long shelf
-
-Softcover stays light however many books you have tracked.
-
-- **Room for every book.** Every screen opens without running out of memory, even with tens of thousands of books.
-- **Quicker stats.** The Reading Atlas shows your numbers within seconds on a large library.
-
-## Your record, safe
+## Next up: Your record, safe
 
 - **Export and import** everything you record privately (moods, traits, where you got it, what you paid, who recommended it, why you stopped) as a file you keep, so none of it is ever one lost phone away from gone.
 - **Edit or remove** the reading updates you've logged, and change when they happened.
