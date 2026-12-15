@@ -12,7 +12,7 @@ this file raw at runtime, so a milestone edit reaches users with no app release,
 is no second copy of the plan to drift.
 
 Sources:
-  - each OPEN milestone's `description` field  -> one release section, ordered by version
+  - each OPEN milestone's `description` field  -> one release section, ordered by due date, undated last
   - `versionName` in app/build.gradle.kts      -> the "Current release" line
   - header.md next to this script              -> the static intro and caveats
 
@@ -41,10 +41,18 @@ ALLOW_PARTIAL = False
 
 
 
-def version_key(title):
-    """'3.10.0' sorts after '3.9.0'. Non-numeric titles sort last."""
-    parts = re.findall(r"\d+", title)
-    return ([int(p) for p in parts] or [999]) + [0] * (3 - len(parts))
+def due_key(milestone):
+    due = milestone.get("due_on")
+    return (due is None, due or "", milestone["number"])
+
+
+def mark_next_up(section):
+    heading, _, rest = section.partition("\n")
+    if not heading.startswith("## "):
+        print(f"  ERROR: the first milestone's description does not open with a '## ' heading, "
+              f"so it cannot be marked Next up:\n         {heading}", file=sys.stderr)
+        sys.exit(1)
+    return f"## Next up: {heading[3:]}\n{rest}".rstrip()
 
 
 def current_version():
@@ -65,7 +73,7 @@ def fetch_milestones():
 
 
 def build():
-    milestones = sorted(fetch_milestones(), key=lambda m: version_key(m["title"]))
+    milestones = sorted(fetch_milestones(), key=due_key)
 
     described = [m for m in milestones if (m.get("description") or "").strip()]
     if not described:
@@ -90,6 +98,7 @@ def build():
 
     header = HEADER.read_text().replace("{{CURRENT_VERSION}}", current_version())
     sections = [m["description"].strip() for m in described]
+    sections[0] = mark_next_up(sections[0])
 
     return header.rstrip() + "\n\n---\n\n" + "\n\n".join(sections) + "\n"
 
