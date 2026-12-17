@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,6 @@ import nl.rhaydus.softcover.feature.reading.presentation.screen.section.remember
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingBookCard
 import nl.rhaydus.softcover.feature.reading.presentation.state.ReadingScreenUiState
 
-private val readingListState = LazyListState()
-
 /**
  * Desktop Reading: a static editorial header (greeting, subtitle, streak strip, explicit Refresh
  * control with hover/cursor affordances) above the currently-reading [LazyColumn], which carries a
@@ -61,6 +60,8 @@ internal actual fun ReadingScreenLayout(
     onBookClick: (Book) -> Unit,
     onNavigateToSearch: () -> Unit,
 ) {
+    val readingListState = rememberLazyListState()
+
     TabReselectScrollToTopEffect(
         tab = ReadingTab,
         state = readingListState,
@@ -90,6 +91,7 @@ internal actual fun ReadingScreenLayout(
                                 runAction = runAction,
                                 onBookClick = onBookClick,
                                 controller = controller,
+                                listState = readingListState,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth(),
@@ -140,6 +142,7 @@ private fun DesktopReadingContent(
     runAction: (ReadingAction) -> Unit,
     onBookClick: (Book) -> Unit,
     controller: MarkAsReadController,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     val alsoReading = rememberAlsoReadingShelf(
@@ -167,7 +170,7 @@ private fun DesktopReadingContent(
 
     Box(modifier = modifier) {
         LazyColumn(
-            state = readingListState,
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = Spacing.xs,
@@ -204,7 +207,7 @@ private fun DesktopReadingContent(
         }
 
         DesktopVerticalScrollbar(
-            listState = readingListState,
+            listState = listState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()

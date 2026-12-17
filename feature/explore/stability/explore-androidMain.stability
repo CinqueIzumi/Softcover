@@ -186,7 +186,7 @@ internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.Di
     - rail: STABLE (composable function type)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.EditorialContent(state: nl.rhaydus.softcover.feature.explore.presentation.state.ExploreScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.ExploreAction, kotlin.Unit>, onBookClick: kotlin.Function2<nl.rhaydus.softcover.core.domain.model.Book, kotlin.String?, kotlin.Unit>, contentPadding: androidx.compose.foundation.layout.PaddingValues, scrollState: androidx.compose.foundation.ScrollState, pullToRefreshState: androidx.compose.material3.pulltorefresh.PullToRefreshState): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.EditorialContent(state: nl.rhaydus.softcover.feature.explore.presentation.state.ExploreScreenUiState, runAction: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.action.ExploreAction, kotlin.Unit>, onBookClick: kotlin.Function2<nl.rhaydus.softcover.core.domain.model.Book, kotlin.String?, kotlin.Unit>, contentPadding: androidx.compose.foundation.layout.PaddingValues, scrollState: androidx.compose.foundation.ScrollState, railListState: kotlin.Function1<nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreRail, androidx.compose.foundation.lazy.LazyListState>, pullToRefreshState: androidx.compose.material3.pulltorefresh.PullToRefreshState): kotlin.Unit
   skippable: false
   restartable: true
   params:
@@ -195,14 +195,15 @@ internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.Ed
     - onBookClick: STABLE (function type)
     - contentPadding: STABLE (marked @Stable or @Immutable)
     - scrollState: STABLE (marked @Stable or @Immutable)
+    - railListState: STABLE (function type)
     - pullToRefreshState: STABLE (marked @Stable or @Immutable)
 
 @Composable
-internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreCardRail(rail: nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreRail, model: nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel<nl.rhaydus.softcover.core.domain.model.Book>, onCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
+internal fun nl.rhaydus.softcover.feature.explore.presentation.screen.section.ExploreCardRail(listState: androidx.compose.foundation.lazy.LazyListState, model: nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel<nl.rhaydus.softcover.core.domain.model.Book>, onCardEvent: kotlin.Function1<nl.rhaydus.softcover.core.component.bookcard.BookCardEvent, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - rail: STABLE (class with no mutable properties)
+    - listState: STABLE (marked @Stable or @Immutable)
     - model: STABLE (marked @Stable or @Immutable)
     - onCardEvent: STABLE (function type)
 

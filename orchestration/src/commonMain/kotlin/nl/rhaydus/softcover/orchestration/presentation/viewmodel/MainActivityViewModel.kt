@@ -3,12 +3,10 @@ package nl.rhaydus.softcover.orchestration.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -30,6 +28,7 @@ import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.message.SessionExpiredNotifier
+import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.DrainPendingListWritesUseCase
@@ -54,7 +53,7 @@ import nl.rhaydus.softcover.orchestration.usecase.RefreshLibraryOnStartUseCase
 internal class MainActivityViewModel(
     private val getUserIdUseCase: GetUserIdUseCase,
     private val refreshLibraryOnStartUseCase: RefreshLibraryOnStartUseCase,
-    private val getThemeConfigurationUseCase: GetThemeConfigurationUseCase,
+    getThemeConfigurationUseCase: GetThemeConfigurationUseCase,
     private val drainPendingListWritesUseCase: DrainPendingListWritesUseCase,
     private val reAuthenticateUseCase: ReAuthenticateUseCase,
     private val resetUserDataUseCase: ResetUserDataUseCase,
@@ -64,16 +63,21 @@ internal class MainActivityViewModel(
     private val networkAvailabilityProvider: NetworkAvailabilityProvider,
     private val externalNavigationRequests: ExternalNavigationRequests,
     private val libraryFilterRequests: LibraryFilterRequests,
+    private val applicationScope: ApplicationScope,
 ) : ViewModel(), SessionAuthenticator {
     private val _state = MutableStateFlow(SplashState())
     val state = _state.asStateFlow()
 
-    private val _themeState = MutableStateFlow(ThemeConfiguration())
-    val themeState = _themeState.asStateFlow()
+    val themeState: StateFlow<ThemeConfiguration> = getThemeConfigurationUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ThemeConfiguration(),
+        )
 
     /**
      * The reader's spine colour as the design system's palette token, mapped here rather than in
-     * `App` (`component-contract.md` R9 — a composable never calls a mapper).
+     * [App][nl.rhaydus.softcover.orchestration.presentation.App] (`component-contract.md` R9 — a composable never calls a mapper).
      *
      * **Derived from [themeState] rather than held as a second `MutableStateFlow`.** Two flows that
      * have to be updated in lockstep are one forgotten `update` away from silently disagreeing, and
@@ -119,12 +123,6 @@ internal class MainActivityViewModel(
         viewModelScope.launch {
             val userId = getUserIdUseCase().getOrElse { -1 }
             handleCollectedUserId(userId)
-        }
-
-        MainScope().launch {
-            getThemeConfigurationUseCase().collectLatest { new ->
-                _themeState.update { new }
-            }
         }
 
         viewModelScope.launch {
@@ -322,13 +320,11 @@ internal class MainActivityViewModel(
             )
         }
 
-        val backgroundScope = MainScope()
-
-        backgroundScope.launch {
+        applicationScope.scope.launch {
             refreshLibraryOnStartUseCase().onApiFailure()
         }
 
-        backgroundScope.launch {
+        applicationScope.scope.launch {
             drainPendingListWritesUseCase().onApiFailure()
         }
 

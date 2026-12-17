@@ -35,6 +35,10 @@ class ImportRulesTest {
                     import = "nl.rhaydus.designsystem.haptics.rememberHaptics",
                     reason = "Read LocalHaptics.current, which RhaydusTheme provides",
                 ),
+                ForbiddenImport(
+                    import = "kotlinx.coroutines.MainScope",
+                    reason = "Use viewModelScope, screenModelScope, or ApplicationScope",
+                ),
             )
 
             // ----- Act -----

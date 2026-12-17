@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,24 +21,23 @@ import nl.rhaydus.softcover.feature.explore.presentation.action.ExploreAction
 import nl.rhaydus.softcover.feature.explore.presentation.screen.ExploreTab
 import nl.rhaydus.softcover.feature.explore.presentation.state.ExploreScreenUiState
 
-private val discoveryScrollState = ScrollState(initial = 0)
-
 @Composable
 internal fun DesktopDiscovery(
     state: ExploreScreenUiState,
     runAction: (ExploreAction) -> Unit,
     onBookClick: (Book, String?) -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     TabReselectScrollToTopEffect(
         tab = ExploreTab,
-        state = discoveryScrollState,
+        state = scrollState,
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(discoveryScrollState)
+                .verticalScroll(scrollState)
                 .padding(bottom = Spacing.xl + rememberBottomBarPadding()),
             verticalArrangement = Arrangement.spacedBy(Spacing.x4l),
         ) {
@@ -55,7 +55,7 @@ internal fun DesktopDiscovery(
         }
 
         DesktopVerticalScrollbar(
-            scrollState = discoveryScrollState,
+            scrollState = scrollState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()

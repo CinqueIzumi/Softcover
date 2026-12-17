@@ -130,6 +130,7 @@ internal val orchestrationModule = module {
             networkAvailabilityProvider = get(),
             externalNavigationRequests = get(),
             libraryFilterRequests = get(),
+            applicationScope = get(),
         )
     }
 

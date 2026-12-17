@@ -8,11 +8,9 @@ import nl.rhaydus.softcover.core.component.bookcard.BookCardRailEvent
 import nl.rhaydus.softcover.core.component.bookcard.BookCardRailUiModel
 import nl.rhaydus.softcover.core.domain.model.Book
 
-private val railListStates = ExploreRail.entries.associateWith { LazyListState() }
-
 @Composable
 internal fun ExploreCardRail(
-    rail: ExploreRail,
+    listState: LazyListState,
     model: BookCardRailUiModel<Book>,
     onCardEvent: (BookCardEvent) -> Unit,
 ) {
@@ -25,6 +23,6 @@ internal fun ExploreCardRail(
                 BookCardRailEvent.NearEnd -> Unit
             }
         },
-        listState = railListStates.getValue(rail),
+        listState = listState,
     )
 }

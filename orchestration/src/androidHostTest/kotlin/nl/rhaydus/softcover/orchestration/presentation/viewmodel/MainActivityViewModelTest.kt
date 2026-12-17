@@ -1,5 +1,9 @@
 package nl.rhaydus.softcover.orchestration.presentation.viewmodel
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -8,8 +12,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,7 +30,9 @@ import nl.rhaydus.softcover.core.domain.account.ReAuthOutcome
 import nl.rhaydus.softcover.core.domain.account.ReAuthenticateUseCase
 import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
 import nl.rhaydus.softcover.core.domain.message.SessionExpiredNotifier
+import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.TagCategory
+import nl.rhaydus.softcover.core.domain.model.ThemeConfiguration
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.lists.domain.usecase.DrainPendingListWritesUseCase
 import nl.rhaydus.softcover.core.preferences.domain.usecase.GetThemeConfigurationUseCase
@@ -54,11 +63,14 @@ class MainActivityViewModelTest {
     private lateinit var interruptedSignIn: MutableStateFlow<Boolean>
     private lateinit var externalNavigationRequests: ExternalNavigationRequestsImpl
     private lateinit var libraryFilterRequests: LibraryFilterRequests
+    private lateinit var applicationScope: CoroutineScope
     private lateinit var viewModel: MainActivityViewModel
 
     @BeforeEach
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val testDispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(testDispatcher)
+        applicationScope = CoroutineScope(testDispatcher + SupervisorJob())
 
         getUserIdUseCase = mockk(relaxed = true)
         refreshLibraryOnStartUseCase = mockk(relaxed = true)
@@ -114,11 +126,13 @@ class MainActivityViewModelTest {
             networkAvailabilityProvider = networkAvailabilityProvider,
             externalNavigationRequests = externalNavigationRequests,
             libraryFilterRequests = libraryFilterRequests,
+            applicationScope = ApplicationScope(scope = applicationScope),
         )
     }
 
     @AfterEach
     fun tearDown() {
+        applicationScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -135,6 +149,7 @@ class MainActivityViewModelTest {
         networkAvailabilityProvider = networkAvailabilityProvider,
         externalNavigationRequests = externalNavigationRequests,
         libraryFilterRequests = libraryFilterRequests,
+        applicationScope = ApplicationScope(scope = applicationScope),
     )
 
     private fun createLegacyKeyViewModel(): MainActivityViewModel {
@@ -436,10 +451,7 @@ class MainActivityViewModelTest {
             // ----- Assert -----
             viewModel.reAuthSheet.value.shouldNotBeNull().errorMessage.shouldBeNull()
         }
-    }
 
-    @Nested
-    inner class ReAuthenticateWithoutSheet {
         @Test
         fun `does not call the use case when no sheet is open`() {
             // ----- Arrange -----
@@ -876,6 +888,85 @@ class MainActivityViewModelTest {
             model.state.value.authenticated shouldBe false
             coVerify(exactly = 0) { refreshLibraryOnStartUseCase() }
             coVerify(exactly = 0) { drainPendingListWritesUseCase() }
+        }
+
+        @Test
+        fun `cancels in-flight start-up refresh and pending list drain when applicationScope is cancelled`() {
+            // ----- Arrange -----
+            var refreshCancelled = false
+            var drainCancelled = false
+
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(42)
+
+            coEvery {
+                refreshLibraryOnStartUseCase()
+            } coAnswers {
+                try {
+                    CompletableDeferred<Unit>().await()
+                    Result.success(Unit)
+                } finally {
+                    refreshCancelled = true
+                }
+            }
+
+            coEvery {
+                drainPendingListWritesUseCase()
+            } coAnswers {
+                try {
+                    CompletableDeferred<Unit>().await()
+                    Result.success(Unit)
+                } finally {
+                    drainCancelled = true
+                }
+            }
+
+            createViewModel()
+
+            // ----- Act -----
+            applicationScope.cancel()
+
+            // ----- Assert -----
+            refreshCancelled shouldBe true
+            drainCancelled shouldBe true
+        }
+    }
+
+    @Nested
+    inner class ThemeState {
+        @Test
+        fun `updates themeState and stops collecting once the ViewModel is cleared`() {
+            // ----- Arrange -----
+            val themeFlow = MutableStateFlow(ThemeConfiguration())
+
+            every {
+                getThemeConfigurationUseCase()
+            } returns themeFlow
+
+            val store = ViewModelStore()
+
+            val factory = viewModelFactory {
+                initializer { createViewModel() }
+            }
+
+            val model = ViewModelProvider.create(
+                store = store,
+                factory = factory,
+            )[MainActivityViewModel::class]
+
+            // ----- Act -----
+            themeFlow.value = ThemeConfiguration(useDynamicColor = true)
+            val updatedDynamicColor = model.themeState.value.useDynamicColor
+
+            store.clear()
+            val subscriptionsAfterClear = themeFlow.subscriptionCount.value
+            themeFlow.value = ThemeConfiguration(useDynamicColor = false)
+
+            // ----- Assert -----
+            updatedDynamicColor shouldBe true
+            subscriptionsAfterClear shouldBe 0
+            model.themeState.value.useDynamicColor shouldBe true
         }
     }
 
