@@ -4,7 +4,6 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -13,7 +12,7 @@ import org.junit.jupiter.api.Test
 class Migration58To59Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 58 && it.endVersion == 59 }
 
     private val schema58 = ExportedSchema.load(version = 58)
@@ -33,7 +32,7 @@ class Migration58To59Test {
     }
 
     @Nested
-    inner class ExistingData {
+    inner class Migrate {
         @Test
         fun `a journal row keeps its event and moves its updatedAt value into actionAt`() {
             // ----- Arrange -----

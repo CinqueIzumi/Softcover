@@ -12,8 +12,9 @@ paths:
   literal coordinate or version.
 - A module shipping Compose Multiplatform resources sets `androidResources.enable = true` in its own
   `androidLibrary { }` block; gated by `checkResourcePackaging` (wired into `check`).
-- Presentation and `:core:component` main sources stay at or under 600 lines. Gated by
-  `./gradlew checkFileSize` (wired into `check`), with no baseline.
+- Main sources across every module except `:core:database` and `:core:book` (plus all `presentation` packages
+  everywhere) stay at or under 600 lines. Gated by `./gradlew checkFileSize` (wired into `check`), with no
+  baseline.
 - Apply the smallest set of `rhaydus.*` / `softcover.*` convention plugins and do not re-declare what they
   provide; the roster and the rules are in `docs/reference/module-structure.md` § Build wiring conventions.
 - `ktlintCheck`, `ktlintFormat` and `checkDocBudgets` are root-only tasks, so `:<module>:ktlintCheck` does not

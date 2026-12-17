@@ -6,7 +6,6 @@ import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Test
 class Migration31To32Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 31 && it.endVersion == 32 }
 
     @BeforeEach
@@ -28,7 +27,6 @@ class Migration31To32Test {
     fun tearDown() {
         connection.close()
     }
-    // region Helpers
     private fun buildV31Schema(conn: SQLiteConnection) {
         conn.execSQL(
             """
@@ -84,9 +82,8 @@ class Migration31To32Test {
             stmt.close()
         }
     }
-    // endregion
     @Nested
-    inner class TableRename {
+    inner class Migrate {
         @Test
         fun `pending_user_book_writes table exists after migration`() {
             // ----- Arrange -----
@@ -110,10 +107,7 @@ class Migration31To32Test {
             // ----- Assert -----
             tableExists("pending_progress_updates").shouldBeFalse()
         }
-    }
 
-    @Nested
-    inner class IndexRename {
         @Test
         fun `new unique index on pending_user_book_writes exists after migration`() {
             // ----- Arrange -----
@@ -137,10 +131,7 @@ class Migration31To32Test {
             // ----- Assert -----
             indexExists("index_pending_progress_updates_userBookId_kind").shouldBeFalse()
         }
-    }
 
-    @Nested
-    inner class DataPreservation {
         @Test
         fun `existing rows survive the rename with values intact`() {
             // ----- Arrange -----

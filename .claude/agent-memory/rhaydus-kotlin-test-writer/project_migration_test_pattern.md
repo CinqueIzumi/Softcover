@@ -16,7 +16,7 @@ Without this, every test fails with `NoClassDefFoundError: BundledSQLiteDriver` 
 ## Test pattern
 
 ```kotlin
-private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+private val migration = SoftcoverMigrations.ALL
     .single { it.startVersion == X && it.endVersion == Y }
 
 @BeforeEach fun setUp() { connection = BundledSQLiteDriver().open(":memory:"); buildVxSchema(connection) }

@@ -6,7 +6,6 @@ import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Test
 class Migration42To43Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 42 && it.endVersion == 43 }
 
     @BeforeEach
@@ -28,7 +27,6 @@ class Migration42To43Test {
     fun tearDown() {
         connection.close()
     }
-    // region Helpers
     private fun buildV42Schema(conn: SQLiteConnection) {
         conn.execSQL(
             "CREATE TABLE book_author_cross_ref " +
@@ -57,9 +55,8 @@ class Migration42To43Test {
             stmt.close()
         }
     }
-    // endregion
     @Nested
-    inner class BookAuthorCrossRefIndex {
+    inner class Migrate {
         @Test
         fun `index_book_author_cross_ref_authorId does not exist before migration`() {
             // ----- Arrange -----
@@ -80,10 +77,7 @@ class Migration42To43Test {
             // ----- Assert -----
             indexExists("index_book_author_cross_ref_authorId").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class EditionAuthorCrossRefIndex {
         @Test
         fun `index_edition_author_cross_ref_authorId exists after migration`() {
             // ----- Arrange -----
@@ -95,10 +89,7 @@ class Migration42To43Test {
             // ----- Assert -----
             indexExists("index_edition_author_cross_ref_authorId").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class DataPreservation {
         @Test
         fun `existing book_author_cross_ref row is preserved after migration`() {
             // ----- Arrange -----

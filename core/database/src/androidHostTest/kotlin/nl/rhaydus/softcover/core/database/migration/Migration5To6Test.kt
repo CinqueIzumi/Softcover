@@ -7,7 +7,6 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test
 class Migration5To6Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 5 && it.endVersion == 6 }
 
     @BeforeEach
@@ -29,7 +28,6 @@ class Migration5To6Test {
     fun tearDown() {
         connection.close()
     }
-    // region Helpers
     private fun buildV5Schema(conn: SQLiteConnection) {
         // v5 books table: book fields + denormalized user-book fields (userBook_id doubles as the
         // FK for user_book_reads — the migration SELECTs it as userBookId in both INSERT statements)
@@ -114,9 +112,8 @@ class Migration5To6Test {
             stmt.close()
         }
     }
-    // endregion
     @Nested
-    inner class UserBooksTableCreation {
+    inner class Migrate {
         @Test
         fun `user_books table exists after migration`() {
             // ----- Arrange -----
@@ -168,10 +165,7 @@ class Migration5To6Test {
             // ----- Assert -----
             indexExists("index_user_books_statusCode").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class UserBookReadsTableCreation {
         @Test
         fun `user_book_reads table exists after migration`() {
             // ----- Arrange -----
@@ -209,10 +203,7 @@ class Migration5To6Test {
             // ----- Assert -----
             indexExists("index_user_book_reads_userBookId").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class BooksTableRebuild {
         @Test
         fun `books table retains only the 8 denormalized columns`() {
             // ----- Arrange -----
@@ -242,10 +233,7 @@ class Migration5To6Test {
             cols.none { it.startsWith("userBook_") }.shouldBeTrue()
             cols.none { it.startsWith("userBookRead_") }.shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class DataMigration {
         @Test
         fun `book with user-book data is migrated to user_books`() {
             // ----- Arrange -----

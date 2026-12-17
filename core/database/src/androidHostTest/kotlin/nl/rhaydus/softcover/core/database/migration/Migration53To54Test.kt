@@ -8,7 +8,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.Test
 class Migration53To54Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 53 && it.endVersion == 54 }
 
     @BeforeEach
@@ -119,7 +118,7 @@ class Migration53To54Test {
     }
 
     @Nested
-    inner class RealV53Database {
+    inner class Migrate {
         @Test
         fun `migration runs cleanly from a real v53 database`() {
             // ----- Arrange -----
@@ -131,10 +130,7 @@ class Migration53To54Test {
             // ----- Assert -----
             result.isSuccess.shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class RoadmapRowCarryOver {
         @Test
         fun `existing roadmap row is carried over under the roadmap key`() {
             // ----- Arrange -----
@@ -167,10 +163,7 @@ class Migration53To54Test {
             // ----- Assert -----
             publishedRows().shouldBeEmpty()
         }
-    }
 
-    @Nested
-    inner class TableShape {
         @Test
         fun `roadmap_documents is dropped after migration`() {
             // ----- Arrange -----

@@ -5,7 +5,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Test
 class Migration44To45Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 44 && it.endVersion == 45 }
 
     @BeforeEach
@@ -61,7 +60,7 @@ class Migration44To45Test {
     }
 
     @Nested
-    inner class DismissedContinueSeriesBooksColumns {
+    inner class Migrate {
         @Test
         fun `seriesId and seriesPosition columns exist after migration`() {
             // ----- Arrange -----

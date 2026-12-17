@@ -5,7 +5,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Test
 class Migration43To44Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 43 && it.endVersion == 44 }
 
     @BeforeEach
@@ -28,7 +27,6 @@ class Migration43To44Test {
         connection.close()
     }
 
-    // region Helpers
     private fun buildV43Schema(conn: SQLiteConnection) {
         conn.execSQL(
             "CREATE TABLE dismissed_continue_series_books (bookId INTEGER NOT NULL, PRIMARY KEY(bookId))",
@@ -55,9 +53,8 @@ class Migration43To44Test {
             stmt.close()
         }
     }
-    // endregion
     @Nested
-    inner class DismissedContinueSeriesBooksColumns {
+    inner class Migrate {
         @Test
         fun `bookTitle, coverUrl, authorText and seriesName columns exist after migration`() {
             // ----- Arrange -----
@@ -75,7 +72,7 @@ class Migration43To44Test {
         }
 
         @Test
-        fun `existing row is preserved with the new columns defaulting to NULL`() {
+        fun `existing dismissed_continue_series_books row is preserved with the new columns defaulting to NULL`() {
             // ----- Arrange -----
             connection.execSQL("INSERT INTO dismissed_continue_series_books (bookId) VALUES (1)")
 
@@ -99,10 +96,7 @@ class Migration43To44Test {
                 stmt.close()
             }
         }
-    }
 
-    @Nested
-    inner class DismissedContinueSeriesColumns {
         @Test
         fun `seriesName and coverUrl columns exist after migration`() {
             // ----- Arrange -----
@@ -118,7 +112,7 @@ class Migration43To44Test {
         }
 
         @Test
-        fun `existing row is preserved with the new columns defaulting to NULL`() {
+        fun `existing dismissed_continue_series row is preserved with the new columns defaulting to NULL`() {
             // ----- Arrange -----
             connection.execSQL("INSERT INTO dismissed_continue_series (seriesId) VALUES (10)")
 

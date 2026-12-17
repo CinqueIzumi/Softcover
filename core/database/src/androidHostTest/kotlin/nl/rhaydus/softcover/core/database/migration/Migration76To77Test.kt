@@ -4,7 +4,6 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -13,7 +12,7 @@ import org.junit.jupiter.api.Test
 class Migration76To77Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 76 && it.endVersion == 77 }
 
     private val schema76 = ExportedSchema.load(version = 76)
@@ -33,7 +32,7 @@ class Migration76To77Test {
     }
 
     @Nested
-    inner class ExistingData {
+    inner class Migrate {
         @Test
         fun `every v76 table keeps identical rows`() {
             // ----- Arrange -----
@@ -55,10 +54,7 @@ class Migration76To77Test {
                 ) shouldBe rowsBefore.getValue(table.name)
             }
         }
-    }
 
-    @Nested
-    inner class ResultingSchema {
         @Test
         fun `reading journals gain the index the in-progress shelves look their latest event up by`() {
             // ----- Arrange -----

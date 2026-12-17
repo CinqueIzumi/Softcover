@@ -45,7 +45,15 @@ kover {
 }
 
 fileSize {
-    wholeModules.add(":core:component")
+    // Every main source file across the repo stays at or under 600 lines, except the two modules
+    // still holding oversized legacy files (`:core:database` BookDao and `:core:book`
+    // BooksRepositoryImpl / BooksRemoteDataSource / BooksLocalDataSource). New modules are covered
+    // automatically.
+    wholeModules.set(
+        subprojects
+            .map { it.path }
+            .filterNot { it == ":core:database" || it == ":core:book" },
+    )
 }
 
 rhaydusStyle {

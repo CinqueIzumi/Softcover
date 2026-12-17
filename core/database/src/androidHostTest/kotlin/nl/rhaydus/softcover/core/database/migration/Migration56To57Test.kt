@@ -3,7 +3,6 @@ package nl.rhaydus.softcover.core.database.migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -12,7 +11,7 @@ import org.junit.jupiter.api.Test
 class Migration56To57Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 56 && it.endVersion == 57 }
 
     private val schema56 = ExportedSchema.load(version = 56)
@@ -32,7 +31,7 @@ class Migration56To57Test {
     }
 
     @Nested
-    inner class TableShape {
+    inner class Migrate {
         @Test
         fun `book_quotes has the exported columns`() {
             // ----- Arrange -----
@@ -44,10 +43,7 @@ class Migration56To57Test {
             // ----- Assert -----
             db.columnNames("book_quotes") shouldBe exported.table("book_quotes").columns.map { it.name }
         }
-    }
 
-    @Nested
-    inner class ExistingData {
         @Test
         fun `an existing quote keeps its columns and gets no book title`() {
             // ----- Arrange -----

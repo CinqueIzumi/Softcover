@@ -3,7 +3,6 @@ package nl.rhaydus.softcover.core.database.migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -12,7 +11,7 @@ import org.junit.jupiter.api.Test
 class Migration61To62Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 61 && it.endVersion == 62 }
 
     private val schema61 = ExportedSchema.load(version = 61)
@@ -32,7 +31,7 @@ class Migration61To62Test {
     }
 
     @Nested
-    inner class ExistingData {
+    inner class Migrate {
         @Test
         fun `every v61 table keeps identical rows`() {
             // ----- Arrange -----
@@ -56,10 +55,7 @@ class Migration61To62Test {
                 after shouldBe rowsBefore.getValue(table.name)
             }
         }
-    }
 
-    @Nested
-    inner class BookTraitsTable {
         @Test
         fun `resulting tables, columns, indices and views equal the v62 schema`() {
             // ----- Arrange -----

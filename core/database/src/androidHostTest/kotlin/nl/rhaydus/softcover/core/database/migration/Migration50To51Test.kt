@@ -6,7 +6,6 @@ import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Test
 class Migration50To51Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 50 && it.endVersion == 51 }
 
     @BeforeEach
@@ -88,7 +87,7 @@ class Migration50To51Test {
     }
 
     @Nested
-    inner class CleanMigration {
+    inner class Migrate {
         @Test
         fun `migration runs cleanly from a real v50 database`() {
             // ----- Arrange -----
@@ -100,10 +99,7 @@ class Migration50To51Test {
             // ----- Assert -----
             result.isSuccess.shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class ProgressHistoryTable {
         @Test
         fun `progress_history exists with its columns after migration`() {
             // ----- Arrange -----
@@ -134,10 +130,7 @@ class Migration50To51Test {
             // ----- Assert -----
             sqliteMasterNames(type = "index") shouldContain "index_progress_history_bookId"
         }
-    }
 
-    @Nested
-    inner class ProgressHistoryIdColumn {
         @Test
         fun `existing pending write survives migration with progressHistoryId reading NULL`() {
             // ----- Arrange -----

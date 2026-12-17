@@ -5,7 +5,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -17,7 +16,7 @@ class Migration54To55Test {
     private val schema54 = ExportedSchema.load(version = 54)
     private val schema55 = ExportedSchema.load(version = 55)
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 54 && it.endVersion == 55 }
 
     @BeforeEach
@@ -61,7 +60,7 @@ class Migration54To55Test {
         )
 
     @Nested
-    inner class TrendingBooksTable {
+    inner class Migrate {
         @Test
         fun `trending_books definition matches the exported v55 schema`() {
             // ----- Arrange -----
@@ -74,10 +73,7 @@ class Migration54To55Test {
             normalized(createSql("trending_books")) shouldBe
                 normalized(schema55.table("trending_books").createSql)
         }
-    }
 
-    @Nested
-    inner class TrendingMetaTable {
         @Test
         fun `trending_meta definition matches the exported v55 schema`() {
             // ----- Arrange -----
@@ -90,10 +86,7 @@ class Migration54To55Test {
             normalized(createSql("trending_meta")) shouldBe
                 normalized(schema55.table("trending_meta").createSql)
         }
-    }
 
-    @Nested
-    inner class ExistingData {
         @Test
         fun `every v54 table keeps identical rows and columns`() {
             // ----- Arrange -----

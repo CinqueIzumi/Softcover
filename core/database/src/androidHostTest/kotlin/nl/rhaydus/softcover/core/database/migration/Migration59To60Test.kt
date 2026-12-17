@@ -7,7 +7,6 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test
 class Migration59To60Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 59 && it.endVersion == 60 }
 
     private val schema59 = ExportedSchema.load(version = 59)
@@ -50,7 +49,7 @@ class Migration59To60Test {
     }
 
     @Nested
-    inner class ExistingData {
+    inner class Migrate {
         @Test
         fun `ranked rows of every list keep their key, book and rank`() {
             // ----- Arrange -----
@@ -113,10 +112,7 @@ class Migration59To60Test {
                 ) shouldBe rowsBefore.getValue(table.name)
             }
         }
-    }
 
-    @Nested
-    inner class TableShape {
         @Test
         fun `the old trending tables no longer exist`() {
             // ----- Arrange -----
@@ -144,10 +140,7 @@ class Migration59To60Test {
                 db.columnNames(it) shouldBe exported.table(it).columns.map { column -> column.name }
             }
         }
-    }
 
-    @Nested
-    inner class ForeignKey {
         @Test
         fun `deleting a book cascades to its ranked rows`() {
             // ----- Arrange -----

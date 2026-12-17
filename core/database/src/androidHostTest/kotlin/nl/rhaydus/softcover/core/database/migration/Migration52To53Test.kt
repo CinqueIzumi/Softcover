@@ -7,7 +7,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -19,7 +18,7 @@ class Migration52To53Test {
     private val schema52 = ExportedSchema.load(version = 52)
     private val schema53 = ExportedSchema.load(version = 53)
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 52 && it.endVersion == 53 }
 
     @BeforeEach
@@ -34,7 +33,7 @@ class Migration52To53Test {
     }
 
     @Nested
-    inner class CleanMigration {
+    inner class Migrate {
         @Test
         fun `migration runs cleanly from a real v52 database`() {
             // ----- Arrange -----
@@ -46,10 +45,7 @@ class Migration52To53Test {
             // ----- Assert -----
             result.isSuccess.shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class ReadingLogRemoval {
         @Test
         fun `reading_log_entries and its index are dropped`() {
             // ----- Arrange -----
@@ -90,10 +86,7 @@ class Migration52To53Test {
             // ----- Assert -----
             result.isSuccess.shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class EverythingElse {
         @Test
         fun `every other v52 table survives with identical columns and rows`() {
             // ----- Arrange -----

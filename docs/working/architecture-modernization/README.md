@@ -4,10 +4,11 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 
 ## Now
 
-- **State:** approved audit (`v3.3.2` baseline); nothing built yet.
-- **Next:** step `0a` — fix unscoped `MainScope()` launches in `MainActivityViewModel` and replace file-level `ScrollState` singletons in `Explore` with `rememberSaveable` state.
-- **Session loop:** read `## Now` + active step → implement code & tests → verify narrowly (`compileKotlinJvm` / `testAndroidHostTest`) → run `./gradlew styleCheck :konsist:test` (`./gradlew check buildHealth` at phase close) → tick step & rewrite `## Now` → ask before committing (single-line subject, no trailers).
-- **Coordination:** keep `docs/working/481-plan.md` for `1e`; delete `docs/working/domain-out-of-uistate/` in `4a`.
+- **State:** steps `0a` & `0b` complete and committed (`0a`: `MainActivityViewModel` scoping, Explore/Reading scroll-state hoisting, `MainScope` ban; `0b`: 76 migrations extracted into `core/database/.../migration/`, `fileSize.wholeModules` widened to all modules except `:core:database` and `:core:book`).
+- **Next:** step `0c1` in `docs/working/architecture-modernization/README.md` (`:core:database`: user-scoped `PrivateRecordDatabase` without destructive fallback + v79 backfill; drop the 9 private-table deletes from `BookDao.deleteAllLocalData()` at `BookDao.kt:1150-1171,1195,1542-1581`).
+- **Open questions:** none.
+- **Verification:** passed after final Kotlin edit — `./gradlew styleCheck :konsist:test`, `./gradlew :core:database:{compileKotlinJvm,compileKotlinIosSimulatorArm64,testAndroidHostTest}`, `./gradlew checkFileSize` (3,202 files <=600 lines), `./gradlew :checkDocBudgets`.
+- **Uncommitted:** pre-existing `docs/working/481-plan.md` (untouched by this session).
 
 ## Target shape
 
@@ -21,14 +22,15 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 
 ### Phase 0 — Private data safety, lifecycle fixes & file-size gates
 
-- [ ] **0a. Lifecycle & scroll-state leaks** (`:orchestration`, `:feature:explore`). Replace `MainScope()` launches in `MainActivityViewModel` with `viewModelScope` / `ApplicationScope`, and replace top-level `ScrollState` singletons in `ExploreScreenLayout.mobile.kt` and `DesktopDiscovery.kt` with `rememberSaveable`.
-- [ ] **0b. Extract DB migrations & widen file-size gate** (`:core:database`, `build.gradle.kts`). Move `MIGRATION_X_Y` objects from `SoftcoverDatabase.kt` into `core/database/.../migration/`, and widen `rhaydus.file-size` to `data/` and `:core:database` (temporary exclusions only for `BookDao.kt` and `BooksRepositoryImpl.kt`, dropped in `1a`/`2b`).
-- [ ] **0c. `PrivateRecordDatabase` & logout-wipe protection** (`:core:database`, `:core:corpus`, `:core:deadlines`, `:core:personal`, `:orchestration`). Create user-scoped `PrivateRecordDatabase` (no destructive fallback) for `book_traits`, `book_copies`, `did_not_finish_reasons`, `book_moods`, `mood_moments`, `recommenders`, `book_recommendations`, `book_deadlines`, and `reading_sessions`; copy rows from `SoftcoverDatabase` v79 on first open; stop `BookDao.removeAllBooks()` from wiping private tables.
+- [x] **0a. Lifecycle & scroll-state leaks** (`:orchestration`, `:feature:explore`, `:feature:reading`, `:konsist`). Scoped `MainActivityViewModel` launches to `viewModelScope` / `ApplicationScope`, hoisted top-level scroll/list/grid singletons in Explore and Reading layouts to saveable state, and banned `MainScope` in `ImportRulesTest`.
+- [x] **0b. Extract DB migrations & widen file-size gate** (`:core:database`, `build.gradle.kts`). Extracted all 76 `MIGRATION_X_Y` objects and `ALL_MIGRATIONS` into `core/database/.../migration/MigrationXToY.kt` + `SoftcoverMigrations.ALL`, updated the 39 migration tests, and widened `fileSize.wholeModules` to all modules except `:core:database` and `:core:book`.
+- [ ] **0c1. `PrivateRecordDatabase` & wipe protection** (`:core:database`). Create user-scoped `PrivateRecordDatabase` + `PrivateRecordDatabaseConstructor` (no destructive migration fallback, mirroring `SoftcoverDatabase.kt:71-168` and `SoftcoverDatabaseConstructor.kt`) owning `book_traits`, `book_copies`, `did_not_finish_reasons`, `book_moods`, `mood_moments`, `recommenders`, `book_recommendations`, `book_deadlines`, and `reading_sessions`; register builders in `core/database/src/{androidMain,jvmMain,iosMain}/.../di/PlatformDatabaseModule.*.kt`; copy rows from `SoftcoverDatabase` v79 on first open with backfill tests; remove the 9 private-table deletes from `BookDao.deleteAllLocalData()` (`core/database/.../dao/BookDao.kt:1150-1171,1195,1542-1581`).
+- [ ] **0c2. Rebind private DAOs & shutdown wiring** (`:core:corpus`, `:core:deadlines`, `:core:personal`, `:orchestration`). Rebind private DAOs from `SoftcoverDatabase` to `PrivateRecordDatabase` in `CorpusModule.kt:69,84,99,114,116,150`, `DeadlinesModule.kt:22`, and `PersonalModule.kt:53`; close `PrivateRecordDatabase` in `orchestration/src/jvmMain/.../DesktopShutdown.kt:38` and verify logout wipes preserve private tables.
 - [ ] **0d. Decouple `book_deadlines` SQL join & drop old tables** (`:core:database`, `:core:book`, `:core:deadlines`). Replace `book_deadlines` SQL joins in `LibraryShelfQuery.kt`, `SortSql.kt`, and `ShelfBookFull.kt` with deadline `bookId` parameter binding + reactive flow combination, then drop migrated tables from `SoftcoverDatabase` in v80.
 
 ### Phase 1 — DAO split, slim projections & GraphQL delta sync
 
-- [ ] **1a. Split `BookDao` & narrow invalidation** (`:core:database`, `:core:book`, `:core:lists`, `:core:personal`). Split `BookDao` into `ShelfQueryDao`, `BookCatalogDao`, `UserBookSyncDao`, `RankedFeedDao`, and `ListDao`; drop `@Suppress("TooManyFunctions")` and narrow `@RawQuery` `observedEntities` to read tables only.
+- [ ] **1a. Split `BookDao` & narrow invalidation** (`:core:database`, `:core:book`, `:core:lists`, `:core:personal`, `build.gradle.kts`). Split `BookDao` into `ShelfQueryDao`, `BookCatalogDao`, `UserBookSyncDao`, `RankedFeedDao`, and `ListDao`; drop `@Suppress("TooManyFunctions")`, narrow `@RawQuery` `observedEntities` to read tables only, and add `:core:database` to `fileSize.wholeModules`.
 - [ ] **1b. Denormalized sort columns & `ShelfBookRow`** (`:core:database`, `:core:book`). Persist write-time `displayTitle`, `effectivePages`, `finishDate`, and `lastActivityAt` on shelf rows and replace `ShelfBookFull` (`BookFullEntity` `@Relation`) on paged shelves with flat `ShelfBookRow`.
 - [ ] **1c. Slim discovery fragments & stateless search** (`:core:network`, `:core:book`, `:feature:explore`). Add `BookCardFragment` → `BookPreview` for transient non-Room queries (`GetBooksByGenreTag`, `GetBooksByMoodTag`, search hydration, `GetSimilarBooks`); make `SearchRemoteDataSource` stateless; wire `forceRefresh` + 24h `maxAge` into `SessionValueCache` and Explore `OnRefreshAction`.
 - [ ] **1d. Server-side GraphQL delta sync** (`:core:network`, `:core:database`, `:core:book`, `:core:lists`, `:orchestration`). Store per-scope sync cursors, query `user_books` and lists via `updated_at > lastSyncedAt` plus ID-set prune checks, and dedupe same-pass hydrated IDs in `RefreshLibraryUseCaseImpl`.
@@ -37,7 +39,7 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 ### Phase 2 — `foundation/toad` upgrade & pilot
 
 - [ ] **2a. Upgrade `foundation/toad` & `konsist-rules`** (`foundation/`, pointer bump). Add `ActionScope.launch`, synchronous `UiProjector` hooks, `SliceSpec` / `SliceAction` lenses, and Konsist rules (`assertUiStateHasNoDomainImports`, `assertCollectorsDoNotObserveState`, property caps on `*Dependencies` and `*UiState`); tag `foundation` and bump pointer.
-- [ ] **2b. ID-based writes & `:feature:reading` pilot** (`:core:book`, `:feature:reading`). Switch book write use cases to ID parameters (splitting `BooksRepositoryImpl` under the file-size cap) and migrate `:feature:reading` to Koin-injected slice `Dependencies`, domain-free `UiState`, synchronous projectors, and adaptive `commonMain` layout.
+- [ ] **2b. ID-based writes & `:feature:reading` pilot** (`:core:book`, `:feature:reading`, `build.gradle.kts`). Switch book write use cases to ID parameters (splitting `BooksRepositoryImpl`, `BooksRemoteDataSource`, and `BooksLocalDataSource` under 600 lines so `:core:book` joins `fileSize.wholeModules` — gating every module in the repo) and migrate `:feature:reading` to Koin-injected slice `Dependencies`, domain-free `UiState`, synchronous projectors, and adaptive `commonMain` layout.
 
 ### Phase 3 — Feature boundaries, slices, dynamic models & adaptive UI
 

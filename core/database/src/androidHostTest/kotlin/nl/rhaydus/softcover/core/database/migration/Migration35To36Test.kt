@@ -7,7 +7,6 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test
 class Migration35To36Test {
     private lateinit var connection: SQLiteConnection
 
-    private val migration = SoftcoverDatabase.ALL_MIGRATIONS
+    private val migration = SoftcoverMigrations.ALL
         .single { it.startVersion == 35 && it.endVersion == 36 }
 
     @BeforeEach
@@ -29,7 +28,6 @@ class Migration35To36Test {
     fun tearDown() {
         connection.close()
     }
-    // region Helpers
     private fun buildV35Schema(conn: SQLiteConnection) {
         // books is a parent for the user_books FK — minimal schema is enough
         conn.execSQL(
@@ -128,9 +126,8 @@ class Migration35To36Test {
             stmt.close()
         }
     }
-    // endregion
     @Nested
-    inner class UserBooksTableRebuild {
+    inner class Migrate {
         @Test
         fun `user_books has reviewSlateJson column after migration`() {
             // ----- Arrange -----
@@ -195,10 +192,7 @@ class Migration35To36Test {
             // ----- Assert -----
             indexExists("index_user_books_statusCode").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class PendingUserBookWritesTableRebuild {
         @Test
         fun `pending_user_book_writes has reviewSlateJson column after migration`() {
             // ----- Arrange -----
@@ -250,10 +244,7 @@ class Migration35To36Test {
             // ----- Assert -----
             indexExists("index_pending_user_book_writes_userBookId_kind").shouldBeTrue()
         }
-    }
 
-    @Nested
-    inner class DataMigration {
         @Test
         fun `user_books row reviewSlateJson is NULL for migrated rows`() {
             // ----- Arrange -----
