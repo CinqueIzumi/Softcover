@@ -83,6 +83,7 @@ import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.dao.BookDao
 import nl.rhaydus.softcover.core.database.dao.BookUserTagDao
 import nl.rhaydus.softcover.core.database.di.databaseModule
+import nl.rhaydus.softcover.core.deadlines.di.deadlinesModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
 import nl.rhaydus.softcover.core.identity.di.identityModule
 import nl.rhaydus.softcover.core.network.di.apolloModule
@@ -93,6 +94,7 @@ val bookModule = module {
         platformBookModule,
         dispatcherModule,
         databaseModule,
+        deadlinesModule,
         apolloModule,
         identityModule,
     )
@@ -101,7 +103,7 @@ val bookModule = module {
         BooksRemoteDataSourceImpl(
             apolloClient = get(),
             appDispatchers = get(),
-            getUserIdUseCase = get(),
+            userIdentityRepository = get(),
         )
     }
 
@@ -188,6 +190,7 @@ val bookModule = module {
             applicationScope = get(),
             appDispatchers = get(),
             progressHistoryLocalDataSource = get(),
+            bookDeadlineRepository = get(),
         )
     }
 

@@ -40,6 +40,7 @@ import nl.rhaydus.softcover.core.presentation.navigation.ExternalNavigationReque
 import nl.rhaydus.softcover.core.presentation.navigation.LibraryFilterRequests
 import nl.rhaydus.softcover.core.presentation.navigation.LibraryTagFilterRequest
 import nl.rhaydus.softcover.orchestration.navigation.ExternalNavigationRequestsImpl
+import nl.rhaydus.softcover.orchestration.usecase.ClaimLegacyPrivateRecordsUseCase
 import nl.rhaydus.softcover.orchestration.usecase.RefreshLibraryOnStartUseCase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainActivityViewModelTest {
     private lateinit var getUserIdUseCase: GetUserIdUseCase
+    private lateinit var claimLegacyPrivateRecordsUseCase: ClaimLegacyPrivateRecordsUseCase
     private lateinit var refreshLibraryOnStartUseCase: RefreshLibraryOnStartUseCase
     private lateinit var getThemeConfigurationUseCase: GetThemeConfigurationUseCase
     private lateinit var drainPendingListWritesUseCase: DrainPendingListWritesUseCase
@@ -73,7 +75,13 @@ class MainActivityViewModelTest {
         applicationScope = CoroutineScope(testDispatcher + SupervisorJob())
 
         getUserIdUseCase = mockk(relaxed = true)
+        claimLegacyPrivateRecordsUseCase = mockk()
         refreshLibraryOnStartUseCase = mockk(relaxed = true)
+
+        coEvery {
+            claimLegacyPrivateRecordsUseCase(userId = any())
+        } returns Result.success(Unit)
+
         getThemeConfigurationUseCase = mockk(relaxed = true)
         drainPendingListWritesUseCase = mockk(relaxed = true)
         reAuthenticateUseCase = mockk(relaxed = true)
@@ -115,6 +123,7 @@ class MainActivityViewModelTest {
 
         viewModel = MainActivityViewModel(
             getUserIdUseCase = getUserIdUseCase,
+            claimLegacyPrivateRecordsUseCase = claimLegacyPrivateRecordsUseCase,
             refreshLibraryOnStartUseCase = refreshLibraryOnStartUseCase,
             getThemeConfigurationUseCase = getThemeConfigurationUseCase,
             drainPendingListWritesUseCase = drainPendingListWritesUseCase,
@@ -138,6 +147,7 @@ class MainActivityViewModelTest {
 
     private fun createViewModel() = MainActivityViewModel(
         getUserIdUseCase = getUserIdUseCase,
+        claimLegacyPrivateRecordsUseCase = claimLegacyPrivateRecordsUseCase,
         refreshLibraryOnStartUseCase = refreshLibraryOnStartUseCase,
         getThemeConfigurationUseCase = getThemeConfigurationUseCase,
         drainPendingListWritesUseCase = drainPendingListWritesUseCase,
@@ -1076,6 +1086,51 @@ class MainActivityViewModelTest {
 
             // ----- Assert -----
             libraryFilterRequests.pending.value.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class ClaimLegacyPrivateRecords {
+        @Test
+        fun `claims legacy rows before marking the user authenticated`() {
+            // ----- Arrange -----
+            val claim = CompletableDeferred<Result<Unit>>()
+
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(42)
+
+            coEvery {
+                claimLegacyPrivateRecordsUseCase(userId = 42)
+            } coAnswers { claim.await() }
+
+            val model = createViewModel()
+
+            // ----- Act -----
+            val authenticatedBeforeClaimCompletes = model.state.value.authenticated
+            val loadingBeforeClaimCompletes = model.state.value.isLoading
+            claim.complete(Result.success(Unit))
+
+            // ----- Assert -----
+            authenticatedBeforeClaimCompletes shouldBe false
+            loadingBeforeClaimCompletes shouldBe true
+            model.state.value.authenticated shouldBe true
+            model.state.value.isLoading shouldBe false
+            coVerify(exactly = 1) { claimLegacyPrivateRecordsUseCase(userId = 42) }
+        }
+
+        @Test
+        fun `does not claim legacy rows when signed out`() {
+            // ----- Arrange -----
+            coEvery {
+                getUserIdUseCase()
+            } returns Result.success(-1)
+
+            // ----- Act -----
+            createViewModel()
+
+            // ----- Assert -----
+            coVerify(exactly = 0) { claimLegacyPrivateRecordsUseCase(userId = any()) }
         }
     }
 }

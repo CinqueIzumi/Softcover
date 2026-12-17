@@ -3,63 +3,100 @@ package nl.rhaydus.softcover.core.corpus.data.repository
 import app.cash.turbine.test
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.corpus.data.datasource.BookMoodsLocalDataSource
-import nl.rhaydus.softcover.core.database.model.BookMoodEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookMoodEntity
+import nl.rhaydus.softcover.core.domain.exception.NoUserIdFoundException
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodWord
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class BookMoodsRepositoryImplTest {
     private class FakeDataSource : BookMoodsLocalDataSource {
-        val rows = MutableStateFlow<List<BookMoodEntity>>(emptyList())
+        val rows = MutableStateFlow<List<PrivateBookMoodEntity>>(emptyList())
 
-        override fun observeAll(): Flow<List<BookMoodEntity>> = rows
+        override fun observeAll(userId: Int): Flow<List<PrivateBookMoodEntity>> =
+            rows.map { all -> all.filter { it.userId == userId } }
 
-        override fun observe(bookId: Int): Flow<List<BookMoodEntity>> = rows.map { all -> all.filter { it.bookId == bookId } }
+        override fun observe(
+            userId: Int,
+            bookId: Int,
+        ): Flow<List<PrivateBookMoodEntity>> =
+            rows.map { all -> all.filter { it.userId == userId && it.bookId == bookId } }
 
         override suspend fun replaceForBook(
+            userId: Int,
             bookId: Int,
-            entities: List<BookMoodEntity>,
+            entities: List<PrivateBookMoodEntity>,
         ) {
-            rows.value = rows.value.filter { it.bookId != bookId } + entities
+            rows.value = rows.value.filterNot { it.userId == userId && it.bookId == bookId } + entities
         }
     }
 
+    private lateinit var activeUserId: MutableStateFlow<Int?>
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: FakeDataSource
     private lateinit var repository: BookMoodsRepositoryImpl
 
     @BeforeEach
     fun setUp() {
+        activeUserId = MutableStateFlow(1)
+        userIdentityRepository = mockk()
+
+        every {
+            userIdentityRepository.observeActiveUserId()
+        } returns activeUserId
+
+        coEvery {
+            userIdentityRepository.requireActiveUserId()
+        } answers { activeUserId.value ?: throw NoUserIdFoundException() }
+
         dataSource = FakeDataSource()
-        repository = BookMoodsRepositoryImpl(localDataSource = dataSource)
+
+        repository = BookMoodsRepositoryImpl(
+            localDataSource = dataSource,
+            userIdentityRepository = userIdentityRepository,
+        )
     }
 
     @Nested
     inner class Observe {
         @Test
-        fun `groups moods by book and skips books whose rows are all unreadable`() = runTest {
+        fun `groups moods by book for the active user and skips unreadable books`() = runTest {
             // ----- Arrange -----
             dataSource.rows.value = listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "sad",
                     isOwn = false,
                 ),
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "Wistful",
                     isOwn = true,
                 ),
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 2,
                     word = "retired",
+                    isOwn = false,
+                ),
+                PrivateBookMoodEntity(
+                    userId = 2,
+                    bookId = 3,
+                    word = "dark",
                     isOwn = false,
                 ),
             )
@@ -72,6 +109,9 @@ class BookMoodsRepositoryImplTest {
                         BookMood(word = MoodWord.Own(text = "Wistful")),
                     ),
                 )
+
+                activeUserId.value = null
+                awaitItem() shouldBe emptyMap()
             }
         }
 
@@ -79,12 +119,14 @@ class BookMoodsRepositoryImplTest {
         fun `a single book drops rows with an unknown preset key`() = runTest {
             // ----- Arrange -----
             dataSource.rows.value = listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "retired",
                     isOwn = false,
                 ),
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "dark",
                     isOwn = false,
@@ -101,17 +143,25 @@ class BookMoodsRepositoryImplTest {
     @Nested
     inner class Save {
         @Test
-        fun `replaces the set stored for the book and leaves other books alone`() = runTest {
+        fun `replaces the set stored for the book and leaves other books and users alone`() = runTest {
             // ----- Arrange -----
             dataSource.rows.value = listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "sad",
                     isOwn = false,
                 ),
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 2,
                     word = "dark",
+                    isOwn = false,
+                ),
+                PrivateBookMoodEntity(
+                    userId = 2,
+                    bookId = 1,
+                    word = "sad",
                     isOwn = false,
                 ),
             )
@@ -124,12 +174,20 @@ class BookMoodsRepositoryImplTest {
 
             // ----- Assert -----
             dataSource.rows.value shouldBe listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 2,
                     word = "dark",
                     isOwn = false,
                 ),
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 2,
+                    bookId = 1,
+                    word = "sad",
+                    isOwn = false,
+                ),
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "cosy",
                     isOwn = false,
@@ -179,7 +237,8 @@ class BookMoodsRepositoryImplTest {
 
             // ----- Assert -----
             dataSource.rows.value shouldBe listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "sad",
                     isOwn = false,
@@ -234,7 +293,8 @@ class BookMoodsRepositoryImplTest {
         fun `a preset outside the How it felt list is rejected and nothing is written`() = runTest {
             // ----- Arrange -----
             dataSource.rows.value = listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "sad",
                     isOwn = false,
@@ -255,12 +315,27 @@ class BookMoodsRepositoryImplTest {
             }
 
             dataSource.rows.value shouldBe listOf(
-                BookMoodEntity(
+                PrivateBookMoodEntity(
+                    userId = 1,
                     bookId = 1,
                     word = "sad",
                     isOwn = false,
                 ),
             )
+        }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.save(
+                    bookId = 1,
+                    moods = listOf(BookMood(word = MoodWord.Preset(mood = Mood.Sad))),
+                )
+            }
         }
     }
 }

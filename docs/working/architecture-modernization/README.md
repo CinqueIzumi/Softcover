@@ -4,11 +4,11 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 
 ## Now
 
-- **State:** steps `0a`, `0b` & `0c1` complete and committed (`0c1`: user-scoped `PrivateRecordDatabase` + `PrivateRecordDatabaseConstructor` without destructive fallback, v79 backfill with WAL recovery, `PrivateRecordOwnershipDao`, platform DI builders, and wipe protection in `BookDao.deleteAllLocalData()`).
-- **Next:** step `0c2` in `docs/working/architecture-modernization/README.md` (rebind private DAOs to `PrivateRecordDatabase` + `userId` in `CorpusModule.kt:69,84,99,114,116,150`, `DeadlinesModule.kt:22`, `PersonalModule.kt:53`; decouple `observeLibraryRecommendationCounts`; call `claimLegacyRows(userId)`; close in `DesktopShutdown.kt:38`).
-- **Open questions:** none.
-- **Verification:** passed after final edit — `./gradlew :core:database:{compileKotlinJvm,compileKotlinIosSimulatorArm64,compileKotlinIosArm64,testAndroidHostTest}`, `./gradlew styleCheck :konsist:test checkFileSize :checkDocBudgets`, `:app:assembleDebug` + `Medium_Phone` (`emulator-5556`) install/launch check.
-- **Uncommitted:** pre-existing `docs/working/481-plan.md` (untouched by this session).
+- **State:** `0a`, `0b` and `0c1` are committed. `0c2a` (shelf deadlines) and `0c2b` (log-out) are built. "Log out and delete" runs `LogOutAndDeleteUseCase`; every other log-out keeps the private records and discards the active reading session.
+- **Next:** `0c2c` (claim, backfill, chunk size) in `docs/working/architecture-modernization/private-records.md`, which has the file map. No commit yet: after `0c2c`, run `check buildHealth`, hand the user the device checks, and offer one commit for all of `0c2` only once both pass.
+- **Open questions:** none. Two device checks for the user are listed in `private-records.md`.
+- **Verification:** `styleCheck checkFileSize checkModuleGraph compileKotlinJvm`, `:konsist:test --rerun` and the host tests of `:core:{database,personal}`, `:orchestration` and `:feature:{profile,onboarding}` passed after the last `0c2b` code edit. Not run: iOS compile, `check buildHealth`, device.
+- **Uncommitted:** all `0c2` code and tests, including `0c2a` and `0c2b`, plus `docs/working/481-plan.md`, staged by the user; leave the staging alone. Unstaged: this handoff's edits to this README and `private-records.md`.
 
 ## Target shape
 
@@ -25,15 +25,15 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 - [x] **0a. Lifecycle & scroll-state leaks** (`:orchestration`, `:feature:explore`, `:feature:reading`, `:konsist`). Scoped `MainActivityViewModel` launches to `viewModelScope` / `ApplicationScope`, hoisted top-level scroll/list/grid singletons in Explore and Reading layouts to saveable state, and banned `MainScope` in `ImportRulesTest`.
 - [x] **0b. Extract DB migrations & widen file-size gate** (`:core:database`, `build.gradle.kts`). Extracted all 76 `MIGRATION_X_Y` objects and `ALL_MIGRATIONS` into `core/database/.../migration/MigrationXToY.kt` + `SoftcoverMigrations.ALL`, updated the 39 migration tests, and widened `fileSize.wholeModules` to all modules except `:core:database` and `:core:book`.
 - [x] **0c1. `PrivateRecordDatabase` & wipe protection** (`:core:database`). Added user-scoped `PrivateRecordDatabase` + `PrivateRecordDatabaseConstructor` (no destructive fallback) with `Private*Entity`/`Private*Dao`/`PrivateRecordOwnershipDao`, registered builders in `PlatformDatabaseModule.{android,jvm,ios}.kt`, added v79 first-open backfill + WAL recovery + tests, and removed the 9 private-table deletes from `BookDao.deleteAllLocalData()`.
-- [ ] **0c2. Rebind private DAOs & shutdown wiring** (`:core:corpus`, `:core:deadlines`, `:core:personal`, `:orchestration`). Rebind private DAOs from `SoftcoverDatabase` to `PrivateRecordDatabase` with `userId` scoping via `:core:identity` in `CorpusModule.kt:69,84,99,114,116,150`, `DeadlinesModule.kt:22`, and `PersonalModule.kt:53`; decouple `observeLibraryRecommendationCounts` (`RecommendersLocalDataSource.kt:53-54`, `RecommendersDao.kt:26-34`), claim legacy rows via `PrivateRecordOwnershipDao.claimLegacyRows(userId)`, close `PrivateRecordDatabase` in `orchestration/src/jvmMain/.../DesktopShutdown.kt:38`, and verify logout wipes preserve private tables.
-- [ ] **0d. Decouple `book_deadlines` SQL join & drop old tables** (`:core:database`, `:core:book`, `:core:deadlines`). Replace `book_deadlines` SQL joins in `LibraryShelfQuery.kt`, `SortSql.kt`, and `ShelfBookFull.kt` with deadline `bookId` parameter binding + reactive flow combination, then drop migrated tables from `SoftcoverDatabase` in v80.
+- [ ] **0c2. Rebind private DAOs & shutdown wiring** (`:core:corpus`, `:core:deadlines`, `:core:personal`, `:orchestration`). The rebind to `PrivateRecordDatabase`, the legacy claim, the desktop shutdown, the shelf deadlines and the log-out are built, uncommitted.
+- [ ] **0d. Drop the old private tables** (`:core:database`). Drop the migrated tables from `SoftcoverDatabase` in v80. **Hard gate:** no upgrade path may lose a private row; meet the conditions and tests in [private-records.md](private-records.md) first.
 
 ### Phase 1 — DAO split, slim projections & GraphQL delta sync
 
 - [ ] **1a. Split `BookDao` & narrow invalidation** (`:core:database`, `:core:book`, `:core:lists`, `:core:personal`, `build.gradle.kts`). Split `BookDao` into `ShelfQueryDao`, `BookCatalogDao`, `UserBookSyncDao`, `RankedFeedDao`, and `ListDao`; drop `@Suppress("TooManyFunctions")`, narrow `@RawQuery` `observedEntities` to read tables only, and add `:core:database` to `fileSize.wholeModules`.
 - [ ] **1b. Denormalized sort columns & `ShelfBookRow`** (`:core:database`, `:core:book`). Persist write-time `displayTitle`, `effectivePages`, `finishDate`, and `lastActivityAt` on shelf rows and replace `ShelfBookFull` (`BookFullEntity` `@Relation`) on paged shelves with flat `ShelfBookRow`.
 - [ ] **1c. Slim discovery fragments & stateless search** (`:core:network`, `:core:book`, `:feature:explore`). Add `BookCardFragment` → `BookPreview` for transient non-Room queries (`GetBooksByGenreTag`, `GetBooksByMoodTag`, search hydration, `GetSimilarBooks`); make `SearchRemoteDataSource` stateless; wire `forceRefresh` + 24h `maxAge` into `SessionValueCache` and Explore `OnRefreshAction`.
-- [ ] **1d. Server-side GraphQL delta sync** (`:core:network`, `:core:database`, `:core:book`, `:core:lists`, `:orchestration`). Store per-scope sync cursors, query `user_books` and lists via `updated_at > lastSyncedAt` plus ID-set prune checks, and dedupe same-pass hydrated IDs in `RefreshLibraryUseCaseImpl`.
+- [ ] **1d. Server-side GraphQL delta sync** (`:core:network`, `:core:database`, `:core:book`, `:core:lists`, `:orchestration`). Store per-scope sync cursors, query `user_books` and lists via `updated_at > lastSyncedAt` plus ID-set prune checks, and dedupe same-pass hydrated IDs in `RefreshLibraryUseCaseImpl`. **First:** `user_book_reads` has no `updated_at`; run the API check in [private-records.md](private-records.md).
 - [ ] **1e. Bounded stats folds & allowlist burn-down** (`:core:profile`, `:core:database`, `:konsist`). Execute/reconcile `docs/working/481-plan.md` (`12a–15`) so `StatsAtlas` shares single-pass bounded folds and SQL `GROUP BY` queries.
 
 ### Phase 2 — `foundation/toad` upgrade & pilot
@@ -52,14 +52,18 @@ Multi-session tracker translating the `v3.3.2` audit into single-step sessions. 
 
 ### Phase 4 — Repo-wide gates & close-out
 
-- [ ] **4a. Enable Konsist gates & close plan** (`:konsist`, `docs/`). Enable `:konsist` gates for domain-free `*UiState`s, zero `scope.state` feedback collectors, and property caps (`<=15` on `*Dependencies`, `<=25` on `*UiState`); verify `stabilityCheck`; delete `docs/working/domain-out-of-uistate/`; update `docs/reference/architecture.md` and `module-structure.md`; run `./gradlew check buildHealth :app:checkR8KeepContract`.
+- [ ] **4a. Enable Konsist gates & close plan** (`:konsist`, `docs/`). Hand the user the device checks in [private-records.md](private-records.md) § 4a. Enable `:konsist` gates for domain-free `*UiState`s, zero `scope.state` feedback collectors, and property caps (`<=15` on `*Dependencies`, `<=25` on `*UiState`); verify `stabilityCheck`; delete `docs/working/domain-out-of-uistate/`; update `docs/reference/architecture.md` and `module-structure.md`; run `./gradlew check buildHealth :app:checkR8KeepContract`.
 
 ## Decisions
 
+- Commit only complete, clean, working steps: nothing open in scope, `check buildHealth` passed, user agreed.
+- The user runs all device checks at the end, in `4a`; each step adds its own to [private-records.md](private-records.md) § 4a.
 - Keep `1 Action = 1 File` with polymorphic `execute()`, grouped inside slice subpackages on multi-workflow screens.
 - Keep the strict `UseCase` boundary so `presentation` never imports throwing `Repository` interfaces.
 - Keep dedicated `*Mapper.kt` files and `:core:uibinding`; eliminate Kotlin-vs-SQL rule duplication via write-time denormalized columns.
 - Keep `:core:identity`, `:core:deadlines`, and `:feature:lists` as dedicated modules; ban `:feature:* → :core:{database,network}` edges.
 - Never write partial `BookCardFragment` responses into Room's `books` table; Room rows always come from full `BookListFragment` payloads.
-- `PrivateRecordDatabase` rows are keyed by `userId`, carry no destructive migration fallback, and survive sign-out / re-auth wipes.
+- `PrivateRecordDatabase` rows are keyed by `userId` and deleted only by the confirmed "Log out and delete".
+- Any log-out discards the active reading session.
+- This plan leads over `481-keep-memory-flat`, which is later rebased onto it or dropped.
 - Vertical sub-slicing is gated uniformly by Konsist property caps (`<=15` on `*Dependencies`, `<=25` on `*UiState`).

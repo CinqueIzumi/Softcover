@@ -15,13 +15,13 @@ import androidx.sqlite.execSQL
 import nl.rhaydus.common.AppLog
 
 /**
- * Copies rows belonging to the nine device-only private tables out of the legacy `books.db` store
- * into a freshly created `PrivateRecordDatabase`, stamping every copied row with
- * [PrivateRecordDatabase.LEGACY_UNCLAIMED_USER_ID][nl.rhaydus.softcover.core.database.PrivateRecordDatabase.LEGACY_UNCLAIMED_USER_ID].
+ * Copies the rows of the nine device-only private tables out of the legacy `books.db` store into a freshly
+ * created `PrivateRecordDatabase`.
  *
- * Uses a separate read-only [BundledSQLiteDriver] connection instead of `ATTACH DATABASE` because
- * Room opens [RoomDatabase.Callback.onCreate][androidx.room.RoomDatabase.Callback.onCreate] inside
- * an active SQLite transaction where `ATTACH` is forbidden.
+ * Uses a separate [BundledSQLiteDriver] connection instead of `ATTACH DATABASE` because Room opens
+ * [RoomDatabase.Callback.onCreate][androidx.room.RoomDatabase.Callback.onCreate] inside an active SQLite
+ * transaction where `ATTACH` is forbidden. A failed copy is rethrown so that creating the database rolls back
+ * and the next open copies again.
  */
 internal object PrivateRecordBackfill {
     private data class ColumnSpec(
@@ -307,18 +307,24 @@ internal object PrivateRecordBackfill {
         legacyDatabasePath: String,
         userId: Int,
     ) {
-        val source = openLegacySource(legacyDatabasePath = legacyDatabasePath) ?: return
+        if (fileExists(path = legacyDatabasePath).not()) return
 
         try {
-            source.execSQL("PRAGMA busy_timeout = 5000")
+            val source = openLegacySource(legacyDatabasePath = legacyDatabasePath)
 
-            TABLES.forEach { table ->
-                copyTable(
-                    source = source,
-                    target = target,
-                    table = table,
-                    userId = userId,
-                )
+            try {
+                source.execSQL("PRAGMA busy_timeout = 5000")
+
+                TABLES.forEach { table ->
+                    copyTable(
+                        source = source,
+                        target = target,
+                        table = table,
+                        userId = userId,
+                    )
+                }
+            } finally {
+                source.close()
             }
         } catch (error: SQLiteException) {
             AppLog.e(
@@ -327,36 +333,23 @@ internal object PrivateRecordBackfill {
             )
 
             throw error
-        } finally {
-            source.close()
         }
     }
 
-    private fun openLegacySource(legacyDatabasePath: String): SQLiteConnection? {
+    private fun openLegacySource(legacyDatabasePath: String): SQLiteConnection {
         val driver = BundledSQLiteDriver()
 
-        // Open read-write without SQLITE_OPEN_CREATE so an existing WAL can recover without
-        // creating an empty file when books.db does not exist yet.
+        // Read-write although nothing is written: recovering a WAL left by an unclean shutdown needs it.
         return try {
             driver.open(
                 fileName = legacyDatabasePath,
                 flags = SQLITE_OPEN_READWRITE,
             )
         } catch (_: SQLiteException) {
-            try {
-                driver.open(
-                    fileName = legacyDatabasePath,
-                    flags = SQLITE_OPEN_READONLY,
-                )
-            } catch (readOnlyError: SQLiteException) {
-                if (readOnlyError.message?.contains("Error code: 14") != true) {
-                    AppLog.w(
-                        "Skipping legacy backfill for $legacyDatabasePath: ${readOnlyError.message}",
-                    )
-                }
-
-                null
-            }
+            driver.open(
+                fileName = legacyDatabasePath,
+                flags = SQLITE_OPEN_READONLY,
+            )
         }
     }
 

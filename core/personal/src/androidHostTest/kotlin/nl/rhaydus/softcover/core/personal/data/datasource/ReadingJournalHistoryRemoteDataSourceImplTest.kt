@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.GetAllReadingJournalHistoryQuery
 import nl.rhaydus.softcover.GetReadingJournalChangesQuery
 import nl.rhaydus.softcover.core.database.model.ProgressHistoryEntity
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.safeQuery
 import nl.rhaydus.softcover.core.personal.data.mapper.parseJournalTimestamp
 import org.junit.jupiter.api.AfterAll
@@ -26,7 +26,7 @@ import kotlin.time.Instant
 
 class ReadingJournalHistoryRemoteDataSourceImplTest {
     private lateinit var apolloClient: ApolloClient
-    private lateinit var getUserIdUseCase: GetUserIdUseCase
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: ReadingJournalHistoryRemoteDataSourceImpl
 
     companion object {
@@ -50,11 +50,11 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
     @BeforeEach
     fun setUp() {
         apolloClient = mockk()
-        getUserIdUseCase = mockk()
+        userIdentityRepository = mockk()
 
         dataSource = ReadingJournalHistoryRemoteDataSourceImpl(
             apolloClient = apolloClient,
-            getUserIdUseCase = getUserIdUseCase,
+            userIdentityRepository = userIdentityRepository,
         )
     }
 
@@ -102,8 +102,8 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
             val querySlot = slot<GetAllReadingJournalHistoryQuery>()
 
             coEvery {
-                getUserIdUseCase()
-            } returns Result.success(7)
+                userIdentityRepository.requireActiveUserId()
+            } returns 7
 
             coEvery {
                 apolloClient.safeQuery(query = capture(querySlot))
@@ -127,8 +127,8 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
             val querySlot = slot<GetAllReadingJournalHistoryQuery>()
 
             coEvery {
-                getUserIdUseCase()
-            } returns Result.success(7)
+                userIdentityRepository.requireActiveUserId()
+            } returns 7
 
             coEvery {
                 apolloClient.safeQuery(query = capture(querySlot))
@@ -189,8 +189,8 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
             val querySlot = slot<GetReadingJournalChangesQuery>()
 
             coEvery {
-                getUserIdUseCase()
-            } returns Result.success(7)
+                userIdentityRepository.requireActiveUserId()
+            } returns 7
 
             coEvery {
                 apolloClient.safeQuery(query = capture(querySlot))
@@ -237,8 +237,8 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
         fun `returns no rows and no newest edit when nothing changed`() = runTest {
             // ----- Arrange -----
             coEvery {
-                getUserIdUseCase()
-            } returns Result.success(7)
+                userIdentityRepository.requireActiveUserId()
+            } returns 7
 
             coEvery {
                 apolloClient.safeQuery(query = any<GetReadingJournalChangesQuery>())
@@ -253,13 +253,13 @@ class ReadingJournalHistoryRemoteDataSourceImplTest {
         }
 
         @Test
-        fun `throws and never queries when GetUserIdUseCase returns failure`() = runTest {
+        fun `throws and never queries when userIdentityRepository throws`() = runTest {
             // ----- Arrange -----
             val idError = RuntimeException("no user id")
 
             coEvery {
-                getUserIdUseCase()
-            } returns Result.failure(idError)
+                userIdentityRepository.requireActiveUserId()
+            } throws idError
 
             // ----- Act -----
             val thrown = shouldThrow<RuntimeException> {

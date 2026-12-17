@@ -7,11 +7,14 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.platform.NetworkAvailabilityProvider
 import nl.rhaydus.softcover.core.auth.domain.repository.CredentialRepository
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.domain.cache.NetworkCacheCleaner
+import nl.rhaydus.softcover.core.domain.model.ReadingSession
+import nl.rhaydus.softcover.core.personal.domain.repository.ReadingSessionRepository
 import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepository
 import nl.rhaydus.softcover.core.profile.domain.repository.ProfileRepository
 import org.junit.jupiter.api.BeforeEach
@@ -23,6 +26,7 @@ class ResetUserDataUseCaseImplTest {
     private lateinit var credentialRepository: CredentialRepository
     private lateinit var booksRepository: BooksRepository
     private lateinit var profileRepository: ProfileRepository
+    private lateinit var readingSessionRepository: ReadingSessionRepository
     private lateinit var networkCacheCleaner: NetworkCacheCleaner
     private lateinit var networkAvailabilityProvider: NetworkAvailabilityProvider
     private lateinit var useCase: ResetUserDataUseCaseImpl
@@ -33,6 +37,7 @@ class ResetUserDataUseCaseImplTest {
         credentialRepository = mockk(relaxed = true)
         booksRepository = mockk(relaxed = true)
         profileRepository = mockk(relaxed = true)
+        readingSessionRepository = mockk(relaxed = true)
         networkCacheCleaner = mockk(relaxed = true)
         networkAvailabilityProvider = mockk()
 
@@ -40,11 +45,16 @@ class ResetUserDataUseCaseImplTest {
             networkAvailabilityProvider.isOnline
         } returns MutableStateFlow(true)
 
+        every {
+            readingSessionRepository.observeActive()
+        } returns flowOf(null)
+
         useCase = ResetUserDataUseCaseImpl(
             settingsRepository = settingsRepository,
             credentialRepository = credentialRepository,
             booksRepository = booksRepository,
             profileRepository = profileRepository,
+            readingSessionRepository = readingSessionRepository,
             networkCacheCleaner = networkCacheCleaner,
             networkAvailabilityProvider = networkAvailabilityProvider,
         )
@@ -117,6 +127,29 @@ class ResetUserDataUseCaseImplTest {
             result.isSuccess shouldBe true
             coVerify { credentialRepository.clear() }
             coVerify { booksRepository.removeAllBooks() }
+        }
+
+        @Test
+        fun `discards the active reading session while the user is still known`() = runTest {
+            // ----- Arrange -----
+            val session = mockk<ReadingSession>()
+
+            every {
+                session.id
+            } returns 7L
+
+            every {
+                readingSessionRepository.observeActive()
+            } returns flowOf(session)
+
+            // ----- Act -----
+            useCase()
+
+            // ----- Assert -----
+            coVerifyOrder {
+                readingSessionRepository.delete(id = 7L)
+                settingsRepository.resetAllSettings()
+            }
         }
 
         @Test

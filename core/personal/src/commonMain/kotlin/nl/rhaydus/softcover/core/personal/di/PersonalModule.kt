@@ -1,5 +1,6 @@
 package nl.rhaydus.softcover.core.personal.di
 
+import nl.rhaydus.softcover.core.database.PrivateRecordDatabase
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.di.databaseModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
@@ -39,6 +40,7 @@ import nl.rhaydus.softcover.core.personal.domain.usecase.ResumeReadingSessionUse
 import nl.rhaydus.softcover.core.personal.domain.usecase.StartReadingSessionUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.StopReadingSessionUseCase
 import nl.rhaydus.softcover.core.personal.domain.usecase.SyncReadingJournalUseCase
+import nl.rhaydus.softcover.core.preferences.di.preferencesModule
 import org.koin.dsl.module
 import kotlin.time.Clock
 
@@ -48,13 +50,19 @@ val personalModule = module {
         databaseModule,
         apolloModule,
         identityModule,
+        preferencesModule,
     )
 
-    single { get<SoftcoverDatabase>().readingSessionDao() }
+    single { get<PrivateRecordDatabase>().readingSessionDao() }
 
     single<ReadingSessionLocalDataSource> { ReadingSessionLocalDataSourceImpl(dao = get()) }
 
-    single<ReadingSessionRepository> { ReadingSessionRepositoryImpl(localDataSource = get()) }
+    single<ReadingSessionRepository> {
+        ReadingSessionRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
+    }
 
     factory { ObserveSessionsForBookUseCase(repository = get()) }
     factory { ObserveAllSessionsUseCase(repository = get()) }
@@ -68,7 +76,7 @@ val personalModule = module {
     single<ReadingJournalHistoryRemoteDataSource> {
         ReadingJournalHistoryRemoteDataSourceImpl(
             apolloClient = get(),
-            getUserIdUseCase = get(),
+            userIdentityRepository = get(),
         )
     }
 
@@ -94,7 +102,7 @@ val personalModule = module {
     single<QuoteRemoteDataSource> {
         QuoteRemoteDataSourceImpl(
             apolloClient = get(),
-            getUserIdUseCase = get(),
+            userIdentityRepository = get(),
         )
     }
 

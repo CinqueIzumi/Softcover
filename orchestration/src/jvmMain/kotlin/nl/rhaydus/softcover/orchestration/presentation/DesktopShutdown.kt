@@ -2,6 +2,7 @@ package nl.rhaydus.softcover.orchestration.presentation
 
 import com.apollographql.apollo.ApolloClient
 import kotlinx.coroutines.cancel
+import nl.rhaydus.softcover.core.database.PrivateRecordDatabase
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import org.koin.core.context.stopKoin
@@ -36,6 +37,7 @@ fun shutdownDesktop(bootstrap: DesktopBootstrap) {
 
     runCatching { koin.get<ApolloClient>().close() }
     runCatching { koin.get<SoftcoverDatabase>().close() }
+    runCatching { koin.get<PrivateRecordDatabase>().close() }
     runCatching { bootstrap.imageLoader.shutdown() }
 
     stopKoin()

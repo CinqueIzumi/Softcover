@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
-import nl.rhaydus.softcover.core.database.model.BookTraitsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookTraitsEntity
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.CharacterTrait
 import nl.rhaydus.softcover.core.domain.model.Pace
@@ -11,7 +11,7 @@ import nl.rhaydus.softcover.core.domain.model.WritingStyle
 // Stored names are written out, never derived from the enum name, so renaming a constant cannot
 // change what is on disk. A stored name nothing maps to reads as unanswered.
 
-internal fun BookTraitsEntity.toDomain(): BookTraits = BookTraits(
+internal fun PrivateBookTraitsEntity.toDomain(): BookTraits = BookTraits(
     bookId = bookId,
     pace = pace.toPace(),
     plotCharacterBalance = plotCharacterBalance,
@@ -32,7 +32,11 @@ internal fun BookTraitsEntity.toDomain(): BookTraits = BookTraits(
     },
 )
 
-internal fun BookTraits.toEntity(updatedAt: Long): BookTraitsEntity = BookTraitsEntity(
+internal fun BookTraits.toEntity(
+    userId: Int,
+    updatedAt: Long,
+): PrivateBookTraitsEntity = PrivateBookTraitsEntity(
+    userId = userId,
     bookId = bookId,
     pace = pace?.toStorageName(),
     plotCharacterBalance = plotCharacterBalance,

@@ -82,7 +82,7 @@ import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import nl.rhaydus.softcover.core.domain.model.UserTag
 import nl.rhaydus.softcover.core.domain.model.isBlank
 import nl.rhaydus.softcover.core.domain.util.localDateOf
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.CountedPage
 import nl.rhaydus.softcover.core.network.helper.fetchAllPagesCounted
 import nl.rhaydus.softcover.core.network.helper.safeMutation
@@ -269,7 +269,7 @@ private const val UPSERT_BOOK_STATUS_FETCHING: String = "fetching"
 internal class BooksRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
     private val appDispatchers: AppDispatchers,
-    private val getUserIdUseCase: GetUserIdUseCase,
+    private val userIdentityRepository: UserIdentityRepository,
 ) : BooksRemoteDataSource {
     override suspend fun fetchBookById(id: Int): Book {
         val book = fetchBookByIdRaw(id)
@@ -523,7 +523,7 @@ internal class BooksRemoteDataSourceImpl(
         vibe: SystemVibe,
         limit: Int,
     ): SystemVibeRanking {
-        val userId = getUserIdUseCase().getOrThrow()
+        val userId = userIdentityRepository.requireActiveUserId()
 
         val row = apolloClient
             .safeQuery(

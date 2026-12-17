@@ -158,7 +158,6 @@ moduleGraph {
     )
 
     allowedApiDataEdges = setOf(
-        ":core:identity" to ":core:preferences",
         ":core:profile" to ":core:identity",
         ":feature:book_detail" to ":core:component",
         ":feature:book_detail" to ":core:identity",

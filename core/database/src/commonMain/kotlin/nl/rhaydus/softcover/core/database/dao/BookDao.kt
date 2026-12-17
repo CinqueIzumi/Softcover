@@ -22,7 +22,6 @@ import nl.rhaydus.softcover.core.database.mapper.toSeriesMembershipEntities
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
 import nl.rhaydus.softcover.core.database.model.BookAuthorRow
-import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
@@ -63,6 +62,7 @@ import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
 import nl.rhaydus.softcover.core.database.model.UserBookReviewRow
 import nl.rhaydus.softcover.core.database.sort.LibraryShelfQuery
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookList
 import nl.rhaydus.softcover.core.domain.model.BookShelf
@@ -114,7 +114,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -136,7 +135,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -157,7 +155,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -178,7 +175,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -199,7 +195,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -220,7 +215,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -241,7 +235,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -262,7 +255,6 @@ interface BookDao {
             AuthorEntity::class,
             BookAuthorCrossRef::class,
             EditionAuthorCrossRef::class,
-            BookDeadlineEntity::class,
             TagEntity::class,
             BookTagCrossRef::class,
             BookUserTagEntity::class,
@@ -276,10 +268,12 @@ interface BookDao {
     fun shelfBooksPagingSource(
         shelf: BookShelf,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
     ): PagingSource<Int, ShelfBookFull> = shelfBooksPagingSourceRaw(
         query = LibraryShelfQuery.bookPage(
             shelf = shelf,
             query = query,
+            deadlines = deadlines,
         ),
     )
 
@@ -293,7 +287,10 @@ interface BookDao {
         ),
     ).map { it.toModel() }
 
-    fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets> {
+    fun observeShelfFacets(
+        shelf: BookShelf,
+        deadlineBookIds: Set<Int>,
+    ): Flow<ShelfFacets> {
         val readYears = if (shelf == BookShelf.Status(status = UserBookStatus.READ)) {
             observeShelfIntsRaw(query = LibraryShelfQuery.bookReadYears(shelf = shelf))
         } else {
@@ -307,7 +304,12 @@ interface BookDao {
             observeShelfIntsRaw(query = LibraryShelfQuery.bookReleaseYears(shelf = shelf)),
             combine(
                 readYears,
-                observeShelfSummaryRaw(query = LibraryShelfQuery.bookSummary(shelf = shelf)),
+                observeShelfSummaryRaw(
+                    query = LibraryShelfQuery.bookSummary(
+                        shelf = shelf,
+                        deadlineBookIds = deadlineBookIds,
+                    ),
+                ),
                 ::Pair,
             ),
             ::shelfFacetsOf,
@@ -609,7 +611,17 @@ interface BookDao {
             SELECT bookId FROM list_books WHERE bookId IN (:bookIds)
             """,
     )
-    fun observeLibraryBookIdsAmong(bookIds: List<Int>): Flow<List<Int>>
+    fun observeLibraryBookIdsAmongChunk(bookIds: List<Int>): Flow<List<Int>>
+
+    fun observeLibraryBookIdsAmong(bookIds: Collection<Int>): Flow<List<Int>> {
+        val chunks = bookIds.chunkedForSqlite()
+
+        if (chunks.isEmpty()) return flowOf(emptyList())
+
+        return combine(chunks.map { observeLibraryBookIdsAmongChunk(bookIds = it) }) { results ->
+            results.flatMap { it }.distinct()
+        }
+    }
 
     @Query(
         """
@@ -1544,6 +1556,46 @@ interface BookDao {
         deleteAllTags()
     }
 
+    @Query("DELETE FROM book_recommendations")
+    suspend fun deleteAllLegacyBookRecommendations()
+
+    @Query("DELETE FROM recommenders")
+    suspend fun deleteAllLegacyRecommenders()
+
+    @Query("DELETE FROM book_traits")
+    suspend fun deleteAllLegacyBookTraits()
+
+    @Query("DELETE FROM book_copies")
+    suspend fun deleteAllLegacyBookCopies()
+
+    @Query("DELETE FROM did_not_finish_reasons")
+    suspend fun deleteAllLegacyDidNotFinishReasons()
+
+    @Query("DELETE FROM book_moods")
+    suspend fun deleteAllLegacyBookMoods()
+
+    @Query("DELETE FROM mood_moments")
+    suspend fun deleteAllLegacyMoodMoments()
+
+    @Query("DELETE FROM book_deadlines")
+    suspend fun deleteAllLegacyBookDeadlines()
+
+    @Query("DELETE FROM reading_sessions")
+    suspend fun deleteAllLegacyReadingSessions()
+
+    @Transaction
+    suspend fun deleteLegacyPrivateRecords() {
+        deleteAllLegacyBookRecommendations()
+        deleteAllLegacyRecommenders()
+        deleteAllLegacyBookTraits()
+        deleteAllLegacyBookCopies()
+        deleteAllLegacyDidNotFinishReasons()
+        deleteAllLegacyBookMoods()
+        deleteAllLegacyMoodMoments()
+        deleteAllLegacyBookDeadlines()
+        deleteAllLegacyReadingSessions()
+    }
+
     @Query("DELETE FROM book_author_cross_ref WHERE bookId = :bookId")
     suspend fun clearBookAuthors(bookId: Int)
 
@@ -1698,16 +1750,6 @@ interface BookDao {
     @Query("DELETE FROM shelf_manual_order")
     suspend fun deleteAllShelfManualOrder()
 
-    /**
-     * Atomically rewrite the **prefix** of the shelf's manual ordering with [prefixBookIds] —
-     * positions `0..prefixBookIds.size - 1`. Positions beyond that range are left untouched, so a
-     * shallow drag at the top of the shelf doesn't pin books the user never touched.
-     *
-     * The prefix is delete-then-upsert: any book that previously occupied a position in the
-     * prefix range and is no longer present drops out (its position row is gone); any book in
-     * [prefixBookIds] that previously had a position elsewhere is moved into the prefix range by
-     * the upsert (PK is `statusCode, bookId`, so the old row is overwritten).
-     */
     @RawQuery
     suspend fun getShelfBookIdsRaw(query: RoomRawQuery): List<Int>
 
@@ -1715,6 +1757,7 @@ interface BookDao {
     suspend fun applyShelfManualOrderRange(
         status: BookShelf.Status,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
         startPosition: Int,
         orderedBookIds: List<Int>,
     ) {
@@ -1722,6 +1765,7 @@ interface BookDao {
             query = LibraryShelfQuery.bookIdPrefix(
                 shelf = status,
                 query = query,
+                deadlines = deadlines,
                 limit = startPosition,
             ),
         )
@@ -1732,6 +1776,10 @@ interface BookDao {
         )
     }
 
+    /**
+     * Positions from [prefixBookIds].size upwards are deliberately left in place, so a shallow drag
+     * at the top of the shelf doesn't pin the books below it.
+     */
     @Transaction
     suspend fun applyShelfManualOrderPrefix(
         statusCode: Int,

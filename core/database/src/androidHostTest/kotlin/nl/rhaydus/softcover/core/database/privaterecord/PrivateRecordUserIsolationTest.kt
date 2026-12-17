@@ -11,8 +11,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.PrivateRecordDatabase
+import nl.rhaydus.softcover.core.database.SoftcoverDatabase
+import nl.rhaydus.softcover.core.database.dao.insertShelvedBook
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookCopyEntity
 import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookDeadlineEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookMoodEntity
 import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookTraitsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateDidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateMoodMomentEntity
 import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateNewRecommenderLink
 import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateReadingSessionEntity
 import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateRecommenderEntity
@@ -246,6 +252,160 @@ class PrivateRecordUserIsolationTest {
                 userId = 2,
                 bookId = 100,
             ).first().map { it.note } shouldContainExactly listOf("Note 2")
+        }
+    }
+
+    @Nested
+    inner class DeleteAllLocalData {
+        @Test
+        fun `deleteAllLocalData on SoftcoverDatabase preserves all nine private tables`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val context: Context = mockk(relaxed = true)
+            val userId = 42
+            val bookId = 100
+
+            val softcoverDatabase = SoftcoverDatabase.build(
+                builder = Room.inMemoryDatabaseBuilder(context = context),
+                queryContext = testDispatcher,
+            )
+
+            try {
+                val traits = PrivateBookTraitsEntity(
+                    userId = userId,
+                    bookId = bookId,
+                    pace = "fast",
+                    updatedAt = 10L,
+                )
+
+                val copy = PrivateBookCopyEntity(
+                    userId = userId,
+                    bookId = bookId,
+                    source = "library",
+                    updatedAt = 20L,
+                )
+
+                val dnfReasons = PrivateDidNotFinishReasonsEntity(
+                    userId = userId,
+                    bookId = bookId,
+                    notTheRightTime = true,
+                    notMyKindOfWriting = false,
+                    tooSlow = false,
+                    lostInterest = false,
+                    unwantedContent = false,
+                    ownWords = "later",
+                    updatedAt = 30L,
+                )
+
+                val mood = PrivateBookMoodEntity(
+                    userId = userId,
+                    bookId = bookId,
+                    word = "tense",
+                    isOwn = false,
+                    strength = 2,
+                )
+
+                val deadline = PrivateBookDeadlineEntity(
+                    userId = userId,
+                    bookId = bookId,
+                    deadlineDate = "2026-12-31",
+                    setAt = "2026-12-01",
+                    initialPerDay = 12f,
+                    unit = "PAGES",
+                )
+
+                database.bookTraitsDao().upsert(traits)
+                database.bookCopyDao().upsert(copy)
+                database.didNotFinishReasonsDao().upsert(dnfReasons)
+                database.bookMoodsDao().insertAll(listOf(mood))
+
+                val momentId = database.moodMomentsDao().insert(
+                    PrivateMoodMomentEntity(
+                        userId = userId,
+                        bookId = bookId,
+                        word = "hopeful",
+                        isOwn = false,
+                        strength = 1,
+                        percent = 25,
+                        recordedAt = 40L,
+                    ),
+                )
+
+                database.recommendersDao().saveForBook(
+                    userId = userId,
+                    bookId = bookId,
+                    existing = emptyList(),
+                    newPeople = listOf(
+                        PrivateNewRecommenderLink(
+                            recommender = PrivateRecommenderEntity(
+                                userId = userId,
+                                name = "Sam",
+                                nameKey = "sam",
+                                note = "friend",
+                            ),
+                            note = "recommended",
+                        ),
+                    ),
+                    unlinkedPeople = emptyList(),
+                )
+
+                database.bookDeadlineDao().upsert(deadline)
+
+                val sessionId = database.readingSessionDao().insert(
+                    PrivateReadingSessionEntity(
+                        userId = userId,
+                        bookId = bookId,
+                        startedAt = "2026-12-01T09:00:00Z",
+                        endedAt = null,
+                        startPage = 1,
+                        endPage = null,
+                        startSeconds = null,
+                        endSeconds = null,
+                    ),
+                )
+
+                softcoverDatabase.bookDao().insertShelvedBook(
+                    id = bookId,
+                    statusCode = 2,
+                )
+
+                // ----- Act -----
+                softcoverDatabase.bookDao().deleteAllLocalData()
+
+                // ----- Assert -----
+                softcoverDatabase.bookDao().getBookById(id = bookId).shouldBeNull()
+                database.bookTraitsDao().observeAll(userId = userId).first() shouldContainExactly listOf(traits)
+                database.bookCopyDao().observeAll(userId = userId).first() shouldContainExactly listOf(copy)
+
+                database.didNotFinishReasonsDao()
+                    .observeAll(userId = userId)
+                    .first() shouldContainExactly listOf(dnfReasons)
+
+                database.bookMoodsDao().observeAll(userId = userId).first() shouldContainExactly listOf(mood)
+
+                database.moodMomentsDao()
+                    .observeAll(userId = userId)
+                    .first()
+                    .map { it.id } shouldContainExactly listOf(momentId)
+
+                database.recommendersDao()
+                    .observeAll(userId = userId)
+                    .first()
+                    .map { it.nameKey } shouldContainExactly listOf("sam")
+
+                database.recommendersDao()
+                    .observeAllBookRecommendations(userId = userId)
+                    .first()
+                    .map { it.note } shouldContainExactly listOf("recommended")
+
+                database.bookDeadlineDao().observeAll(userId = userId).first() shouldContainExactly listOf(deadline)
+
+                database.readingSessionDao()
+                    .observeAll(userId = userId)
+                    .first()
+                    .map { it.id } shouldContainExactly listOf(sessionId)
+            } finally {
+                softcoverDatabase.close()
+            }
         }
     }
 }

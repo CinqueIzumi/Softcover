@@ -11,11 +11,5 @@ data class ShelfBookFull(
         parentColumn = "id",
         entityColumn = "bookId",
     )
-    val deadline: BookDeadlineEntity?,
-
-    @Relation(
-        parentColumn = "id",
-        entityColumn = "bookId",
-    )
     val userTags: List<BookUserTagEntity>,
 )

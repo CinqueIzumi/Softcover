@@ -1,7 +1,7 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.DidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateDidNotFinishReasonsEntity
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReason
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReasons
 import org.junit.jupiter.api.Nested
@@ -52,7 +52,10 @@ class DidNotFinishReasonsMappersTest {
             )
 
             // ----- Act -----
-            val result = reasons.toEntity(updatedAt = 5L).toDomain()
+            val result = reasons.toEntity(
+                userId = 1,
+                updatedAt = 5L,
+            ).toDomain()
 
             // ----- Assert -----
             result shouldBe reasons
@@ -77,7 +80,10 @@ class DidNotFinishReasonsMappersTest {
                 val result = DidNotFinishReasons(
                     bookId = 7,
                     reasons = setOf(reason),
-                ).toEntity(updatedAt = 9L)
+                ).toEntity(
+                    userId = 1,
+                    updatedAt = 9L,
+                )
 
                 // ----- Assert -----
                 result shouldBe entity.copy(updatedAt = 9L)
@@ -92,7 +98,8 @@ class DidNotFinishReasonsMappersTest {
         lostInterest: Boolean = false,
         unwantedContent: Boolean = false,
         ownWords: String? = null,
-    ) = DidNotFinishReasonsEntity(
+    ) = PrivateDidNotFinishReasonsEntity(
+        userId = 1,
         bookId = 7,
         notTheRightTime = notTheRightTime,
         notMyKindOfWriting = notMyKindOfWriting,

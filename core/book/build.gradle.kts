@@ -12,6 +12,7 @@ kotlin {
             api(project(":core:domain"))
             api(libs.paging.common)
             implementation(project(":core:database"))
+            implementation(project(":core:deadlines"))
             implementation(project(":core:identity"))
             api(project(":core:network"))
 

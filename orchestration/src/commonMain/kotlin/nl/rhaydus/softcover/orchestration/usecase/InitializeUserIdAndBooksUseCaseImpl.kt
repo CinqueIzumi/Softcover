@@ -7,10 +7,13 @@ import nl.rhaydus.softcover.core.preferences.domain.repository.SettingsRepositor
 
 internal class InitializeUserIdAndBooksUseCaseImpl(
     private val settingsRepository: SettingsRepository,
+    private val claimLegacyPrivateRecordsUseCase: ClaimLegacyPrivateRecordsUseCase,
     private val refreshLibraryUseCase: RefreshLibraryUseCase,
 ) : InitializeUserIdAndBooksUseCase {
     override suspend operator fun invoke(): Result<Unit> = runCatchingLogged {
         val userId: Int = settingsRepository.getUserIdFromBackend()
+
+        claimLegacyPrivateRecordsUseCase(userId = userId)
 
         settingsRepository.updateUserId(id = userId)
 

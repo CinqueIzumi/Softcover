@@ -5,6 +5,7 @@ import nl.rhaydus.softcover.core.database.model.ShelfStatsRow
 import nl.rhaydus.softcover.core.database.model.ShelfSummaryRow
 import nl.rhaydus.softcover.core.database.model.ShelfTagCountRow
 import nl.rhaydus.softcover.core.database.model.ShelfUserTagCountRow
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.ShelfFacets
 import nl.rhaydus.softcover.core.domain.model.ShelfStats
@@ -12,9 +13,9 @@ import nl.rhaydus.softcover.core.domain.model.Tag
 import nl.rhaydus.softcover.core.domain.model.TagCategory
 import nl.rhaydus.softcover.core.domain.model.UserTag
 
-fun ShelfBookFull.toModel(): ShelfBook = ShelfBook(
+fun ShelfBookFull.toModel(deadline: BookDeadline?): ShelfBook = ShelfBook(
     book = book.toModel(),
-    deadline = deadline?.toModel(),
+    deadline = deadline,
     userTags = userTags.toSortedModels(),
 )
 

@@ -22,7 +22,7 @@ internal class OnLogOutSheetDismissedAction : ProfileAction {
 
         if (pending == null) return
 
-        dependencies.resetUserDataUseCase()
+        dependencies.logOutAndDeleteUseCase()
             .onFailure {
                 AppLog.e("$it")
 

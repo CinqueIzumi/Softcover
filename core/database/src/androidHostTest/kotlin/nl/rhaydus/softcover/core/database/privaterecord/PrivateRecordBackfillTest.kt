@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.core.database.privaterecord
 import android.content.Context
 import androidx.room.Room
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.kotest.assertions.throwables.shouldThrow
@@ -165,6 +166,57 @@ class PrivateRecordBackfillTest {
             // ----- Assert -----
             hasUnclaimed.shouldBeFalse()
             missingLegacy.exists().shouldBeFalse()
+        }
+
+        @Test
+        fun `throws when the legacy db cannot be opened and copies it on the next open`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val privateFile = File(
+                tempDir,
+                PrivateRecordDatabase.DATABASE_FILE_NAME,
+            )
+
+            val legacyFile = File(
+                tempDir,
+                "books.db",
+            )
+
+            seedLegacyV79Database(legacyFile)
+            legacyFile.setWritable(false)
+            legacyFile.setReadable(false)
+
+            val failingDatabase = openPrivateDb(
+                dbFile = privateFile,
+                legacyFile = legacyFile,
+            )
+
+            // ----- Act -----
+            try {
+                shouldThrow<SQLiteException> {
+                    failingDatabase.ownershipDao().hasUnclaimedLegacyRows()
+                }
+            } finally {
+                failingDatabase.close()
+                legacyFile.setReadable(true)
+                legacyFile.setWritable(true)
+            }
+
+            val reopenedDatabase = openPrivateDb(
+                dbFile = privateFile,
+                legacyFile = legacyFile,
+            )
+
+            val traits = try {
+                reopenedDatabase
+                    .bookTraitsDao()
+                    .observeAll(userId = PrivateRecordDatabase.LEGACY_UNCLAIMED_USER_ID)
+                    .first()
+            } finally {
+                reopenedDatabase.close()
+            }
+
+            // ----- Assert -----
+            traits.map { it.bookId } shouldContainExactly listOf(101)
         }
 
         @Test

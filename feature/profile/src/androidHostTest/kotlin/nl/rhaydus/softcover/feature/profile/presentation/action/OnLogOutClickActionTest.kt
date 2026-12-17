@@ -7,7 +7,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
-import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.account.LogOutAndDeleteUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnLogOutClickActionTest {
-    private lateinit var resetUserDataUseCase: ResetUserDataUseCase
+    private lateinit var logOutAndDeleteUseCase: LogOutAndDeleteUseCase
     private lateinit var dependencies: ProfileDependencies
     private lateinit var stateFlow: MutableStateFlow<ProfileUiState>
     private lateinit var eventChannel: Channel<ProfileEvent>
@@ -28,7 +28,7 @@ class OnLogOutClickActionTest {
 
     @BeforeEach
     fun setUp() {
-        resetUserDataUseCase = mockk()
+        logOutAndDeleteUseCase = mockk()
         dependencies = mockk<ProfileDependencies>(relaxed = true)
         stateFlow = MutableStateFlow(ProfileUiState())
         eventChannel = Channel(Channel.BUFFERED)
@@ -62,7 +62,7 @@ class OnLogOutClickActionTest {
                 pending = LogOut,
             )
 
-            coVerify(exactly = 0) { resetUserDataUseCase() }
+            coVerify(exactly = 0) { logOutAndDeleteUseCase() }
             eventChannel.tryReceive().getOrNull() shouldBe null
         }
 

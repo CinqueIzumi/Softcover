@@ -1,10 +1,10 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
-import nl.rhaydus.softcover.core.database.model.DidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateDidNotFinishReasonsEntity
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReason
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReasons
 
-internal fun DidNotFinishReasonsEntity.toDomain(): DidNotFinishReasons = DidNotFinishReasons(
+internal fun PrivateDidNotFinishReasonsEntity.toDomain(): DidNotFinishReasons = DidNotFinishReasons(
     bookId = bookId,
     reasons = buildSet {
         if (notTheRightTime) add(DidNotFinishReason.NotTheRightTime)
@@ -16,7 +16,11 @@ internal fun DidNotFinishReasonsEntity.toDomain(): DidNotFinishReasons = DidNotF
     ownWords = ownWords,
 )
 
-internal fun DidNotFinishReasons.toEntity(updatedAt: Long): DidNotFinishReasonsEntity = DidNotFinishReasonsEntity(
+internal fun DidNotFinishReasons.toEntity(
+    userId: Int,
+    updatedAt: Long,
+): PrivateDidNotFinishReasonsEntity = PrivateDidNotFinishReasonsEntity(
+    userId = userId,
     bookId = bookId,
     notTheRightTime = DidNotFinishReason.NotTheRightTime in reasons,
     notMyKindOfWriting = DidNotFinishReason.NotMyKindOfWriting in reasons,

@@ -5,6 +5,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,11 +33,13 @@ import nl.rhaydus.softcover.core.book.domain.model.StagedBookRemoval
 import nl.rhaydus.softcover.core.book.domain.repository.BooksRepository
 import nl.rhaydus.softcover.core.book.domain.sync.OfflineUserBookSync
 import nl.rhaydus.softcover.core.book.domain.sync.QueuedWrite
+import nl.rhaydus.softcover.core.deadlines.domain.repository.BookDeadlineRepository
 import nl.rhaydus.softcover.core.domain.connectivity.PendingUserBookWriteKind
 import nl.rhaydus.softcover.core.domain.exception.OfflineException
 import nl.rhaydus.softcover.core.domain.exception.RetryableSyncException
 import nl.rhaydus.softcover.core.domain.model.ApplicationScope
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.BookStatus
@@ -75,7 +80,13 @@ internal class BooksRepositoryImpl(
     private val applicationScope: ApplicationScope,
     private val appDispatchers: AppDispatchers,
     private val progressHistoryLocalDataSource: ProgressHistoryLocalDataSource,
+    bookDeadlineRepository: BookDeadlineRepository,
 ) : BooksRepository {
+    private val deadlinesByBookId: Flow<Map<Int, BookDeadline>> = bookDeadlineRepository
+        .observeAll()
+        .map { deadlines -> deadlines.associateBy { it.bookId } }
+        .distinctUntilChanged()
+
     override fun observeUserBook(id: Int): Flow<Book?> = booksLocalDataSource.observeUserBook(id = id)
 
     override fun observeBooksByIds(ids: List<Int>): Flow<List<Book>> = booksLocalDataSource.observeBooksByIds(ids = ids)
@@ -109,6 +120,7 @@ internal class BooksRepositoryImpl(
     ): Flow<PagingData<ShelfBook>> = booksLocalDataSource.observeInProgressPage(
         status = status,
         skip = skip,
+        deadlines = deadlinesByBookId,
     )
 
     override fun observeInProgressBooks(
@@ -117,6 +129,7 @@ internal class BooksRepositoryImpl(
     ): Flow<List<ShelfBook>> = booksLocalDataSource.observeInProgressBooks(
         status = status,
         limit = limit,
+        deadlines = deadlinesByBookId,
     )
 
     override fun observeInProgressSummary(status: UserBookStatus): Flow<InProgressSummary> =
@@ -137,6 +150,7 @@ internal class BooksRepositoryImpl(
     ): Flow<PagingData<ShelfBook>> = booksLocalDataSource.observeShelfPage(
         shelf = shelf,
         query = query,
+        deadlines = deadlinesByBookId,
     )
 
     override fun observeShelfStats(
@@ -149,6 +163,7 @@ internal class BooksRepositoryImpl(
 
     override fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets> = booksLocalDataSource.observeShelfFacets(
         shelf = shelf,
+        deadlines = deadlinesByBookId,
     )
 
     override suspend fun applyShelfManualOrderRange(
@@ -160,6 +175,7 @@ internal class BooksRepositoryImpl(
         booksLocalDataSource.applyShelfManualOrderRange(
             shelf = shelf,
             query = query,
+            deadlines = deadlinesByBookId.firstOrNull().orEmpty(),
             startPosition = startPosition,
             orderedBookIds = orderedBookIds,
         )

@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.rhaydus.softcover.core.component.sheet.SheetSession
-import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.account.LogOutAndDeleteUseCase
 import nl.rhaydus.softcover.feature.profile.presentation.event.ProfileEvent
 import nl.rhaydus.softcover.feature.profile.presentation.screenmodel.ProfileDependencies
 import nl.rhaydus.softcover.feature.profile.presentation.state.LocalProfileVariables
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class OnLogOutSheetDismissedActionTest {
-    private lateinit var resetUserDataUseCase: ResetUserDataUseCase
+    private lateinit var logOutAndDeleteUseCase: LogOutAndDeleteUseCase
     private lateinit var dependencies: ProfileDependencies
     private lateinit var stateFlow: MutableStateFlow<ProfileUiState>
     private lateinit var eventChannel: Channel<ProfileEvent>
@@ -40,7 +40,7 @@ class OnLogOutSheetDismissedActionTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
 
-        resetUserDataUseCase = mockk()
+        logOutAndDeleteUseCase = mockk()
         stateFlow = MutableStateFlow(ProfileUiState())
         eventChannel = Channel(Channel.BUFFERED)
 
@@ -66,8 +66,8 @@ class OnLogOutSheetDismissedActionTest {
 
         return mockk<ProfileDependencies>(relaxed = true).also { mock ->
             every {
-                mock.resetUserDataUseCase
-            } returns resetUserDataUseCase
+                mock.logOutAndDeleteUseCase
+            } returns logOutAndDeleteUseCase
 
             every {
                 mock.coroutineScope
@@ -92,7 +92,7 @@ class OnLogOutSheetDismissedActionTest {
             stateFlow.value = ProfileUiState(logOutSheet = closingWithLogOut())
 
             coEvery {
-                resetUserDataUseCase()
+                logOutAndDeleteUseCase()
             } returns Result.success(Unit)
 
             val action = OnLogOutSheetDismissedAction()
@@ -116,7 +116,7 @@ class OnLogOutSheetDismissedActionTest {
             stateFlow.value = ProfileUiState(logOutSheet = closingWithLogOut())
 
             coEvery {
-                resetUserDataUseCase()
+                logOutAndDeleteUseCase()
             } returns Result.failure(RuntimeException("reset failed"))
 
             val action = OnLogOutSheetDismissedAction()
@@ -148,7 +148,7 @@ class OnLogOutSheetDismissedActionTest {
             )
 
             // ----- Assert -----
-            coVerify(exactly = 0) { resetUserDataUseCase() }
+            coVerify(exactly = 0) { logOutAndDeleteUseCase() }
             stateFlow.value.logOutSheet shouldBe SheetSession.Closed
             eventChannel.tryReceive().getOrNull() shouldBe null
         }

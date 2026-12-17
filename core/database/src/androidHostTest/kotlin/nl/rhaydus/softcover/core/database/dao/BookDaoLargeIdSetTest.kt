@@ -5,6 +5,7 @@ import androidx.room.Room
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
@@ -284,6 +285,61 @@ class BookDaoLargeIdSetTest {
                 10,
                 20_000,
                 39_999,
+            )
+        }
+    }
+
+    @Nested
+    inner class ObserveLibraryBookIdsAmong {
+        @Test
+        fun `returns empty list when bookIds is empty`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            // (no rows required)
+
+            // ----- Act -----
+            val result = dao.observeLibraryBookIdsAmong(bookIds = emptyList()).first()
+
+            // ----- Assert -----
+            result shouldBe emptyList()
+        }
+
+        @Test
+        fun `finds shelved and listed book ids across multiple chunks`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val shelvedBookId = 10
+            val listedBookId = 500
+            val bothBookId = 950
+
+            dao.insertShelvedBook(
+                id = shelvedBookId,
+                statusCode = 2,
+            )
+
+            dao.insertShelvedBook(
+                id = bothBookId,
+                statusCode = 3,
+            )
+
+            dao.insertListEntry(
+                listBookId = 2001,
+                listId = 1,
+                bookId = listedBookId,
+            )
+
+            dao.insertListEntry(
+                listBookId = 2002,
+                listId = 1,
+                bookId = bothBookId,
+            )
+
+            // ----- Act -----
+            val result = dao.observeLibraryBookIdsAmong(bookIds = (1..1_000).toList()).first()
+
+            // ----- Assert -----
+            result shouldContainExactlyInAnyOrder listOf(
+                shelvedBookId,
+                listedBookId,
+                bothBookId,
             )
         }
     }

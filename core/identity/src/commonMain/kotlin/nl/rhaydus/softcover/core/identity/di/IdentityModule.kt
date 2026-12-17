@@ -1,6 +1,8 @@
 package nl.rhaydus.softcover.core.identity.di
 
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
+import nl.rhaydus.softcover.core.identity.data.repository.UserIdentityRepositoryImpl
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdAsFlowUseCase
 import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
 import nl.rhaydus.softcover.core.preferences.di.preferencesModule
@@ -12,7 +14,11 @@ val identityModule = module {
         preferencesModule,
     )
 
-    factory { GetUserIdUseCase(getUserIdAsFlowUseCase = get()) }
+    single<UserIdentityRepository> {
+        UserIdentityRepositoryImpl(settingsRepository = get())
+    }
 
-    factory { GetUserIdAsFlowUseCase(settingsRepository = get()) }
+    factory { GetUserIdUseCase(userIdentityRepository = get()) }
+
+    factory { GetUserIdAsFlowUseCase(userIdentityRepository = get()) }
 }

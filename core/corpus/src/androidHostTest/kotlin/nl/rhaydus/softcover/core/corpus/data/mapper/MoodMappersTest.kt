@@ -2,8 +2,8 @@ package nl.rhaydus.softcover.core.corpus.data.mapper
 
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.BookMoodEntity
-import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookMoodEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateMoodMomentEntity
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodMoment
@@ -17,7 +17,8 @@ class MoodMappersTest {
         @Test
         fun `a preset key reads as the preset mood`() {
             // ----- Arrange -----
-            val entity = BookMoodEntity(
+            val entity = PrivateBookMoodEntity(
+                userId = 1,
                 bookId = 1,
                 word = "cosy",
                 isOwn = false,
@@ -37,7 +38,8 @@ class MoodMappersTest {
         @Test
         fun `an own word keeps its text even when it matches a preset key`() {
             // ----- Arrange -----
-            val entity = BookMoodEntity(
+            val entity = PrivateBookMoodEntity(
+                userId = 1,
                 bookId = 1,
                 word = "cosy",
                 isOwn = true,
@@ -53,7 +55,8 @@ class MoodMappersTest {
         @Test
         fun `an unknown preset key is dropped`() {
             // ----- Arrange -----
-            val entity = BookMoodEntity(
+            val entity = PrivateBookMoodEntity(
+                userId = 1,
                 bookId = 1,
                 word = "retired-mood",
                 isOwn = false,
@@ -78,10 +81,14 @@ class MoodMappersTest {
             )
 
             // ----- Act -----
-            val result = mood.toEntity(bookId = 7)
+            val result = mood.toEntity(
+                userId = 1,
+                bookId = 7,
+            )
 
             // ----- Assert -----
-            result shouldBe BookMoodEntity(
+            result shouldBe PrivateBookMoodEntity(
+                userId = 1,
                 bookId = 7,
                 word = "sad",
                 isOwn = false,
@@ -95,10 +102,14 @@ class MoodMappersTest {
             val mood = BookMood(word = MoodWord.Own(text = "Windswept"))
 
             // ----- Act -----
-            val result = mood.toEntity(bookId = 7)
+            val result = mood.toEntity(
+                userId = 1,
+                bookId = 7,
+            )
 
             // ----- Assert -----
-            result shouldBe BookMoodEntity(
+            result shouldBe PrivateBookMoodEntity(
+                userId = 1,
                 bookId = 7,
                 word = "Windswept",
                 isOwn = true,
@@ -124,7 +135,7 @@ class MoodMappersTest {
             )
 
             // ----- Act -----
-            val result = moment.toEntity().toDomain()
+            val result = moment.toEntity(userId = 1).toDomain()
 
             // ----- Assert -----
             result shouldBe moment
@@ -133,7 +144,8 @@ class MoodMappersTest {
         @Test
         fun `a moment with an unknown preset key is dropped`() {
             // ----- Arrange -----
-            val entity = MoodMomentEntity(
+            val entity = PrivateMoodMomentEntity(
+                userId = 1,
                 bookId = 2,
                 word = "nope",
                 isOwn = false,

@@ -2,8 +2,7 @@ package nl.rhaydus.softcover.core.deadlines.data.mapper
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
-import nl.rhaydus.softcover.core.database.mapper.toModel
-import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookDeadlineEntity
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
 import org.junit.jupiter.api.Nested
@@ -11,12 +10,14 @@ import org.junit.jupiter.api.Test
 
 class BookDeadlineMappersTest {
     private fun buildEntity(
+        userId: Int = 1,
         bookId: Int = 1,
         deadlineDate: String = "2026-05-01",
         setAt: String = "2026-04-01",
         initialPerDay: Float = 10f,
         unit: String = "PAGES",
-    ) = BookDeadlineEntity(
+    ) = PrivateBookDeadlineEntity(
+        userId = userId,
         bookId = bookId,
         deadlineDate = deadlineDate,
         setAt = setAt,
@@ -68,9 +69,10 @@ class BookDeadlineMappersTest {
             )
 
             // ----- Act -----
-            val result = domain.toEntity()
+            val result = domain.toEntity(userId = 42)
 
             // ----- Assert -----
+            result.userId shouldBe 42
             result.bookId shouldBe 7
             result.deadlineDate shouldBe "2026-08-10"
             result.setAt shouldBe "2026-04-05"
@@ -80,11 +82,27 @@ class BookDeadlineMappersTest {
     }
 
     @Nested
+    inner class ToDomain {
+        @Test
+        fun `falls back to PAGES when stored unit is unrecognized`() {
+            // ----- Arrange -----
+            val entity = buildEntity(unit = "CHAPTERS")
+
+            // ----- Act -----
+            val result = entity.toDomain()
+
+            // ----- Assert -----
+            result.unit shouldBe DeadlineUnit.PAGES
+        }
+    }
+
+    @Nested
     inner class RoundTrip {
         @Test
         fun `entity to domain to entity preserves all fields including PAGES unit`() {
             // ----- Arrange -----
             val original = buildEntity(
+                userId = 9,
                 bookId = 99,
                 deadlineDate = "2026-11-30",
                 setAt = "2026-04-20",
@@ -93,7 +111,7 @@ class BookDeadlineMappersTest {
             )
 
             // ----- Act -----
-            val result = original.toModel().toEntity()
+            val result = original.toDomain().toEntity(userId = 9)
 
             // ----- Assert -----
             result shouldBe original
@@ -119,7 +137,7 @@ class BookDeadlineMappersTest {
             )
 
             // ----- Act -----
-            val result = original.toEntity().toModel()
+            val result = original.toEntity(userId = 1).toDomain()
 
             // ----- Assert -----
             result shouldBe original

@@ -1,18 +1,24 @@
 package nl.rhaydus.softcover.core.corpus.data.repository
 
 import app.cash.turbine.test
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.corpus.data.datasource.BookCopyLocalDataSource
-import nl.rhaydus.softcover.core.database.model.BookCopyEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookCopyEntity
+import nl.rhaydus.softcover.core.domain.exception.NoUserIdFoundException
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.BookCopy
 import nl.rhaydus.softcover.core.domain.model.PricePaid
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -21,20 +27,30 @@ import kotlin.time.Instant
 
 class BookCopyRepositoryImplTest {
     private class FakeDataSource : BookCopyLocalDataSource {
-        val rows = MutableStateFlow<Map<Int, BookCopyEntity>>(emptyMap())
+        val rows = MutableStateFlow<Map<Pair<Int, Int>, PrivateBookCopyEntity>>(emptyMap())
 
-        override fun observeAll(): Flow<List<BookCopyEntity>> = rows.map { it.values.toList() }
+        override fun observeAll(userId: Int): Flow<List<PrivateBookCopyEntity>> =
+            rows.map { all -> all.values.filter { it.userId == userId } }
 
-        override fun observe(bookId: Int): Flow<BookCopyEntity?> = rows.map { it[bookId] }
+        override fun observe(
+            userId: Int,
+            bookId: Int,
+        ): Flow<PrivateBookCopyEntity?> = rows.map { it[userId to bookId] }
 
-        override suspend fun get(bookId: Int): BookCopyEntity? = rows.value[bookId]
+        override suspend fun get(
+            userId: Int,
+            bookId: Int,
+        ): PrivateBookCopyEntity? = rows.value[userId to bookId]
 
-        override suspend fun upsert(entity: BookCopyEntity) {
-            rows.value = rows.value + (entity.bookId to entity)
+        override suspend fun upsert(entity: PrivateBookCopyEntity) {
+            rows.value = rows.value + ((entity.userId to entity.bookId) to entity)
         }
 
-        override suspend fun delete(bookId: Int) {
-            rows.value = rows.value - bookId
+        override suspend fun delete(
+            userId: Int,
+            bookId: Int,
+        ) {
+            rows.value = rows.value - (userId to bookId)
         }
     }
 
@@ -42,15 +58,33 @@ class BookCopyRepositoryImplTest {
         override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
     }
 
+    private lateinit var activeUserId: MutableStateFlow<Int?>
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: FakeDataSource
     private lateinit var repository: BookCopyRepositoryImpl
 
     @BeforeEach
     fun setUp() {
+        activeUserId = MutableStateFlow(1)
+        userIdentityRepository = mockk()
+
+        every {
+            userIdentityRepository.observeActiveUserId()
+        } returns activeUserId
+
+        coEvery {
+            userIdentityRepository.getActiveUserIdOrNull()
+        } answers { activeUserId.value }
+
+        coEvery {
+            userIdentityRepository.requireActiveUserId()
+        } answers { activeUserId.value ?: throw NoUserIdFoundException() }
+
         dataSource = FakeDataSource()
 
         repository = BookCopyRepositoryImpl(
             localDataSource = dataSource,
+            userIdentityRepository = userIdentityRepository,
             clock = FixedClock(millis = 123_456L),
         )
     }
@@ -58,8 +92,17 @@ class BookCopyRepositoryImplTest {
     @Nested
     inner class ObserveAll {
         @Test
-        fun `keys the stored copies by book id`() = runTest {
+        fun `keys the stored copies by book id for the active user only`() = runTest {
             // ----- Arrange -----
+            dataSource.upsert(
+                entity = PrivateBookCopyEntity(
+                    userId = 2,
+                    bookId = 99,
+                    source = "gift",
+                    updatedAt = 1L,
+                ),
+            )
+
             repository.save(
                 copy = BookCopy(
                     bookId = 1,
@@ -86,6 +129,9 @@ class BookCopyRepositoryImplTest {
                         source = AcquisitionSource.Other(text = "Friend"),
                     ),
                 )
+
+                activeUserId.value = null
+                awaitItem() shouldBe emptyMap()
             }
         }
 
@@ -93,7 +139,8 @@ class BookCopyRepositoryImplTest {
         fun `a stored source name nothing maps to reads as no source`() = runTest {
             // ----- Arrange -----
             dataSource.upsert(
-                entity = BookCopyEntity(
+                entity = PrivateBookCopyEntity(
+                    userId = 1,
                     bookId = 3,
                     source = "retired_source",
                     customSource = null,
@@ -141,7 +188,10 @@ class BookCopyRepositoryImplTest {
             repository.save(copy = BookCopy(bookId = 9))
 
             // ----- Assert -----
-            dataSource.get(bookId = 9).shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ).shouldBeNull()
         }
 
         @Test
@@ -163,7 +213,10 @@ class BookCopyRepositoryImplTest {
             )
 
             // ----- Assert -----
-            dataSource.get(bookId = 9).shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ).shouldBeNull()
         }
 
         @Test
@@ -178,7 +231,11 @@ class BookCopyRepositoryImplTest {
             repository.save(copy = copy)
 
             // ----- Assert -----
-            dataSource.get(bookId = 9) shouldBe BookCopyEntity(
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ) shouldBe PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 9,
                 source = "library",
                 customSource = null,
@@ -203,7 +260,11 @@ class BookCopyRepositoryImplTest {
             repository.save(copy = copy)
 
             // ----- Assert -----
-            dataSource.get(bookId = 9) shouldBe BookCopyEntity(
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ) shouldBe PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 9,
                 source = null,
                 customSource = null,
@@ -256,7 +317,26 @@ class BookCopyRepositoryImplTest {
             repository.save(copy = BookCopy(bookId = 9))
 
             // ----- Assert -----
-            dataSource.get(bookId = 9).shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ).shouldBeNull()
+        }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.save(
+                    copy = BookCopy(
+                        bookId = 9,
+                        source = AcquisitionSource.Preset(kind = AcquisitionKind.GIFT),
+                    ),
+                )
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 package nl.rhaydus.softcover.core.personal.data.mapper
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateReadingSessionEntity
 import nl.rhaydus.softcover.core.domain.model.ReadingSession
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -11,6 +11,7 @@ class PersonalMappersTest {
     // region Fixtures
     private fun buildReadingSessionEntity(
         id: Long = 10L,
+        userId: Int = 1,
         bookId: Int = 1,
         startedAt: String = "2024-04-01T09:00:00Z",
         endedAt: String? = null,
@@ -20,8 +21,9 @@ class PersonalMappersTest {
         endSeconds: Int? = null,
         pausedSeconds: Int = 0,
         lastPausedAt: String? = null,
-    ) = ReadingSessionEntity(
+    ) = PrivateReadingSessionEntity(
         id = id,
+        userId = userId,
         bookId = bookId,
         startedAt = startedAt,
         endedAt = endedAt,
@@ -115,10 +117,11 @@ class PersonalMappersTest {
             )
 
             // ----- Act -----
-            val result = session.toEntity()
+            val result = session.toEntity(userId = 42)
 
             // ----- Assert -----
             result.id shouldBe 10L
+            result.userId shouldBe 42
             result.bookId shouldBe 1
             result.startedAt shouldBe "2024-04-01T09:00:00Z"
             result.endedAt shouldBe null

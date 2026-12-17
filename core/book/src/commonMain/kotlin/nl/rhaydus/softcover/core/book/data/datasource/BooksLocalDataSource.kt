@@ -1,17 +1,23 @@
 package nl.rhaydus.softcover.core.book.data.datasource
 
+import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
 import androidx.paging.map
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.data.mapper.toStorageKey
 import nl.rhaydus.softcover.core.book.data.storage.EditionImageStorage
@@ -21,9 +27,11 @@ import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.mapper.toModelOrNull
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.RankedListMetaEntity
+import nl.rhaydus.softcover.core.database.model.ShelfBookFull
 import nl.rhaydus.softcover.core.database.model.SystemVibeEntity
 import nl.rhaydus.softcover.core.database.paging.libraryPagingConfig
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.BookStatus
@@ -131,14 +139,14 @@ interface BooksLocalDataSource {
     fun observeBooksByIds(ids: List<Int>): Flow<List<Book>>
 
     /**
-     * Rewrite the **prefix** of the manual ordering for [status] with [prefixBookIds]
-     * (position = index). Positions beyond `prefixBookIds.size` are intentionally left intact so
-     * that a shallow drag at the top of the shelf doesn't pin books the user never touched. An
-     * empty list clears positions `0` (i.e. no-op).
+     * Pins the manual ordering of [shelf] from the top down to the end of [orderedBookIds], which starts at the
+     * zero-based [startPosition]. The books above it are pinned in the order [query] and [deadlines] currently give
+     * them. Later positions are not written, so a drag near the top doesn't pin books the user never touched.
      */
     suspend fun applyShelfManualOrderRange(
         shelf: BookShelf.Status,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
         startPosition: Int,
         orderedBookIds: List<Int>,
     )
@@ -146,6 +154,7 @@ interface BooksLocalDataSource {
     fun observeShelfPage(
         shelf: BookShelf,
         query: ShelfQuery,
+        deadlines: Flow<Map<Int, BookDeadline>>,
     ): Flow<PagingData<ShelfBook>>
 
     fun observeShelfStats(
@@ -153,7 +162,10 @@ interface BooksLocalDataSource {
         query: ShelfQuery,
     ): Flow<ShelfStats>
 
-    fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets>
+    fun observeShelfFacets(
+        shelf: BookShelf,
+        deadlines: Flow<Map<Int, BookDeadline>>,
+    ): Flow<ShelfFacets>
 
     suspend fun getAllUserBookIds(): List<Int>
 
@@ -224,11 +236,13 @@ interface BooksLocalDataSource {
     fun observeInProgressPage(
         status: UserBookStatus,
         skip: Int,
+        deadlines: Flow<Map<Int, BookDeadline>>,
     ): Flow<PagingData<ShelfBook>>
 
     fun observeInProgressBooks(
         status: UserBookStatus,
         limit: Int,
+        deadlines: Flow<Map<Int, BookDeadline>>,
     ): Flow<List<ShelfBook>>
 
     fun observeInProgressSummary(status: UserBookStatus): Flow<InProgressSummary>
@@ -648,23 +662,27 @@ internal class BooksLocalDataSourceImpl(
     override fun observeInProgressPage(
         status: UserBookStatus,
         skip: Int,
-    ): Flow<PagingData<ShelfBook>> = Pager(config = libraryPagingConfig) {
+        deadlines: Flow<Map<Int, BookDeadline>>,
+    ): Flow<PagingData<ShelfBook>> = pagedShelfBooks(deadlines = deadlines) {
         dao.inProgressPagingSource(
             statusCode = status.code,
             skip = skip,
         )
-    }.flow.map { page -> page.map { it.toModel() } }
+    }
 
     override fun observeInProgressBooks(
         status: UserBookStatus,
         limit: Int,
+        deadlines: Flow<Map<Int, BookDeadline>>,
     ): Flow<List<ShelfBook>> = dao
         .observeInProgressBooks(
             statusCode = status.code,
             limit = limit,
         )
         .distinctUntilChanged()
-        .map { rows -> rows.map { it.toModel() } }
+        .combine(deadlines) { rows, deadlinesByBookId ->
+            rows.map { row -> row.toModel(deadline = deadlinesByBookId[row.book.book.id]) }
+        }
         .flowOn(appDispatchers.default)
 
     override fun observeInProgressSummary(status: UserBookStatus): Flow<InProgressSummary> = dao
@@ -709,12 +727,37 @@ internal class BooksLocalDataSourceImpl(
     override fun observeShelfPage(
         shelf: BookShelf,
         query: ShelfQuery,
-    ): Flow<PagingData<ShelfBook>> = Pager(config = libraryPagingConfig) {
+        deadlines: Flow<Map<Int, BookDeadline>>,
+    ): Flow<PagingData<ShelfBook>> = pagedShelfBooks(deadlines = deadlines) { deadlinesByBookId ->
         dao.shelfBooksPagingSource(
             shelf = shelf,
             query = query,
+            deadlines = deadlinesByBookId,
         )
-    }.flow.map { page -> page.map { it.toModel() } }
+    }
+
+    private fun pagedShelfBooks(
+        deadlines: Flow<Map<Int, BookDeadline>>,
+        pagingSource: (Map<Int, BookDeadline>) -> PagingSource<Int, ShelfBookFull>,
+    ): Flow<PagingData<ShelfBook>> = channelFlow {
+        val currentDeadlines = deadlines.stateIn(scope = this)
+        val initialDeadlines = currentDeadlines.value
+        // Invalidate on a deadline change instead of creating a new Pager, so the shelf keeps its scroll position.
+        val pagingSources = InvalidatingPagingSourceFactory { pagingSource(currentDeadlines.value) }
+
+        launch {
+            currentDeadlines
+                .dropWhile { it == initialDeadlines }
+                .collect { pagingSources.invalidate() }
+        }
+
+        Pager(
+            config = libraryPagingConfig,
+            pagingSourceFactory = pagingSources,
+        ).flow.collect { page ->
+            send(page.map { row -> row.toModel(deadline = currentDeadlines.value[row.book.book.id]) })
+        }
+    }
 
     override fun observeShelfStats(
         shelf: BookShelf,
@@ -724,18 +767,32 @@ internal class BooksLocalDataSourceImpl(
         query = query,
     ).distinctUntilChanged()
 
-    override fun observeShelfFacets(shelf: BookShelf): Flow<ShelfFacets> = dao.observeShelfFacets(shelf = shelf)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeShelfFacets(
+        shelf: BookShelf,
+        deadlines: Flow<Map<Int, BookDeadline>>,
+    ): Flow<ShelfFacets> = deadlines
+        .map { it.keys }
+        .distinctUntilChanged()
+        .flatMapLatest { deadlineBookIds ->
+            dao.observeShelfFacets(
+                shelf = shelf,
+                deadlineBookIds = deadlineBookIds,
+            )
+        }
         .distinctUntilChanged()
 
     override suspend fun applyShelfManualOrderRange(
         shelf: BookShelf.Status,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
         startPosition: Int,
         orderedBookIds: List<Int>,
     ) {
         dao.applyShelfManualOrderRange(
             status = shelf,
             query = query,
+            deadlines = deadlines,
             startPosition = startPosition,
             orderedBookIds = orderedBookIds,
         )

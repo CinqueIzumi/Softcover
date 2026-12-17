@@ -3,15 +3,20 @@ package nl.rhaydus.softcover.core.corpus.data.repository
 import app.cash.turbine.test
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.corpus.data.datasource.MoodMomentsLocalDataSource
-import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateMoodMomentEntity
+import nl.rhaydus.softcover.core.domain.exception.NoUserIdFoundException
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodMoment
 import nl.rhaydus.softcover.core.domain.model.MoodWord
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -20,25 +25,33 @@ import kotlin.time.Instant
 
 class MoodMomentsRepositoryImplTest {
     private class FakeDataSource : MoodMomentsLocalDataSource {
-        val rows = MutableStateFlow<List<MoodMomentEntity>>(emptyList())
+        val rows = MutableStateFlow<List<PrivateMoodMomentEntity>>(emptyList())
 
-        override fun observeAll(): Flow<List<MoodMomentEntity>> = rows
+        override fun observeAll(userId: Int): Flow<List<PrivateMoodMomentEntity>> =
+            rows.map { all -> all.filter { it.userId == userId } }
 
-        override fun observe(bookId: Int): Flow<List<MoodMomentEntity>> = rows.map { all -> all.filter { it.bookId == bookId } }
+        override fun observe(
+            userId: Int,
+            bookId: Int,
+        ): Flow<List<PrivateMoodMomentEntity>> =
+            rows.map { all -> all.filter { it.userId == userId && it.bookId == bookId } }
 
-        override suspend fun insert(entity: MoodMomentEntity): Long {
+        override suspend fun insert(entity: PrivateMoodMomentEntity): Long {
             val id = rows.value.size + 1L
             rows.value = rows.value + entity.copy(id = id)
 
             return id
         }
 
-        override suspend fun update(entity: MoodMomentEntity) {
+        override suspend fun update(entity: PrivateMoodMomentEntity) {
             rows.value = rows.value.map { if (it.id == entity.id) entity else it }
         }
 
-        override suspend fun delete(id: Long) {
-            rows.value = rows.value.filter { it.id != id }
+        override suspend fun delete(
+            userId: Int,
+            id: Long,
+        ) {
+            rows.value = rows.value.filterNot { it.userId == userId && it.id == id }
         }
     }
 
@@ -46,29 +59,45 @@ class MoodMomentsRepositoryImplTest {
         override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
     }
 
+    private lateinit var activeUserId: MutableStateFlow<Int?>
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: FakeDataSource
     private lateinit var repository: MoodMomentsRepositoryImpl
 
     @BeforeEach
     fun setUp() {
+        activeUserId = MutableStateFlow(1)
+        userIdentityRepository = mockk()
+
+        every {
+            userIdentityRepository.observeActiveUserId()
+        } returns activeUserId
+
+        coEvery {
+            userIdentityRepository.requireActiveUserId()
+        } answers { activeUserId.value ?: throw NoUserIdFoundException() }
+
         dataSource = FakeDataSource()
 
         repository = MoodMomentsRepositoryImpl(
             localDataSource = dataSource,
+            userIdentityRepository = userIdentityRepository,
             clock = FixedClock(millis = 5_000L),
         )
     }
 
     private fun entity(
         id: Long,
+        userId: Int = 1,
         bookId: Int = 1,
         percent: Int? = null,
         page: Int? = null,
         seconds: Int? = null,
         recordedAt: Long = 0L,
         word: String = "curious",
-    ) = MoodMomentEntity(
+    ) = PrivateMoodMomentEntity(
         id = id,
+        userId = userId,
         bookId = bookId,
         word = word,
         isOwn = false,
@@ -126,7 +155,7 @@ class MoodMomentsRepositoryImplTest {
         }
 
         @Test
-        fun `all moments are grouped per book, sorted, and unreadable words are skipped`() = runTest {
+        fun `all moments are grouped per book for the active user and unreadable words are skipped`() = runTest {
             // ----- Arrange -----
             dataSource.rows.value = listOf(
                 entity(
@@ -144,11 +173,20 @@ class MoodMomentsRepositoryImplTest {
                     bookId = 2,
                     word = "retired",
                 ),
+                entity(
+                    id = 4,
+                    userId = 2,
+                    bookId = 1,
+                    percent = 5,
+                ),
             )
 
             // ----- Act & Assert -----
             repository.observeAll().test {
                 awaitItem().mapValues { (_, moments) -> moments.map { it.id } } shouldBe mapOf(1 to listOf(2L, 1L))
+
+                activeUserId.value = null
+                awaitItem() shouldBe emptyMap()
             }
         }
     }
@@ -170,8 +208,9 @@ class MoodMomentsRepositoryImplTest {
 
             // ----- Assert -----
             dataSource.rows.value shouldBe listOf(
-                MoodMomentEntity(
+                PrivateMoodMomentEntity(
                     id = 1,
+                    userId = 1,
                     bookId = 3,
                     word = "gripped",
                     isOwn = false,
@@ -234,6 +273,24 @@ class MoodMomentsRepositoryImplTest {
 
             dataSource.rows.value shouldBe emptyList()
         }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.add(
+                    bookId = 3,
+                    word = MoodWord.Preset(mood = Mood.Gripped),
+                    strength = null,
+                    percent = null,
+                    page = null,
+                    seconds = null,
+                )
+            }
+        }
     }
 
     @Nested
@@ -264,8 +321,9 @@ class MoodMomentsRepositoryImplTest {
 
             // ----- Assert -----
             dataSource.rows.value shouldBe listOf(
-                MoodMomentEntity(
+                PrivateMoodMomentEntity(
                     id = 1,
+                    userId = 1,
                     bookId = 1,
                     word = "Giddy",
                     isOwn = true,

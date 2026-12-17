@@ -55,25 +55,31 @@ import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveBookTraitsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.SaveDidNotFinishReasonsUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.UpdateMoodMomentUseCase
 import nl.rhaydus.softcover.core.corpus.domain.usecase.UpdateRecommenderUseCase
+import nl.rhaydus.softcover.core.database.PrivateRecordDatabase
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.di.databaseModule
 import nl.rhaydus.softcover.core.domain.di.dispatcherModule
+import nl.rhaydus.softcover.core.identity.di.identityModule
 import org.koin.dsl.module
 
 val corpusModule = module {
     includes(
         dispatcherModule,
         databaseModule,
+        identityModule,
     )
 
-    single { get<SoftcoverDatabase>().bookTraitsDao() }
+    single { get<PrivateRecordDatabase>().bookTraitsDao() }
 
     single<BookTraitsLocalDataSource> {
         BookTraitsLocalDataSourceImpl(dao = get())
     }
 
     single<BookTraitsRepository> {
-        BookTraitsRepositoryImpl(localDataSource = get())
+        BookTraitsRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     factory { ObserveBookTraitsUseCase(repository = get()) }
@@ -81,14 +87,17 @@ val corpusModule = module {
     factory { GetBookTraitsUseCase(repository = get()) }
     factory { SaveBookTraitsUseCase(repository = get()) }
 
-    single { get<SoftcoverDatabase>().bookCopyDao() }
+    single { get<PrivateRecordDatabase>().bookCopyDao() }
 
     single<BookCopyLocalDataSource> {
         BookCopyLocalDataSourceImpl(dao = get())
     }
 
     single<BookCopyRepository> {
-        BookCopyRepositoryImpl(localDataSource = get())
+        BookCopyRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     factory { ObserveBookCopyUseCase(repository = get()) }
@@ -96,14 +105,17 @@ val corpusModule = module {
     factory { GetBookCopyUseCase(repository = get()) }
     factory { SaveBookCopyUseCase(repository = get()) }
 
-    single { get<SoftcoverDatabase>().didNotFinishReasonsDao() }
+    single { get<PrivateRecordDatabase>().didNotFinishReasonsDao() }
 
     single<DidNotFinishReasonsLocalDataSource> {
         DidNotFinishReasonsLocalDataSourceImpl(dao = get())
     }
 
     single<DidNotFinishReasonsRepository> {
-        DidNotFinishReasonsRepositoryImpl(localDataSource = get())
+        DidNotFinishReasonsRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     factory { ObserveDidNotFinishReasonsUseCase(repository = get()) }
@@ -111,9 +123,9 @@ val corpusModule = module {
     factory { GetDidNotFinishReasonsUseCase(repository = get()) }
     factory { SaveDidNotFinishReasonsUseCase(repository = get()) }
 
-    single { get<SoftcoverDatabase>().bookMoodsDao() }
+    single { get<PrivateRecordDatabase>().bookMoodsDao() }
 
-    single { get<SoftcoverDatabase>().moodMomentsDao() }
+    single { get<PrivateRecordDatabase>().moodMomentsDao() }
 
     single<BookMoodsLocalDataSource> {
         BookMoodsLocalDataSourceImpl(dao = get())
@@ -124,11 +136,17 @@ val corpusModule = module {
     }
 
     single<BookMoodsRepository> {
-        BookMoodsRepositoryImpl(localDataSource = get())
+        BookMoodsRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     single<MoodMomentsRepository> {
-        MoodMomentsRepositoryImpl(localDataSource = get())
+        MoodMomentsRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     factory { ObserveBookMoodsUseCase(repository = get()) }
@@ -147,14 +165,20 @@ val corpusModule = module {
         )
     }
 
-    single { get<SoftcoverDatabase>().recommendersDao() }
+    single { get<PrivateRecordDatabase>().recommendersDao() }
 
     single<RecommendersLocalDataSource> {
-        RecommendersLocalDataSourceImpl(dao = get())
+        RecommendersLocalDataSourceImpl(
+            dao = get(),
+            bookDao = get<SoftcoverDatabase>().bookDao(),
+        )
     }
 
     single<RecommendersRepository> {
-        RecommendersRepositoryImpl(localDataSource = get())
+        RecommendersRepositoryImpl(
+            localDataSource = get(),
+            userIdentityRepository = get(),
+        )
     }
 
     factory { ObserveRecommendersUseCase(repository = get()) }

@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.personal.data.mapper
 
-import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateReadingSessionEntity
 import nl.rhaydus.softcover.core.domain.model.ReadingSession
 import kotlin.time.Instant
 
@@ -10,7 +10,7 @@ private fun String.toInstantOrEpoch(): Instant =
 private fun String?.toInstantOrNull(): Instant? =
     this?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-internal fun ReadingSessionEntity.toDomain(): ReadingSession = ReadingSession(
+internal fun PrivateReadingSessionEntity.toDomain(): ReadingSession = ReadingSession(
     id = id,
     bookId = bookId,
     startedAt = startedAt.toInstantOrEpoch(),
@@ -23,8 +23,9 @@ internal fun ReadingSessionEntity.toDomain(): ReadingSession = ReadingSession(
     lastPausedAt = lastPausedAt.toInstantOrNull(),
 )
 
-internal fun ReadingSession.toEntity(): ReadingSessionEntity = ReadingSessionEntity(
+internal fun ReadingSession.toEntity(userId: Int): PrivateReadingSessionEntity = PrivateReadingSessionEntity(
     id = id,
+    userId = userId,
     bookId = bookId,
     startedAt = startedAt.toString(),
     endedAt = endedAt?.toString(),

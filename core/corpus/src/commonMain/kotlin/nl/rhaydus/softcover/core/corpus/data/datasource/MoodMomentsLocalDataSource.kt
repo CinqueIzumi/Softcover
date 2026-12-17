@@ -1,31 +1,49 @@
 package nl.rhaydus.softcover.core.corpus.data.datasource
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.database.dao.MoodMomentsDao
-import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
+import nl.rhaydus.softcover.core.database.privaterecord.dao.PrivateMoodMomentsDao
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateMoodMomentEntity
 
 internal interface MoodMomentsLocalDataSource {
-    fun observeAll(): Flow<List<MoodMomentEntity>>
+    fun observeAll(userId: Int): Flow<List<PrivateMoodMomentEntity>>
 
-    fun observe(bookId: Int): Flow<List<MoodMomentEntity>>
+    fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<List<PrivateMoodMomentEntity>>
 
-    suspend fun insert(entity: MoodMomentEntity): Long
+    suspend fun insert(entity: PrivateMoodMomentEntity): Long
 
-    suspend fun update(entity: MoodMomentEntity)
+    suspend fun update(entity: PrivateMoodMomentEntity)
 
-    suspend fun delete(id: Long)
+    suspend fun delete(
+        userId: Int,
+        id: Long,
+    )
 }
 
 internal class MoodMomentsLocalDataSourceImpl(
-    private val dao: MoodMomentsDao,
+    private val dao: PrivateMoodMomentsDao,
 ) : MoodMomentsLocalDataSource {
-    override fun observeAll(): Flow<List<MoodMomentEntity>> = dao.observeAll()
+    override fun observeAll(userId: Int): Flow<List<PrivateMoodMomentEntity>> = dao.observeAll(userId = userId)
 
-    override fun observe(bookId: Int): Flow<List<MoodMomentEntity>> = dao.observe(bookId = bookId)
+    override fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<List<PrivateMoodMomentEntity>> = dao.observe(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override suspend fun insert(entity: MoodMomentEntity): Long = dao.insert(entity = entity)
+    override suspend fun insert(entity: PrivateMoodMomentEntity): Long = dao.insert(entity = entity)
 
-    override suspend fun update(entity: MoodMomentEntity) = dao.update(entity = entity)
+    override suspend fun update(entity: PrivateMoodMomentEntity) = dao.update(entity = entity)
 
-    override suspend fun delete(id: Long) = dao.delete(id = id)
+    override suspend fun delete(
+        userId: Int,
+        id: Long,
+    ) = dao.delete(
+        userId = userId,
+        id = id,
+    )
 }

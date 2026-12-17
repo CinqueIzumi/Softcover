@@ -57,4 +57,26 @@ class QueryPlanTest {
             scans.shouldContainExactly("SCAN user_books")
         }
     }
+
+    @Nested
+    inner class ObserveLibraryBookIdsAmongChunk {
+        @Test
+        fun `searches the book id index of both tables`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val sql = """
+                SELECT bookId FROM user_books WHERE bookId IN (?, ?)
+                UNION
+                SELECT bookId FROM list_books WHERE bookId IN (?, ?)
+            """
+
+            // ----- Act -----
+            val plan = database.queryPlan(sql = sql)
+
+            // ----- Assert -----
+            plan.filter { "user_books" in it || "list_books" in it }.shouldContainExactly(
+                "SEARCH user_books USING COVERING INDEX index_user_books_bookId (bookId=?)",
+                "SEARCH list_books USING COVERING INDEX index_list_books_bookId (bookId=?)",
+            )
+        }
+    }
 }

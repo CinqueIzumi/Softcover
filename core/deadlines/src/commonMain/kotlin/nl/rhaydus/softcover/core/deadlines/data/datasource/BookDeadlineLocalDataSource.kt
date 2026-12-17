@@ -1,28 +1,45 @@
 package nl.rhaydus.softcover.core.deadlines.data.datasource
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.database.dao.BookDeadlineDao
-import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
+import nl.rhaydus.softcover.core.database.privaterecord.dao.PrivateBookDeadlineDao
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookDeadlineEntity
 
 internal interface BookDeadlineLocalDataSource {
-    fun observe(bookId: Int): Flow<BookDeadlineEntity?>
+    fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateBookDeadlineEntity?>
 
-    fun observeAll(): Flow<List<BookDeadlineEntity>>
+    fun observeAll(userId: Int): Flow<List<PrivateBookDeadlineEntity>>
 
-    suspend fun upsert(entity: BookDeadlineEntity)
+    suspend fun upsert(entity: PrivateBookDeadlineEntity)
 
-    suspend fun delete(bookId: Int)
+    suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    )
 }
 
 internal class BookDeadlineLocalDataSourceImpl(
-    private val dao: BookDeadlineDao,
+    private val dao: PrivateBookDeadlineDao,
 ) : BookDeadlineLocalDataSource {
-    override fun observe(bookId: Int): Flow<BookDeadlineEntity?> =
-        dao.observeByBookId(bookId = bookId)
+    override fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateBookDeadlineEntity?> = dao.observeByBookId(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override fun observeAll(): Flow<List<BookDeadlineEntity>> = dao.observeAll()
+    override fun observeAll(userId: Int): Flow<List<PrivateBookDeadlineEntity>> = dao.observeAll(userId = userId)
 
-    override suspend fun upsert(entity: BookDeadlineEntity) = dao.upsert(entity = entity)
+    override suspend fun upsert(entity: PrivateBookDeadlineEntity) = dao.upsert(entity = entity)
 
-    override suspend fun delete(bookId: Int) = dao.deleteByBookId(bookId = bookId)
+    override suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    ) = dao.deleteByBookId(
+        userId = userId,
+        bookId = bookId,
+    )
 }

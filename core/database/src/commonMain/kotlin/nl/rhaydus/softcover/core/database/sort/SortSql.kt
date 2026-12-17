@@ -10,7 +10,8 @@ import nl.rhaydus.softcover.core.domain.model.SortDirection
  *
  * Aliases assumed by the caller:
  * - `b`   → `books`
- * - `ub`  → `user_books` (LEFT JOIN for All tab, INNER JOIN for status tabs)
+ * - `ub`  → `user_books`
+ * - `dl`  → `bookId` / `deadlineDate` rows (LEFT JOIN, needed only for `DEADLINE_URGENCY`)
  *
  * Null-handling notes:
  * - `DATE_ADDED` leaves SQLite's default null ordering in place (nulls first on ASC, last on DESC).
@@ -71,12 +72,8 @@ fun LibrarySortMode.toOrderByFragment(direction: SortDirection): String {
             ) $dir
         """.trimIndent()
 
-        LibrarySortMode.DEADLINE_URGENCY -> """
-            COALESCE(
-                (SELECT deadlineDate FROM book_deadlines WHERE bookId = b.id),
-                '9999-12-31'
-            ) $dir
-        """.trimIndent()
+        LibrarySortMode.DEADLINE_URGENCY ->
+            "COALESCE(dl.deadlineDate, '9999-12-31') $dir"
 
         LibrarySortMode.RELEASE_DATE -> """
             COALESCE(

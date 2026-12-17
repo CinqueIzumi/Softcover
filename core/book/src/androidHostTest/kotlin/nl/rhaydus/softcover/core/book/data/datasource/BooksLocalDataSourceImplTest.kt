@@ -1,5 +1,9 @@
 package nl.rhaydus.softcover.core.book.data.datasource
 
+import androidx.paging.PagingDataEvent
+import androidx.paging.PagingDataPresenter
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import app.cash.turbine.test
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -9,11 +13,16 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.data.storage.EditionImageStorage
 import nl.rhaydus.softcover.core.database.dao.BookDao
@@ -25,14 +34,18 @@ import nl.rhaydus.softcover.core.database.model.BookEntity
 import nl.rhaydus.softcover.core.database.model.BookFullEntity
 import nl.rhaydus.softcover.core.database.model.EditionImageRef
 import nl.rhaydus.softcover.core.database.model.InProgressSummaryRow
+import nl.rhaydus.softcover.core.database.model.ShelfBookFull
 import nl.rhaydus.softcover.core.database.model.StatusCountRow
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookEdition
 import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
 import nl.rhaydus.softcover.core.domain.model.InProgressSummary
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.LibrarySortSettings
+import nl.rhaydus.softcover.core.domain.model.ShelfBook
 import nl.rhaydus.softcover.core.domain.model.ShelfQuery
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 import org.junit.jupiter.api.BeforeEach
@@ -40,6 +53,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class BooksLocalDataSourceImplTest {
+    private val testDispatcher = StandardTestDispatcher()
     private lateinit var dao: BookDao
     private lateinit var editionImageStorage: EditionImageStorage
     private lateinit var dataSource: BooksLocalDataSourceImpl
@@ -48,15 +62,14 @@ class BooksLocalDataSourceImplTest {
     fun setUp() {
         dao = mockk(relaxed = true)
         editionImageStorage = mockk(relaxed = true)
-        val dispatcher = UnconfinedTestDispatcher()
 
         dataSource = BooksLocalDataSourceImpl(
             dao = dao,
             editionImageStorage = editionImageStorage,
             appDispatchers = AppDispatchers(
-                main = dispatcher,
-                io = dispatcher,
-                default = dispatcher,
+                main = testDispatcher,
+                io = testDispatcher,
+                default = testDispatcher,
             ),
         )
     }
@@ -124,10 +137,21 @@ class BooksLocalDataSourceImplTest {
         tags = emptyList(),
     )
 
+    private fun deadline(
+        bookId: Int,
+        date: LocalDate,
+    ) = BookDeadline(
+        bookId = bookId,
+        deadlineDate = date,
+        setAt = LocalDate.parse("2026-12-01"),
+        initialPerDay = 10f,
+        unit = DeadlineUnit.PAGES,
+    )
+
     @Nested
     inner class ObserveUserBook {
         @Test
-        fun `emits the mapped domain book for the observed row`() = runTest {
+        fun `emits the mapped domain book for the observed row`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val entity = stubBookFullEntity(id = 7)
 
@@ -143,7 +167,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `emits null when the row is absent`() = runTest {
+        fun `emits null when the row is absent`() = runTest(testDispatcher) {
             // ----- Arrange -----
             every {
                 dao.observeBookById(id = 7)
@@ -157,7 +181,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not re-emit when the row is unchanged`() = runTest {
+        fun `does not re-emit when the row is unchanged`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val entity = stubBookFullEntity(id = 7)
 
@@ -176,7 +200,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `emits again when the row changes`() = runTest {
+        fun `emits again when the row changes`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val first = stubBookFullEntity(id = 7)
             val second = first.copy(book = first.book.copy(title = "Changed"))
@@ -200,7 +224,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class ObserveShelfBooks {
         @Test
-        fun `observeNewestWantToReadBooks asks the dao for that many want to read books`() = runTest {
+        fun `observeNewestWantToReadBooks asks the dao for that many want to read books`() = runTest(testDispatcher) {
             // ----- Arrange -----
             every {
                 dao.observeNewestBooksWithStatus(
@@ -217,27 +241,47 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `observeInProgressBooks asks the dao for that status and limit`() = runTest {
+        fun `an in-progress book picks up a deadline that is set and cleared`() = runTest(testDispatcher) {
             // ----- Arrange -----
             every {
                 dao.observeInProgressBooks(
                     statusCode = UserBookStatus.PAUSED.code,
                     limit = 3,
                 )
-            } returns flowOf(emptyList())
+            } returns flowOf(
+                listOf(
+                    ShelfBookFull(
+                        book = stubBookFullEntity(id = 1),
+                        userTags = emptyList(),
+                    ),
+                ),
+            )
+
+            val deadline = deadline(
+                bookId = 1,
+                date = LocalDate.parse("2027-01-01"),
+            )
+
+            val deadlines = MutableStateFlow(emptyMap<Int, BookDeadline>())
 
             // ----- Act & Assert -----
             dataSource.observeInProgressBooks(
                 status = UserBookStatus.PAUSED,
                 limit = 3,
+                deadlines = deadlines,
             ).test {
-                awaitItem() shouldBe emptyList()
-                awaitComplete()
+                awaitItem().map { it.deadline } shouldBe listOf(null)
+
+                deadlines.value = mapOf(1 to deadline)
+                awaitItem().map { it.deadline } shouldBe listOf(deadline)
+
+                deadlines.value = emptyMap()
+                awaitItem().map { it.deadline } shouldBe listOf(null)
             }
         }
 
         @Test
-        fun `observeInProgressSummary carries the status's book count and average progress`() = runTest {
+        fun `observeInProgressSummary carries the status's book count and average progress`() = runTest(testDispatcher) {
             // ----- Arrange -----
             every {
                 dao.observeInProgressSummary(statusCode = UserBookStatus.CURRENTLY_READING.code)
@@ -263,7 +307,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class ObserveLibraryStatusCounts {
         @Test
-        fun `maps status codes to statuses and counts list-only books under None`() = runTest {
+        fun `maps status codes to statuses and counts list-only books under None`() = runTest(testDispatcher) {
             // ----- Arrange -----
             every {
                 dao.observeLibraryStatusCounts()
@@ -294,7 +338,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class GetUserBookIdsByStatuses {
         @Test
-        fun `queries the dao with the status codes of every given status`() = runTest {
+        fun `queries the dao with the status codes of every given status`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val statuses = setOf(UserBookStatus.CURRENTLY_READING, UserBookStatus.PAUSED)
 
@@ -321,7 +365,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class CacheEditions {
         @Test
-        fun `deletes stale cover files returned by the DAO`() = runTest {
+        fun `deletes stale cover files returned by the DAO`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val editions = listOf<BookEdition>(mockk())
 
@@ -338,7 +382,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest {
+        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val editions = listOf<BookEdition>(mockk())
 
@@ -357,7 +401,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class CacheBook {
         @Test
-        fun `deletes stale cover files returned by the DAO`() = runTest {
+        fun `deletes stale cover files returned by the DAO`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val book: Book = mockk()
 
@@ -374,7 +418,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest {
+        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val book: Book = mockk()
 
@@ -393,7 +437,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class CacheBooks {
         @Test
-        fun `deletes stale cover files returned by the DAO`() = runTest {
+        fun `deletes stale cover files returned by the DAO`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val books = listOf<Book>(mockk())
 
@@ -410,7 +454,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest {
+        fun `does not call editionImageStorage delete when DAO returns empty stale list`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val books = listOf<Book>(mockk())
 
@@ -429,7 +473,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class RemoveUserBooksById {
         @Test
-        fun `deletes image files for each non-null localImagePath after DB removal`() = runTest {
+        fun `deletes image files for each non-null localImagePath after DB removal`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val userBookId = 5
             val bookId = 100
@@ -462,7 +506,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call editionImageStorage delete for null localImagePath entries`() = runTest {
+        fun `does not call editionImageStorage delete for null localImagePath entries`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val userBookId = 7
             val bookId = 200
@@ -491,7 +535,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `skips editionImageStorage delete when getBookIdByUserBookId returns null`() = runTest {
+        fun `skips editionImageStorage delete when getBookIdByUserBookId returns null`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val userBookId = 9
 
@@ -512,7 +556,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class RemoveAllBooks {
         @Test
-        fun `deletes image files for each non-null path after DB removal`() = runTest {
+        fun `deletes image files for each non-null path after DB removal`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val path1 = "/data/user/0/edition_images/1"
             val path2 = "/data/user/0/edition_images/2"
@@ -545,7 +589,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call editionImageStorage delete for null localImagePath entries`() = runTest {
+        fun `does not call editionImageStorage delete for null localImagePath entries`() = runTest(testDispatcher) {
             // ----- Arrange -----
             coEvery {
                 dao.getAllEditionImageRefs()
@@ -570,7 +614,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class PersistEditionImage {
         @Test
-        fun `writes bytes and updates the DAO with stored path and url`() = runTest {
+        fun `writes bytes and updates the DAO with stored path and url`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val editionId = 55
             val url = "https://example.com/cover55.jpg"
@@ -610,9 +654,89 @@ class BooksLocalDataSourceImplTest {
     }
 
     @Nested
+    inner class ObserveShelfPage {
+        private val shelf = BookShelf.Status(status = UserBookStatus.READ)
+
+        private val query = ShelfQuery(sort = LibrarySortSettings.defaultFor(mode = LibrarySortMode.DEADLINE_URGENCY))
+
+        private fun pageOf(rows: List<ShelfBookFull>) = object : PagingSource<Int, ShelfBookFull>() {
+            override fun getRefreshKey(state: PagingState<Int, ShelfBookFull>): Int? = null
+
+            override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ShelfBookFull> = LoadResult.Page(
+                data = rows,
+                prevKey = null,
+                nextKey = null,
+            )
+        }
+
+        @Test
+        fun `setting and clearing a deadline updates the open shelf and its order`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            val noDeadline = LocalDate.parse("9999-12-31")
+
+            val rows = listOf(1, 2).map { id ->
+                ShelfBookFull(
+                    book = stubBookFullEntity(id = id),
+                    userTags = emptyList(),
+                )
+            }
+
+            every {
+                dao.shelfBooksPagingSource(
+                    shelf = shelf,
+                    query = query,
+                    deadlines = any(),
+                )
+            } answers {
+                val bound = thirdArg<Map<Int, BookDeadline>>()
+
+                pageOf(rows = rows.sortedBy { row -> bound[row.book.book.id]?.deadlineDate ?: noDeadline })
+            }
+
+            val deadlines = MutableStateFlow(emptyMap<Int, BookDeadline>())
+
+            val secondBookDeadline = deadline(
+                bookId = 2,
+                date = LocalDate.parse("2027-01-01"),
+            )
+
+            val presenter = object : PagingDataPresenter<ShelfBook>(mainContext = testDispatcher) {
+                override suspend fun presentPagingDataEvent(event: PagingDataEvent<ShelfBook>) = Unit
+            }
+
+            fun shown() = presenter.snapshot().items.map { it.book.id to it.deadline }
+
+            backgroundScope.launch {
+                dataSource.observeShelfPage(
+                    shelf = shelf,
+                    query = query,
+                    deadlines = deadlines,
+                ).collectLatest { page -> presenter.collectFrom(page) }
+            }
+
+            runCurrent()
+            val before = shown()
+
+            // ----- Act -----
+            deadlines.value = mapOf(2 to secondBookDeadline)
+            runCurrent()
+            val afterSet = shown()
+
+            deadlines.value = emptyMap()
+            runCurrent()
+            val afterClear = shown()
+
+            // ----- Assert -----
+            before shouldBe listOf(1 to null, 2 to null)
+            afterSet shouldBe listOf(2 to secondBookDeadline, 1 to null)
+            afterClear shouldBe before
+        }
+    }
+
+    @Nested
     inner class ApplyShelfManualOrderRange {
         @Test
-        fun `forwards the shelf, query and range to the DAO`() = runTest {
+        fun `forwards the shelf, query and range to the DAO`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val shelf = BookShelf.Status(status = UserBookStatus.READ)
             val query = ShelfQuery(sort = LibrarySortSettings.defaultFor(mode = LibrarySortMode.MANUAL))
@@ -622,6 +746,7 @@ class BooksLocalDataSourceImplTest {
             dataSource.applyShelfManualOrderRange(
                 shelf = shelf,
                 query = query,
+                deadlines = emptyMap(),
                 startPosition = 4,
                 orderedBookIds = bookIds,
             )
@@ -631,6 +756,7 @@ class BooksLocalDataSourceImplTest {
                 dao.applyShelfManualOrderRange(
                     status = shelf,
                     query = query,
+                    deadlines = emptyMap(),
                     startPosition = 4,
                     orderedBookIds = bookIds,
                 )
@@ -641,7 +767,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class RemoveUserBooksByIdWithManualOrder {
         @Test
-        fun `calls deleteShelfManualOrderForBookIds with resolved bookIds when bookIds is non-empty`() = runTest {
+        fun `calls deleteShelfManualOrderForBookIds with resolved bookIds when bookIds is non-empty`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val userBookId = 5
             val bookId = 100
@@ -664,7 +790,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `does not call deleteShelfManualOrderForBookIds when all userBookId lookups return null`() = runTest {
+        fun `does not call deleteShelfManualOrderForBookIds when all userBookId lookups return null`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val userBookId = 9
 
@@ -685,7 +811,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class ObserveBooksByIds {
         @Test
-        fun `emits the DAO entities mapped to books for the requested ids`() = runTest {
+        fun `emits the DAO entities mapped to books for the requested ids`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val first = stubBookFullEntity(id = 1)
             val second = stubBookFullEntity(id = 2)
@@ -702,7 +828,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `an equal re-emission from the DAO does not re-emit downstream`() = runTest {
+        fun `an equal re-emission from the DAO does not re-emit downstream`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val entity = stubBookFullEntity(id = 1)
 
@@ -721,7 +847,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `an unchanged row keeps its Book instance while a changed row is re-mapped`() = runTest {
+        fun `an unchanged row keeps its Book instance while a changed row is re-mapped`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val untouched = stubBookFullEntity(id = 1)
             val changing = stubBookFullEntity(id = 2)
@@ -748,7 +874,7 @@ class BooksLocalDataSourceImplTest {
     @Nested
     inner class ReusingUnchangedBooks {
         @Test
-        fun `an unchanged entity across two emissions yields the same Book instance`() = runTest {
+        fun `an unchanged entity across two emissions yields the same Book instance`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val first = stubBookFullEntity(id = 1)
             val second = stubBookFullEntity(id = 2)
@@ -769,7 +895,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `a changed entity yields a new instance while untouched rows keep theirs`() = runTest {
+        fun `a changed entity yields a new instance while untouched rows keep theirs`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val untouched = stubBookFullEntity(id = 1)
             val changing = stubBookFullEntity(id = 2)
@@ -792,7 +918,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `a row removed then re-added is mapped fresh`() = runTest {
+        fun `a row removed then re-added is mapped fresh`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val removed = stubBookFullEntity(id = 1)
             val kept = stubBookFullEntity(id = 2)
@@ -815,7 +941,7 @@ class BooksLocalDataSourceImplTest {
         }
 
         @Test
-        fun `two separate collections do not share cache state`() = runTest {
+        fun `two separate collections do not share cache state`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val entity = stubBookFullEntity(id = 1)
 

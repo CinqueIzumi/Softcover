@@ -1,31 +1,43 @@
 package nl.rhaydus.softcover.core.corpus.data.datasource
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.database.dao.BookMoodsDao
-import nl.rhaydus.softcover.core.database.model.BookMoodEntity
+import nl.rhaydus.softcover.core.database.privaterecord.dao.PrivateBookMoodsDao
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookMoodEntity
 
 internal interface BookMoodsLocalDataSource {
-    fun observeAll(): Flow<List<BookMoodEntity>>
+    fun observeAll(userId: Int): Flow<List<PrivateBookMoodEntity>>
 
-    fun observe(bookId: Int): Flow<List<BookMoodEntity>>
+    fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<List<PrivateBookMoodEntity>>
 
     suspend fun replaceForBook(
+        userId: Int,
         bookId: Int,
-        entities: List<BookMoodEntity>,
+        entities: List<PrivateBookMoodEntity>,
     )
 }
 
 internal class BookMoodsLocalDataSourceImpl(
-    private val dao: BookMoodsDao,
+    private val dao: PrivateBookMoodsDao,
 ) : BookMoodsLocalDataSource {
-    override fun observeAll(): Flow<List<BookMoodEntity>> = dao.observeAll()
+    override fun observeAll(userId: Int): Flow<List<PrivateBookMoodEntity>> = dao.observeAll(userId = userId)
 
-    override fun observe(bookId: Int): Flow<List<BookMoodEntity>> = dao.observe(bookId = bookId)
+    override fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<List<PrivateBookMoodEntity>> = dao.observe(
+        userId = userId,
+        bookId = bookId,
+    )
 
     override suspend fun replaceForBook(
+        userId: Int,
         bookId: Int,
-        entities: List<BookMoodEntity>,
+        entities: List<PrivateBookMoodEntity>,
     ) = dao.replaceForBook(
+        userId = userId,
         bookId = bookId,
         entities = entities,
     )

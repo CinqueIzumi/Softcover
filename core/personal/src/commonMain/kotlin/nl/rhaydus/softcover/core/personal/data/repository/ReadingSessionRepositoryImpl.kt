@@ -1,10 +1,14 @@
 package nl.rhaydus.softcover.core.personal.data.repository
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateReadingSessionEntity
 import nl.rhaydus.softcover.core.domain.model.ReadingSession
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.personal.data.datasource.ReadingSessionLocalDataSource
 import nl.rhaydus.softcover.core.personal.data.mapper.toDomain
 import nl.rhaydus.softcover.core.personal.data.mapper.toEntity
@@ -14,41 +18,90 @@ import kotlin.time.Instant
 
 internal class ReadingSessionRepositoryImpl(
     private val localDataSource: ReadingSessionLocalDataSource,
+    private val userIdentityRepository: UserIdentityRepository,
 ) : ReadingSessionRepository {
-    override fun observeByBookId(bookId: Int): Flow<List<ReadingSession>> =
-        localDataSource.observeByBookId(bookId = bookId).map { list -> list.map { it.toDomain() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeByBookId(bookId: Int): Flow<List<ReadingSession>> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(emptyList())
+            } else {
+                localDataSource.observeByBookId(
+                    userId = userId,
+                    bookId = bookId,
+                ).map { list -> list.map { it.toDomain() } }
+            }
+        }
 
-    override fun observeAll(): Flow<List<ReadingSession>> =
-        localDataSource.observeAll().map { list -> list.map { it.toDomain() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeAll(): Flow<List<ReadingSession>> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(emptyList())
+            } else {
+                localDataSource.observeAll(userId = userId).map { list -> list.map { it.toDomain() } }
+            }
+        }
 
-    override fun observeActive(): Flow<ReadingSession?> =
-        localDataSource.observeActive().map { it?.toDomain() }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeActive(): Flow<ReadingSession?> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(null)
+            } else {
+                localDataSource.observeActive(userId = userId).map { it?.toDomain() }
+            }
+        }
 
-    override fun observeById(id: Long): Flow<ReadingSession?> =
-        localDataSource.observeById(id = id).map { it?.toDomain() }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeById(id: Long): Flow<ReadingSession?> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(null)
+            } else {
+                localDataSource.observeById(
+                    userId = userId,
+                    id = id,
+                ).map { it?.toDomain() }
+            }
+        }
 
     override suspend fun start(
         bookId: Int,
         startPage: Int?,
         startSeconds: Int?,
-    ): Long = localDataSource.insert(
-        entity = ReadingSessionEntity(
-            bookId = bookId,
-            startedAt = Clock.System.now().toString(),
-            endedAt = null,
-            startPage = startPage,
-            endPage = null,
-            startSeconds = startSeconds,
-            endSeconds = null,
-        ),
-    )
+    ): Long {
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        return localDataSource.insert(
+            entity = PrivateReadingSessionEntity(
+                userId = userId,
+                bookId = bookId,
+                startedAt = Clock.System.now().toString(),
+                endedAt = null,
+                startPage = startPage,
+                endPage = null,
+                startSeconds = startSeconds,
+                endSeconds = null,
+            ),
+        )
+    }
 
     override suspend fun stop(
         id: Long,
         endPage: Int?,
         endSeconds: Int?,
     ) {
-        val existing = localDataSource.observeById(id = id).firstOrNull() ?: return
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        val existing = localDataSource.observeById(
+            userId = userId,
+            id = id,
+        ).firstOrNull() ?: return
 
         val now = Clock.System.now()
 
@@ -66,7 +119,12 @@ internal class ReadingSessionRepositoryImpl(
     }
 
     override suspend fun pause(id: Long) {
-        val existing = localDataSource.observeById(id = id).firstOrNull() ?: return
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        val existing = localDataSource.observeById(
+            userId = userId,
+            id = id,
+        ).firstOrNull() ?: return
 
         if (existing.endedAt != null || existing.lastPausedAt != null) return
 
@@ -76,7 +134,12 @@ internal class ReadingSessionRepositoryImpl(
     }
 
     override suspend fun resume(id: Long) {
-        val existing = localDataSource.observeById(id = id).firstOrNull() ?: return
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        val existing = localDataSource.observeById(
+            userId = userId,
+            id = id,
+        ).firstOrNull() ?: return
 
         if (existing.lastPausedAt == null) return
 
@@ -89,16 +152,23 @@ internal class ReadingSessionRepositoryImpl(
     }
 
     override suspend fun update(session: ReadingSession) {
-        localDataSource.update(entity = session.toEntity())
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        localDataSource.update(entity = session.toEntity(userId = userId))
     }
 
     override suspend fun delete(id: Long) {
-        localDataSource.delete(id = id)
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        localDataSource.delete(
+            userId = userId,
+            id = id,
+        )
     }
 }
 
 /** Seconds elapsed in the currently-open pause (since [lastPausedAt]), or 0 when running. */
-private fun ReadingSessionEntity.openPauseSeconds(now: Instant): Int {
+private fun PrivateReadingSessionEntity.openPauseSeconds(now: Instant): Int {
     val pausedAt = lastPausedAt ?: return 0
 
     val seconds = runCatching { (now - Instant.parse(pausedAt)).inWholeSeconds }

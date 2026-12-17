@@ -11,12 +11,12 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.fullScans
 import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.database.model.AuthorEntity
 import nl.rhaydus.softcover.core.database.model.BookAuthorCrossRef
-import nl.rhaydus.softcover.core.database.model.BookDeadlineEntity
 import nl.rhaydus.softcover.core.database.model.BookEditionEntity
 import nl.rhaydus.softcover.core.database.model.BookListEntity
 import nl.rhaydus.softcover.core.database.model.BookTagCrossRef
@@ -30,8 +30,10 @@ import nl.rhaydus.softcover.core.database.model.UserBookReadEntity
 import nl.rhaydus.softcover.core.database.queryPlan
 import nl.rhaydus.softcover.core.database.sort.LibraryShelfQuery
 import nl.rhaydus.softcover.core.domain.model.Book
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.BookStatus
+import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.LibrarySortSettings
 import nl.rhaydus.softcover.core.domain.model.ShelfFilters
@@ -237,15 +239,15 @@ class BookDaoShelfQueryTest {
         ),
     )
 
-    private suspend fun deadline(bookId: Int) = database.bookDeadlineDao().upsert(
-        BookDeadlineEntity(
+    private fun deadlinesOf(vararg dates: Pair<Int, LocalDate>): Map<Int, BookDeadline> = dates.associate { (bookId, date) ->
+        bookId to BookDeadline(
             bookId = bookId,
-            deadlineDate = "2027-01-01",
-            setAt = "2026-12-01",
+            deadlineDate = date,
+            setAt = LocalDate.parse("2026-12-01"),
             initialPerDay = 10f,
-            unit = "pages",
-        ),
-    )
+            unit = DeadlineUnit.PAGES,
+        )
+    }
 
     private suspend fun finishedRead(
         id: Int,
@@ -319,9 +321,11 @@ class BookDaoShelfQueryTest {
     private suspend fun shelfIds(
         shelf: BookShelf = readShelf,
         query: ShelfQuery = titleAscending,
+        deadlines: Map<Int, BookDeadline> = emptyMap(),
     ): List<Int> = dao.shelfBooksPagingSource(
         shelf = shelf,
         query = query,
+        deadlines = deadlines,
     ).loadAll().map { it.book.book.id }
 
     private suspend fun listRowIds(
@@ -870,6 +874,7 @@ class BookDaoShelfQueryTest {
             val rows = dao.shelfBooksPagingSource(
                 shelf = readShelf,
                 query = titleAscending,
+                deadlines = emptyMap(),
             ).loadAll()
 
             // ----- Assert -----
@@ -1044,8 +1049,15 @@ class BookDaoShelfQueryTest {
             )
 
             // ----- Act -----
-            val facets = dao.observeShelfFacets(shelf = readShelf).first()
-            val wantToRead = dao.observeShelfFacets(shelf = BookShelf.Status(status = UserBookStatus.WANT_TO_READ)).first()
+            val facets = dao.observeShelfFacets(
+                shelf = readShelf,
+                deadlineBookIds = emptySet(),
+            ).first()
+
+            val wantToRead = dao.observeShelfFacets(
+                shelf = BookShelf.Status(status = UserBookStatus.WANT_TO_READ),
+                deadlineBookIds = emptySet(),
+            ).first()
 
             // ----- Assert -----
             facets.tags.map { it.id to it.count } shouldContainExactly listOf(2 to 2, 1 to 1)
@@ -1078,17 +1090,19 @@ class BookDaoShelfQueryTest {
                 status = BookStatus.WantToRead,
             )
 
-            deadline(bookId = 1)
-
             // ----- Act -----
             val all = dao.observeShelfFacets(
                 shelf = BookShelf.All(
                     statuses = UserBookStatus.entries.toSet(),
                     listIds = emptySet(),
                 ),
+                deadlineBookIds = setOf(1),
             ).first()
 
-            val wantToRead = dao.observeShelfFacets(shelf = BookShelf.Status(status = UserBookStatus.WANT_TO_READ)).first()
+            val wantToRead = dao.observeShelfFacets(
+                shelf = BookShelf.Status(status = UserBookStatus.WANT_TO_READ),
+                deadlineBookIds = setOf(1),
+            ).first()
 
             // ----- Assert -----
             all.hasInProgress shouldBe true
@@ -1477,7 +1491,7 @@ class BookDaoShelfQueryTest {
     @Nested
     inner class PagedRows {
         @Test
-        fun `a shelf row carries its book's deadline and user tags`() = runTest(testDispatcher) {
+        fun `a shelf row carries its book's user tags`() = runTest(testDispatcher) {
             // ----- Arrange -----
             book(
                 id = 1,
@@ -1490,8 +1504,6 @@ class BookDaoShelfQueryTest {
                 title = "B",
                 status = BookStatus.Read,
             )
-
-            deadline(bookId = 1)
 
             userTag(
                 bookId = 1,
@@ -1507,10 +1519,10 @@ class BookDaoShelfQueryTest {
             val rows = dao.shelfBooksPagingSource(
                 shelf = readShelf,
                 query = titleAscending,
+                deadlines = emptyMap(),
             ).loadAll()
 
             // ----- Assert -----
-            rows.map { it.deadline?.bookId } shouldContainExactly listOf(1, null)
             rows[0].userTags.map { it.name } shouldContainExactlyInAnyOrder listOf("cozy", "dark")
             rows[1].userTags shouldBe emptyList()
         }
@@ -1567,6 +1579,7 @@ class BookDaoShelfQueryTest {
             dao.applyShelfManualOrderRange(
                 status = readShelf,
                 query = manual,
+                deadlines = emptyMap(),
                 startPosition = 2,
                 orderedBookIds = listOf(2, 3),
             )
@@ -1594,6 +1607,7 @@ class BookDaoShelfQueryTest {
             dao.applyShelfManualOrderRange(
                 status = readShelf,
                 query = manual,
+                deadlines = emptyMap(),
                 startPosition = 0,
                 orderedBookIds = listOf(2, 1),
             )
@@ -1608,6 +1622,7 @@ class BookDaoShelfQueryTest {
             val sql = LibraryShelfQuery.bookIdPrefix(
                 shelf = readShelf,
                 query = manual,
+                deadlines = emptyMap(),
                 limit = 2,
             ).sql
 
@@ -1616,6 +1631,58 @@ class BookDaoShelfQueryTest {
 
             // ----- Assert -----
             plan.fullScans() shouldBe emptyList()
+        }
+    }
+
+    @Nested
+    inner class DeadlineSort {
+        private fun byDeadline(direction: SortDirection) = ShelfQuery(
+            sort = LibrarySortSettings(
+                mode = LibrarySortMode.DEADLINE_URGENCY,
+                direction = direction,
+            ),
+        )
+
+        @Test
+        fun `the soonest deadline comes first and books without one come last`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            (1..3).forEach { id ->
+                book(
+                    id = id,
+                    status = BookStatus.Read,
+                )
+            }
+
+            val deadlines = deadlinesOf(
+                1 to LocalDate.parse("2027-03-01"),
+                2 to LocalDate.parse("2027-01-01"),
+            )
+
+            // ----- Act -----
+            val ids = shelfIds(
+                query = byDeadline(direction = SortDirection.ASCENDING),
+                deadlines = deadlines,
+            )
+
+            // ----- Assert -----
+            ids shouldContainExactly listOf(2, 1, 3)
+        }
+
+        @Test
+        fun `a shelf without deadlines keeps the newest book first`() = runTest(testDispatcher) {
+            // ----- Arrange -----
+            (1..3).forEach { id ->
+                book(
+                    id = id,
+                    status = BookStatus.Read,
+                )
+            }
+
+            // ----- Act -----
+            val ids = shelfIds(query = byDeadline(direction = SortDirection.ASCENDING))
+
+            // ----- Assert -----
+            ids shouldContainExactly listOf(3, 2, 1)
         }
     }
 

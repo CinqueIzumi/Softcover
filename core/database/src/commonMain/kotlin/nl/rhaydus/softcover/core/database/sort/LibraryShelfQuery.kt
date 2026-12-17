@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.core.database.sort
 
 import androidx.room.RoomRawQuery
+import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.BookShelf
 import nl.rhaydus.softcover.core.domain.model.LibrarySortMode
 import nl.rhaydus.softcover.core.domain.model.ShelfFilters
@@ -10,8 +11,7 @@ import nl.rhaydus.softcover.core.domain.model.UserBookStatus
 
 private val PROGRESS_FLAGS =
     " COALESCE(MAX(ub.statusCode IN (${UserBookStatus.CURRENTLY_READING.code}, ${UserBookStatus.PAUSED.code})), 0)" +
-        " AS hasInProgress, COALESCE(MAX(ub.statusCode = ${UserBookStatus.READ.code}), 0) AS hasFinished," +
-        " COALESCE(MAX(EXISTS (SELECT 1 FROM book_deadlines WHERE bookId = b.id)), 0) AS hasDeadline"
+        " AS hasInProgress, COALESCE(MAX(ub.statusCode = ${UserBookStatus.READ.code}), 0) AS hasFinished,"
 
 private const val DATE_PATTERN = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
 
@@ -79,20 +79,24 @@ internal object LibraryShelfQuery {
     fun bookPage(
         shelf: BookShelf,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
     ): RoomRawQuery = orderedBooks(
         columns = "b.*",
         shelf = shelf,
         query = query,
+        deadlines = deadlines,
     ).build()
 
     fun bookIdPrefix(
         shelf: BookShelf,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
         limit: Int,
     ): RoomRawQuery = orderedBooks(
         columns = "b.id",
         shelf = shelf,
         query = query,
+        deadlines = deadlines,
     )
         .sql(" LIMIT ")
         .arg(value = limit)
@@ -102,6 +106,7 @@ internal object LibraryShelfQuery {
         columns: String,
         shelf: BookShelf,
         query: ShelfQuery,
+        deadlines: Map<Int, BookDeadline>,
     ): SqlStatement {
         val mode = query.sort.mode.takeUnless { it.isUnsupportedOn(shelf = shelf) } ?: LibrarySortMode.Default
         val direction = if (mode == query.sort.mode) query.sort.direction else mode.defaultDirection
@@ -112,6 +117,8 @@ internal object LibraryShelfQuery {
                 .sql(" LEFT JOIN shelf_manual_order smo ON smo.bookId = b.id AND smo.statusCode = ")
                 .arg(value = shelf.status.code)
         }
+
+        if (mode == LibrarySortMode.DEADLINE_URGENCY) statement.deadlineJoin(deadlines = deadlines)
 
         statement.bookWhere(
             shelf = shelf,
@@ -165,10 +172,16 @@ internal object LibraryShelfQuery {
         .sql(" AND year IS NOT NULL ORDER BY year DESC")
         .build()
 
-    fun bookSummary(shelf: BookShelf): RoomRawQuery = SqlStatement()
+    fun bookSummary(
+        shelf: BookShelf,
+        deadlineBookIds: Set<Int>,
+    ): RoomRawQuery = SqlStatement()
         .sql("SELECT COALESCE(MAX(b.rating), 0.0) AS maxRating,")
         .sql(" COALESCE(MAX(EXISTS (SELECT 1 FROM book_edition_view WHERE bookId = b.id AND isOwned)), 0) AS hasOwned,")
         .sql(PROGRESS_FLAGS)
+        .sql(" COALESCE(MAX(b.id IN ")
+        .intArgs(values = deadlineBookIds)
+        .sql("), 0) AS hasDeadline")
         .sql(" FROM books b LEFT JOIN user_books ub ON ub.bookId = b.id WHERE ")
         .bookMembership(shelf = shelf)
         .build()
@@ -229,6 +242,8 @@ internal object LibraryShelfQuery {
     fun listSummary(listId: Int): RoomRawQuery = SqlStatement()
         .sql("SELECT COALESCE(MAX(b.rating), 0.0) AS maxRating, COALESCE(MAX(se.isOwned), 0) AS hasOwned,")
         .sql(PROGRESS_FLAGS)
+        // Custom lists offer no deadline sort.
+        .sql(" 0 AS hasDeadline")
         .listFrom(listId = listId)
         .build()
 
@@ -236,6 +251,21 @@ internal object LibraryShelfQuery {
         LibrarySortMode.ORDER -> true
         LibrarySortMode.MANUAL -> shelf is BookShelf.All
         else -> false
+    }
+
+    private fun SqlStatement.deadlineJoin(deadlines: Map<Int, BookDeadline>): SqlStatement {
+        // The NULL row matches no book; it keeps VALUES valid when there are no deadlines.
+        sql(" LEFT JOIN (SELECT column1 AS bookId, column2 AS deadlineDate FROM (VALUES (NULL, NULL)")
+
+        deadlines.forEach { (bookId, deadline) ->
+            sql(", (")
+                .arg(value = bookId)
+                .sql(", ")
+                .arg(value = deadline.deadlineDate.toString())
+                .sql(")")
+        }
+
+        return sql(")) dl ON dl.bookId = b.id")
     }
 
     private fun SqlStatement.bookWhere(

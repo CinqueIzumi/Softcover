@@ -2,7 +2,7 @@ package nl.rhaydus.softcover.core.corpus.data.mapper
 
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.BookCopyEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookCopyEntity
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.BookCopy
@@ -23,7 +23,10 @@ class BookCopyMappersTest {
                 )
 
                 // ----- Act -----
-                val result = copy.toEntity(updatedAt = 5L).toDomain()
+                val result = copy.toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).toDomain()
 
                 // ----- Assert -----
                 result shouldBe copy
@@ -39,7 +42,10 @@ class BookCopyMappersTest {
             )
 
             // ----- Act -----
-            val result = copy.toEntity(updatedAt = 5L).toDomain()
+            val result = copy.toEntity(
+                userId = 1,
+                updatedAt = 5L,
+            ).toDomain()
 
             // ----- Assert -----
             result shouldBe copy
@@ -57,7 +63,10 @@ class BookCopyMappersTest {
             )
 
             // ----- Act -----
-            val result = copy.toEntity(updatedAt = 5L).toDomain()
+            val result = copy.toEntity(
+                userId = 1,
+                updatedAt = 5L,
+            ).toDomain()
 
             // ----- Assert -----
             result shouldBe copy
@@ -69,7 +78,8 @@ class BookCopyMappersTest {
         @Test
         fun `a non-blank custom source reads as other and wins over a stored preset`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = "gift",
                 customSource = "Book swap",
@@ -86,7 +96,8 @@ class BookCopyMappersTest {
         @Test
         fun `a blank custom source falls back to the stored preset`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = "borrowed",
                 customSource = "   ",
@@ -103,7 +114,8 @@ class BookCopyMappersTest {
         @Test
         fun `an unknown stored name reads as no source`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = "stolen",
                 updatedAt = 1L,
@@ -119,7 +131,8 @@ class BookCopyMappersTest {
         @Test
         fun `no stored source reads as no source`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 updatedAt = 1L,
             )
@@ -134,7 +147,8 @@ class BookCopyMappersTest {
         @Test
         fun `a stored amount without a currency reads as no price`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 updatedAt = 1L,
                 priceThousandths = 5_000L,
@@ -150,7 +164,8 @@ class BookCopyMappersTest {
         @Test
         fun `a stored currency without an amount reads as no price`() {
             // ----- Arrange -----
-            val entity = BookCopyEntity(
+            val entity = PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 updatedAt = 1L,
                 priceCurrency = "USD",
@@ -175,10 +190,14 @@ class BookCopyMappersTest {
             )
 
             // ----- Act -----
-            val result = copy.toEntity(updatedAt = 9L)
+            val result = copy.toEntity(
+                userId = 1,
+                updatedAt = 9L,
+            )
 
             // ----- Assert -----
-            result shouldBe BookCopyEntity(
+            result shouldBe PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = null,
                 customSource = "Book swap",
@@ -195,10 +214,14 @@ class BookCopyMappersTest {
             )
 
             // ----- Act -----
-            val result = copy.toEntity(updatedAt = 9L)
+            val result = copy.toEntity(
+                userId = 1,
+                updatedAt = 9L,
+            )
 
             // ----- Assert -----
-            result shouldBe BookCopyEntity(
+            result shouldBe PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = "bought_second_hand",
                 customSource = null,
@@ -215,10 +238,14 @@ class BookCopyMappersTest {
             )
 
             // ----- Act -----
-            val result = copy.toEntity(updatedAt = 9L)
+            val result = copy.toEntity(
+                userId = 1,
+                updatedAt = 9L,
+            )
 
             // ----- Assert -----
-            result shouldBe BookCopyEntity(
+            result shouldBe PrivateBookCopyEntity(
+                userId = 1,
                 bookId = 7,
                 source = null,
                 customSource = null,

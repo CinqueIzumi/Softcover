@@ -3,7 +3,7 @@ package nl.rhaydus.softcover.core.personal.data.datasource
 import com.apollographql.apollo.ApolloClient
 import nl.rhaydus.softcover.GetAllReadingJournalHistoryQuery
 import nl.rhaydus.softcover.GetReadingJournalChangesQuery
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.fetchAllPagesAfter
 import nl.rhaydus.softcover.core.network.helper.fetchAllPagesOrThrow
 import nl.rhaydus.softcover.core.network.helper.safeQuery
@@ -19,10 +19,10 @@ interface ReadingJournalHistoryRemoteDataSource {
 
 internal class ReadingJournalHistoryRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
-    private val getUserIdUseCase: GetUserIdUseCase,
+    private val userIdentityRepository: UserIdentityRepository,
 ) : ReadingJournalHistoryRemoteDataSource {
     override suspend fun getAllReadingJournalHistory(): ReadingJournalPull {
-        val userId = getUserIdUseCase().getOrThrow()
+        val userId = userIdentityRepository.requireActiveUserId()
 
         val rows = fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,
@@ -41,7 +41,7 @@ internal class ReadingJournalHistoryRemoteDataSourceImpl(
     }
 
     override suspend fun getReadingJournalChanges(sinceEpochMillis: Long): ReadingJournalPull {
-        val userId = getUserIdUseCase().getOrThrow()
+        val userId = userIdentityRepository.requireActiveUserId()
 
         val rows = fetchAllPagesAfter(
             start = formatJournalTimestamp(epochMillis = sinceEpochMillis) to 0L,

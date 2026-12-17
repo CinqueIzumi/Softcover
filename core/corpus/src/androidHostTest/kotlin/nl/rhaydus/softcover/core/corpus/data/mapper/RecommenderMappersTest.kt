@@ -3,7 +3,7 @@ package nl.rhaydus.softcover.core.corpus.data.mapper
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.RecommenderEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateRecommenderEntity
 import nl.rhaydus.softcover.core.domain.model.Recommender
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -93,11 +93,12 @@ class RecommenderMappersTest {
             )
 
             // ----- Act -----
-            val result = recommender.toEntity()
+            val result = recommender.toEntity(userId = 1)
 
             // ----- Assert -----
-            result shouldBe RecommenderEntity(
+            result shouldBe PrivateRecommenderEntity(
                 id = 4L,
+                userId = 1,
                 name = "Émile",
                 nameKey = "émile",
                 note = null,

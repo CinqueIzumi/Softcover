@@ -1,6 +1,7 @@
 package nl.rhaydus.softcover.core.personal.data.repository
 
 import app.cash.turbine.test
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.coEvery
@@ -8,9 +9,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import nl.rhaydus.softcover.core.database.model.ReadingSessionEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateReadingSessionEntity
+import nl.rhaydus.softcover.core.domain.exception.NoUserIdFoundException
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.personal.data.datasource.ReadingSessionLocalDataSource
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -19,17 +23,35 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 class ReadingSessionRepositoryImplTest {
+    private lateinit var activeUserId: MutableStateFlow<Int?>
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var localDataSource: ReadingSessionLocalDataSource
     private lateinit var repository: ReadingSessionRepositoryImpl
 
     @BeforeEach
     fun setUp() {
+        activeUserId = MutableStateFlow(1)
+        userIdentityRepository = mockk()
+
+        every {
+            userIdentityRepository.observeActiveUserId()
+        } returns activeUserId
+
+        coEvery {
+            userIdentityRepository.requireActiveUserId()
+        } answers { activeUserId.value ?: throw NoUserIdFoundException() }
+
         localDataSource = mockk(relaxed = true)
-        repository = ReadingSessionRepositoryImpl(localDataSource = localDataSource)
+
+        repository = ReadingSessionRepositoryImpl(
+            localDataSource = localDataSource,
+            userIdentityRepository = userIdentityRepository,
+        )
     }
 
     private fun buildEntity(
         id: Long = 1L,
+        userId: Int = 1,
         bookId: Int = 10,
         startedAt: String = "2024-05-01T09:00:00Z",
         endedAt: String? = null,
@@ -39,8 +61,9 @@ class ReadingSessionRepositoryImplTest {
         endSeconds: Int? = null,
         pausedSeconds: Int = 0,
         lastPausedAt: String? = null,
-    ) = ReadingSessionEntity(
+    ) = PrivateReadingSessionEntity(
         id = id,
+        userId = userId,
         bookId = bookId,
         startedAt = startedAt,
         endedAt = endedAt,
@@ -55,12 +78,15 @@ class ReadingSessionRepositoryImplTest {
     @Nested
     inner class ObserveByBookId {
         @Test
-        fun `maps entities to domain models`() = runTest {
+        fun `maps entities to domain models for the active user and emits empty when signed out`() = runTest {
             // ----- Arrange -----
             val entities = listOf(buildEntity(id = 1L), buildEntity(id = 2L))
 
             every {
-                localDataSource.observeByBookId(bookId = 10)
+                localDataSource.observeByBookId(
+                    userId = 1,
+                    bookId = 10,
+                )
             } returns flowOf(entities)
 
             // ----- Act & Assert -----
@@ -69,7 +95,9 @@ class ReadingSessionRepositoryImplTest {
                 items.size shouldBe 2
                 items[0].id shouldBe 1L
                 items[1].id shouldBe 2L
-                awaitComplete()
+
+                activeUserId.value = null
+                awaitItem() shouldBe emptyList()
             }
         }
     }
@@ -77,7 +105,7 @@ class ReadingSessionRepositoryImplTest {
     @Nested
     inner class ObserveActive {
         @Test
-        fun `emits mapped domain session when active session exists`() = runTest {
+        fun `emits mapped domain session when active session exists and null when signed out`() = runTest {
             // ----- Arrange -----
             val entity = buildEntity(
                 id = 5L,
@@ -85,7 +113,7 @@ class ReadingSessionRepositoryImplTest {
             )
 
             every {
-                localDataSource.observeActive()
+                localDataSource.observeActive(userId = 1)
             } returns flowOf(entity)
 
             // ----- Act & Assert -----
@@ -93,7 +121,9 @@ class ReadingSessionRepositoryImplTest {
                 val item = awaitItem()
                 item?.id shouldBe 5L
                 item?.endedAt shouldBe null
-                awaitComplete()
+
+                activeUserId.value = null
+                awaitItem() shouldBe null
             }
         }
     }
@@ -101,9 +131,9 @@ class ReadingSessionRepositoryImplTest {
     @Nested
     inner class Start {
         @Test
-        fun `inserts entity with null endedAt and returns generated id`() = runTest {
+        fun `inserts entity with active userId and null endedAt and returns generated id`() = runTest {
             // ----- Arrange -----
-            val entitySlot = slot<ReadingSessionEntity>()
+            val entitySlot = slot<PrivateReadingSessionEntity>()
 
             coEvery {
                 localDataSource.insert(capture(entitySlot))
@@ -118,9 +148,25 @@ class ReadingSessionRepositoryImplTest {
 
             // ----- Assert -----
             result shouldBe 55L
+            entitySlot.captured.userId shouldBe 1
             entitySlot.captured.bookId shouldBe 10
             entitySlot.captured.endedAt shouldBe null
             entitySlot.captured.startPage shouldBe 200
+        }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.start(
+                    bookId = 10,
+                    startPage = 200,
+                    startSeconds = null,
+                )
+            }
         }
     }
 
@@ -134,10 +180,13 @@ class ReadingSessionRepositoryImplTest {
                 endedAt = null,
             )
 
-            val updatedEntitySlot = slot<ReadingSessionEntity>()
+            val updatedEntitySlot = slot<PrivateReadingSessionEntity>()
 
             every {
-                localDataSource.observeById(id = 3L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 3L,
+                )
             } returns flowOf(existingEntity)
 
             coEvery {
@@ -160,7 +209,10 @@ class ReadingSessionRepositoryImplTest {
         fun `does nothing when session not found`() = runTest {
             // ----- Arrange -----
             every {
-                localDataSource.observeById(id = 999L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 999L,
+                )
             } returns flowOf(null)
 
             // ----- Act -----
@@ -187,10 +239,13 @@ class ReadingSessionRepositoryImplTest {
                 lastPausedAt = knownPausedAt,
             )
 
-            val updatedEntitySlot = slot<ReadingSessionEntity>()
+            val updatedEntitySlot = slot<PrivateReadingSessionEntity>()
 
             every {
-                localDataSource.observeById(id = 4L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 4L,
+                )
             } returns flowOf(existingEntity)
 
             coEvery {
@@ -209,7 +264,6 @@ class ReadingSessionRepositoryImplTest {
 
             captured.lastPausedAt shouldBe null
             captured.endedAt shouldNotBe null
-            // accumulated = 100 + ~60 s open pause; must be at least 160 s
             (captured.pausedSeconds >= 160) shouldBe true
         }
     }
@@ -225,10 +279,13 @@ class ReadingSessionRepositoryImplTest {
                 lastPausedAt = null,
             )
 
-            val updatedEntitySlot = slot<ReadingSessionEntity>()
+            val updatedEntitySlot = slot<PrivateReadingSessionEntity>()
 
             every {
-                localDataSource.observeById(id = 5L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 5L,
+                )
             } returns flowOf(existingEntity)
 
             coEvery {
@@ -252,7 +309,10 @@ class ReadingSessionRepositoryImplTest {
             )
 
             every {
-                localDataSource.observeById(id = 5L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 5L,
+                )
             } returns flowOf(existingEntity)
 
             // ----- Act -----
@@ -272,7 +332,10 @@ class ReadingSessionRepositoryImplTest {
             )
 
             every {
-                localDataSource.observeById(id = 5L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 5L,
+                )
             } returns flowOf(existingEntity)
 
             // ----- Act -----
@@ -286,7 +349,10 @@ class ReadingSessionRepositoryImplTest {
         fun `does nothing when session not found`() = runTest {
             // ----- Arrange -----
             every {
-                localDataSource.observeById(id = 99L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 99L,
+                )
             } returns flowOf(null)
 
             // ----- Act -----
@@ -310,10 +376,13 @@ class ReadingSessionRepositoryImplTest {
                 lastPausedAt = knownPausedAt,
             )
 
-            val updatedEntitySlot = slot<ReadingSessionEntity>()
+            val updatedEntitySlot = slot<PrivateReadingSessionEntity>()
 
             every {
-                localDataSource.observeById(id = 6L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 6L,
+                )
             } returns flowOf(existingEntity)
 
             coEvery {
@@ -327,7 +396,6 @@ class ReadingSessionRepositoryImplTest {
             val captured = updatedEntitySlot.captured
 
             captured.lastPausedAt shouldBe null
-            // accumulated = 50 + ~60 s; must be at least 110 s
             (captured.pausedSeconds >= 110) shouldBe true
         }
 
@@ -340,7 +408,10 @@ class ReadingSessionRepositoryImplTest {
             )
 
             every {
-                localDataSource.observeById(id = 6L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 6L,
+                )
             } returns flowOf(existingEntity)
 
             // ----- Act -----
@@ -354,7 +425,10 @@ class ReadingSessionRepositoryImplTest {
         fun `does nothing when session not found`() = runTest {
             // ----- Arrange -----
             every {
-                localDataSource.observeById(id = 99L)
+                localDataSource.observeById(
+                    userId = 1,
+                    id = 99L,
+                )
             } returns flowOf(null)
 
             // ----- Act -----
@@ -362,6 +436,37 @@ class ReadingSessionRepositoryImplTest {
 
             // ----- Assert -----
             coVerify(exactly = 0) { localDataSource.update(any()) }
+        }
+    }
+
+    @Nested
+    inner class Delete {
+        @Test
+        fun `deletes only the active user's session`() = runTest {
+            // ----- Arrange -----
+            // (activeUserId defaults to 1)
+
+            // ----- Act -----
+            repository.delete(id = 77L)
+
+            // ----- Assert -----
+            coVerify {
+                localDataSource.delete(
+                    userId = 1,
+                    id = 77L,
+                )
+            }
+        }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.delete(id = 77L)
+            }
         }
     }
 }

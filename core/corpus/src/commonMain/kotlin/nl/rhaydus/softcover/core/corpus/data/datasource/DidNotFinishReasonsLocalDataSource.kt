@@ -1,31 +1,59 @@
 package nl.rhaydus.softcover.core.corpus.data.datasource
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.database.dao.DidNotFinishReasonsDao
-import nl.rhaydus.softcover.core.database.model.DidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.dao.PrivateDidNotFinishReasonsDao
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateDidNotFinishReasonsEntity
 
 internal interface DidNotFinishReasonsLocalDataSource {
-    fun observeAll(): Flow<List<DidNotFinishReasonsEntity>>
+    fun observeAll(userId: Int): Flow<List<PrivateDidNotFinishReasonsEntity>>
 
-    fun observe(bookId: Int): Flow<DidNotFinishReasonsEntity?>
+    fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateDidNotFinishReasonsEntity?>
 
-    suspend fun get(bookId: Int): DidNotFinishReasonsEntity?
+    suspend fun get(
+        userId: Int,
+        bookId: Int,
+    ): PrivateDidNotFinishReasonsEntity?
 
-    suspend fun upsert(entity: DidNotFinishReasonsEntity)
+    suspend fun upsert(entity: PrivateDidNotFinishReasonsEntity)
 
-    suspend fun delete(bookId: Int)
+    suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    )
 }
 
 internal class DidNotFinishReasonsLocalDataSourceImpl(
-    private val dao: DidNotFinishReasonsDao,
+    private val dao: PrivateDidNotFinishReasonsDao,
 ) : DidNotFinishReasonsLocalDataSource {
-    override fun observeAll(): Flow<List<DidNotFinishReasonsEntity>> = dao.observeAll()
+    override fun observeAll(userId: Int): Flow<List<PrivateDidNotFinishReasonsEntity>> =
+        dao.observeAll(userId = userId)
 
-    override fun observe(bookId: Int): Flow<DidNotFinishReasonsEntity?> = dao.observe(bookId = bookId)
+    override fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateDidNotFinishReasonsEntity?> = dao.observe(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override suspend fun get(bookId: Int): DidNotFinishReasonsEntity? = dao.get(bookId = bookId)
+    override suspend fun get(
+        userId: Int,
+        bookId: Int,
+    ): PrivateDidNotFinishReasonsEntity? = dao.get(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override suspend fun upsert(entity: DidNotFinishReasonsEntity) = dao.upsert(entity = entity)
+    override suspend fun upsert(entity: PrivateDidNotFinishReasonsEntity) = dao.upsert(entity = entity)
 
-    override suspend fun delete(bookId: Int) = dao.delete(bookId = bookId)
+    override suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    ) = dao.delete(
+        userId = userId,
+        bookId = bookId,
+    )
 }

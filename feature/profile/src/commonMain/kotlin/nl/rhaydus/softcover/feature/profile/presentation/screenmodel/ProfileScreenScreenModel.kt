@@ -4,7 +4,7 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import nl.rhaydus.common.AppDispatchers
 import nl.rhaydus.softcover.core.book.domain.usecase.FillUnfetchedUserBooksUseCase
 import nl.rhaydus.softcover.core.book.domain.usecase.ObserveUnfetchedUserBookCountUseCase
-import nl.rhaydus.softcover.core.domain.account.ResetUserDataUseCase
+import nl.rhaydus.softcover.core.domain.account.LogOutAndDeleteUseCase
 import nl.rhaydus.softcover.core.domain.connectivity.GetUnsyncedWriteCountUseCase
 import nl.rhaydus.softcover.core.domain.util.ObserveCurrentDateUseCase
 import nl.rhaydus.softcover.core.profile.domain.usecase.ObservePagesReadUseCase
@@ -30,7 +30,7 @@ internal class ProfileScreenScreenModel(
     observeUnfetchedUserBookCountUseCase: ObserveUnfetchedUserBookCountUseCase,
     fillUnfetchedUserBooksUseCase: FillUnfetchedUserBooksUseCase,
     refreshUserProfileStatsUseCase: RefreshUserProfileStatsUseCase,
-    resetUserDataUseCase: ResetUserDataUseCase,
+    logOutAndDeleteUseCase: LogOutAndDeleteUseCase,
     getUnsyncedWriteCountUseCase: GetUnsyncedWriteCountUseCase,
     dispatchers: AppDispatchers,
     initializers: List<ProfileCollector>,
@@ -49,7 +49,7 @@ internal class ProfileScreenScreenModel(
         observeUnfetchedUserBookCountUseCase = observeUnfetchedUserBookCountUseCase,
         fillUnfetchedUserBooksUseCase = fillUnfetchedUserBooksUseCase,
         refreshUserProfileStatsUseCase = refreshUserProfileStatsUseCase,
-        resetUserDataUseCase = resetUserDataUseCase,
+        logOutAndDeleteUseCase = logOutAndDeleteUseCase,
         getUnsyncedWriteCountUseCase = getUnsyncedWriteCountUseCase,
         mainDispatcher = dispatchers.main,
         coroutineScope = screenModelScope,

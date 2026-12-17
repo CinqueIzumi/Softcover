@@ -31,7 +31,6 @@ internal val DAO_COLLECTION_ALLOWLIST: Map<String, String> = mapOf(
     "ReadingSessionDao.observeByBookId" to ONE_BOOK,
     "RecommendersDao.observeAll" to "the user's recommenders",
     "RecommendersDao.observeForBook" to ONE_BOOK,
-    "RecommendersDao.observeLibraryRecommendationCounts" to "one row per recommender",
     "UserTagVocabularyDao.observe" to "the user's tag vocabulary",
     "BookCopyDao.observeAll" to GROWS_WITH_LIBRARY,
     "BookDao.getAllEditionImageRefs" to GROWS_WITH_LIBRARY,

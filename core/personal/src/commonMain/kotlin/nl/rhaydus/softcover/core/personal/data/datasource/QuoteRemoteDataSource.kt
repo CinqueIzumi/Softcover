@@ -7,7 +7,7 @@ import nl.rhaydus.softcover.GetAllQuotesQuery
 import nl.rhaydus.softcover.GetBookQuotesQuery
 import nl.rhaydus.softcover.InsertQuoteMutation
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.fetchAllPagesOrThrow
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import nl.rhaydus.softcover.core.network.helper.safeQuery
@@ -34,10 +34,10 @@ interface QuoteRemoteDataSource {
 
 internal class QuoteRemoteDataSourceImpl(
     private val apolloClient: ApolloClient,
-    private val getUserIdUseCase: GetUserIdUseCase,
+    private val userIdentityRepository: UserIdentityRepository,
 ) : QuoteRemoteDataSource {
     override suspend fun getQuotes(bookId: Int): List<QuoteEntity> {
-        val userId = getUserIdUseCase().getOrThrow()
+        val userId = userIdentityRepository.requireActiveUserId()
 
         return fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,
@@ -55,7 +55,7 @@ internal class QuoteRemoteDataSourceImpl(
     }
 
     override suspend fun getAllQuotes(): List<QuoteEntity> {
-        val userId = getUserIdUseCase().getOrThrow()
+        val userId = userIdentityRepository.requireActiveUserId()
 
         return fetchAllPagesOrThrow(
             pageSize = PAGE_SIZE,

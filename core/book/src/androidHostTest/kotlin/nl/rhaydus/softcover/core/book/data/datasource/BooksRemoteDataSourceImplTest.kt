@@ -70,7 +70,7 @@ import nl.rhaydus.softcover.core.domain.model.TrendingPeriod
 import nl.rhaydus.softcover.core.domain.model.UserBook
 import nl.rhaydus.softcover.core.domain.model.UserBookRead
 import nl.rhaydus.softcover.core.domain.model.UserBookStatus
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import nl.rhaydus.softcover.core.network.helper.safeQuery
 import nl.rhaydus.softcover.type.TrendingDuration
@@ -104,13 +104,13 @@ class BooksRemoteDataSourceImplTest {
 
     private lateinit var apolloClient: ApolloClient
     private lateinit var appDispatchers: AppDispatchers
-    private lateinit var getUserIdUseCase: GetUserIdUseCase
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: BooksRemoteDataSourceImpl
 
     @BeforeEach
     fun setUp() {
         apolloClient = mockk()
-        getUserIdUseCase = mockk()
+        userIdentityRepository = mockk()
 
         val dispatcher = UnconfinedTestDispatcher()
 
@@ -123,7 +123,7 @@ class BooksRemoteDataSourceImplTest {
         dataSource = BooksRemoteDataSourceImpl(
             apolloClient = apolloClient,
             appDispatchers = appDispatchers,
-            getUserIdUseCase = getUserIdUseCase,
+            userIdentityRepository = userIdentityRepository,
         )
 
         clearAllMocks(objectMocks = false)
@@ -1070,8 +1070,8 @@ class BooksRemoteDataSourceImplTest {
         @BeforeEach
         fun setUpUser() {
             coEvery {
-                getUserIdUseCase()
-            } returns Result.success(42)
+                userIdentityRepository.requireActiveUserId()
+            } returns 42
         }
 
         @Test
@@ -1167,8 +1167,8 @@ class BooksRemoteDataSourceImplTest {
         fun `throws when no user is signed in`() = runTest {
             // ----- Arrange -----
             coEvery {
-                getUserIdUseCase()
-            } returns Result.failure(NoUserIdFoundException())
+                userIdentityRepository.requireActiveUserId()
+            } throws NoUserIdFoundException()
 
             // ----- Act & Assert -----
             shouldThrow<NoUserIdFoundException> {

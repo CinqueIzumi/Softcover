@@ -1,6 +1,6 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
-import nl.rhaydus.softcover.core.database.model.BookCopyEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookCopyEntity
 import nl.rhaydus.softcover.core.domain.model.AcquisitionKind
 import nl.rhaydus.softcover.core.domain.model.AcquisitionSource
 import nl.rhaydus.softcover.core.domain.model.BookCopy
@@ -9,7 +9,7 @@ import nl.rhaydus.softcover.core.domain.model.PricePaid
 // Stored names are written out, never derived from the enum name, so renaming a constant cannot
 // change what is on disk. A stored name nothing maps to reads as no source.
 
-internal fun BookCopyEntity.toDomain(): BookCopy = BookCopy(
+internal fun PrivateBookCopyEntity.toDomain(): BookCopy = BookCopy(
     bookId = bookId,
     source = customSource?.takeIf { it.isNotBlank() }?.let { AcquisitionSource.Other(text = it) }
         ?: source.toAcquisitionKind()?.let { AcquisitionSource.Preset(kind = it) },
@@ -23,7 +23,11 @@ internal fun BookCopyEntity.toDomain(): BookCopy = BookCopy(
     },
 )
 
-internal fun BookCopy.toEntity(updatedAt: Long): BookCopyEntity = BookCopyEntity(
+internal fun BookCopy.toEntity(
+    userId: Int,
+    updatedAt: Long,
+): PrivateBookCopyEntity = PrivateBookCopyEntity(
+    userId = userId,
     bookId = bookId,
     source = (source as? AcquisitionSource.Preset)?.kind?.toStorageName(),
     customSource = (source as? AcquisitionSource.Other)?.text?.trim()?.takeIf { it.isNotEmpty() },

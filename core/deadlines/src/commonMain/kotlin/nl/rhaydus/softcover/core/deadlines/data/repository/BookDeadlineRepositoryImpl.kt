@@ -1,25 +1,49 @@
 package nl.rhaydus.softcover.core.deadlines.data.repository
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import nl.rhaydus.softcover.core.database.mapper.toModel
 import nl.rhaydus.softcover.core.deadlines.data.datasource.BookDeadlineLocalDataSource
+import nl.rhaydus.softcover.core.deadlines.data.mapper.toDomain
 import nl.rhaydus.softcover.core.deadlines.data.mapper.toEntity
 import nl.rhaydus.softcover.core.deadlines.domain.repository.BookDeadlineRepository
 import nl.rhaydus.softcover.core.domain.model.BookDeadline
 import nl.rhaydus.softcover.core.domain.model.DeadlineUnit
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import kotlin.math.max
 
 internal class BookDeadlineRepositoryImpl(
     private val localDataSource: BookDeadlineLocalDataSource,
+    private val userIdentityRepository: UserIdentityRepository,
 ) : BookDeadlineRepository {
-    override fun observe(bookId: Int): Flow<BookDeadline?> =
-        localDataSource.observe(bookId = bookId).map { it?.toModel() }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observe(bookId: Int): Flow<BookDeadline?> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(null)
+            } else {
+                localDataSource.observe(
+                    userId = userId,
+                    bookId = bookId,
+                ).map { it?.toDomain() }
+            }
+        }
 
-    override fun observeAll(): Flow<List<BookDeadline>> =
-        localDataSource.observeAll().map { list -> list.map { it.toModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeAll(): Flow<List<BookDeadline>> = userIdentityRepository
+        .observeActiveUserId()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf(emptyList())
+            } else {
+                localDataSource.observeAll(userId = userId).map { list -> list.map { it.toDomain() } }
+            }
+        }
 
     override suspend fun setDeadline(
         bookId: Int,
@@ -29,6 +53,8 @@ internal class BookDeadlineRepositoryImpl(
         unit: DeadlineUnit,
         today: LocalDate,
     ) {
+        val userId = userIdentityRepository.requireActiveUserId()
+
         val remaining = max(
             0,
             total - current,
@@ -50,10 +76,15 @@ internal class BookDeadlineRepositoryImpl(
             unit = unit,
         )
 
-        localDataSource.upsert(entity = deadline.toEntity())
+        localDataSource.upsert(entity = deadline.toEntity(userId = userId))
     }
 
     override suspend fun clearDeadline(bookId: Int) {
-        localDataSource.delete(bookId = bookId)
+        val userId = userIdentityRepository.requireActiveUserId()
+
+        localDataSource.delete(
+            userId = userId,
+            bookId = bookId,
+        )
     }
 }

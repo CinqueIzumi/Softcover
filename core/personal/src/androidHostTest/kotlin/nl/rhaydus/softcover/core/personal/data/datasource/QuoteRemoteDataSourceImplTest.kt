@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.InsertQuoteMutation
 import nl.rhaydus.softcover.core.database.model.QuoteEntity
 import nl.rhaydus.softcover.core.database.model.QuoteSyncState
-import nl.rhaydus.softcover.core.identity.domain.usecase.GetUserIdUseCase
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import nl.rhaydus.softcover.core.network.helper.safeMutation
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -47,7 +47,7 @@ class QuoteRemoteDataSourceImplTest {
 
         dataSource = QuoteRemoteDataSourceImpl(
             apolloClient = apolloClient,
-            getUserIdUseCase = mockk<GetUserIdUseCase>(),
+            userIdentityRepository = mockk<UserIdentityRepository>(),
         )
     }
 

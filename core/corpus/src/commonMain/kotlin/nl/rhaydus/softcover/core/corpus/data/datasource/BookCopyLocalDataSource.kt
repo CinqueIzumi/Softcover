@@ -1,31 +1,58 @@
 package nl.rhaydus.softcover.core.corpus.data.datasource
 
 import kotlinx.coroutines.flow.Flow
-import nl.rhaydus.softcover.core.database.dao.BookCopyDao
-import nl.rhaydus.softcover.core.database.model.BookCopyEntity
+import nl.rhaydus.softcover.core.database.privaterecord.dao.PrivateBookCopyDao
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookCopyEntity
 
 internal interface BookCopyLocalDataSource {
-    fun observeAll(): Flow<List<BookCopyEntity>>
+    fun observeAll(userId: Int): Flow<List<PrivateBookCopyEntity>>
 
-    fun observe(bookId: Int): Flow<BookCopyEntity?>
+    fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateBookCopyEntity?>
 
-    suspend fun get(bookId: Int): BookCopyEntity?
+    suspend fun get(
+        userId: Int,
+        bookId: Int,
+    ): PrivateBookCopyEntity?
 
-    suspend fun upsert(entity: BookCopyEntity)
+    suspend fun upsert(entity: PrivateBookCopyEntity)
 
-    suspend fun delete(bookId: Int)
+    suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    )
 }
 
 internal class BookCopyLocalDataSourceImpl(
-    private val dao: BookCopyDao,
+    private val dao: PrivateBookCopyDao,
 ) : BookCopyLocalDataSource {
-    override fun observeAll(): Flow<List<BookCopyEntity>> = dao.observeAll()
+    override fun observeAll(userId: Int): Flow<List<PrivateBookCopyEntity>> = dao.observeAll(userId = userId)
 
-    override fun observe(bookId: Int): Flow<BookCopyEntity?> = dao.observe(bookId = bookId)
+    override fun observe(
+        userId: Int,
+        bookId: Int,
+    ): Flow<PrivateBookCopyEntity?> = dao.observe(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override suspend fun get(bookId: Int): BookCopyEntity? = dao.get(bookId = bookId)
+    override suspend fun get(
+        userId: Int,
+        bookId: Int,
+    ): PrivateBookCopyEntity? = dao.get(
+        userId = userId,
+        bookId = bookId,
+    )
 
-    override suspend fun upsert(entity: BookCopyEntity) = dao.upsert(entity = entity)
+    override suspend fun upsert(entity: PrivateBookCopyEntity) = dao.upsert(entity = entity)
 
-    override suspend fun delete(bookId: Int) = dao.delete(bookId = bookId)
+    override suspend fun delete(
+        userId: Int,
+        bookId: Int,
+    ) = dao.delete(
+        userId = userId,
+        bookId = bookId,
+    )
 }

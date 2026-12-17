@@ -1,16 +1,22 @@
 package nl.rhaydus.softcover.core.corpus.data.repository
 
 import app.cash.turbine.test
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.corpus.data.datasource.DidNotFinishReasonsLocalDataSource
-import nl.rhaydus.softcover.core.database.model.DidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateDidNotFinishReasonsEntity
+import nl.rhaydus.softcover.core.domain.exception.NoUserIdFoundException
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReason
 import nl.rhaydus.softcover.core.domain.model.DidNotFinishReasons
+import nl.rhaydus.softcover.core.identity.domain.repository.UserIdentityRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -19,20 +25,30 @@ import kotlin.time.Instant
 
 class DidNotFinishReasonsRepositoryImplTest {
     private class FakeDataSource : DidNotFinishReasonsLocalDataSource {
-        val rows = MutableStateFlow<Map<Int, DidNotFinishReasonsEntity>>(emptyMap())
+        val rows = MutableStateFlow<Map<Pair<Int, Int>, PrivateDidNotFinishReasonsEntity>>(emptyMap())
 
-        override fun observeAll(): Flow<List<DidNotFinishReasonsEntity>> = rows.map { it.values.toList() }
+        override fun observeAll(userId: Int): Flow<List<PrivateDidNotFinishReasonsEntity>> =
+            rows.map { all -> all.values.filter { it.userId == userId } }
 
-        override fun observe(bookId: Int): Flow<DidNotFinishReasonsEntity?> = rows.map { it[bookId] }
+        override fun observe(
+            userId: Int,
+            bookId: Int,
+        ): Flow<PrivateDidNotFinishReasonsEntity?> = rows.map { it[userId to bookId] }
 
-        override suspend fun get(bookId: Int): DidNotFinishReasonsEntity? = rows.value[bookId]
+        override suspend fun get(
+            userId: Int,
+            bookId: Int,
+        ): PrivateDidNotFinishReasonsEntity? = rows.value[userId to bookId]
 
-        override suspend fun upsert(entity: DidNotFinishReasonsEntity) {
-            rows.value = rows.value + (entity.bookId to entity)
+        override suspend fun upsert(entity: PrivateDidNotFinishReasonsEntity) {
+            rows.value = rows.value + ((entity.userId to entity.bookId) to entity)
         }
 
-        override suspend fun delete(bookId: Int) {
-            rows.value = rows.value - bookId
+        override suspend fun delete(
+            userId: Int,
+            bookId: Int,
+        ) {
+            rows.value = rows.value - (userId to bookId)
         }
     }
 
@@ -40,15 +56,33 @@ class DidNotFinishReasonsRepositoryImplTest {
         override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
     }
 
+    private lateinit var activeUserId: MutableStateFlow<Int?>
+    private lateinit var userIdentityRepository: UserIdentityRepository
     private lateinit var dataSource: FakeDataSource
     private lateinit var repository: DidNotFinishReasonsRepositoryImpl
 
     @BeforeEach
     fun setUp() {
+        activeUserId = MutableStateFlow(1)
+        userIdentityRepository = mockk()
+
+        every {
+            userIdentityRepository.observeActiveUserId()
+        } returns activeUserId
+
+        coEvery {
+            userIdentityRepository.getActiveUserIdOrNull()
+        } answers { activeUserId.value }
+
+        coEvery {
+            userIdentityRepository.requireActiveUserId()
+        } answers { activeUserId.value ?: throw NoUserIdFoundException() }
+
         dataSource = FakeDataSource()
 
         repository = DidNotFinishReasonsRepositoryImpl(
             localDataSource = dataSource,
+            userIdentityRepository = userIdentityRepository,
             clock = FixedClock(millis = 123_456L),
         )
     }
@@ -56,8 +90,22 @@ class DidNotFinishReasonsRepositoryImplTest {
     @Nested
     inner class ObserveAll {
         @Test
-        fun `keys the stored reasons by book id`() = runTest {
+        fun `keys the stored reasons by book id for the active user only`() = runTest {
             // ----- Arrange -----
+            dataSource.upsert(
+                entity = PrivateDidNotFinishReasonsEntity(
+                    userId = 2,
+                    bookId = 99,
+                    notTheRightTime = true,
+                    notMyKindOfWriting = false,
+                    tooSlow = false,
+                    lostInterest = false,
+                    unwantedContent = false,
+                    ownWords = null,
+                    updatedAt = 1L,
+                ),
+            )
+
             repository.save(
                 reasons = DidNotFinishReasons(
                     bookId = 1,
@@ -84,6 +132,9 @@ class DidNotFinishReasonsRepositoryImplTest {
                         ownWords = "Dull",
                     ),
                 )
+
+                activeUserId.value = null
+                awaitItem() shouldBe emptyMap()
             }
         }
     }
@@ -115,7 +166,11 @@ class DidNotFinishReasonsRepositoryImplTest {
             repository.save(reasons = reasons)
 
             // ----- Assert -----
-            dataSource.get(bookId = 9) shouldBe DidNotFinishReasonsEntity(
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ) shouldBe PrivateDidNotFinishReasonsEntity(
+                userId = 1,
                 bookId = 9,
                 notTheRightTime = false,
                 notMyKindOfWriting = false,
@@ -140,7 +195,10 @@ class DidNotFinishReasonsRepositoryImplTest {
             repository.save(reasons = reasons)
 
             // ----- Assert -----
-            dataSource.get(bookId = 9)?.ownWords.shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            )?.ownWords.shouldBeNull()
 
             repository.get(bookId = 9) shouldBe DidNotFinishReasons(
                 bookId = 9,
@@ -172,7 +230,10 @@ class DidNotFinishReasonsRepositoryImplTest {
             repository.save(reasons = reasons)
 
             // ----- Assert -----
-            dataSource.get(bookId = 9).shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ).shouldBeNull()
         }
 
         @Test
@@ -194,7 +255,26 @@ class DidNotFinishReasonsRepositoryImplTest {
             )
 
             // ----- Assert -----
-            dataSource.get(bookId = 9).shouldBeNull()
+            dataSource.get(
+                userId = 1,
+                bookId = 9,
+            ).shouldBeNull()
+        }
+
+        @Test
+        fun `throws NoUserIdFoundException when signed out`() = runTest {
+            // ----- Arrange -----
+            activeUserId.value = null
+
+            // ----- Act & Assert -----
+            shouldThrow<NoUserIdFoundException> {
+                repository.save(
+                    reasons = DidNotFinishReasons(
+                        bookId = 9,
+                        reasons = setOf(DidNotFinishReason.TooSlow),
+                    ),
+                )
+            }
         }
     }
 }

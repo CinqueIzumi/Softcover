@@ -18,8 +18,9 @@ table), the in-memory sync, the collect-all network fetches and the pending queu
 - No held state and no query result grows with the library; ids and number rows count too.
 - Bounded shapes: membership by shown ids (`IN (:ids)`), change as one number, display paged with `maxSize`,
   totals as a chunked fold or SQL `GROUP BY … LIMIT`, sync per remote page with an SQL prune.
-- Chunked fold: keyset chunks sized in rows, not books; fixed-shape totals; Kotlin keeps the date logic; one
-  pass per screen; re-runs conflated and debounced; runs only while observed.
+- Chunked fold: keyset chunks sized in rows, not books; fixed-shape totals; Kotlin keeps the date logic, except
+  that SQL range filters compute the finish and stop dates, with a parity test; one pass per screen; re-runs
+  conflated and debounced; runs only while observed.
 - Per-day totals may grow with days read (40 years ≈ 14,600 entries), never with books; author, genre, tag
   and series keys go to SQL with `LIMIT`.
 - Konsist rule: a DAO collection result is a `PagingSource`, has `LIMIT`, takes bounded ids, or is
@@ -33,25 +34,67 @@ table), the in-memory sync, the collect-all network fetches and the pending queu
 - Summary tables (a migration and a backfill) only if step 16 measures the folds too slow, asked first.
 - Full `Book` only for one book, the books a screen renders, or a page (`observeBooksByIds`).
 - Stats-ready budget: 10 s at 40,000 books (Claude's pick; the user may change it).
+- Genre SQL limits follow the shown count: atlas ranking shown + one reveal step, DNF `GENRES_SHOWN`, share card 3.
 
 ## Steps
 
-- [ ] **12a. The fold** (`:core:database`, `:core:book`, `:core:corpus`, `:core:personal`). Keyset chunk
-  queries for read histories with their reads, progress updates (by row), and the side tables (traits,
-  moods, copies, user tags, DNF reasons, recommendations) keyed by a chunk's ids; one change signal per
-  screen (Room invalidation over the tables a fold reads), conflated and debounced. A fold helper that runs
-  a chunk sequence through a set of accumulators in one pass. Verify: a fold over a library larger than the
-  chunk equals the fold over the whole list (parity on fixtures), and a book with more updates than a chunk
-  is split, not loaded whole.
-- [ ] **12b. Page credit and reading activity as folds** (`:core:profile`). `ObservePageCreditInputsUseCase`
+- [x] **12a. The fold.** Branch `481-keep-memory-flat` (`1650755aa`), worktree `../Softcover-481`. The
+  building blocks are in `docs/reference/architecture.md` § Local Storage ("Folding the library").
+- [x] **12b. Page credit and reading activity as folds** (`:core:profile`). `ObservePageCreditInputsUseCase`
   and its readers (pages read, reading history, activity and streaks, reading day, monthly and hourly pages),
   time to finish, reading-list stats, longest waiting. Accumulators keyed by day, month, hour or year only.
   Parity against today's mappers on the existing fixtures. Reading tab activity strip included.
-- [ ] **12c. Library stats as folds and SQL** (`:core:profile`). Reading stats, DNF stats, ratings against
-  traits, diversity, how you read, spend. Top authors, genre and tag breakdowns as SQL `GROUP BY … LIMIT`
-  (author, genre and tag counts grow with the library); longest book as `ORDER BY pages DESC LIMIT 1`; lead
-  books loaded by id as today. `observeStatsBookRows`, the author and tag row queries and the whole-table
-  `observeAll` readers of traits, moods, copies and DNF reasons leave the stats.
+  File map (paths under `core/profile/src/commonMain/kotlin/nl/rhaydus/softcover/core/profile/`, on the
+  branch):
+  - `domain/usecase/ObservePageCreditInputsUseCase.kt` (25 lines) combines `observeProgressUpdatesUseCase()`
+    with `booksRepository.observeReadHistories()` into `domain/model/PageCreditInputs.kt`. Replace it with a
+    fold: `booksRepository.readHistoryChunks(Read, DidNotFinish)` and `progressHistoryRepository.updateChunks()`
+    merge-walked by `bookId` (both sorted by book), refolded with `refoldOnChange` over
+    `observeReadHistoryChanges()` merged with `progressHistoryRepository.observeChanges()`.
+  - `domain/mapper/PageAttribution.kt:17-78` `attributePages` needs only one book's updates and history at a
+    time (`lastPositionOnOrBefore` per book), so it turns per book into attributed pages that feed the
+    accumulators.
+  - The readers, each `map` + `flowOn(appDispatchers.default)` + `distinctUntilChanged` over the inputs:
+    `ObservePagesReadUseCase` → `mapper/PagesReadMapper.kt:16`, `ObserveReadingActivityUseCase` →
+    `ReadingActivityMapper.kt:13`, `ObserveReadingDayUseCase` → `ReadingDayMapper.kt:18`,
+    `ObserveReadingHistoryUseCase` → `ReadingHistoryMapper.kt:18`, `ObserveMonthlyPagesReadUseCase` →
+    `MonthlyPagesReadMapper.kt:20`. Each mapper becomes an accumulator, or a finishing step over a keyed one.
+  - `ObserveTimeToFinishUseCase.kt:25` (`ReadDurationMapper.kt:11/16`), `ObserveReadingListStatsUseCase.kt:18`
+    (`ReadingListStatsMapper.kt:10`) and `ObserveLongestWaitingUseCase.kt:39` (`LongestWaitingMapper.kt:55`)
+    read `observeReadHistories()` whole: fold over `readHistoryChunks` instead.
+  - Callers outside the module: `feature/reading/.../ReadingScreenScreenModel.kt` (activity strip),
+    `feature/profile/.../ProfileScreenScreenModel.kt`, `StatsAtlasScreenModel.kt`. Their use case signatures stay.
+  - Once no caller is left, `observeReadHistories` / `observeReadHistoryRows` and
+    `observeAllUpdates` (plus `ObserveProgressUpdatesUseCase`) leave, with their `DaoCollectionAllowlist`
+    entries.
+- [x] **12c. Library-stats sources, chunked and in SQL** (`:core:database`, `:core:book`). New
+  `LibraryStatsDao`: `BooksRepository.statsBookChunks` (history chunks plus id lookups) and
+  `observeStatsBookChanges`; range-filtered `observeTopAuthors`, `observeFinishedGenreCounts`,
+  `observeStoppedGenreCounts`, `observeOwnTagCounts`, `observeLongestBook`, limits set by the caller. Per-chunk
+  lookups for user tags, traits, moods, copies and DNF reasons are 12a's `getByBookIds` + `observeChanges`.
+  Old readers stay until 12d removes their callers.
+- [ ] **12d. Library stats as folds** (`:core:profile`). Reading stats (`ReadingStatsMapper.kt`: `toReadingStats`
+  :29, `rankAuthors` :163, `longestBook` :69, `toOwnTagCounts` :128, `GenreBreakdownMapper.kt`), DNF stats,
+  ratings against traits, diversity, how you read, spend become `Accumulator`s over 12c's chunks; the breakdowns
+  read 12c's SQL; lead books loaded by id as today. Use cases (`core/profile/.../domain/usecase/`):
+  `ObserveReadingStatsUseCase`, `ObserveDidNotFinishStatsUseCase`, `ObserveRatingsAgainstTraitsUseCase`,
+  `ObserveDiversityStatsUseCase`, `ObserveHowYouReadStatsUseCase`, `ObserveSpendStatsUseCase`. Sources:
+  `BooksRepository.statsBookChunks` + `observeStatsBookChanges` via `refoldOnChange`; `observeTopAuthors`,
+  `observeFinishedGenreCounts`/`observeStoppedGenreCounts`, `observeOwnTagCounts`, `observeLongestBook` with
+  `StatsRange` and the shown limits (`OWN_TAGS_SHOWN`, `GENRES_SHOWN`, top 5 authors, top 10 genres per book).
+  Diversity, how you read and spend walk progress updates per
+  book as `pageCreditsByBook` does. Then `ObserveBooksWithProgress.kt`, `observeStatsBooks` /
+  `observeStatsBookRows` (`BookDao.kt:774`), the stats callers of the four `ObserveAll*UseCase`, and their
+  `DaoCollectionAllowlist` entries leave (check other callers first).
+  **Built, gates red.** Finish: (1) konsist one-type-per-file: move the second types to their own files in
+  `core/profile/.../domain/mapper/` (`StoppedBook`, `DiversityBook` + 4 demographic/representation
+  accumulators and `DemographicTally`, `MoodTallies`, `MoodKey`, `PublishedBook` + Language/Decades/
+  Acquisition accumulators, `TraitedBook`, `TraitTallies`, `CurrencyTally`, `BookItems`/`PeekingCursor` from
+  `ZipByBook.kt`, `RankedParts` from `ObserveReadingStatsUseCase.kt`); (2) detekt: `NoNameShadowing`
+  `StartedBooksReadInTest.kt:42`, line length `ReadingLifeCollectorTest.kt:139`; (3) `document-code` on the
+  changed files (incl. `GenreRankingCollector` KDoc, new `GenreSlicesCollector`); (4) optional
+  `GenreSlicesCollectorTest` (limit follows shown count, nothing before history loads); (5) reviewer,
+  `check buildHealth`, commit proposal.
 - [ ] **13. Recommenders, quotes, moods** (`:core:database`, `:core:corpus`, `:core:personal`,
   `:core:profile`, `:feature:widget`). Recommender standings and records in range as SQL per recommender
   (recommenders are people: allowlisted with that bound). Quote widget picks by count and offset. Own mood

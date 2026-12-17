@@ -48,10 +48,12 @@ import nl.rhaydus.softcover.orchestration.presentation.state.SwitchSheetState
 import nl.rhaydus.softcover.orchestration.presentation.toReAuthNotice
 import nl.rhaydus.softcover.orchestration.presentation.toSheetUiModel
 import nl.rhaydus.softcover.orchestration.presentation.toSignInNotice
+import nl.rhaydus.softcover.orchestration.usecase.ClaimLegacyPrivateRecordsUseCase
 import nl.rhaydus.softcover.orchestration.usecase.RefreshLibraryOnStartUseCase
 
 internal class MainActivityViewModel(
     private val getUserIdUseCase: GetUserIdUseCase,
+    private val claimLegacyPrivateRecordsUseCase: ClaimLegacyPrivateRecordsUseCase,
     private val refreshLibraryOnStartUseCase: RefreshLibraryOnStartUseCase,
     getThemeConfigurationUseCase: GetThemeConfigurationUseCase,
     private val drainPendingListWritesUseCase: DrainPendingListWritesUseCase,
@@ -299,7 +301,7 @@ internal class MainActivityViewModel(
     }
 
     private suspend fun handleCollectedUserId(userId: Int) {
-        if (userId == -1) {
+        if (userId <= 0) {
             externalNavigationRequests.clear()
             libraryFilterRequests.clear()
 
@@ -312,6 +314,8 @@ internal class MainActivityViewModel(
 
             return
         }
+
+        claimLegacyPrivateRecordsUseCase(userId = userId)
 
         _state.update {
             it.copy(

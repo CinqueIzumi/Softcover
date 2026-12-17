@@ -133,6 +133,7 @@ class BooksRepositoryImplTest {
             applicationScope = ApplicationScope(scope = testScope),
             appDispatchers = appDispatchers,
             progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+            bookDeadlineRepository = mockk(relaxed = true),
         )
     }
 
@@ -6299,6 +6300,7 @@ class BooksRepositoryImplTest {
                 applicationScope = ApplicationScope(scope = testScope),
                 appDispatchers = appDispatchers,
                 progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+                bookDeadlineRepository = mockk(relaxed = true),
             )
 
             val book = offShelfBook()
@@ -8348,6 +8350,7 @@ class BooksRepositoryImplTest {
                 applicationScope = ApplicationScope(scope = testScope),
                 appDispatchers = appDispatchers,
                 progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+                bookDeadlineRepository = mockk(relaxed = true),
             )
 
             coEvery {
@@ -9451,6 +9454,7 @@ class BooksRepositoryImplTest {
                 applicationScope = ApplicationScope(scope = testScope),
                 appDispatchers = appDispatchers,
                 progressHistoryLocalDataSource = progressHistoryLocalDataSource,
+                bookDeadlineRepository = mockk(relaxed = true),
             )
 
             coEvery {

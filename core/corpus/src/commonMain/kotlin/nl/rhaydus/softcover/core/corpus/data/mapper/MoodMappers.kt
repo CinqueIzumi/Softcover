@@ -1,7 +1,7 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
-import nl.rhaydus.softcover.core.database.model.BookMoodEntity
-import nl.rhaydus.softcover.core.database.model.MoodMomentEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookMoodEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateMoodMomentEntity
 import nl.rhaydus.softcover.core.domain.model.BookMood
 import nl.rhaydus.softcover.core.domain.model.Mood
 import nl.rhaydus.softcover.core.domain.model.MoodMoment
@@ -25,7 +25,7 @@ internal val MoodWord.storageKey: String
 internal val MoodWord.isOwn: Boolean
     get() = this is MoodWord.Own
 
-internal fun BookMoodEntity.toDomain(): BookMood? {
+internal fun PrivateBookMoodEntity.toDomain(): BookMood? {
     val word = moodWordOf(
         word = word,
         isOwn = isOwn,
@@ -37,14 +37,18 @@ internal fun BookMoodEntity.toDomain(): BookMood? {
     )
 }
 
-internal fun BookMood.toEntity(bookId: Int): BookMoodEntity = BookMoodEntity(
+internal fun BookMood.toEntity(
+    userId: Int,
+    bookId: Int,
+): PrivateBookMoodEntity = PrivateBookMoodEntity(
+    userId = userId,
     bookId = bookId,
     word = word.storageKey,
     isOwn = word.isOwn,
     strength = strength,
 )
 
-internal fun MoodMomentEntity.toDomain(): MoodMoment? {
+internal fun PrivateMoodMomentEntity.toDomain(): MoodMoment? {
     val word = moodWordOf(
         word = word,
         isOwn = isOwn,
@@ -62,8 +66,9 @@ internal fun MoodMomentEntity.toDomain(): MoodMoment? {
     )
 }
 
-internal fun MoodMoment.toEntity(): MoodMomentEntity = MoodMomentEntity(
+internal fun MoodMoment.toEntity(userId: Int): PrivateMoodMomentEntity = PrivateMoodMomentEntity(
     id = id,
+    userId = userId,
     bookId = bookId,
     word = word.storageKey,
     isOwn = word.isOwn,

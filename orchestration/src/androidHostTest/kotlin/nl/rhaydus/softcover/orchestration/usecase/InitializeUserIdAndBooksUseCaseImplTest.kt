@@ -3,6 +3,7 @@ package nl.rhaydus.softcover.orchestration.usecase
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import nl.rhaydus.softcover.core.domain.account.RefreshLibraryUseCase
@@ -13,16 +14,23 @@ import org.junit.jupiter.api.Test
 
 class InitializeUserIdAndBooksUseCaseImplTest {
     private lateinit var settingsRepository: SettingsRepository
+    private lateinit var claimLegacyPrivateRecordsUseCase: ClaimLegacyPrivateRecordsUseCase
     private lateinit var refreshLibraryUseCase: RefreshLibraryUseCase
     private lateinit var useCase: InitializeUserIdAndBooksUseCaseImpl
 
     @BeforeEach
     fun setUp() {
         settingsRepository = mockk(relaxed = true)
+        claimLegacyPrivateRecordsUseCase = mockk()
         refreshLibraryUseCase = mockk()
+
+        coEvery {
+            claimLegacyPrivateRecordsUseCase(userId = any())
+        } returns Result.success(Unit)
 
         useCase = InitializeUserIdAndBooksUseCaseImpl(
             settingsRepository = settingsRepository,
+            claimLegacyPrivateRecordsUseCase = claimLegacyPrivateRecordsUseCase,
             refreshLibraryUseCase = refreshLibraryUseCase,
         )
     }
@@ -30,7 +38,7 @@ class InitializeUserIdAndBooksUseCaseImplTest {
     @Nested
     inner class Invoke {
         @Test
-        fun `stores the backend user id, refreshes the library once and returns success`() = runTest {
+        fun `claims legacy records before storing user id, refreshes the library once and returns success`() = runTest {
             // ----- Arrange -----
             val userId = 7
 
@@ -47,8 +55,38 @@ class InitializeUserIdAndBooksUseCaseImplTest {
 
             // ----- Assert -----
             result.isSuccess shouldBe true
-            coVerify { settingsRepository.updateUserId(id = userId) }
+
+            coVerifyOrder {
+                claimLegacyPrivateRecordsUseCase(userId = userId)
+                settingsRepository.updateUserId(id = userId)
+            }
+
             coVerify(exactly = 1) { refreshLibraryUseCase() }
+        }
+
+        @Test
+        fun `continues signing in when claiming legacy records fails`() = runTest {
+            // ----- Arrange -----
+            val userId = 7
+
+            coEvery {
+                settingsRepository.getUserIdFromBackend()
+            } returns userId
+
+            coEvery {
+                claimLegacyPrivateRecordsUseCase(userId = userId)
+            } returns Result.failure(RuntimeException("claim failed"))
+
+            coEvery {
+                refreshLibraryUseCase()
+            } returns Result.success(Unit)
+
+            // ----- Act -----
+            val result = useCase()
+
+            // ----- Assert -----
+            result.isSuccess shouldBe true
+            coVerify { settingsRepository.updateUserId(id = userId) }
         }
 
         @Test

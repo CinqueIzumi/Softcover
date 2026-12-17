@@ -13,6 +13,7 @@ kotlin {
             api(project(":core:database"))
             implementation(project(":core:network"))
             implementation(project(":core:identity"))
+            implementation(project(":core:preferences"))
 
             implementation(libs.rhaydus.coreCommon)
         }

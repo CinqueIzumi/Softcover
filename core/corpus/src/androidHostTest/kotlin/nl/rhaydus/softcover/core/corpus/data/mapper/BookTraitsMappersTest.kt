@@ -1,7 +1,7 @@
 package nl.rhaydus.softcover.core.corpus.data.mapper
 
 import io.kotest.matchers.shouldBe
-import nl.rhaydus.softcover.core.database.model.BookTraitsEntity
+import nl.rhaydus.softcover.core.database.privaterecord.model.PrivateBookTraitsEntity
 import nl.rhaydus.softcover.core.domain.model.BookTraits
 import nl.rhaydus.softcover.core.domain.model.CharacterTrait
 import nl.rhaydus.softcover.core.domain.model.Pace
@@ -19,7 +19,8 @@ class BookTraitsMappersTest {
         vivid: Boolean = false,
         poetic: Boolean = false,
         unconventional: Boolean = false,
-    ) = BookTraitsEntity(
+    ) = PrivateBookTraitsEntity(
+        userId = 1,
         bookId = 7,
         pace = pace,
         plotCharacterBalance = 40,
@@ -43,7 +44,10 @@ class BookTraitsMappersTest {
                 )
 
                 // ----- Act -----
-                val result = traits.toEntity(updatedAt = 5L).toDomain()
+                val result = traits.toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).toDomain()
 
                 // ----- Assert -----
                 result shouldBe traits
@@ -60,7 +64,10 @@ class BookTraitsMappersTest {
                 )
 
                 // ----- Act -----
-                val result = traits.toEntity(updatedAt = 5L).toDomain()
+                val result = traits.toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).toDomain()
 
                 // ----- Assert -----
                 result shouldBe traits
@@ -77,7 +84,10 @@ class BookTraitsMappersTest {
                 )
 
                 // ----- Act -----
-                val result = traits.toEntity(updatedAt = 5L).toDomain()
+                val result = traits.toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).toDomain()
 
                 // ----- Assert -----
                 result shouldBe traits
@@ -100,7 +110,10 @@ class BookTraitsMappersTest {
             )
 
             // ----- Act -----
-            val result = traits.toEntity(updatedAt = 5L).toDomain()
+            val result = traits.toEntity(
+                userId = 1,
+                updatedAt = 5L,
+            ).toDomain()
 
             // ----- Assert -----
             result shouldBe traits
@@ -124,7 +137,10 @@ class BookTraitsMappersTest {
                 BookTraits(
                     bookId = 7,
                     pace = pace,
-                ).toEntity(updatedAt = 5L).pace
+                ).toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).pace
             }
 
             // ----- Assert -----
@@ -145,7 +161,10 @@ class BookTraitsMappersTest {
                 BookTraits(
                     bookId = 7,
                     writingStyle = style,
-                ).toEntity(updatedAt = 5L).writingStyle
+                ).toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).writingStyle
             }
 
             // ----- Assert -----
@@ -165,7 +184,10 @@ class BookTraitsMappersTest {
                 BookTraits(
                     bookId = 7,
                     characters = mapOf(CharacterTrait.LIKEABLE to answer),
-                ).toEntity(updatedAt = 5L).likeable
+                ).toEntity(
+                    userId = 1,
+                    updatedAt = 5L,
+                ).likeable
             }
 
             // ----- Assert -----
