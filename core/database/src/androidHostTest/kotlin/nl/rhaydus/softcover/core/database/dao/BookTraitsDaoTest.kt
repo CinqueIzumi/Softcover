@@ -130,7 +130,7 @@ class BookTraitsDaoTest {
     @Nested
     inner class DeleteAllLocalData {
         @Test
-        fun `clearing local data empties the book traits`() = runTest(testDispatcher) {
+        fun `clearing local data preserves the book traits`() = runTest(testDispatcher) {
             // ----- Arrange -----
             val first = BookTraitsEntity(
                 bookId = 1,
@@ -149,8 +149,8 @@ class BookTraitsDaoTest {
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            dao.get(bookId = 1).shouldBeNull()
-            dao.get(bookId = 2).shouldBeNull()
+            dao.get(bookId = 1) shouldBe first
+            dao.get(bookId = 2) shouldBe second
         }
     }
 }

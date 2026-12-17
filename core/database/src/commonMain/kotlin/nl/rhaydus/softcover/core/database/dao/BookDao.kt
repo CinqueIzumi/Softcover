@@ -1147,30 +1147,6 @@ interface BookDao {
     @Query("DELETE FROM book_series")
     suspend fun deleteAllBookSeries()
 
-    @Query("DELETE FROM book_deadlines")
-    suspend fun deleteAllBookDeadlines()
-
-    @Query("DELETE FROM book_traits")
-    suspend fun deleteAllBookTraits()
-
-    @Query("DELETE FROM book_copies")
-    suspend fun deleteAllBookCopies()
-
-    @Query("DELETE FROM did_not_finish_reasons")
-    suspend fun deleteAllDidNotFinishReasons()
-
-    @Query("DELETE FROM book_moods")
-    suspend fun deleteAllBookMoods()
-
-    @Query("DELETE FROM mood_moments")
-    suspend fun deleteAllMoodMoments()
-
-    @Query("DELETE FROM book_recommendations")
-    suspend fun deleteAllBookRecommendations()
-
-    @Query("DELETE FROM recommenders")
-    suspend fun deleteAllRecommenders()
-
     @Query("DELETE FROM pending_user_book_writes")
     suspend fun deleteAllPendingUserBookWrites()
 
@@ -1191,9 +1167,6 @@ interface BookDao {
 
     @Query("DELETE FROM pending_quote_writes")
     suspend fun deleteAllPendingQuoteWrites()
-
-    @Query("DELETE FROM reading_sessions")
-    suspend fun deleteAllReadingSessions()
 
     @Query("DELETE FROM progress_history")
     suspend fun deleteAllProgressHistory()
@@ -1534,9 +1507,9 @@ interface BookDao {
     }
 
     /**
-     * Clears **every** table this DAO's database owns — the full local-data wipe used by logout and
-     * account-switch. Cross-ref and child rows are deleted before their parents. Keep this exhaustive:
-     * a new `@Entity` added to `SoftcoverDatabase` must also be cleared here.
+     * Clears synced and cached tables owned by [SoftcoverDatabase][nl.rhaydus.softcover.core.database.SoftcoverDatabase]
+     * on logout and account-switch. Cross-ref and child rows are deleted before their parents.
+     * Device-only private tables are preserved across wipes.
      */
     @Transaction
     suspend fun deleteAllLocalData() {
@@ -1551,19 +1524,10 @@ interface BookDao {
         deleteAllDismissedContinueSeriesBooks()
         deleteAllDismissedContinueSeries()
         deleteAllHiddenRecommendations()
-        deleteAllBookDeadlines()
-        deleteAllBookTraits()
-        deleteAllBookCopies()
-        deleteAllDidNotFinishReasons()
-        deleteAllBookMoods()
-        deleteAllMoodMoments()
-        deleteAllBookRecommendations()
-        deleteAllRecommenders()
         deleteAllPendingUserBookWrites()
         deleteAllPendingListWrites()
         deleteAllQuotes()
         deleteAllPendingQuoteWrites()
-        deleteAllReadingSessions()
         deleteAllProgressHistory()
         deleteAllRankedBooks()
         deleteAllRankedListMeta()

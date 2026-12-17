@@ -2,6 +2,8 @@ package nl.rhaydus.softcover.core.database.di
 
 import androidx.room.Room
 import nl.rhaydus.common.AppDispatchers
+import nl.rhaydus.softcover.core.database.PrivateRecordDatabase
+import nl.rhaydus.softcover.core.database.PrivateRecordDatabaseConstructor
 import nl.rhaydus.softcover.core.database.SoftcoverDatabase
 import nl.rhaydus.softcover.core.database.SoftcoverDatabaseConstructor
 import org.koin.android.ext.koin.androidContext
@@ -26,6 +28,22 @@ actual val platformDatabaseModule: Module = module {
                 factory = { SoftcoverDatabaseConstructor.initialize() },
             ),
             queryContext = get<AppDispatchers>().io,
+        )
+    }
+
+    single<PrivateRecordDatabase> {
+        val context = androidContext()
+        val databasePath = context.getDatabasePath(PrivateRecordDatabase.DATABASE_FILE_NAME).absolutePath
+        val legacyDatabasePath = context.getDatabasePath("books.db").absolutePath
+
+        PrivateRecordDatabase.build(
+            builder = Room.databaseBuilder(
+                context = context,
+                name = databasePath,
+                factory = { PrivateRecordDatabaseConstructor.initialize() },
+            ),
+            queryContext = get<AppDispatchers>().io,
+            legacyDatabasePath = legacyDatabasePath,
         )
     }
 }

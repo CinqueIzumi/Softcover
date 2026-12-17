@@ -488,7 +488,7 @@ class RecommendersDaoTest {
     @Nested
     inner class DeleteAllLocalData {
         @Test
-        fun `clearing local data empties the recommenders and their book links`() = runTest(testDispatcher) {
+        fun `clearing local data preserves the recommenders and their book links`() = runTest(testDispatcher) {
             // ----- Arrange -----
             dao.saveForBook(
                 bookId = 1,
@@ -510,8 +510,8 @@ class RecommendersDaoTest {
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            dao.observeAll().first().shouldBeEmpty()
-            dao.observeAllBookRecommendations().first().shouldBeEmpty()
+            dao.observeAll().first().map { it.nameKey } shouldContainExactlyInAnyOrder listOf("sam")
+            dao.observeAllBookRecommendations().first().map { it.bookId } shouldContainExactlyInAnyOrder listOf(1)
         }
     }
 

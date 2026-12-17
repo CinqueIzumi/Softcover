@@ -120,30 +120,29 @@ class BookCopyDaoTest {
     @Nested
     inner class DeleteAllLocalData {
         @Test
-        fun `clearing local data empties the book copies`() = runTest(testDispatcher) {
+        fun `clearing local data preserves the book copies`() = runTest(testDispatcher) {
             // ----- Arrange -----
-            dao.upsert(
-                entity = BookCopyEntity(
-                    bookId = 1,
-                    source = "library",
-                    updatedAt = 10L,
-                ),
+            val first = BookCopyEntity(
+                bookId = 1,
+                source = "library",
+                updatedAt = 10L,
             )
 
-            dao.upsert(
-                entity = BookCopyEntity(
-                    bookId = 2,
-                    source = "gift",
-                    updatedAt = 10L,
-                ),
+            val second = BookCopyEntity(
+                bookId = 2,
+                source = "gift",
+                updatedAt = 10L,
             )
+
+            dao.upsert(entity = first)
+            dao.upsert(entity = second)
 
             // ----- Act -----
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            dao.get(bookId = 1).shouldBeNull()
-            dao.get(bookId = 2).shouldBeNull()
+            dao.get(bookId = 1) shouldBe first
+            dao.get(bookId = 2) shouldBe second
         }
     }
 }

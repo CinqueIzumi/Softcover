@@ -2,8 +2,8 @@ package nl.rhaydus.softcover.core.database.dao
 
 import android.content.Context
 import androidx.room.Room
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,42 +42,40 @@ class DidNotFinishReasonsDaoTest {
     @Nested
     inner class DeleteAllLocalData {
         @Test
-        fun `clearing local data empties the did-not-finish reasons`() = runTest(testDispatcher) {
+        fun `clearing local data preserves the did-not-finish reasons`() = runTest(testDispatcher) {
             // ----- Arrange -----
-            dao.upsert(
-                entity = DidNotFinishReasonsEntity(
-                    bookId = 1,
-                    notTheRightTime = true,
-                    notMyKindOfWriting = false,
-                    tooSlow = false,
-                    lostInterest = true,
-                    unwantedContent = false,
-                    ownWords = "dragged",
-                    updatedAt = 10L,
-                ),
+            val reasons = DidNotFinishReasonsEntity(
+                bookId = 1,
+                notTheRightTime = true,
+                notMyKindOfWriting = false,
+                tooSlow = false,
+                lostInterest = true,
+                unwantedContent = false,
+                ownWords = "dragged",
+                updatedAt = 10L,
             )
+
+            dao.upsert(entity = reasons)
 
             // ----- Act -----
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            dao.get(bookId = 1).shouldBeNull()
+            dao.get(bookId = 1) shouldBe reasons
         }
 
         @Test
-        fun `clearing local data empties the book moods and mood moments`() = runTest(testDispatcher) {
+        fun `clearing local data preserves the book moods and mood moments`() = runTest(testDispatcher) {
             // ----- Arrange -----
-            database.bookMoodsDao().insertAll(
-                listOf(
-                    BookMoodEntity(
-                        bookId = 1,
-                        word = "cozy",
-                        isOwn = false,
-                    ),
-                ),
+            val bookMood = BookMoodEntity(
+                bookId = 1,
+                word = "cozy",
+                isOwn = false,
             )
 
-            database.moodMomentsDao().insert(
+            database.bookMoodsDao().insertAll(listOf(bookMood))
+
+            val insertedId = database.moodMomentsDao().insert(
                 MoodMomentEntity(
                     bookId = 1,
                     word = "cozy",
@@ -90,8 +88,8 @@ class DidNotFinishReasonsDaoTest {
             database.bookDao().deleteAllLocalData()
 
             // ----- Assert -----
-            database.bookMoodsDao().observeAll().first().shouldBeEmpty()
-            database.moodMomentsDao().observeAll().first().shouldBeEmpty()
+            database.bookMoodsDao().observeAll().first() shouldContainExactly listOf(bookMood)
+            database.moodMomentsDao().observeAll().first().map { it.id } shouldContainExactly listOf(insertedId)
         }
     }
 }
