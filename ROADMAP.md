@@ -13,7 +13,13 @@ A few honest caveats:
 
 ---
 
-## Next up: Your record, safe
+## Next up: 3.3.3: Nothing left behind
+
+What you record offline stays put until Hardcover has it.
+
+- **Offline changes are kept.** Progress and everything else you change without a connection waits for as long as it takes, instead of being dropped after a few failed tries.
+
+## Your record, safe
 
 - **Export and import** everything you record privately (moods, traits, where you got it, what you paid, who recommended it, why you stopped) as a file you keep, so none of it is ever one lost phone away from gone.
 - **Edit or remove** the reading updates you've logged, and change when they happened.
